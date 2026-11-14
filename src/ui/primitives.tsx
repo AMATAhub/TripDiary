@@ -413,6 +413,7 @@ export function Note({ children, tone = 'info', className }: { children: ReactNo
 /**
  * 모달 대화상자 (네이티브 <dialog>: 포커스 가두기·Esc 닫기 기본 제공).
  * 확인창은 되돌릴 수 없는 동작에만 써요. 그 밖의 삭제는 토스트의 되돌리기를 써요.
+ * onClose는 사용자가 닫을 때(Esc·바깥 클릭)만 불려요. 코드로 open을 false로 바꿀 때는 불리지 않아요.
  */
 export function Dialog({ open, onClose, title, children, actions, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; actions?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -430,7 +431,6 @@ export function Dialog({ open, onClose, title, children, actions, wide }: { open
       ref={ref}
       className={cx(styles.dialog, wide && styles.dialogWide)}
       aria-labelledby={titleId}
-      onClose={onClose}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
