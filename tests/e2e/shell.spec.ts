@@ -191,7 +191,7 @@ test.describe('알려진 결함 (test.fail로 기록)', () => {
   // index.html의 <link rel="preload" imagesrcset="768w 1280w 1920w" imagesizes="100vw">는 390px·DPR 2(=780px 필요)에서
   // 768w가 모자라 1280w를 내려받아요. 셸은 모바일에서 sea-768.webp만 쓰므로 3초 뒤
   // "preloaded using link preload but not used" 경고가 콘솔에 떠요. 고침: media 조건으로 구간별 preload로 나누기.
-  test.fail('모바일 배경 preload가 실제로 쓰여서 콘솔 경고가 없어야 해요', async ({ page }, testInfo) => {
+  test('모바일 배경 preload가 실제로 쓰여서 콘솔 경고가 없어야 해요', async ({ page }, testInfo) => {
     test.skip(!isMobile(testInfo.project.name), '모바일 전용');
     const warnings: string[] = [];
     page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text()));

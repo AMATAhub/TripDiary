@@ -96,11 +96,12 @@ export function CalendarCard() {
                   to={status === 'past' ? `/diary?trip=${trip.id}` : `/plan?trip=${trip.id}`}
                   className={cx(styles.tripChip, status === 'past' && styles.tripChipPast)}
                   style={{ left: `${offset * 100}%`, top: lane * LANE_HEIGHT, width: `${(chipSpan - 0.01) * 100}%` }}
-                  aria-label={`${trip.name}, ${formatRangeShort(trip.startDate, trip.endDate)}${trip.isSample ? ', 샘플 여행' : ''}`}
                 >
                   <span className={styles.tripChipText}>
                     <span className={styles.tripChipName}>{trip.name}</span>
+                    {' '}
                     <span className={styles.tripChipDate}>{formatRangeShort(trip.startDate, trip.endDate)}</span>
+                    {trip.isSample ? <span className="sr-only"> 샘플 여행</span> : null}
                   </span>
                   <Cover src={trip.cover} seed={trip.name} variant="thumb" className={styles.tripChipThumb} />
                 </Link>

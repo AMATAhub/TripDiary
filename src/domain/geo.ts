@@ -18,14 +18,15 @@ export function haversineKm(a: LatLng, b: LatLng): number {
 
 /**
  * 추정 이동 시간(분). 직선거리에 우회 계수 1.3을 곱하고,
- * 1.2km 이하는 걷기(시속 4.5km), 그보다 멀면 대중교통(시속 18km + 대기 8분)으로 봐요.
+ * 걷기(시속 4.5km)와 대중교통(시속 18km + 대기 8분) 중 빠른 쪽으로 봐요 (약 0.8km부터 대중교통).
  * 화면에는 항상 "추정"이라고 표시해요. 5분 단위로 올림.
  */
 export function estimateTravelMinutes(a: LatLng | undefined, b: LatLng | undefined): number {
   if (!a || !b) return 20;
   const km = haversineKm(a, b) * 1.3;
   if (km < 0.05) return 0;
-  const minutes = km <= 1.2 ? (km / 4.5) * 60 : (km / 18) * 60 + 8;
+  // 걷기와 대중교통 중 빠른 쪽 (둘 다 거리에 따라 늘어나므로 거리가 멀수록 시간이 줄어드는 일이 없어요)
+  const minutes = Math.min((km / 4.5) * 60, (km / 18) * 60 + 8);
   return Math.min(240, Math.max(5, Math.ceil(minutes / 5) * 5));
 }
 

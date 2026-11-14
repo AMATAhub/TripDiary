@@ -13,6 +13,39 @@ const SAVE_DELAY = 600;
 type Status = 'idle' | 'pending' | 'saved';
 
 /**
+ * 탭을 닫거나 새로고침하는 순간에는 기기 저장(IndexedDB)이 끝나지 못할 수 있어요.
+ * 그래서 입력할 때마다 이 브라우저에 작은 임시본을 남기고, 다음에 열 때 저장본보다 새로우면 되살려요.
+ */
+const draftKey = (tripId: string, date: string) => `ttotteona:diary-note-draft:${tripId}:${date}`;
+
+function readDraft(tripId: string, date: string): { text: string; at: string } | null {
+  try {
+    const raw = localStorage.getItem(draftKey(tripId, date));
+    if (!raw) return null;
+    const value = JSON.parse(raw) as { text?: unknown; at?: unknown };
+    return typeof value.text === 'string' && typeof value.at === 'string' ? { text: value.text, at: value.at } : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(tripId: string, date: string, text: string): void {
+  try {
+    localStorage.setItem(draftKey(tripId, date), JSON.stringify({ text, at: getNow().toISOString() }));
+  } catch {
+    /* 임시본을 못 남겨도 저장은 그대로 진행돼요 */
+  }
+}
+
+function dropDraft(tripId: string, date: string): void {
+  try {
+    localStorage.removeItem(draftKey(tripId, date));
+  } catch {
+    /* 무시 */
+  }
+}
+
+/**
  * 하루 감상. 입력하면 잠깐 뒤 자동 저장하고, 날짜·화면을 옮기거나 탭을 닫을 때는 바로 저장해요.
  * 날짜마다 key가 바뀌어 새로 그려지고, 이전 날짜의 남은 글은 사라지기 전에 저장돼요.
  * 한글 조합 중에는 바깥 변경(다른 탭)으로 글을 덮어쓰지 않아요.
@@ -20,8 +53,16 @@ type Status = 'idle' | 'pending' | 'saved';
 export function NotesCard({ trip, date, textareaRef, notStarted }: { trip: Trip; date: LocalDate; textareaRef: RefObject<HTMLTextAreaElement | null>; notStarted: boolean }) {
   const store = useStore();
   const { save, failedWrites } = useAppState();
-  const saved = trip.notes.find((note) => note.date === date)?.text ?? '';
-  const [draft, setDraft] = useState(saved);
+  const note = trip.notes.find((item) => item.date === date);
+  const saved = note?.text ?? '';
+  // 저장본보다 새로운 임시본이 있으면 되살려요 (처음 그릴 때 한 번)
+  const [restored] = useState(() => {
+    const backup = readDraft(trip.id, date);
+    if (backup && backup.text !== saved && backup.text.length <= LIMITS.note && backup.at > (note?.updatedAt ?? '')) return backup.text;
+    if (backup) dropDraft(trip.id, date);
+    return null;
+  });
+  const [draft, setDraft] = useState(restored ?? saved);
   const [status, setStatus] = useState<Status>('idle');
   const [lastSaved, setLastSaved] = useState(saved);
   const pending = useRef<string | null>(null);
@@ -53,6 +94,12 @@ export function NotesCard({ trip, date, textareaRef, notStarted }: { trip: Trip;
     flushRef.current = flush;
   }, [flush]);
 
+  useEffect(() => {
+    if (restored === null) return;
+    pending.current = restored;
+    flushRef.current();
+  }, [restored]);
+
   // 날짜를 옮기거나 화면을 떠날 때 바로 저장
   useEffect(() => {
     const onHide = () => flushRef.current();
@@ -67,6 +114,7 @@ export function NotesCard({ trip, date, textareaRef, notStarted }: { trip: Trip;
 
   const onChange = (value: string) => {
     setDraft(value);
+    writeDraft(tripId, date, value);
     pending.current = value;
     setStatus('pending');
     clearTimeout(timer.current);

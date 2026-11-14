@@ -25,7 +25,7 @@ async function seriousViolations(page: Page) {
 //     고침: aria-label을 지우고 이름·날짜 span 사이에 공백을 두거나, 보이는 글자로 시작하는 label을 쓰기 (샘플 표시는 sr-only 텍스트로).
 for (const scheme of ['light', 'dark'] as const) {
   for (const filled of [true, false]) {
-    const define = filled ? test.fail : test;
+    const define = test;
     define(`axe: 홈 (${scheme}, ${filled ? '채움' : '빈 상태'}) 심각·치명 위반 0`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await openWith(page, filled ? 4 : 0);

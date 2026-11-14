@@ -128,7 +128,7 @@ export function NextTripCard() {
       </p>
       <div className={styles.nextRow}>
         {trip.companions.length > 0 ? (
-          <div className={styles.avatars} aria-label={`동행 ${trip.companions.map((companion) => companion.name).join(', ')}`}>
+          <div className={styles.avatars} role="img" aria-label={`동행 ${trip.companions.map((companion) => companion.name).join(', ')}`}>
             {trip.companions.slice(0, 3).map((companion) => (
               <span key={companion.name} className={styles.avatar} aria-hidden="true">
                 {companion.name.slice(0, 1)}

@@ -9,7 +9,7 @@ import { test as base, expect, type Page } from '@playwright/test';
  * 알려진 결함으로 따로 기록한 경고. shell.spec.ts의 "모바일 배경 preload" 테스트(test.fail)가 이 결함을 문서화해요.
  * (index.html이 모바일(390px, DPR 2)에서 sea-1280.webp를 preload하는데 셸은 sea-768.webp를 써서 3초 뒤 경고가 떠요.)
  */
-const KNOWN_WARNINGS: RegExp[] = [/was preloaded using link preload but not used within a few seconds/];
+const KNOWN_WARNINGS: RegExp[] = [];
 
 interface Fixtures {
   allowedConsole: RegExp[];

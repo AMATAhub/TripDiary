@@ -66,6 +66,8 @@ export class AppStore {
   private queues = new Map<string, Promise<void>>();
   private pending = new Map<string, number>();
   private channel: BroadcastChannel | undefined;
+  /** 저장소에 실제로 들어 있는 것으로 확인된 마지막 여행 (저장 실패 때 여기로 되돌려요) */
+  private savedTrips = new Map<string, Trip>();
 
   constructor(private repo: Repository) {
     this.state = {
@@ -151,6 +153,7 @@ export class AppStore {
     const photos = keep<PhotoMeta>(rawPhotos, (item) => photoMetaSchema.safeParse(item));
     const shared = keep<SharedItinerary>(rawShared, (item) => sharedItinerarySchema.safeParse(item));
     const prefs = preferencesSchema.safeParse(rawPrefs ?? {});
+    this.savedTrips = new Map(trips.map((trip) => [trip.id, trip]));
     this.set({
       status: 'ready',
       trips,
@@ -204,6 +207,7 @@ export class AppStore {
           const parsed = tripSchema.safeParse(raw);
           if (!parsed.success) return;
           const remote = parsed.data;
+          this.savedTrips.set(remote.id, remote);
           const local = this.state.trips.find((trip) => trip.id === remote.id);
           if (local && (this.pending.get(`trip:${remote.id}`) ?? 0) > 0) {
             // 이 탭에도 아직 저장 중인 변경이 있어요 → 항목 단위로 합쳐요.
@@ -221,6 +225,7 @@ export class AppStore {
           return;
         }
         case 'trip-deleted':
+          this.savedTrips.delete(message.id);
           this.set({ trips: this.state.trips.filter((trip) => trip.id !== message.id) });
           return;
         case 'photos': {
@@ -303,19 +308,28 @@ export class AppStore {
 
   // ───────────── 여행 ─────────────
 
-  private persistTrip(trip: Trip, before: Trip | undefined): Promise<void> {
+  /** 화면의 여행을 저장소에 실제로 있는 상태로 되돌려요. */
+  private restoreSavedTrip(id: string): void {
+    const saved = this.savedTrips.get(id);
+    const others = this.state.trips.filter((item) => item.id !== id);
+    this.set({ trips: saved ? [...others, saved] : others });
+  }
+
+  private persistTrip(trip: Trip, _before?: Trip): Promise<void> {
+    const key = `trip:${trip.id}`;
     return this.enqueue(
-      `trip:${trip.id}`,
+      key,
       () => this.repo.putTrip(trip),
       () => {
-        // 그 사이 더 새로운 변경이 없을 때만 되돌려요.
-        const current = this.state.trips.find((item) => item.id === trip.id);
-        if (current !== trip) return;
-        this.set({
-          trips: before ? this.state.trips.map((item) => (item.id === trip.id ? before : item)) : this.state.trips.filter((item) => item.id !== trip.id),
-        });
+        // 뒤에 대기 중인 저장이 더 있으면 그 결과에 맡겨요. 마지막 저장까지 실패하면
+        // "마지막으로 저장에 성공한 상태"로 되돌려서 화면과 저장소가 어긋나지 않게 해요.
+        if ((this.pending.get(key) ?? 1) > 1) return;
+        this.restoreSavedTrip(trip.id);
       },
-      () => this.broadcast({ type: 'trip', id: trip.id }),
+      () => {
+        this.savedTrips.set(trip.id, trip);
+        this.broadcast({ type: 'trip', id: trip.id });
+      },
     );
   }
 
@@ -347,8 +361,14 @@ export class AppStore {
     void this.enqueue(
       `trip:${id}`,
       () => this.repo.deleteTrip(id),
-      () => this.set({ trips: [...this.state.trips.filter((trip) => trip.id !== id), before] }),
-      () => this.broadcast({ type: 'trip-deleted', id }),
+      () => {
+        if ((this.pending.get(`trip:${id}`) ?? 1) > 1) return;
+        this.restoreSavedTrip(id);
+      },
+      () => {
+        this.savedTrips.delete(id);
+        this.broadcast({ type: 'trip-deleted', id });
+      },
     );
     return () => {
       if (!this.getTrip(id)) {

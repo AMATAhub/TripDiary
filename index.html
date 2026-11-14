@@ -7,7 +7,9 @@
     <meta name="description" content="또떠나 — 계획은 가볍게, 추억은 오래. 여행 계획부터 사진 다이어리, 공유 일정까지 한 곳에서 이어 가요." />
     <title>또떠나 — 일상 밖으로, 나답게</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" as="image" href="/bg/sea-1280.webp" imagesrcset="/bg/sea-768.webp 768w, /bg/sea-1280.webp 1280w, /bg/sea-1920.webp 1920w" imagesizes="100vw" fetchpriority="high" />
+    <link rel="preload" as="image" href="/bg/sea-768.webp" media="(max-width: 767px)" fetchpriority="high" />
+    <link rel="preload" as="image" href="/bg/sea-1280.webp" media="(min-width: 768px) and (max-width: 1399px)" fetchpriority="high" />
+    <link rel="preload" as="image" href="/bg/sea-1920.webp" media="(min-width: 1400px)" fetchpriority="high" />
     <link rel="stylesheet" href="/fonts/pretendard.css" />
     <link rel="stylesheet" href="/fonts/gaegu.css" />
   </head>
