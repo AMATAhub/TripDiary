@@ -1,0 +1,17 @@
+배경 사진 라이선스 목록
+========================
+
+[기존 파일]
+- sea-*.webp (sea-1920.webp, sea-1280.webp, sea-768.webp)
+  원본 앱 번들에 들어 있던 해 질 녘 해변 사진. 출처 표기는 원본 앱 기준.
+
+[추가 파일]
+- sea-blue-*.webp (sea-blue-1920.webp, sea-blue-1280.webp, sea-blue-768.webp)
+  사진 제목: Aerial View of Seashore (aerial shot of a tranquil beach with lush forest and clear blue sea)
+  Photographer: Pok Rie
+  Photo page URL: https://www.pexels.com/photo/aerial-view-of-seashore-2341925/
+  Source site: Pexels (https://www.pexels.com)
+  License: Pexels License (무료 상업적 이용 가능, 출처 표기 불필요)
+  License URL: https://www.pexels.com/license/
+  Download date: 2026-11-14
+  Original size: 3600x2401 (JPEG), converted to WebP at 1920x1280, 1280x853, 768x512.
