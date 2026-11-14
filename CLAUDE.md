@@ -35,3 +35,26 @@ If you need agent-browser in a cloud container, set:
 export AGENT_BROWSER_ARGS=--no-sandbox
 export AGENT_BROWSER_CA_CERT=/root/.ccr/ca-bundle.crt
 ```
+
+## Multi-agent usage
+
+Start with a single agent. Use multiple agents only when a concrete reason applies, and state that reason before starting.
+
+Use multiple agents for:
+
+- **Verification after implementation:** once a change is finished, run `code-reviewer` as a separate pass. Add `security-reviewer` when the change touches auth, user input, or secrets. Run `e2e-runner` for changes that affect user flows.
+- **Parallel research across context boundaries:** for example, surveying the Next.js web app and the Expo app separately, or exploring a large part of the codebase with `Explore`. Each agent returns a summary, not full file contents.
+- **Cross-platform changes with a clear interface:** split the work along a shared API contract. Keep the contract definition in one place.
+
+Do not use multiple agents for:
+
+- Sequential steps of one task (implement → test → review inside one feature). Handoffs lose context.
+- Small, routine, or tightly coupled changes, such as single-file fixes.
+
+Cost: a multi-agent run uses several times more tokens than a single agent on the same task.
+
+Guidelines:
+
+- Give verification agents concrete criteria: run the full test suite, include negative cases, and do not accept a quick partial pass.
+- Keep parallel agents to a small number (2–3) unless the task clearly needs more.
+- For many tools, use deferred tool search (ToolSearch) rather than adding agents just to hold tools. The Vercel MCP server is an example.
