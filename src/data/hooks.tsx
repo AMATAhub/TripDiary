@@ -1,10 +1,9 @@
 import { type ReactNode, createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { PhotoMeta, Preferences, SharedItinerary, Trip } from '@/domain/types';
+import { PROFILE_PHOTO_TRIP_ID, type PhotoMeta, type Preferences, type SharedItinerary, type Trip } from '@/domain/types';
 import { getNow, subscribeClock } from '@/platform/clock';
 import type { AppState, AppStore } from './store';
 
-/** 프로필 배경 사진을 저장할 때 쓰는 가짜 여행 id */
-export const PROFILE_PHOTO_TRIP_ID = 'profile';
+export { PROFILE_PHOTO_TRIP_ID } from '@/domain/types';
 
 const StoreContext = createContext<AppStore | null>(null);
 

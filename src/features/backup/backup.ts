@@ -39,6 +39,7 @@ import {
 } from './photoArchive';
 import { photoIdOf, sanitizeImageRef, sanitizeTrip } from './sanitize';
 import { looksLikeZip } from './zip';
+import { PROFILE_PHOTO_TRIP_ID } from '@/domain/types';
 
 export type { SkipReason } from '@/domain/legacy';
 
@@ -48,8 +49,7 @@ const MAX_TRIPS = 2000;
 const MAX_LEGACY_TRIPS = 1000;
 const MAX_PHOTOS = 100_000;
 const IMPORTED_SUFFIX = ' (가져옴)';
-/** 프로필 배경 사진이 쓰는 가짜 여행 id (settings/ProfileTab.tsx의 PROFILE_TRIP_ID와 같아요) */
-export const PROFILE_PHOTO_TRIP_ID = 'profile';
+export { PROFILE_PHOTO_TRIP_ID };
 export const MAX_BACKUP_ZIP_BYTES = ARCHIVE_LIMITS.maxArchiveBytes;
 
 export const BACKUP_MESSAGES = {

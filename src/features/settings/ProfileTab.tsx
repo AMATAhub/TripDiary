@@ -1,3 +1,4 @@
+import { PROFILE_PHOTO_TRIP_ID } from '@/domain/types';
 import { type ChangeEvent, type DragEvent, useEffect, useRef, useState } from 'react';
 import { ImagePlus, Trash2, Upload } from 'lucide-react';
 import { useAppState, usePreferences, useStore, useTrips } from '@/data/hooks';
@@ -15,7 +16,7 @@ const THEME_ITEMS = [
   { value: 'dark', label: '다크' },
 ] as const;
 
-const PROFILE_TRIP_ID = 'profile';
+const PROFILE_TRIP_ID = PROFILE_PHOTO_TRIP_ID;
 
 function NameCard() {
   const preferences = usePreferences();

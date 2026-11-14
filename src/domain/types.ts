@@ -319,6 +319,9 @@ export const TRIP_STATUS_LABEL: Record<TripStatus, string> = {
   archived: '보관',
 };
 
+/** 프로필 배경 사진을 사진 저장소에 넣을 때 쓰는 가짜 여행 id (여행 사진 목록·통계에서 빠져요) */
+export const PROFILE_PHOTO_TRIP_ID = 'profile';
+
 export function newId(prefix: string): string {
   const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)

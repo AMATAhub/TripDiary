@@ -10,6 +10,7 @@
     position: absolute;
     height: 100%;
     min-height: 100dvh;
+    overflow: hidden;
   }
 }
 /* 사진 두 장을 겹쳐 두고 투명도만 바꿔요. 안 쓰는 쪽은 첫 렌더 뒤 한가할 때(data-warm) 불러와요.
@@ -95,6 +96,17 @@
   }
 }
 @media (max-width: 767px) {
+  /* 모바일은 셸이 화면 전체를 덮어서, 셸 뒤에는 배경 사진밖에 없어요. 스크롤할 때마다 페이지 전체 크기로
+     backdrop-filter를 다시 계산하는 대신(휴대폰 GPU에 가장 비싼 효과), 배경 사진 층 자체를 같은 값으로 흐리게 그려요.
+     보이는 결과는 같아요(셸 뒤 = 흐린 사진). 흐림 가장자리가 비치지 않게 층을 조금 크게 둬요. */
+  .shell {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .layer {
+    inset: -64px;
+    filter: var(--glass-shell-filter);
+  }
   .shell {
     width: 100%;
     min-height: 100dvh;
