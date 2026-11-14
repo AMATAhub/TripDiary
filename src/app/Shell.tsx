@@ -89,10 +89,12 @@ function Backdrop({ pathname }: { pathname: string }) {
   }, [variant]);
   useEffect(() => warmOtherVariant(getLoadVariant(), () => setWarm(true)), []);
 
+  // 이번 로드에 먼저 받은 사진(data-keep)은 화면을 옮겨 안 보이게 돼도 떼지 않아요 — 받은 것이 버려지지 않게(P29).
+  const kept = getLoadVariant();
   return (
     <div className={styles.backdrop} data-bg={variant} data-warm={warm ? '1' : undefined} aria-hidden="true">
-      <div className={cx(styles.layer, styles.sunset)} data-active={variant === 'sunset' ? '1' : undefined} />
-      <div className={cx(styles.layer, styles.blue)} data-active={variant === 'blue' ? '1' : undefined} />
+      <div className={cx(styles.layer, styles.sunset)} data-active={variant === 'sunset' ? '1' : undefined} data-keep={kept === 'sunset' ? '1' : undefined} />
+      <div className={cx(styles.layer, styles.blue)} data-active={variant === 'blue' ? '1' : undefined} data-keep={kept === 'blue' ? '1' : undefined} />
     </div>
   );
 }

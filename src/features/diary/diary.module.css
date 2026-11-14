@@ -205,7 +205,10 @@
 .dayChipNum {
   font-size: var(--fs-label);
   font-weight: 700;
-  opacity: 0.75;
+  color: var(--muted);
+}
+.dayChipActive .dayChipNum {
+  color: inherit;
 }
 .dayDot {
   position: absolute;

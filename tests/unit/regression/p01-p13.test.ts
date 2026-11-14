@@ -106,11 +106,40 @@ describe('P5: 글자 토큰의 대비가 4.5:1 이상이에요 (불투명한 대
     expect(contrast(t['--muted'] as string, t['--solid-card'] as string)).toBeGreaterThanOrEqual(4.5);
   });
 
-  // 아직 남은 결함: 유리 효과를 못 쓰는 환경(투명도 줄이기·backdrop-filter 미지원)의 대체 셸 배경(--solid-shell #dcebf6) 위에서
-  // --muted(#5f707a)는 약 4.22:1이라 4.5:1에 못 미쳐요 (원본은 3.71:1이었고 나아졌지만 기준 미달).
-  it.fails('P5: --muted는 대체 셸 배경(--solid-shell) 위에서도 4.5:1 이상이에요', () => {
+  // 유리 효과를 못 쓰는 환경(투명도 줄이기·backdrop-filter 미지원)의 대체 셸 배경(--solid-shell) 위에서도 같아야 해요.
+  it('P5: --muted는 대체 셸 배경(--solid-shell)과 카드 위에서도 4.5:1 이상이에요', () => {
     const t = tokens('light');
     expect(contrast(t['--muted'] as string, t['--solid-shell'] as string)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--muted'] as string, '#e1eff8')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('P5/P31: 연두·분홍 면 위의 글자 쌍이 라이트·다크 모두 4.5:1 이상이에요', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const t = tokens(mode);
+      for (const name of ['--ink', '--ink-2', '--muted', '--lime-ink', '--on-lime']) {
+        expect(contrast(t[name] as string, t['--lime-soft'] as string), `${mode} ${name} on --lime-soft`).toBeGreaterThanOrEqual(4.5);
+      }
+      // 반투명한 분홍 면은 카드(--solid-card) 위에 겹쳐 그려요 (알파는 tokens.css의 --pink-soft)
+      const alpha = Number(/--pink-soft:\s*rgb\([^)]*\/\s*([\d.]+)\)/.exec(readFileSync(join(ROOT, 'src/ui/tokens.css'), 'utf8').slice(mode === 'light' ? 0 : readFileSync(join(ROOT, 'src/ui/tokens.css'), 'utf8').indexOf("data-theme='dark'")))?.[1] ?? 0.32);
+      const card = parseInt((t['--solid-card'] as string).slice(1), 16);
+      const pink = [245, 188, 234];
+      const mix = [(card >> 16) & 255, (card >> 8) & 255, card & 255].map((c, i) => Math.round(c * (1 - alpha) + (pink[i] as number) * alpha));
+      const surface = `#${mix.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+      for (const name of ['--ink', '--muted', '--pink-ink']) {
+        expect(contrast(t[name] as string, surface), `${mode} ${name} on --pink-soft`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('P33: 셸(반투명 유리) 위에 바로 놓는 글자 --on-shell이 라이트에서 사진 위 가장 밝은·어두운 셸 색 모두 4.5:1 이상이에요', () => {
+    const t = tokens('light');
+    // 셸 = rgb(222 236 248 / .55) 위에 사진. 사진이 흰색(255)이거나 꽤 어두운 숲·바다(40,70,60)일 때
+    const shell = [222, 236, 248];
+    for (const photo of [[255, 255, 255], [20, 50, 40], [120, 160, 150]]) {
+      const mix = shell.map((c, i) => Math.round(c * 0.55 + (photo[i] as number) * 0.45));
+      const hex = `#${mix.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+      expect(contrast(t['--on-shell'] as string, hex), `on-shell on ${hex}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('다크에서도 글자 토큰이 4.5:1 이상이에요', () => {

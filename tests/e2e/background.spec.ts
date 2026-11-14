@@ -46,14 +46,31 @@ test.describe('배경 사진 번갈아 보이기', () => {
     await expect(backdrop(page)).toHaveAttribute('data-bg', 'sunset');
   });
 
-  test('쓰지 않은 preload 경고 없이 이번 사진만 미리 불러와요', async ({ page }) => {
+  test('쓰지 않은 preload 경고 없이 이번 사진만 먼저 불러와요', async ({ page }) => {
+    const warnings: string[] = [];
+    const requested: string[] = [];
+    page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text()));
+    page.on('request', (request) => request.url().includes('/bg/') && requested.push(request.url()));
+    await page.goto('/');
+    await expect(nav(page).getByRole('link', { name: '홈' })).toBeVisible();
+    // <link rel=preload>는 쓰지 않아요(화면을 옮기면 버려져 경고가 났어요 — AUDIT P29).
+    await expect(page.locator('link[rel="preload"][as="image"]')).toHaveCount(0);
+    expect(requested[0]).toMatch(/\/bg\/sea-\d+\.webp$/);
+    await page.waitForTimeout(4500);
+    expect(warnings).toEqual([]);
+  });
+
+  test('불러오자마자 화면을 두 번 옮겨도 경고가 없고 처음 받은 사진을 계속 달아 둬요 (P29)', async ({ page }) => {
     const warnings: string[] = [];
     page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text()));
     await page.goto('/');
-    await expect(nav(page).getByRole('link', { name: '홈' })).toBeVisible();
-    const preloads = await page.locator('link[rel="preload"][as="image"]').evaluateAll((links) => links.map((l) => (l as HTMLLinkElement).getAttribute('href')));
-    expect(preloads).toHaveLength(3);
-    expect(preloads.every((href) => href?.includes('/bg/sea-') && !href.includes('blue'))).toBe(true);
+    await nav(page).getByRole('link', { name: '내 여행' }).click();
+    await nav(page).getByRole('link', { name: '통계' }).click();
+    await nav(page).getByRole('link', { name: '내 여행' }).click();
+    await expect(backdrop(page)).toHaveAttribute('data-bg', 'blue');
+    const kept = page.locator('[data-bg] > [data-keep]');
+    await expect(kept).toHaveCount(1);
+    expect(await kept.evaluate((el) => getComputedStyle(el).backgroundImage)).toMatch(/\/bg\/sea-\d+\.webp/);
     await page.waitForTimeout(4500);
     expect(warnings).toEqual([]);
   });

@@ -131,7 +131,7 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
       const element = document.createElement('span');
       element.className = cx(styles.marker, toneClass(point.tone), !markerText(point, index, !!route) && styles.markerDot);
       element.textContent = markerText(point, index, !!route);
-      const icon = L.divIcon({ html: element, className: styles.markerHost, iconSize: [28, 28], iconAnchor: [14, 14] });
+      const icon = L.divIcon({ html: element, className: styles.markerHost, iconSize: [44, 44], iconAnchor: [22, 22] });
       const marker = L.marker([point.lat, point.lng], { icon, title: point.name, keyboard: true, riseOnHover: true });
       marker.on('click', () => onSelectRef.current?.(point.id));
       marker.addTo(layer);

@@ -57,12 +57,6 @@ export function bgWidthForViewport(viewportWidth: number): BgWidth {
   return 1920;
 }
 
-const PRELOAD_MEDIA: { width: BgWidth; media: string }[] = [
-  { width: 768, media: '(max-width: 767px)' },
-  { width: 1280, media: '(min-width: 768px) and (max-width: 1399px)' },
-  { width: 1920, media: '(min-width: 1400px)' },
-];
-
 let loadVariant: BgVariant | null = null;
 
 /** 이번 로드의 변형(처음 부를 때 한 번 정하고 저장해요). */
@@ -74,18 +68,24 @@ export function getLoadVariant(): BgVariant {
   return loadVariant;
 }
 
-/** 이번 로드에 쓸 사진만 media 조건으로 preload. 앱보다 먼저 불러요. */
-export function preloadLoadVariant(): void {
+let loadImage: HTMLImageElement | null = null;
+
+/**
+ * 이번 로드에 쓸 사진을 앱보다 먼저 받기 시작해요.
+ * `<link rel=preload>`를 쓰지 않아요: 첫 화면이 뜨기 전에 화면을 옮기거나(배경이 바뀜) 첫 렌더가 늦으면
+ * "preloaded but not used" 경고가 나고 받은 사진이 버려졌어요(AUDIT P29). Image 객체로 받으면 그 자체가
+ * 쓰는 쪽이라 경고가 없고, 같은 주소를 CSS 배경이 그대로 캐시에서 써요. 이번 변형의 층은 화면을 옮겨도
+ * 배경 사진을 계속 달고 있어서(Shell의 data-keep) 받은 사진이 버려지지 않아요.
+ */
+export function preloadLoadVariant(): string | null {
   const variant = getLoadVariant();
-  for (const { width, media } of PRELOAD_MEDIA) {
-    const link = document.createElement('link');
-    link.rel = 'preload';
-    link.as = 'image';
-    link.href = bgUrl(variant, width);
-    link.media = media;
-    link.setAttribute('fetchpriority', 'high');
-    document.head.appendChild(link);
-  }
+  if (typeof Image === 'undefined') return null;
+  const image = new Image();
+  image.decoding = 'async';
+  image.setAttribute('fetchpriority', 'high');
+  image.src = bgUrl(variant, bgWidthForViewport(window.innerWidth));
+  loadImage = image; // 받는 동안 가비지 컬렉션으로 요청이 끊기지 않게 잡아 둬요.
+  return loadImage.src;
 }
 
 /** 다른 변형을 첫 렌더 뒤 한가할 때 낮은 우선순위로 받아 둬요. 다 받으면 onReady. */

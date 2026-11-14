@@ -51,6 +51,11 @@
   background: transparent;
   border: 0;
 }
+/* 눌리는 칸은 44×44(터치 기준)이고, 보이는 점은 그대로 가운데에 둬요 */
+.markerHost:global(.leaflet-marker-icon) {
+  display: grid;
+  place-items: center;
+}
 .marker {
   display: grid;
   place-items: center;
@@ -66,7 +71,6 @@
 .markerDot {
   width: 16px;
   height: 16px;
-  margin: 6px;
 }
 .markerSelected {
   transform: scale(1.22);

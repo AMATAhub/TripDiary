@@ -12,7 +12,8 @@
     min-height: 100dvh;
   }
 }
-/* 사진 두 장을 겹쳐 두고 투명도만 바꿔요. 안 쓰는 쪽은 첫 렌더 뒤 한가할 때(data-warm) 불러와요. */
+/* 사진 두 장을 겹쳐 두고 투명도만 바꿔요. 안 쓰는 쪽은 첫 렌더 뒤 한가할 때(data-warm) 불러와요.
+   이번 로드에 먼저 받은 쪽(data-keep)은 안 보일 때도 사진을 달아 둬요(받은 것이 버려지지 않게). */
 .layer {
   position: absolute;
   inset: 0;
@@ -30,29 +31,35 @@
   }
 }
 .sunset[data-active],
+.sunset[data-keep],
 .backdrop[data-warm] .sunset {
   background-image: url('/bg/sea-1280.webp');
 }
 .blue[data-active],
+.blue[data-keep],
 .backdrop[data-warm] .blue {
   background-image: url('/bg/sea-blue-1280.webp');
 }
 @media (min-width: 1400px) {
   .sunset[data-active],
+  .sunset[data-keep],
   .backdrop[data-warm] .sunset {
     background-image: url('/bg/sea-1920.webp');
   }
   .blue[data-active],
+  .blue[data-keep],
   .backdrop[data-warm] .blue {
     background-image: url('/bg/sea-blue-1920.webp');
   }
 }
 @media (max-width: 767px) {
   .sunset[data-active],
+  .sunset[data-keep],
   .backdrop[data-warm] .sunset {
     background-image: url('/bg/sea-768.webp');
   }
   .blue[data-active],
+  .blue[data-keep],
   .backdrop[data-warm] .blue {
     background-image: url('/bg/sea-blue-768.webp');
   }

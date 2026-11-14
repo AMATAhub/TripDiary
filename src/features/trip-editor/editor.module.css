@@ -220,6 +220,9 @@
 .inRange .day {
   color: var(--on-lime);
 }
+.inRange .dayEdge {
+  color: var(--pink-btn-text);
+}
 .day:hover {
   background: var(--hairline);
 }

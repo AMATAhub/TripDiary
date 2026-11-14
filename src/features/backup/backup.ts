@@ -3,9 +3,11 @@
  *
  * - exportBackup: 지금 상태 → 새 형식 JSON 파일. 이상한 여행 하나 때문에 전체가 실패하지 않아요(원본 B3).
  *   커버·장소 이미지 참조도 그대로 담아요(원본 B4). 사진 파일(바이너리)은 담지 않아요.
- * - parseBackupFile: 파일을 믿지 않고 읽어요. 8MB 한도, JSON 오류, 새 형식 / 원본 형식 / 다른 앱 형식 구분,
- *   항목별 검증과 건너뛴 이유.
+ * - exportBackupZip: 같은 JSON(photosIncluded: true) + 사진 파일을 ZIP 하나로 (photoArchive.ts, P27).
+ * - parseBackupFile: 파일을 믿지 않고 읽어요. 앞 바이트로 ZIP/JSON을 구분하고(확장자는 보지 않아요),
+ *   JSON 8MB·ZIP 2GB·사진 20MB 한도, JSON 오류, 새 형식 / 원본 형식 / 다른 앱 형식 구분, 항목별 검증과 건너뛴 이유.
  * - applyBackup: append(기본)는 기존 여행을 절대 덮어쓰지 않아요. replace는 초기화 뒤 복원할 때만.
+ *   ZIP이면 사진 파일도 store.addPhoto로 되살려요(SHA-256 hash로 중복 확인, append에서 이름 바꾼 여행은 사진 id도 새로).
  */
 import type { AppState, AppStore } from '@/data/store';
 import { dateInTimeZone, deviceTimeZone } from '@/domain/date';
@@ -23,7 +25,20 @@ import {
   tripSchema,
 } from '@/domain/types';
 import { getNow } from '@/platform/clock';
+import {
+  ARCHIVE_LIMITS,
+  ArchiveError,
+  type ArchivePhotoFiles,
+  type ArchiveProgress,
+  type PhotoBlobGetter,
+  buildPhotoArchive,
+  openPhotoArchive,
+  readArchivePhoto,
+  sumPhotoBytes,
+  yieldToUi,
+} from './photoArchive';
 import { photoIdOf, sanitizeImageRef, sanitizeTrip } from './sanitize';
+import { looksLikeZip } from './zip';
 
 export type { SkipReason } from '@/domain/legacy';
 
@@ -33,6 +48,9 @@ const MAX_TRIPS = 2000;
 const MAX_LEGACY_TRIPS = 1000;
 const MAX_PHOTOS = 100_000;
 const IMPORTED_SUFFIX = ' (가져옴)';
+/** 프로필 배경 사진이 쓰는 가짜 여행 id (settings/ProfileTab.tsx의 PROFILE_TRIP_ID와 같아요) */
+export const PROFILE_PHOTO_TRIP_ID = 'profile';
+export const MAX_BACKUP_ZIP_BYTES = ARCHIVE_LIMITS.maxArchiveBytes;
 
 export const BACKUP_MESSAGES = {
   tooLarge: '기록 파일은 8MB 이하로 선택해 주세요. 사진 원본은 따로 보관해 주세요.',
@@ -45,6 +63,13 @@ export const BACKUP_MESSAGES = {
   noValidTrips: '파일 안의 여행을 하나도 읽지 못했어요. 지금 기록은 그대로예요.',
   applyFailed: '가져오는 중에 기기에 저장하지 못했어요. 기존 기록은 그대로예요.',
   notParsed: '먼저 백업 파일을 다시 선택해 주세요. 지금 기록은 그대로예요.',
+  zipTooLarge: '사진 백업(ZIP)은 2GB 이하만 가져올 수 있어요. 지금 기록은 그대로예요.',
+  zipInvalid: 'ZIP 파일을 읽지 못했어요. 파일이 손상됐을 수 있어요. 지금 기록은 그대로예요.',
+  zipUnsafe: '안전하지 않은 파일 이름(상위 폴더·절대 경로·중복)이 들어 있어서 열지 않았어요. 지금 기록은 그대로예요.',
+  zipNotBackup: '또떠나 백업 ZIP이 아니에요. ‘사진까지 함께 내려받기’로 만든 파일을 선택해 주세요.',
+  zipJsonTooLarge: 'ZIP 안의 기록 파일(backup.json)이 8MB를 넘어서 가져올 수 없어요. 지금 기록은 그대로예요.',
+  zipExportTooLarge: '사진이 많아서 백업 파일이 2GB를 넘어요. 기록은 그대로예요. 오래된 사진을 정리한 뒤 다시 시도해 주세요.',
+  zipExportFailed: '사진 백업 파일을 만들지 못했어요. 기록은 그대로예요.',
 } as const;
 
 // ───────────────────────── 내보내기 ─────────────────────────
@@ -55,9 +80,10 @@ export interface ExportSummary {
   schedule: number;
   visits: number;
   notes: number;
-  /** 사진 정보(메타데이터) 수. 사진 파일은 들어 있지 않아요. */
+  /** 사진 정보(메타데이터) 수. JSON에는 사진 파일이 들어 있지 않아요. */
   photos: number;
-  photosIncluded: false;
+  /** 사진 파일까지 담았는지 (JSON = false, ZIP = true) */
+  photosIncluded: boolean;
   /** 빼고 담은 샘플 여행 수 */
   samplesExcluded: number;
   /** 검증에 걸려 빼고 담은 여행 */
@@ -75,11 +101,20 @@ export interface ExportOptions {
   now?: Date;
 }
 
-export function backupFileName(now: Date = getNow()): string {
-  return `ttotteona-backup-${dateInTimeZone(now, deviceTimeZone())}.json`;
+export function backupFileName(now: Date = getNow(), extension: 'json' | 'zip' = 'json'): string {
+  return `ttotteona-backup-${dateInTimeZone(now, deviceTimeZone())}.${extension}`;
 }
 
-export function exportBackup(state: AppState, options: ExportOptions = {}): { blob: Blob; fileName: string; summary: ExportSummary } {
+interface CollectedBackup {
+  backup: Backup;
+  trips: Trip[];
+  photos: PhotoMeta[];
+  excluded: SkipReason[];
+  samplesExcluded: number;
+}
+
+/** 내보낼 내용을 모아요. withProfilePhoto면 프로필 배경 사진 정보도 넣어요(ZIP 전용). */
+function collectBackup(state: AppState, options: ExportOptions, withProfilePhoto: boolean): CollectedBackup {
   const now = options.now ?? getNow();
   const trips: Trip[] = [];
   const excluded: SkipReason[] = [];
@@ -95,9 +130,11 @@ export function exportBackup(state: AppState, options: ExportOptions = {}): { bl
     else excluded.push({ what: `여행 ‘${String((trip as { name?: unknown }).name ?? '').slice(0, 60)}’`, reason: '저장된 형식이 맞지 않아 빼고 담았어요' });
   }
   const tripIds = new Set(trips.map((trip) => trip.id));
+  const avatarId = withProfilePhoto ? photoIdOf(state.preferences.avatar) : undefined;
   const photos: PhotoMeta[] = [];
   for (const photo of state.photos) {
-    if (!tripIds.has(photo.tripId)) continue;
+    const profile = photo.tripId === PROFILE_PHOTO_TRIP_ID && photo.id === avatarId;
+    if (!tripIds.has(photo.tripId) && !profile) continue;
     const parsed = photoMetaSchema.safeParse(photo);
     if (parsed.success) photos.push(parsed.data);
   }
@@ -110,41 +147,132 @@ export function exportBackup(state: AppState, options: ExportOptions = {}): { bl
     photos,
     ...(prefs.success ? { preferences: prefs.data } : {}),
   };
-  const json = JSON.stringify(backup, null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
+  return { backup, trips, photos, excluded, samplesExcluded };
+}
+
+function summarize(collected: CollectedBackup, bytes: number, jsonBytes: number, photosIncluded: boolean, lead: string[]): ExportSummary {
+  const { trips, photos, excluded, samplesExcluded } = collected;
   const count = (pick: (trip: Trip) => number) => trips.reduce((sum, trip) => sum + pick(trip), 0);
-  const overImportLimit = blob.size > MAX_BACKUP_BYTES;
-  const parts = [
-    trips.length > 0 ? `여행 ${trips.length}개와 사진 정보 ${photos.length}개를 담았어요.` : '담을 여행이 없어서 설정만 담았어요.',
-    '사진 파일은 들어가지 않으니 원본 사진은 따로 보관해 주세요.',
-  ];
+  const overImportLimit = jsonBytes > MAX_BACKUP_BYTES;
+  const parts = [...lead];
   if (samplesExcluded > 0) parts.push(`샘플 여행 ${samplesExcluded}개는 뺐어요.`);
   if (excluded.length > 0) parts.push(`형식이 맞지 않는 여행 ${excluded.length}개는 빼고 담았어요.`);
-  if (overImportLimit) parts.push('파일이 8MB를 넘어서 다시 가져오려면 나눠야 할 수 있어요.');
+  if (overImportLimit) parts.push('기록이 8MB를 넘어서 다시 가져오려면 나눠야 할 수 있어요.');
   return {
-    blob,
-    fileName: backupFileName(now),
-    summary: {
-      trips: trips.length,
-      places: count((trip) => trip.places.length),
-      schedule: count((trip) => trip.schedule.length),
-      visits: count((trip) => trip.visits.length),
-      notes: count((trip) => trip.notes.length),
-      photos: photos.length,
-      photosIncluded: false,
-      samplesExcluded,
-      excluded,
-      bytes: blob.size,
-      overImportLimit,
-      message: parts.join(' '),
-    },
+    trips: trips.length,
+    places: count((trip) => trip.places.length),
+    schedule: count((trip) => trip.schedule.length),
+    visits: count((trip) => trip.visits.length),
+    notes: count((trip) => trip.notes.length),
+    photos: photos.length,
+    photosIncluded,
+    samplesExcluded,
+    excluded,
+    bytes,
+    overImportLimit,
+    message: parts.join(' '),
+  };
+}
+
+/** 기록만 담은 JSON 백업. 사진 파일은 들어가지 않아요(사진까지는 exportBackupZip). */
+export function exportBackup(state: AppState, options: ExportOptions = {}): { blob: Blob; fileName: string; summary: ExportSummary } {
+  const now = options.now ?? getNow();
+  const collected = collectBackup(state, { ...options, now }, false);
+  const json = JSON.stringify(collected.backup, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const lead = [
+    collected.trips.length > 0 ? `여행 ${collected.trips.length}개와 사진 정보 ${collected.photos.length}개를 담았어요.` : '담을 여행이 없어서 설정만 담았어요.',
+    '사진 파일은 들어가지 않으니 사진까지 보관하려면 ‘사진까지 함께 내려받기’를 써 주세요.',
+  ];
+  return { blob, fileName: backupFileName(now), summary: summarize(collected, blob.size, blob.size, false, lead) };
+}
+
+// ───────────────────────── 사진까지 담은 ZIP ─────────────────────────
+
+export interface ZipExportSummary extends ExportSummary {
+  photosIncluded: true;
+  /** 사진 파일까지 담은 사진 수 */
+  photoFiles: number;
+  /** 이 기기에 파일이 없어 정보만 담은 사진 수 */
+  photosWithoutFile: number;
+}
+
+export interface ZipExportOptions extends ExportOptions {
+  /** 사진 한 장을 담을 때마다 불러요 ("사진 120 / 500장 담는 중") */
+  onProgress?: (progress: ArchiveProgress) => void;
+  signal?: AbortSignal;
+  /** 테스트용: ZIP 최대 크기 (기본 2GB) */
+  maxBytes?: number;
+}
+
+export interface ZipEstimate {
+  /** 담을 사진 정보 수 */
+  photos: number;
+  /** 그중 이 기기에 파일이 있는 사진 수 */
+  withFile: number;
+  /** 예상 크기(바이트): 사진 파일 크기 합 + 기록 JSON + ZIP 머리 */
+  bytes: number;
+  /** 2GB 한도를 넘는지 */
+  overLimit: boolean;
+}
+
+/** 만들기 전에 보여 줄 예상 크기. 사진 파일 크기(사본 + 썸네일)를 더해요. 사진 내용은 읽지 않아요. */
+export async function estimateBackupZip(state: AppState, getBlob: PhotoBlobGetter, options: ExportOptions & { signal?: AbortSignal } = {}): Promise<ZipEstimate> {
+  const collected = collectBackup(state, options, true);
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(collected.backup, null, 2)).length;
+  const { bytes, withFile } = await sumPhotoBytes(collected.photos.map((photo) => photo.id), getBlob, options.signal);
+  const total = bytes + jsonBytes + 200;
+  return { photos: collected.photos.length, withFile, bytes: total, overLimit: total > MAX_BACKUP_ZIP_BYTES };
+}
+
+/**
+ * 기록 JSON(photosIncluded: true) + 사진 파일 → ZIP 하나. 사진은 한 장씩 담고 사이사이 화면에 양보해요.
+ * 실패하면 ZipError(too-large 등) 또는 AbortError를 던져요. 저장된 기록은 건드리지 않아요.
+ */
+export async function exportBackupZip(
+  state: AppState,
+  getBlob: PhotoBlobGetter,
+  options: ZipExportOptions = {},
+): Promise<{ blob: Blob; fileName: string; summary: ZipExportSummary }> {
+  const now = options.now ?? getNow();
+  const collected = collectBackup(state, { ...options, now }, true);
+  const json = JSON.stringify({ ...collected.backup, photosIncluded: true }, null, 2);
+  const built = await buildPhotoArchive(
+    json,
+    collected.photos.map((photo) => photo.id),
+    getBlob,
+    { onProgress: options.onProgress, signal: options.signal, modified: now, maxBytes: options.maxBytes },
+  );
+  const jsonBytes = new TextEncoder().encode(json).length;
+  const lead = [
+    collected.trips.length > 0
+      ? `여행 ${collected.trips.length}개와 사진 ${built.photoFiles}장을 사진 파일까지 ZIP 하나에 담았어요.`
+      : `담을 여행이 없어서 설정${built.photoFiles > 0 ? `과 사진 ${built.photoFiles}장` : ''}만 담았어요.`,
+  ];
+  if (built.missing.length > 0) lead.push(`사진 ${built.missing.length}장은 이 기기에 파일이 없어 정보만 담았어요.`);
+  const summary = summarize(collected, built.blob.size, jsonBytes, true, lead);
+  return {
+    blob: built.blob,
+    fileName: backupFileName(now, 'zip'),
+    summary: { ...summary, photosIncluded: true, photoFiles: built.photoFiles, photosWithoutFile: built.missing.length },
   };
 }
 
 // ───────────────────────── 파일 읽기 ─────────────────────────
 
 export type BackupFormat = 'ttotteona-v2' | 'ttotteona-legacy-v1';
-export type BackupErrorKind = 'too-large' | 'read-failed' | 'invalid-json' | 'other-app' | 'unsupported-version' | 'empty' | 'no-valid-trips';
+export type BackupErrorKind =
+  | 'too-large'
+  | 'read-failed'
+  | 'invalid-json'
+  | 'other-app'
+  | 'unsupported-version'
+  | 'empty'
+  | 'no-valid-trips'
+  /** ZIP 구조가 깨졌거나 지원하지 않는 형식 */
+  | 'invalid-zip'
+  /** 경로 조작·절대 경로·중복 이름이 든 ZIP */
+  | 'unsafe-zip';
 
 export interface BackupCounts {
   trips: number;
@@ -152,17 +280,29 @@ export interface BackupCounts {
   visits: number;
   notes: number;
   photos: number;
+  /** 그중 사진 파일까지 들어 있는 사진 수 (JSON은 0) */
+  photoFiles: number;
+}
+
+/** ZIP으로 가져올 때 사진 파일이 있는 곳 (아직 읽지 않았어요) */
+export interface BackupArchive {
+  file: Blob;
+  /** 사진 id(파일에 적힌 그대로) → ZIP 항목 */
+  files: Map<string, ArchivePhotoFiles>;
 }
 
 export interface ParsedBackupOk {
   ok: true;
   format: BackupFormat;
+  /** 파일 모양: JSON 하나 또는 사진까지 담은 ZIP */
+  container: 'json' | 'zip';
   fileName: string;
   exportedAt?: string;
   /** 검증을 통과한, 가져올 준비가 된 여행 */
   trips: Trip[];
-  /** 사진 정보(파일 없음) */
+  /** 사진 정보. ZIP이면 archive에 사진 파일이 있을 수 있어요. */
   photos: PhotoMeta[];
+  archive?: BackupArchive;
   preferences?: Preferences;
   skipped: SkipReason[];
   counts: BackupCounts;
@@ -210,9 +350,19 @@ function safeFileLabel(file: Blob): string {
   return typeof name === 'string' ? stripControl(name).slice(0, 120) : '';
 }
 
-/** 파일 → 가져오기 미리보기. 예외를 던지지 않아요. */
+/**
+ * 파일 → 가져오기 미리보기. 예외를 던지지 않아요.
+ * 앞 4바이트가 ZIP 서명(PK\x03\x04)이면 사진 백업 ZIP으로, 아니면 JSON으로 읽어요(확장자는 보지 않아요).
+ */
 export async function parseBackupFile(file: File | Blob): Promise<ParsedBackup> {
   const fileName = safeFileLabel(file);
+  let zip: boolean;
+  try {
+    zip = await looksLikeZip(file);
+  } catch {
+    return fail('read-failed', fileName, BACKUP_MESSAGES.readFailed);
+  }
+  if (zip) return parseZipBackup(file, fileName);
   if (file.size > MAX_BACKUP_BYTES) return fail('too-large', fileName, BACKUP_MESSAGES.tooLarge);
   let text: string;
   try {
@@ -221,6 +371,33 @@ export async function parseBackupFile(file: File | Blob): Promise<ParsedBackup> 
     return fail('read-failed', fileName, BACKUP_MESSAGES.readFailed);
   }
   return parseBackupText(text, fileName);
+}
+
+async function parseZipBackup(file: Blob, fileName: string): Promise<ParsedBackup> {
+  if (file.size > MAX_BACKUP_ZIP_BYTES) return fail('too-large', fileName, BACKUP_MESSAGES.zipTooLarge);
+  let opened: Awaited<ReturnType<typeof openPhotoArchive>>;
+  try {
+    opened = await openPhotoArchive(file, MAX_BACKUP_BYTES);
+  } catch (error) {
+    const kind = error instanceof ArchiveError ? error.kind : 'invalid-zip';
+    if (kind === 'too-large') return fail('too-large', fileName, BACKUP_MESSAGES.zipTooLarge);
+    if (kind === 'json-too-large') return fail('too-large', fileName, BACKUP_MESSAGES.zipJsonTooLarge);
+    if (kind === 'unsafe-zip') return fail('unsafe-zip', fileName, BACKUP_MESSAGES.zipUnsafe);
+    if (kind === 'not-backup') return fail('other-app', fileName, BACKUP_MESSAGES.zipNotBackup);
+    return fail('invalid-zip', fileName, BACKUP_MESSAGES.zipInvalid);
+  }
+  const parsed = parseBackupText(opened.json, fileName);
+  if (!parsed.ok) return parsed;
+  const files = new Map<string, ArchivePhotoFiles>();
+  for (const photo of parsed.photos) {
+    const found = opened.photos.get(photo.id);
+    if (found) files.set(photo.id, found);
+  }
+  const skipped = [...parsed.skipped];
+  if (opened.oversizedPhotos > 0) skipped.push({ what: `사진 파일 ${opened.oversizedPhotos}개`, reason: `한 장에 ${Math.round(ARCHIVE_LIMITS.maxPhotoBytes / (1024 * 1024))}MB를 넘어서 가져오지 않아요` });
+  const stray = opened.ignoredEntries + (opened.photos.size - files.size);
+  if (stray > 0) skipped.push({ what: `ZIP 안의 파일 ${stray}개`, reason: '백업에 적힌 사진이 아니거나 이름 규칙에 맞지 않아 건너뛰어요' });
+  return done(parsed.format, fileName, parsed.trips, parsed.photos, skipped, parsed.preferences, parsed.exportedAt, { file, files });
 }
 
 /** 문자열 → 미리보기 (붙여넣기·테스트용). */
@@ -266,10 +443,13 @@ function parseNewFormat(data: Record<string, unknown>, fileName: string): Parsed
   const photos: PhotoMeta[] = [];
   const photoIds = new Set<string>();
   const rawPhotos = Array.isArray(data.photos) ? data.photos : [];
+  // 프로필 배경 사진(사진 백업 ZIP에만 있어요)은 설정의 avatar가 가리키는 한 장만 받아요.
+  const avatarId = isObj(data.preferences) && typeof data.preferences.avatar === 'string' ? photoIdOf(data.preferences.avatar) : undefined;
   let badPhotos = 0;
   for (const raw of rawPhotos.slice(0, MAX_PHOTOS)) {
     const parsed = photoMetaSchema.safeParse(raw);
-    if (!parsed.success || !ids.has(parsed.data.tripId) || photoIds.has(parsed.data.id)) {
+    const owned = parsed.success && (ids.has(parsed.data.tripId) || (parsed.data.tripId === PROFILE_PHOTO_TRIP_ID && parsed.data.id === avatarId));
+    if (!parsed.success || !owned || photoIds.has(parsed.data.id)) {
       badPhotos += 1;
       continue;
     }
@@ -307,6 +487,7 @@ function done(
   skipped: SkipReason[],
   preferences: Preferences | undefined,
   exportedAt: string | undefined,
+  archive?: BackupArchive,
 ): ParsedBackupOk {
   const sum = (pick: (trip: Trip) => number) => trips.reduce((total, trip) => total + pick(trip), 0);
   const counts: BackupCounts = {
@@ -315,19 +496,28 @@ function done(
     visits: sum((trip) => trip.visits.length),
     notes: sum((trip) => trip.notes.length),
     photos: photos.length,
+    photoFiles: archive?.files.size ?? 0,
   };
   const parts: string[] = [];
   if (format === 'ttotteona-legacy-v1') parts.push('이전 또떠나에서 만든 백업이에요.');
   parts.push(`여행 ${counts.trips}개 · 일정 ${counts.schedule}개 · 방문 기록 ${counts.visits}개 · 하루 메모 ${counts.notes}개를 가져올 수 있어요.`);
   if (skipped.length > 0) parts.push(`읽지 못한 항목 ${skipped.length}개는 빼고 가져와요.`);
-  if (counts.photos > 0) parts.push(`사진 정보 ${counts.photos}개가 있지만 사진 파일은 백업에 들어 있지 않아요.`);
+  if (archive) {
+    if (counts.photoFiles > 0) parts.push(`사진 ${counts.photoFiles}장은 사진 파일까지 함께 되살려요.`);
+    const withoutFile = counts.photos - counts.photoFiles;
+    if (withoutFile > 0) parts.push(`사진 정보 ${withoutFile}개는 파일 없이 들어 있어요.`);
+  } else if (counts.photos > 0) {
+    parts.push(`사진 정보 ${counts.photos}개가 있지만 사진 파일은 백업에 들어 있지 않아요.`);
+  }
   return {
     ok: true,
     format,
+    container: archive ? 'zip' : 'json',
     fileName,
     ...(exportedAt ? { exportedAt } : {}),
     trips,
     photos,
+    ...(archive ? { archive } : {}),
     ...(preferences ? { preferences } : {}),
     skipped,
     counts,
@@ -354,11 +544,24 @@ export interface ApplyResult {
   failed: number;
   /** 이 기기에 사진 파일이 남아 있어서 함께 연결한 사진 정보 수 */
   photosAdded: number;
-  /** 파일이 이 기기에 없어 옮기지 않은 사진 정보 수 */
+  /** 파일이 이 기기에도 백업에도 없어 옮기지 않은 사진 정보 수 */
   photosWithoutFile: number;
+  /** ZIP의 사진 파일로 되살린 사진 수 */
+  photosRestored: number;
+  /** 이미 이 기기에 있어서(같은 id 또는 같은 여행의 같은 SHA-256) 건너뛴 사진 수 */
+  photosAlreadyPresent: number;
+  /** ZIP 안 파일이 손상됐거나(CRC) 사진이 아니어서 넣지 못한 수 */
+  photosDamaged: number;
+  /** 기기에 저장하지 못한 사진 수 (저장 공간 부족 등. 첫 실패에서 멈춰요) */
+  photosSaveFailed: number;
   preferencesRestored: boolean;
   /** 토스트에 그대로 쓸 해요체 문장 */
   message: string;
+}
+
+export interface ApplyOptions {
+  /** ZIP 사진을 한 장 넣을 때마다 불러요 ("사진 120 / 500장 되살리는 중") */
+  onProgress?: (progress: ArchiveProgress) => void;
 }
 
 const applied = new WeakMap<object, Promise<ApplyResult>>();
@@ -371,28 +574,56 @@ const applied = new WeakMap<object, Promise<ApplyResult>>();
  *   이미 같은 여행(같은 id·rev·updatedAt)이 있으면 건너뛰어요.
  * - replace: 초기화 뒤 복원용. 같은 id 여행을 파일 내용으로 바꾸고 설정도 되돌려요.
  *   파일에 없는 기존 여행은 지우지 않아요.
+ * - ZIP: 사진 파일을 먼저 한 장씩 store.addPhoto로 넣고(CRC·이미지 서명 확인), 실제로 들어간 사진만
+ *   여행 커버·장소 이미지(`photo:<id>`)로 남겨요. 사진 id는 그대로 쓰되, append에서 이름을 바꿔 넣은
+ *   여행의 사진과 id가 겹치는 사진은 새 id를 받고 참조도 같이 바뀌어요. 같은 여행에 같은 SHA-256 사진이
+ *   이미 있으면 건너뛰어요.
  */
-export function applyBackup(store: AppStore, parsed: ParsedBackup, mode: ApplyMode = 'append'): Promise<ApplyResult> {
+export function applyBackup(store: AppStore, parsed: ParsedBackup, mode: ApplyMode = 'append', options: ApplyOptions = {}): Promise<ApplyResult> {
   const existing = applied.get(parsed);
   if (existing) return existing;
-  const run = runApply(store, parsed, mode);
+  const run = runApply(store, parsed, mode, options);
   applied.set(parsed, run);
   return run;
 }
 
 function emptyResult(mode: ApplyMode, message: string): ApplyResult {
-  return { ok: false, mode, added: 0, renamed: 0, overwritten: 0, alreadyPresent: 0, failed: 0, photosAdded: 0, photosWithoutFile: 0, preferencesRestored: false, message };
+  return {
+    ok: false,
+    mode,
+    added: 0,
+    renamed: 0,
+    overwritten: 0,
+    alreadyPresent: 0,
+    failed: 0,
+    photosAdded: 0,
+    photosWithoutFile: 0,
+    photosRestored: 0,
+    photosAlreadyPresent: 0,
+    photosDamaged: 0,
+    photosSaveFailed: 0,
+    preferencesRestored: false,
+    message,
+  };
 }
 
-async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode): Promise<ApplyResult> {
+interface QueuedPhoto {
+  sourceId: string;
+  meta: PhotoMeta;
+  files: ArchivePhotoFiles;
+}
+
+async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode, options: ApplyOptions): Promise<ApplyResult> {
   if (!parsed.ok) return emptyResult(mode, BACKUP_MESSAGES.notParsed);
   await store.flush();
   const state = store.getState();
   const current = new Map(state.trips.map((trip) => [trip.id, trip] as const));
-  const knownPhotoIds = new Set(state.photos.map((photo) => photo.id));
+  const knownPhotos = new Map(state.photos.map((photo) => [photo.id, photo] as const));
 
-  // 사진 정보는 이 기기에 파일이 남아 있을 때만 연결해요 (파일 없는 사진 칸이 생기지 않게).
+  // 사진 정보는 이 기기에 파일이 남아 있거나 ZIP에 파일이 있을 때만 연결해요 (파일 없는 사진 칸이 생기지 않게).
   const keptTripIds = new Set<string>();
+  /** 파일 속 여행 id → 이 기기에서의 여행 id (그대로 / 새 id / 이미 있는 여행) */
+  const tripTarget = new Map<string, string>();
   const toImport: Trip[] = [];
   let renamed = 0;
   let alreadyPresent = 0;
@@ -402,6 +633,7 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode):
     const mine = current.get(trip.id);
     if (mine && mine.rev === trip.rev && mine.updatedAt === trip.updatedAt) {
       alreadyPresent += 1;
+      tripTarget.set(source.id, source.id);
       continue;
     }
     if (mine && mode === 'append') {
@@ -412,30 +644,106 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode):
       keptTripIds.add(trip.id);
       if (mine) overwritten += 1;
     }
+    tripTarget.set(source.id, trip.id);
     toImport.push(trip);
   }
 
-  const photos: PhotoMeta[] = [];
+  // 프로필 배경 사진: replace는 설정과 함께, append는 지금 프로필 사진이 비어 있을 때만 되살려요.
+  const avatarId = photoIdOf(parsed.preferences?.avatar);
+  const wantAvatar = !!avatarId && (mode === 'replace' || !state.preferences.avatar);
+
+  const archive = parsed.archive;
+  const linked: PhotoMeta[] = [];
+  const queue: QueuedPhoto[] = [];
+  /** 파일 속 사진 id → 이 기기에서의 사진 id (바뀌었거나 같은 사진으로 합쳐진 경우) */
+  const idMap = new Map<string, string>();
+  const hashOwner = new Map<string, string>();
+  for (const photo of state.photos) if (photo.hash) hashOwner.set(`${photo.tripId}|${photo.hash}`, photo.id);
   let photosWithoutFile = 0;
+  let photosAlreadyPresent = 0;
   for (const photo of parsed.photos) {
-    if (knownPhotoIds.has(photo.id)) continue;
-    if (!keptTripIds.has(photo.tripId)) {
+    const profile = photo.tripId === PROFILE_PHOTO_TRIP_ID;
+    if (profile && (!wantAvatar || photo.id !== avatarId)) continue;
+    const files = archive?.files.get(photo.id);
+    if (!files) {
+      // 파일 없는 사진 정보(JSON 백업): 이 기기에 같은 사진 파일이 남아 있을 때만 연결해요.
+      if (knownPhotos.has(photo.id)) continue;
+      if (!profile && !keptTripIds.has(photo.tripId)) {
+        photosWithoutFile += 1;
+        continue;
+      }
+      let blob: Blob | undefined;
+      try {
+        blob = await store.getPhotoBlob(photo.id, 'full');
+      } catch {
+        blob = undefined;
+      }
+      if (blob) linked.push(photo);
+      else photosWithoutFile += 1;
+      continue;
+    }
+    const target = profile ? PROFILE_PHOTO_TRIP_ID : tripTarget.get(photo.tripId);
+    if (!target) {
       photosWithoutFile += 1;
       continue;
     }
-    let blob: Blob | undefined;
-    try {
-      blob = await store.getPhotoBlob(photo.id, 'full');
-    } catch {
-      blob = undefined;
+    const local = knownPhotos.get(photo.id);
+    const movedTrip = target !== photo.tripId;
+    if (local && !movedTrip && local.tripId === target) {
+      photosAlreadyPresent += 1;
+      continue;
     }
-    if (blob) photos.push(photo);
-    else photosWithoutFile += 1;
+    const hashKey = photo.hash ? `${target}|${photo.hash}` : '';
+    const owner = hashKey ? hashOwner.get(hashKey) : undefined;
+    if (owner) {
+      photosAlreadyPresent += 1;
+      idMap.set(photo.id, owner);
+      continue;
+    }
+    const id = movedTrip || local ? newId('ph') : photo.id;
+    if (hashKey) hashOwner.set(hashKey, id);
+    queue.push({ sourceId: photo.id, meta: { ...photo, id, tripId: target }, files });
   }
-  const available = new Set([...knownPhotoIds, ...photos.map((photo) => photo.id)]);
+
+  const restoredIds: string[] = [];
+  let photosDamaged = 0;
+  let photosSaveFailed = 0;
+  if (archive && queue.length > 0) {
+    options.onProgress?.({ done: 0, total: queue.length });
+    for (let index = 0; index < queue.length; index += 1) {
+      const item = queue[index] as QueuedPhoto;
+      if (photosSaveFailed > 0) {
+        // 저장이 한 번 실패하면(대개 저장 공간 부족) 더 시도하지 않아요. 실패 알림도 한 번만 떠요.
+        photosSaveFailed += 1;
+      } else {
+        const read = await readArchivePhoto(archive.file, item.files);
+        if (!read.ok) photosDamaged += 1;
+        else {
+          try {
+            await store.addPhoto(item.meta, { full: read.full, thumb: read.thumb });
+          } catch {
+            /* 아래에서 실제로 들어갔는지 봐요 */
+          }
+          if (store.getState().photos.some((photo) => photo.id === item.meta.id)) {
+            restoredIds.push(item.meta.id);
+            if (item.meta.id !== item.sourceId) idMap.set(item.sourceId, item.meta.id);
+          } else {
+            photosSaveFailed += 1;
+          }
+        }
+      }
+      options.onProgress?.({ done: index + 1, total: queue.length });
+      await yieldToUi();
+    }
+  }
+
+  const available = new Set([...knownPhotos.keys(), ...linked.map((photo) => photo.id), ...restoredIds]);
   const fixRef = (ref: string | undefined) => {
     const id = photoIdOf(ref);
-    return id && !available.has(id) ? undefined : ref;
+    if (!id) return ref;
+    const mapped = idMap.get(id);
+    if (mapped && available.has(mapped)) return `photo:${mapped}`;
+    return available.has(id) ? ref : undefined;
   };
   const prepared = toImport.map((trip) => ({
     ...trip,
@@ -446,7 +754,7 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode):
 
   let imported: { added: number; skipped: number };
   try {
-    imported = await store.importTrips(prepared, photos, { overwrite: mode === 'replace' });
+    imported = await store.importTrips(prepared, linked, { overwrite: mode === 'replace' });
   } catch (error) {
     console.warn('[backup] import failed', error instanceof Error ? error.name : 'unknown');
     try {
@@ -454,6 +762,8 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode):
     } catch {
       /* 화면 상태만 못 맞췄어요. 저장소의 기존 기록은 그대로예요. */
     }
+    // 여행을 넣지 못했으니 방금 넣은 사진도 거둬요 (남은 기록은 가져오기 전 그대로).
+    if (restoredIds.length > 0) store.removePhotos(restoredIds, 0);
     return emptyResult(mode, BACKUP_MESSAGES.applyFailed);
   }
 
@@ -468,6 +778,16 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode):
     } catch {
       preferencesRestored = false;
     }
+  } else if (wantAvatar && parsed.preferences) {
+    const avatar = fixRef(parsed.preferences.avatar);
+    if (avatar) {
+      try {
+        store.updatePreferences((p) => (p.avatar ? p : { ...p, avatar }));
+        await store.flush();
+      } catch {
+        /* 프로필 사진만 못 바꿨어요 */
+      }
+    }
   }
 
   const parts: string[] = [];
@@ -476,6 +796,10 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode):
   if (renamed > 0) parts.push(`같은 여행이 있어서 ${renamed}개는 이름 뒤에 ‘(가져옴)’을 붙여 따로 넣었어요.`);
   if (alreadyPresent > 0) parts.push(`${alreadyPresent}개는 이미 있어서 건너뛰었어요.`);
   if (failed > 0) parts.push(`${failed}개는 형식이 맞지 않아 넣지 못했어요.`);
+  if (restoredIds.length > 0) parts.push(`사진 ${restoredIds.length}장을 파일까지 되살렸어요.`);
+  if (photosAlreadyPresent > 0) parts.push(`이미 있는 사진 ${photosAlreadyPresent}장은 건너뛰었어요.`);
+  if (photosDamaged > 0) parts.push(`사진 ${photosDamaged}장은 파일이 손상됐거나 사진이 아니어서 넣지 못했어요.`);
+  if (photosSaveFailed > 0) parts.push(`사진 ${photosSaveFailed}장은 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.`);
   if (photosWithoutFile > 0) parts.push(`사진 ${photosWithoutFile}장은 파일이 없어 옮기지 않았어요.`);
   return {
     ok: true,
@@ -485,8 +809,12 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode):
     overwritten: mode === 'replace' ? overwritten : 0,
     alreadyPresent,
     failed,
-    photosAdded: photos.length,
+    photosAdded: linked.length,
     photosWithoutFile,
+    photosRestored: restoredIds.length,
+    photosAlreadyPresent,
+    photosDamaged,
+    photosSaveFailed,
     preferencesRestored,
     message: parts.join(' '),
   };

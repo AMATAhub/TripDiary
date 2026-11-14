@@ -249,19 +249,9 @@ test('P4: 어느 화면에도 보이는 글자 중 11px 미만이 없어요', as
 
 // ───────────────────────── P5 대비 ─────────────────────────
 
-// 아직 남은 결함 (axe color-contrast, 일반 글자 4.5:1 기준). 재현: 해당 화면을 열고 axe를 돌리기.
-//  라이트: 다이어리 "계획" 칸(.tlPlan, 배경 --lime-soft #e6f6c8)의 메타 글자 --lime-ink #6f9324 = 3.12:1, 보조 글자 --muted #5f707a = 4.49:1
-//          통계 화면 설명 문단과 설정 > 프로필 "빈 여행장으로 초기화" 설명 문단: --muted on 카드 #e1eff8 = 4.38:1
-//  다크:   다이어리 "계획" 칸 배경이 --lime-soft 그대로(#e6f6c8, 밝은색)라 밝은 글자(--ink #f1f6fa 등)가 1.05~1.74:1로 거의 안 보여요 (다크 모드 결함)
-const KNOWN_CONTRAST_FAILURES: Record<'light' | 'dark', string[]> = {
-  light: ['다이어리', '통계', '설정'],
-  dark: ['다이어리'],
-};
-
 for (const scheme of ['light', 'dark'] as const) {
   for (const screen of SCREENS) {
     test(`P5: ${screen.name} 화면의 글자 대비가 axe color-contrast 기준 이상이에요 (${scheme})`, async ({ page, allowConsole }) => {
-      test.fail(KNOWN_CONTRAST_FAILURES[scheme].includes(screen.name), '아직 남은 대비 결함 — 파일 상단 주석 참고');
       allowConsole(/Failed to load resource|ERR_/);
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await openWith(page, 4, `${screen.path}${screen.path.includes('?') ? '&' : '?'}debug=1`);

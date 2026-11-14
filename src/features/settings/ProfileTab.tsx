@@ -60,7 +60,10 @@ function NameCard() {
           }}
           onCompositionEnd={() => {
             composing.current = false;
-            commit(latest.current);
+            // 음절마다 조합이 끝나므로 바로 저장하지 않고, 멈춘 뒤 완성된 이름으로 한 번만 저장해요
+            clearTimeout(timer.current);
+            const value = latest.current;
+            timer.current = setTimeout(() => commit(value), 600);
           }}
           onBlur={() => commit(name)}
           onEnter={() => commit(name)}

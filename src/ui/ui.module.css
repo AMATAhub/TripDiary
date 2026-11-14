@@ -599,9 +599,9 @@ a.chip {
   gap: 14px;
   padding: 4px 12px;
   border-radius: var(--radius-pill);
-  background: rgb(255 255 255 / 0.55);
+  background: var(--glass-chip);
   font-size: 11px;
-  color: #3b4a54;
+  color: var(--ink-2);
   white-space: nowrap;
 }
 .mapLegendItem {
@@ -623,7 +623,7 @@ a.chip {
   padding: 16px;
   text-align: center;
   font-size: 12px;
-  color: #3b4a54;
+  color: var(--ink-2);
 }
 .routeLine {
   fill: none;

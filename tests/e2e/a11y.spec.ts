@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { lowContrastText } from './contrast';
 import { expect, openWith, test } from './fixtures';
 
 async function settle(page: Page, filled: boolean): Promise<void> {
@@ -35,3 +36,67 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+// ───────────── 화면별 글자 대비 (axe color-contrast + 실제 픽셀) · 라이트/다크 × 배경 사진 두 장 ─────────────
+// 배경은 "지난번과 다른 쪽"을 고르므로, 저장값에 반대쪽을 넣어 두면 원하는 사진이 떠요.
+const CONTRAST_SCREENS = [
+  { name: '홈', path: '/' },
+  { name: '내 여행', path: '/trips' },
+  { name: '새 여행', path: '/trips/new' },
+  { name: '계획', path: '/plan?trip=demo-paris' },
+  { name: '캘린더', path: '/calendar' },
+  { name: '다이어리', path: '/diary?trip=demo-kyoto' },
+  { name: '탐색', path: '/explore' },
+  { name: '통계', path: '/stats' },
+  { name: '설정', path: '/settings?tab=profile' },
+] as const;
+
+for (const scheme of ['light', 'dark'] as const) {
+  for (const bg of ['sunset', 'blue'] as const) {
+    test(`대비: 모든 화면의 글자가 4.5:1 이상 (${scheme}, 배경 ${bg})`, async ({ page, context, allowConsole }) => {
+      test.setTimeout(120_000);
+      allowConsole(/Failed to load resource|ERR_/);
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await openWith(page, 4);
+      await context.addInitScript((shown) => {
+        try {
+          localStorage.setItem('ttotteona:bg', shown === 'sunset' ? 'blue' : 'sunset');
+        } catch {
+          /* 저장소를 못 쓰면 그대로 둬요 */
+        }
+      }, bg);
+      const problems: string[] = [];
+      for (const screen of CONTRAST_SCREENS) {
+        await page.goto(`${screen.path}${screen.path.includes('?') ? '&' : '?'}debug=1`);
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('[data-bg]')).toHaveAttribute('data-bg', bg);
+        await page.waitForTimeout(800);
+        const axe = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'] }).withRules(['color-contrast']).exclude('[data-debug-root]').analyze();
+        for (const violation of axe.violations) for (const node of violation.nodes) problems.push(`[${screen.name}] axe ${node.target.join(' ')}`);
+        for (const item of await lowContrastText(page)) problems.push(`[${screen.name}] ${item}`);
+      }
+      expect(problems).toEqual([]);
+    });
+  }
+}
+
+test('접근성: 계획 날짜 칩의 이름이 보이는 글자로 시작하고 레이블 불일치가 없어요', async ({ page }) => {
+  await openWith(page, 4, '/plan?trip=demo-paris');
+  await page.getByRole('tab', { name: /날짜별 일정/ }).click();
+  const chip = page.getByRole('button', { name: /^1일 · / }).first();
+  await expect(chip).toBeVisible();
+  await expect(chip).not.toHaveAttribute('aria-label', /.+/);
+  const results = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'] }).withRules(['label-content-name-mismatch']).exclude('[data-debug-root]').analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test('접근성: 지도 마커의 눌리는 칸이 24px 이상이에요 (axe target-size)', async ({ page, allowConsole }) => {
+  allowConsole(/Failed to load resource|ERR_/);
+  await openWith(page, 4, '/diary?trip=demo-kyoto');
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(800);
+  const sizes = await page.evaluate(() => Array.from(document.querySelectorAll('.leaflet-marker-icon')).map((el) => el.getBoundingClientRect().width));
+  for (const size of sizes) expect(size).toBeGreaterThanOrEqual(24);
+  const results = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'] }).withRules(['target-size']).exclude('[data-debug-root]').analyze();
+  expect(results.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')))).toEqual([]);
+});
