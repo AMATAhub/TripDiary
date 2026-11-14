@@ -2,13 +2,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { preloadLoadVariant } from '@/app/background';
 import { App } from '@/app/App';
-import { attachFontStylesheets } from '@/app/fonts';
 import { preloadRoute } from '@/app/routes';
 import { createAppStore } from '@/data/createStore';
 import '@/ui/global.css';
 
-// 서체 CSS(index.html이 미리 받아 둔 것)를 붙이고, 이번 로드의 배경 사진을 store보다 먼저 불러 와요.
-attachFontStylesheets();
+// 이번 로드의 배경 사진을 store보다 먼저 불러 와요.
 preloadLoadVariant();
 
 // 원본(해시 라우팅) 주소 `/#/plan?trip=…`로 들어오면 같은 경로로 바꿔 줘요.
@@ -16,8 +14,9 @@ if (window.location.hash.startsWith('#/')) {
   window.history.replaceState(null, '', window.location.hash.slice(1));
 }
 
-// 첫 화면 코드는 저장소를 여는 동안 같이 받아요 (store → 화면 코드 순서로 기다리지 않게).
-// 둘 다 준비되면 그려요: 화면 코드가 이미 있으면 Suspense 대기 화면 없이 바로 내용이 나와요.
+// 첫 화면 코드는 저장소를 여는 동안 같이 받고, 둘 다 준비되면 그려요 (store → 화면 코드 순서로 기다리지 않게).
+// 화면 코드 없이 먼저 그리면 Suspense 대기 화면(뼈대)이 커밋되고, React가 내용 공개를 최대 300ms 늦춰서
+// 첫 화면 사진(LCP)이 그만큼 늦게 보였어요.
 const firstRoute = preloadRoute(window.location.pathname);
 
 const container = document.getElementById('root');

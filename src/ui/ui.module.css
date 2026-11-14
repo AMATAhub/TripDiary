@@ -67,8 +67,8 @@
   background: var(--glass-on-photo);
   color: var(--on-photo);
   border: 1px solid rgb(255 255 255 / 0.7);
-  backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 .chipDashed {
   background: transparent;
@@ -202,8 +202,8 @@ a.chip {
   background: var(--glass-on-photo);
   color: var(--on-photo);
   border: 1px solid rgb(255 255 255 / 0.55);
-  backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 .iconButtonSmall {
   width: 28px;

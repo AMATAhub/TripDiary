@@ -2,7 +2,7 @@ import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronLeft, ChevronRight, History } from 'lucide-react';
 import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { formatRange } from '@/domain/date';
-import { selectHome, tripTitlePlace } from '@/domain/trip';
+import { selectHome, tripCoverRef, tripTitlePlace } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { Card, CardHead, Chip, Cover, IconButton, IconLink } from '@/ui';
 import styles from './home.module.css';
@@ -81,7 +81,7 @@ export function PastTripsCard() {
             const photoCount = photos.filter((photo) => photo.tripId === trip.id).length;
             return (
               <article key={trip.id} className={styles.stackCard} data-pos={pos <= 3 ? pos : 'hidden'} aria-hidden={!front} onClick={front ? undefined : () => setIndex((value) => value + pos)}>
-                <Cover src={trip.cover} seed={trip.name} priority={front} sizes={front ? PAST_FRONT_SIZES : undefined} />
+                <Cover src={tripCoverRef(trip, photos)} seed={trip.name} priority={front} sizes={front ? PAST_FRONT_SIZES : undefined} />
                 <div className={styles.stackScrim} />
                 {front ? (
                   <>

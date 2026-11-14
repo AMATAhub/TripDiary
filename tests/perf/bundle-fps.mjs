@@ -1,4 +1,6 @@
-// 초기 번들(첫 화면 네트워크)과 모바일 에뮬레이션 스크롤 fps를 재요. 4206 preview가 떠 있어야 해요.
+// 초기 번들(첫 화면 네트워크)과 모바일 에뮬레이션 스크롤 fps를 재요. preview가 떠 있어야 해요(기본 4206).
+// 환경 변수: PERF_NEW(주소), PERF_CPU(CPU 감속 배수, 기본 4), PERF_PATHS(쉼표로 구분한 경로, 기본 전체),
+//            PERF_OUT(결과 폴더, 기본 test-results/perf), PERF_SKIP_BUNDLE=1(번들 측정 건너뛰기)
 import { createRequire } from 'node:module';
 import zlib from 'node:zlib';
 import fs from 'node:fs';
@@ -9,7 +11,7 @@ const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const phone = { ...devices['Pixel 5'], locale: 'ko-KR', timezoneId: 'Asia/Seoul' };
 
 // 3. 번들: 홈 첫 방문(빈 프로필)에서 실제로 받은 파일.
-{
+if (!process.env.PERF_SKIP_BUNDLE) {
   const ctx = await browser.newContext(phone); const page = await ctx.newPage();
   const files = []; page.on('response', async (r) => {
     try { const b = await r.body(); files.push({ url: r.url().replace(BASE, ''), type: r.request().resourceType(), raw: b.length, gz: zlib.gzipSync(b).length, enc: r.headers()['content-encoding'] ?? '-' }); } catch { /* 응답 본문을 못 읽으면 건너뛰어요 */ }
@@ -51,10 +53,12 @@ async function fps(path, { glass, seed50 }) {
   return { scrollable: h, frames: f.length, avgFps: +(1000 * f.length / total).toFixed(1), p95ms: +s[Math.floor(s.length * .95)].toFixed(1), worstMs: +s.at(-1).toFixed(1), over33ms: f.filter((x) => x > 33.4).length };
 }
 const out = {};
-for (const p of ['/trips', '/plan', '/diary', '/calendar', '/']) for (const seed50 of [true, false]) for (const glass of [true, false]) {
+const PATHS = process.env.PERF_PATHS ? process.env.PERF_PATHS.split(',') : ['/trips', '/plan', '/diary', '/calendar', '/'];
+const OUT_DIR = process.env.PERF_OUT ?? 'test-results/perf';
+for (const p of PATHS) for (const seed50 of [true, false]) for (const glass of [true, false]) {
   const k = `${p} trips=${seed50 ? 50 : 5} glass=${glass ? 'on' : 'off'} cpu=${cpu}x`;
   out[k] = await fps(p, { glass, seed50 }); console.log(k, JSON.stringify(out[k]));
 }
-fs.mkdirSync('test-results/perf', { recursive: true });
-fs.writeFileSync('test-results/perf/bundle-fps.json', JSON.stringify(out, null, 2));
+fs.mkdirSync(OUT_DIR, { recursive: true });
+fs.writeFileSync(`${OUT_DIR}/bundle-fps.json`, JSON.stringify(out, null, 2));
 await browser.close();

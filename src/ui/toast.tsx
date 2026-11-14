@@ -1,4 +1,5 @@
-import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { cx } from './primitives';
 import styles from './ui.module.css';
 
@@ -42,30 +43,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 
   // 화면(경로)을 옮기면 오류가 아닌 토스트는 걷어요. 되돌리기는 옮기기 전 화면 기준이라 새 화면의 내용을 가리지 않게 해요.
-  // ToastProvider는 라우터 바깥에 있어서 history 변화를 직접 지켜봐요.
-  useEffect(() => {
-    let path = window.location.pathname;
-    const check = () => {
-      if (window.location.pathname === path) return;
-      path = window.location.pathname;
-      setToasts((list) => (list.some((toast) => toast.tone !== 'error') ? list.filter((toast) => toast.tone === 'error') : list));
-    };
-    const { pushState, replaceState } = window.history;
-    window.history.pushState = function (...args: Parameters<History['pushState']>) {
-      pushState.apply(this, args);
-      check();
-    };
-    window.history.replaceState = function (...args: Parameters<History['replaceState']>) {
-      replaceState.apply(this, args);
-      check();
-    };
-    window.addEventListener('popstate', check);
-    return () => {
-      window.history.pushState = pushState;
-      window.history.replaceState = replaceState;
-      window.removeEventListener('popstate', check);
-    };
-  }, []);
+  // 쿼리만 바뀔 때(탭 전환)는 그대로 둬요. ToastProvider는 라우터 안에 있어요(App.tsx).
+  const { pathname } = useLocation();
+  const [shownPath, setShownPath] = useState(pathname);
+  if (shownPath !== pathname) {
+    setShownPath(pathname);
+    setToasts((list) => (list.some((toast) => toast.tone !== 'error') ? list.filter((toast) => toast.tone === 'error') : list));
+  }
 
   const api = useMemo<ToastApi>(
     () => ({

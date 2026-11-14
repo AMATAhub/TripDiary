@@ -7,8 +7,9 @@
     <meta name="description" content="또떠나 — 계획은 가볍게, 추억은 오래. 여행 계획부터 사진 다이어리, 공유 일정까지 한 곳에서 이어 가요." />
     <title>또떠나 — 일상 밖으로, 나답게</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <!-- 서체 CSS(@font-face 180여 개)는 렌더·스크립트 실행을 막지 않게 미리 받기만 하고, src/app/fonts.ts가 첫 렌더 전에 붙여요.
-         화면은 전부 JS가 그리므로 보이는 결과는 같아요(font-display: swap). CSP상 인라인 onload를 쓸 수 없어요. -->
+    <!-- 서체 CSS(@font-face 180여 개)는 렌더·스크립트 실행을 막지 않게 미리 받기만 하고, src/app/fonts.ts가 붙여요
+         (재방문은 바로, 첫 방문은 첫 화면 사진을 받은 뒤).
+         CSP상 인라인 onload를 쓸 수 없어서 JS가 붙여요. -->
     <link rel="preload" as="style" href="/fonts/pretendard.css" />
     <link rel="preload" as="style" href="/fonts/gaegu.css" />
   </head>

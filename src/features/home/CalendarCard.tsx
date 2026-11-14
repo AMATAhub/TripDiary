@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useNow, useTrips } from '@/data/hooks';
+import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { addMonths, dateInTimeZone, deviceTimeZone, formatDate, formatRangeShort, parseDate } from '@/domain/date';
-import { defaultTimelineStart, layoutTimeline, timelineWindow, tripStatus } from '@/domain/trip';
+import { defaultTimelineStart, layoutTimeline, timelineWindow, tripCoverRef, tripStatus } from '@/domain/trip';
 import { Card, CardHead, Cover, IconButton, cx } from '@/ui';
 import styles from './home.module.css';
 
@@ -12,6 +12,7 @@ const LANE_HEIGHT = 46;
 /** ② 캘린더: 6개월 가로 타임라인. 여행 칩은 실제 시작일 위치에, 겹치면 계단식으로. */
 export function CalendarCard() {
   const trips = useTrips();
+  const photos = usePhotos();
   const now = useNow();
   const today = dateInTimeZone(now, deviceTimeZone());
   const [start, setStart] = useState(() => defaultTimelineStart(today));
@@ -103,7 +104,7 @@ export function CalendarCard() {
                     <span className={styles.tripChipDate}>{formatRangeShort(trip.startDate, trip.endDate)}</span>
                     {trip.isSample ? <span className="sr-only"> 샘플 여행</span> : null}
                   </span>
-                  <Cover src={trip.cover} seed={trip.name} variant="thumb" className={styles.tripChipThumb} />
+                  <Cover src={tripCoverRef(trip, photos)} seed={trip.name} variant="thumb" className={styles.tripChipThumb} />
                 </Link>
               </li>
             );

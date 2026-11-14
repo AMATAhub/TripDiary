@@ -208,7 +208,7 @@ export function deviceTimeZone(): string {
   // Intl 객체를 만드는 게 비싸서(첫 화면 렌더에서 수백 번) 지금 작업(task) 안에서만 값을 재사용해요.
   // 마이크로태스크에서 비우니 기기 시간대가 바뀌면 다음 작업부터 바로 반영돼요.
   if (deviceZoneInTask) return deviceZoneInTask;
-  let zone = 'UTC';
+  let zone: string;
   try {
     zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   } catch {

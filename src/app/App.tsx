@@ -5,6 +5,7 @@ import type { AppStore, StoreNotice } from '@/data/store';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { getFaults, subscribeFaults } from '@/debug/faults';
 import { ToastProvider, useToast } from '@/ui';
+import { scheduleFontStylesheets } from './fonts';
 import { AppRoutes } from './routes';
 
 const DebugPanel = lazy(() => import('@/debug/DebugPanel'));
@@ -80,10 +81,13 @@ function StoreNotices() {
 
 export function App({ store }: { store: AppStore }) {
   const [debug] = useState(debugEnabled);
+  // 서체 CSS(index.html이 preload로 받아 둔 것)는 첫 화면이 DOM에 들어간 뒤에 붙여요 (src/app/fonts.ts).
+  useEffect(() => scheduleFontStylesheets(), []);
   return (
     <StoreProvider store={store}>
-      <ToastProvider>
-        <BrowserRouter>
+      <BrowserRouter>
+        {/* 토스트는 라우터 안: 화면(경로)을 옮기면 일반 토스트를 걷으려고 useLocation을 써요. StoreNotices보다 바깥이어야 해요. */}
+        <ToastProvider>
           <ThemeSync />
           <StoreNotices />
           <AppRoutes />
@@ -92,8 +96,8 @@ export function App({ store }: { store: AppStore }) {
               <DebugPanel />
             </Suspense>
           ) : null}
-        </BrowserRouter>
-      </ToastProvider>
+        </ToastProvider>
+      </BrowserRouter>
     </StoreProvider>
   );
 }

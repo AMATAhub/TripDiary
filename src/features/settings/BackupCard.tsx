@@ -77,18 +77,24 @@ export function BackupCard() {
   const zipGb = Math.round(MAX_BACKUP_ZIP_BYTES / (1024 * 1024 * 1024));
 
   // 예상 크기: 사진·여행이 바뀔 때마다 다시 셈해요 (사진 파일 크기만 보고 내용은 읽지 않아요).
+  // 가져오기 중에는 사진이 한 장씩 늘어나서, 잠깐 멈춘 뒤에 한 번만 셈해요.
   useEffect(() => {
     const controller = new AbortController();
-    setEstimateFailed(false);
-    estimatePhotoBackup(store, controller.signal).then(
-      (next) => {
-        if (!controller.signal.aborted) setEstimate(next);
-      },
-      () => {
-        if (!controller.signal.aborted) setEstimateFailed(true);
-      },
-    );
-    return () => controller.abort();
+    const timer = setTimeout(() => {
+      setEstimateFailed(false);
+      estimatePhotoBackup(store, controller.signal).then(
+        (next) => {
+          if (!controller.signal.aborted) setEstimate(next);
+        },
+        () => {
+          if (!controller.signal.aborted) setEstimateFailed(true);
+        },
+      );
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [store, photos, trips, avatar]);
 
   // 화면을 떠나면 만들던 ZIP은 멈춰요 (나중에 갑자기 내려받기가 뜨지 않게).
