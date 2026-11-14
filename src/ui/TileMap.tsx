@@ -166,7 +166,7 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
     const map = mapRef.current;
     for (const [id, { marker, element }] of markersRef.current) {
       const selected = id === selectedId;
-      element.classList.toggle(styles.markerSelected, selected);
+      if (styles.markerSelected) element.classList.toggle(styles.markerSelected, selected);
       marker.setZIndexOffset(selected ? 1000 : 0);
       if (selected && map && !map.getBounds().contains(marker.getLatLng())) map.panTo(marker.getLatLng());
     }

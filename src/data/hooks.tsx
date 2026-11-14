@@ -3,6 +3,9 @@ import type { PhotoMeta, Preferences, SharedItinerary, Trip } from '@/domain/typ
 import { getNow, subscribeClock } from '@/platform/clock';
 import type { AppState, AppStore } from './store';
 
+/** 프로필 배경 사진을 저장할 때 쓰는 가짜 여행 id */
+export const PROFILE_PHOTO_TRIP_ID = 'profile';
+
 const StoreContext = createContext<AppStore | null>(null);
 
 export function StoreProvider({ store, children }: { store: AppStore; children: ReactNode }) {
@@ -31,7 +34,8 @@ export function useTrip(id: string | null | undefined): Trip | undefined {
 
 export function usePhotos(tripId?: string): PhotoMeta[] {
   const photos = useAppState().photos;
-  return useMemo(() => (tripId ? photos.filter((photo) => photo.tripId === tripId) : photos), [photos, tripId]);
+  // 프로필 배경(tripId 'profile')은 여행 사진이 아니라서 전체 목록에서 빼요.
+  return useMemo(() => (tripId ? photos.filter((photo) => photo.tripId === tripId) : photos.filter((photo) => photo.tripId !== PROFILE_PHOTO_TRIP_ID)), [photos, tripId]);
 }
 
 export function usePreferences(): Preferences {

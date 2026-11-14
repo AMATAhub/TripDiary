@@ -263,7 +263,7 @@ a.chip {
 }
 @media (max-width: 767px) {
   .trackItem {
-    height: 40px;
+    height: 44px;
     padding: 0 14px;
   }
 }
