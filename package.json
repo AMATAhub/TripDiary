@@ -14,7 +14,8 @@
     "lint": "eslint src tests",
     "test": "TZ=Asia/Seoul vitest run && TZ=America/New_York vitest run tests/unit/domain",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "perf": "node tests/perf/lighthouse.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
@@ -48,6 +49,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^31.0.1",
+    "lighthouse": "^13.6.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.72.2",
     "vite": "^8.3.8",

@@ -1,0 +1,104 @@
+// Lighthouse 모바일 프리셋(기본값)으로 새 앱과 원본을 재요. 사용법:
+//   node tests/perf/lighthouse.mjs            (새 앱 4206 + 원본 정적 서버)
+// 새 앱은 먼저 `.e2e/4206`에 빌드해 `vite preview --port 4206`로 띄워 둬야 해요.
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import lighthouse from 'lighthouse';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const NEW = process.env.PERF_NEW ?? 'http://localhost:4206';
+const LEGACY_PORT = Number(process.env.PERF_LEGACY_PORT ?? 42060);
+const RUNS = Number(process.env.PERF_RUNS ?? 3);
+const OUT = path.resolve('test-results/perf');
+fs.mkdirSync(OUT, { recursive: true });
+
+const legacyDir = path.resolve('legacy');
+const legacyServer = http.createServer((req, res) => {
+  const file = path.join(legacyDir, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  fs.readFile(file, (err, buf) => {
+    if (err) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(buf);
+  });
+}).listen(LEGACY_PORT);
+
+const LEGACY = `http://localhost:${LEGACY_PORT}`;
+const scenarios = [
+  { id: 'new-home-first', url: `${NEW}/` },
+  { id: 'new-home-demo', url: `${NEW}/`, seed: true },
+  { id: 'new-plan-demo', url: `${NEW}/plan`, seed: true },
+  { id: 'new-diary-demo', url: `${NEW}/diary`, seed: true },
+  { id: 'new-stats-demo', url: `${NEW}/stats`, seed: true },
+  { id: 'new-plan-first', url: `${NEW}/plan` },
+  { id: 'new-diary-first', url: `${NEW}/diary` },
+  { id: 'new-stats-first', url: `${NEW}/stats` },
+  { id: 'old-home', url: `${LEGACY}/ttotteona-ux-review.html#/` },
+  { id: 'old-plan', url: `${LEGACY}/ttotteona-ux-review.html#/plan` },
+  { id: 'old-diary', url: `${LEGACY}/ttotteona-ux-review.html#/diary` },
+];
+const only = process.argv[2];
+
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const PORT = 9333;
+
+async function runOne(sc, i) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lh-'));
+  const ctx = await chromium.launchPersistentContext(dir, {
+    headless: true,
+    executablePath: chromium.executablePath(),
+    args: ['--no-sandbox', `--remote-debugging-port=${PORT}`],
+  });
+  try {
+    if (sc.seed) {
+      const page = ctx.pages()[0] ?? (await ctx.newPage());
+      await page.goto(`${NEW}/?debug=1`);
+      await page.waitForFunction(() => window.__ttotteona?.demoTrips, null, { timeout: 20000 });
+      await page.evaluate(async () => {
+        const w = window.__ttotteona;
+        await w.store.importTrips(w.demoTrips(4), [], { overwrite: true });
+        await w.store.flush();
+      });
+      await page.goto('about:blank');
+    }
+    const r = await lighthouse(sc.url, {
+      port: PORT, output: 'json', logLevel: 'error',
+      onlyCategories: ['performance', 'accessibility'],
+      disableStorageReset: !!sc.seed,
+    });
+    fs.writeFileSync(path.join(OUT, `${sc.id}-run${i + 1}.json`), r.report);
+    const l = r.lhr; const a = l.audits;
+    return {
+      perf: Math.round(l.categories.performance.score * 100),
+      a11y: Math.round(l.categories.accessibility.score * 100),
+      lcp: a['largest-contentful-paint'].numericValue,
+      cls: a['cumulative-layout-shift'].numericValue,
+      tbt: a['total-blocking-time'].numericValue,
+      fcp: a['first-contentful-paint'].numericValue,
+      si: a['speed-index'].numericValue,
+      bytes: a['total-byte-weight'].numericValue,
+      js: (a['network-requests'].details?.items ?? []).filter((x) => x.resourceType === 'Script').reduce((s, x) => s + (x.transferSize ?? 0), 0),
+      runtimeError: l.runtimeError?.message,
+    };
+  } finally {
+    await ctx.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const summary = {};
+for (const sc of scenarios) {
+  if (only && !sc.id.startsWith(only)) continue;
+  const runs = [];
+  for (let i = 0; i < RUNS; i++) runs.push(await runOne(sc, i));
+  const med = {};
+  for (const k of Object.keys(runs[0])) if (typeof runs[0][k] === 'number') med[k] = median(runs.map((r) => r[k]));
+  summary[sc.id] = { median: med, runs };
+  console.log(sc.id, JSON.stringify(med));
+}
+fs.writeFileSync(path.join(OUT, `summary${only ? '-' + only : ''}.json`), JSON.stringify(summary, null, 2));
+legacyServer.close();
+process.exit(0);
