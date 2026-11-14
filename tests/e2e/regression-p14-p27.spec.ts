@@ -662,22 +662,38 @@ async function importOnePhotoViaDiary(page: Page, tripId: string): Promise<void>
   await flush(page);
 }
 
+/** 설정 > 보안 탭의 "사진까지 함께 내려받기"(ZIP). 내려받은 파일 경로는 Playwright 임시 폴더(ASCII)예요. */
+async function downloadPhotoBackup(page: Page): Promise<string> {
+  await page.goto('/settings?tab=security&debug=1');
+  await debugReady(page);
+  const waiting = page.waitForEvent('download');
+  await page.getByRole('button', { name: '사진까지 함께 내려받기' }).click();
+  return (await waiting).path();
+}
+
 test.describe('P27 사진은 백업에 들어가요', () => {
-  // 남은 문제: 백업 JSON에는 사진 메타데이터만 있고 사진 파일(IndexedDB)이 없어요. 기기를 바꾸거나 브라우저 데이터를 지우면
-  // 사진 사본은 영구 소실돼요 (원본이 폰에 있어야만 다시 가져올 수 있어요). src/features/backup/backup.ts: photosIncluded: false.
-  test('P27: 사진 1장 적용 → 백업 → 빈 여행장 → 가져오기 하면 사진 파일까지 돌아와요', async ({ page }) => {
-    test.fail(true, 'P27 미해결: 백업은 사진 파일을 담지 않아요 (photosIncluded:false). 가져온 뒤 사진 파일이 없어 사진 정보도 옮겨지지 않아요');
+  // 고침: ‘사진까지 함께 내려받기’는 backup.json + photos/<id>.jpg·.thumb.jpg를 ZIP 하나로 담아요.
+  // ‘기록 내려받기’(JSON)는 여전히 사진 정보만 담고, 그렇다고 화면·토스트에서 말해요.
+  test('P27: 사진 1장 적용 → 사진까지 함께 내려받기 → 빈 여행장 → 가져오기 하면 사진 파일까지 돌아와요', async ({ page }) => {
     await openWith(page, 1);
     await importOnePhotoViaDiary(page, 'demo-paris');
     const photoId = await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().photos[0]!.id);
 
-    const { json, path } = await downloadBackup(page);
-    expect((json.photos as unknown[] | undefined)?.length ?? 0, '사진 정보는 백업에 있어요').toBe(1);
+    // JSON에는 사진 정보만 있고 사진 파일은 없어요 (정직한 기대)
+    const { json } = await downloadBackup(page);
+    expect((json.photos as unknown[] | undefined)?.length ?? 0, '사진 정보는 JSON 백업에 있어요').toBe(1);
+    expect(json.photosIncluded, 'JSON 백업은 사진 파일을 담지 않아요').not.toBe(true);
+
+    const zipPath = await downloadPhotoBackup(page);
+    const zip = await readFile(zipPath);
+    expect([...zip.subarray(0, 4)], 'ZIP 파일이에요').toEqual([0x50, 0x4b, 0x03, 0x04]);
+    expect(zip.toString('latin1')).toContain(`photos/${photoId}.jpg`);
 
     await reset(page);
-    const apply = await importBackupFile(page, path);
+    const apply = await importBackupFile(page, zipPath);
     await apply.click();
     await expect(page.getByText(/새로 추가했어요/)).toBeVisible();
+    await expect(page.getByText(/사진 1장을 파일까지 되살렸어요/)).toBeVisible();
     await flush(page);
 
     const restored = await page.evaluate(async (id) => {
@@ -690,13 +706,18 @@ test.describe('P27 사진은 백업에 들어가요', () => {
   });
 
   test('P27: 기록 내려받기를 하면 사진 파일은 들어가지 않는다는 안내가 보여요', async ({ page }) => {
-    test.fail(true, 'P27 부분 미해결: 가져오기 미리보기에만 "사진 파일은 백업에 들어 있지 않아요"가 있고, 내려받는 화면·토스트에는 없어요 (SecurityTab.tsx BackupCard)');
     await openWith(page, 1);
     await importOnePhotoViaDiary(page, 'demo-paris');
     await page.goto('/settings?tab=security&debug=1');
     await debugReady(page);
+    const card = page.locator('section[aria-labelledby="set-backup"]');
+    await expect(card).toContainText('사진 파일은 들어가지 않아요');
+    // ZIP 쪽은 시작 전에 예상 크기를 알려요
+    await expect(card).toContainText(/사진 1장 · 예상 크기 약/);
     await page.getByRole('button', { name: '기록 내려받기' }).click();
-    await expect(page.getByText(/사진 파일(은|이)?.*(들어|포함)/).first()).toBeVisible();
+    const toast = page.getByRole('status').filter({ hasText: '기록 파일(JSON)을 내려받았어요' });
+    await expect(toast).toContainText('사진 파일은 들어 있지 않아요');
+    await expect(toast).toContainText('사진까지 함께 내려받기');
   });
 
   test('P27: 이 브라우저에 사진을 오래 보관해 달라고 요청하고, 설정에서 상태와 요청 버튼을 보여요', async ({ page, context }) => {

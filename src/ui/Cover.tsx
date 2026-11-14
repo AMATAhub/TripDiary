@@ -56,6 +56,30 @@ export function CoverArt({ seed, className }: { seed: string; className?: string
   );
 }
 
+/** 크기 변형(`-480.webp`, `-thumb.webp` 160px)을 같이 둔 정적 사진. 원본은 900px이에요. */
+const RESPONSIVE_ASSETS = new Set(['/img/kyoto-a.webp', '/img/kyoto-b.webp']);
+
+interface ImageSources {
+  src: string;
+  srcSet?: string;
+  sizes?: string;
+}
+
+/**
+ * 정적 사진이면 크기별 후보(srcset)를 붙여요. 브라우저가 화면에 그려지는 크기에 맞는 파일을 골라요.
+ * - lazy 이미지는 `sizes="auto"`(그려진 너비) — 지원하지 않는 브라우저는 뒤의 100vw(지금까지와 같은 큰 파일)로 골라요.
+ * - eager 이미지는 auto를 쓸 수 없어서 부르는 쪽이 `sizes`를 줘요(없으면 100vw).
+ *   object-fit: cover라 세로로 긴 칸은 "높이 × 1.5(사진 비율)"를 너비로 적어야 흐려지지 않아요.
+ */
+export function coverSources(url: string, variant: 'full' | 'thumb', lazy: boolean, sizes?: string): ImageSources {
+  if (!RESPONSIVE_ASSETS.has(url)) return { src: url };
+  const base = url.slice(0, -'.webp'.length);
+  const candidates = [`${base}-480.webp 480w`, `${url} 900w`];
+  if (variant === 'thumb') candidates.unshift(`${base}-thumb.webp 160w`);
+  const fallback = sizes ?? '100vw';
+  return { src: url, srcSet: candidates.join(', '), sizes: lazy ? `auto, ${fallback}` : fallback };
+}
+
 interface CoverProps {
   /** asset:/img/…, photo:<id>, art:<seed> 또는 없음 */
   src?: string;
@@ -65,15 +89,35 @@ interface CoverProps {
   variant?: 'full' | 'thumb';
   className?: string;
   eager?: boolean;
+  /** 첫 화면의 가장 큰 사진(LCP 후보): 바로, 높은 우선순위로 받아요. eager를 포함해요. 화면마다 한두 장만. */
+  priority?: boolean;
+  /** eager·priority일 때 그려질 너비 (예: "(max-width: 767px) 270px, 250px"). lazy는 브라우저가 재요. */
+  sizes?: string;
 }
 
 /** 여행·장소 대표 이미지. 사진이 없거나 불러오지 못하면 그림으로 대신해요 (빈 회색 판 금지). */
-export function Cover({ src, seed, alt = '', variant = 'full', className, eager }: CoverProps) {
+export function Cover({ src, seed, alt = '', variant = 'full', className, eager, priority, sizes }: CoverProps) {
   const { url, loading } = useImageUrl(src, variant);
   const artSeed = src?.startsWith('art:') ? src.slice(4) : seed;
+  const lazy = !eager && !priority;
+  const sources = url ? coverSources(url, variant, lazy, sizes) : null;
   return (
     <span className={cx(styles.cover, loading && styles.coverLoading, className)}>
-      {url ? <img className={styles.coverImg} src={url} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" /> : loading ? null : <CoverArt seed={artSeed} />}
+      {sources ? (
+        // loading·sizes·srcset을 src보다 먼저 둬요(속성 순서대로 설정돼서, 반대면 큰 파일을 먼저 받기 시작해요).
+        <img
+          className={styles.coverImg}
+          loading={lazy ? 'lazy' : 'eager'}
+          fetchPriority={priority ? 'high' : undefined}
+          decoding={priority ? undefined : 'async'}
+          sizes={sources.sizes}
+          srcSet={sources.srcSet}
+          src={sources.src}
+          alt={alt}
+        />
+      ) : loading ? null : (
+        <CoverArt seed={artSeed} />
+      )}
     </span>
   );
 }

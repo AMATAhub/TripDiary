@@ -1,57 +1,81 @@
-import { Suspense, lazy } from 'react';
+import { type ComponentType, Suspense, lazy, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { EmptyState, LinkButton, Skeleton } from '@/ui';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Shell } from './Shell';
 
 // 화면별 코드 분할: 각 기능 폴더의 index.tsx가 기본 내보내기로 화면을 내놓아요.
-const loadHome = () => import('@/features/home');
-const loadTrips = () => import('@/features/trips');
-const loadTripEditor = () => import('@/features/trip-editor');
-const loadPlan = () => import('@/features/plan');
-const loadCalendar = () => import('@/features/calendar');
-const loadDiary = () => import('@/features/diary');
-const loadExplore = () => import('@/features/explore');
-const loadShared = () => import('@/features/shared');
-const loadStats = () => import('@/features/stats');
-const loadSettings = () => import('@/features/settings');
-const loadAuth = () => import('@/features/auth');
+type PageModule = { default: ComponentType };
 
-const HomePage = lazy(loadHome);
-const TripsPage = lazy(loadTrips);
-const TripEditorPage = lazy(loadTripEditor);
-const PlanPage = lazy(loadPlan);
-const CalendarPage = lazy(loadCalendar);
-const DiaryPage = lazy(loadDiary);
-const ExplorePage = lazy(loadExplore);
-const SharedPage = lazy(loadShared);
-const StatsPage = lazy(loadStats);
-const SettingsPage = lazy(loadSettings);
-const AuthPage = lazy(loadAuth);
+/**
+ * React.lazy와 같지만, 이미 받아 둔 화면이면 처음부터 바로 그려요.
+ * React.lazy는 모듈이 이미 있어도 첫 렌더에서 한 번 멈추고(fallback을 커밋) 내용 공개를 최대 300ms 늦춰요 —
+ * 첫 화면 사진(LCP)이 그만큼 늦게 그려졌어요. main.tsx가 첫 화면 코드를 저장소와 같이 받아 두고 렌더해요.
+ */
+function lazyRoute(load: () => Promise<PageModule>) {
+  let ready: ComponentType | null = null;
+  const preload = () =>
+    load().then((module) => {
+      ready = module.default;
+      return module;
+    });
+  const Lazy = lazy(preload);
+  function RoutePage() {
+    // 마운트할 때 한 번 고르고 바꾸지 않아요(나중에 바꾸면 화면이 다시 마운트돼요).
+    const [Page] = useState<ComponentType>(() => ready ?? Lazy);
+    return <Page />;
+  }
+  return { Page: RoutePage, preload };
+}
 
-/** 주소에 맞는 화면 코드를 고르는 규칙 (아래 <Routes>와 같은 순서). 없는 주소면 null. */
+const home = lazyRoute(() => import('@/features/home'));
+const trips = lazyRoute(() => import('@/features/trips'));
+const tripEditor = lazyRoute(() => import('@/features/trip-editor'));
+const plan = lazyRoute(() => import('@/features/plan'));
+const calendar = lazyRoute(() => import('@/features/calendar'));
+const diary = lazyRoute(() => import('@/features/diary'));
+const explore = lazyRoute(() => import('@/features/explore'));
+const shared = lazyRoute(() => import('@/features/shared'));
+const stats = lazyRoute(() => import('@/features/stats'));
+const settings = lazyRoute(() => import('@/features/settings'));
+const auth = lazyRoute(() => import('@/features/auth'));
+
+const HomePage = home.Page;
+const TripsPage = trips.Page;
+const TripEditorPage = tripEditor.Page;
+const PlanPage = plan.Page;
+const CalendarPage = calendar.Page;
+const DiaryPage = diary.Page;
+const ExplorePage = explore.Page;
+const SharedPage = shared.Page;
+const StatsPage = stats.Page;
+const SettingsPage = settings.Page;
+const AuthPage = auth.Page;
+
+/** 주소에 맞는 화면 코드를 받는 함수 (아래 <Routes>와 같은 규칙). 없는 주소면 null. */
 export function routeLoaderFor(pathname: string): (() => Promise<unknown>) | null {
   const path = pathname.replace(/\/+$/, '') || '/';
-  if (path === '/') return loadHome;
-  if (path === '/trips') return loadTrips;
-  if (path === '/trips/new' || /^\/trips\/[^/]+\/edit$/.test(path)) return loadTripEditor;
-  if (path === '/plan') return loadPlan;
-  if (path === '/calendar') return loadCalendar;
-  if (path === '/diary') return loadDiary;
-  if (path === '/explore') return loadExplore;
-  if (/^\/shared\/[^/]+$/.test(path)) return loadShared;
-  if (path === '/stats') return loadStats;
-  if (path === '/settings') return loadSettings;
-  if (path === '/auth') return loadAuth;
+  if (path === '/') return home.preload;
+  if (path === '/trips') return trips.preload;
+  if (path === '/trips/new' || /^\/trips\/[^/]+\/edit$/.test(path)) return tripEditor.preload;
+  if (path === '/plan') return plan.preload;
+  if (path === '/calendar') return calendar.preload;
+  if (path === '/diary') return diary.preload;
+  if (path === '/explore') return explore.preload;
+  if (/^\/shared\/[^/]+$/.test(path)) return shared.preload;
+  if (path === '/stats') return stats.preload;
+  if (path === '/settings') return settings.preload;
+  if (path === '/auth') return auth.preload;
   return null;
 }
 
 /**
- * 첫 화면 코드를 저장소 준비(IndexedDB 열기)와 동시에 받기 시작해요.
- * 같은 import()라 React.lazy가 나중에 부를 때 이미 받아 둔 것을 써요. 실패는 lazy 쪽이 다시 보여 줘요.
+ * 첫 화면 코드를 저장소 준비(IndexedDB 열기)와 동시에 받기 시작해요. 다 받으면(또는 실패하면) 끝나는 Promise.
+ * 실패는 삼켜요 — 화면을 그릴 때 lazy가 다시 시도하고 오류 화면을 보여 줘요.
  */
-export function preloadRoute(pathname: string): void {
-  routeLoaderFor(pathname)?.().catch(() => undefined);
+export function preloadRoute(pathname: string): Promise<void> {
+  const load = routeLoaderFor(pathname);
+  return load ? load().then(() => undefined, () => undefined) : Promise.resolve();
 }
 
 function PageFallback() {

@@ -5,7 +5,7 @@
 | 버전 | 어디에 | 모양 |
 | --- | --- | --- |
 | v1 (원본) | localStorage `ttotteona:v1:{demo\|guest\|user:<uuid>}` = `{state, pending, revision, writerId, changeId}` · 사진 IndexedDB `keyval-store`/`keyval` 키 `photo:{scope}:{id}` · 백업 `{format:"ttotteona.travel-records", version:1, …}` | `docs/reference/legacy/LEGACY_SPEC.md` §1 |
-| v2 (지금) | IndexedDB `ttotteona` (DB 버전 = `SCHEMA_VERSION`) · 백업 `{app:"ttotteona", schemaVersion:2, exportedAt, trips, photos, preferences}` | `src/domain/types.ts` (유일한 스키마) |
+| v2 (지금) | IndexedDB `ttotteona` (DB 버전 = `SCHEMA_VERSION`) · 백업 JSON `{app:"ttotteona", schemaVersion:2, exportedAt, trips, photos, preferences}` 또는 사진 백업 ZIP(아래 "백업 형식") | `src/domain/types.ts` (유일한 스키마) |
 
 ## v1 → v2 대응 (`src/domain/legacy.ts`)
 
@@ -47,6 +47,35 @@
 - 탭 동기화(`store.handleSync`)는 이제 저장 중이 아니어도 항상 합치고, 합친 결과가 저장소와 다를 때만 다시 저장해요(같은 시각 충돌도 내용 순서로 정해서 두 탭이 같은 답을 내요 → 끝없이 주고받지 않아요).
 - 정리: 저장할 때 90일 지난 표식과 종류별 2000개를 넘는 오래된 표식을 지워요. 90일보다 오래 꺼져 있던 기기의 낡은 사본과 합치면 그때 지운 항목이 돌아올 수 있어요(알려진 한계).
 - 한계: 여행 필드(이름·날짜 등)는 항목 단위가 아니라 탭 동기화에서는 더 나중에 저장한 쪽을 따라요(클라우드는 base로 3방향 비교).
+
+## 백업 형식 (`src/features/backup/`)
+
+설정 > 계정·보안 > 기록 백업에서 두 가지로 내려받아요. 가져오기는 둘 다 같은 칸에서 받고, **확장자가 아니라 앞 4바이트**로 구분해요(`PK\x03\x04`/`PK\x05\x06` → ZIP, 나머지 → JSON).
+
+| | 기록 내려받기 (JSON) | 사진까지 함께 내려받기 (ZIP) |
+| --- | --- | --- |
+| 파일 | `ttotteona-backup-YYYY-MM-DD.json` | `ttotteona-backup-YYYY-MM-DD.zip` |
+| 내용 | `{app, schemaVersion, exportedAt, trips, photos, preferences}` — `photos`는 사진 **정보**(메타데이터)만 | `backup.json`(같은 JSON + `photosIncluded: true`, 프로필 배경 사진 정보 포함) + `photos/<photoId>.jpg`(저장된 사본, 긴 변 1600px) + `photos/<photoId>.thumb.jpg`(썸네일) |
+| 사진 파일 | 없음. 카드·토스트·가져오기 미리보기에서 그렇다고 말해요 | 있음. 확장자는 실제 내용(JPEG/PNG/WebP/GIF/HEIC/AVIF 서명)에 맞춰요 — 앱이 만든 사본은 모두 JPEG |
+| 한도 | 8MB (`LIMITS.maxImportBytes`) | ZIP 2GB, `backup.json` 8MB, 사진 한 장 20MB, 사진 10,000장, 항목 20,064개 |
+| 만들기 | 동기, 한 번에 | 사진을 한 장씩 IndexedDB(`store.getPhotoBlob`)에서 꺼내 CRC-32만 계산하고 Blob 조각을 그대로 배열에 모아 `new Blob(parts)`로 묶어요(사본을 여러 벌 만들지 않아요). 장마다 화면에 양보하고 "사진 n / m장 담는 중", 멈추기 가능. 시작 전에 사진 파일 크기 합으로 예상 크기를 보여 줘요 |
+
+ZIP 모양 (`zip.ts`, 직접 만든 최소 구현 — 런타임 의존성 없음): 압축 방식 STORE(JPEG는 이미 압축돼 있어요), 일반 목적 플래그 bit 11(UTF-8 이름), 로컬 헤더 → 데이터 → 중앙 디렉터리 → EOCD. ZIP64·데이터 기술자·암호화는 쓰지 않아요. 2GB를 넘으면 만들지 않고 알려요(32비트 크기를 부호 있는 수로 읽는 도구가 있어서 4GB가 아니라 2GB에서 멈춰요). 다른 도구로 다시 묶은 ZIP(DEFLATE)도 브라우저의 `DecompressionStream('deflate-raw')`로 읽고, `backup.json`이 한 단계 폴더 안에 있어도 받아요.
+
+ZIP 가져오기 검증 (파일을 믿지 않아요):
+- 구조: EOCD는 주석 길이가 파일 끝과 정확히 맞아야 하고, 중앙 디렉터리·로컬 헤더의 이름·방식이 서로 같아야 하고, 항목끼리 겹치면(ZIP 폭탄) 거절. ZIP64·분할·암호화 거절. 항목은 읽을 때 CRC-32 확인, DEFLATE는 적힌 크기보다 더 풀리면 멈춰요.
+- 이름: UTF-8로 읽혀야 하고 `..`·`.`·빈 조각, `/`로 시작, 역슬래시, 콜론(드라이브 문자), 제어 문자, 255바이트 초과, 중복(대소문자·NFC 무시)이 하나라도 있으면 **파일 전체를 열지 않아요**. 사진은 `photos/<[A-Za-z0-9_-]{1,80}>(.thumb)?.(jpg|png|webp|gif|heic|avif)`만 받고, 그 밖의 파일·`backup.json`에 없는 사진은 건너뛴 항목으로 알려요.
+- 내용: `backup.json`은 JSON 백업과 같은 검증(`parseBackupText`)을 지나요. 사진은 이미지 서명(매직 바이트)이 맞아야 하고, 아니면 "손상됐거나 사진이 아니어서 넣지 못했어요".
+
+적용 (`applyBackup`):
+- 사진을 먼저 한 장씩 `store.addPhoto(meta, {full, thumb})`로 넣고("사진 n / m장 되살리는 중"), **실제로 들어간 사진만** 여행 커버·숙소·장소 이미지의 `photo:<id>`로 남겨요(못 넣은 사진을 가리키던 참조는 비워요). 썸네일이 없거나 깨졌으면 사본을 썸네일로 써요. 저장이 한 번 실패하면(대개 저장 공간 부족) 거기서 멈추고 남은 장수를 알려요. 여행 넣기가 실패하면 방금 넣은 사진도 거둬요.
+- id: `replace`와 겹치지 않는 `append`는 사진 id를 그대로 써요. `append`에서 이름을 바꿔(‘ (가져옴)’) 새 id로 넣은 여행의 사진, 또는 이 기기의 다른 사진과 id가 겹치는 사진은 새 id(`ph_…`)를 받고 그 여행의 참조도 같이 바뀌어요. 이미 있는 여행(같은 id·rev·updatedAt)에 빠진 사진은 그 여행에 되살려요.
+- 중복: 같은 id의 사진이 이미 있거나, 같은 여행에 같은 SHA-256 `hash`의 사진이 이미 있으면 건너뛰고(참조는 이미 있는 사진으로 이어요) "이미 있는 사진 n장은 건너뛰었어요".
+- 프로필 배경 사진(`tripId: 'profile'`): `replace`는 설정과 함께, `append`는 지금 프로필 사진이 비어 있을 때만 되살려요.
+- 결과 문장: "사진 n장을 파일까지 되살렸어요." / "이미 있는 사진 n장은 건너뛰었어요." / "사진 n장은 파일이 손상됐거나 사진이 아니어서 넣지 못했어요." / "사진 n장은 기기에 저장하지 못했어요." / "사진 n장은 파일이 없어 옮기지 않았어요."(JSON처럼 파일이 없는 사진 정보).
+- JSON 가져오기는 예전 그대로예요: 이 기기에 같은 id의 사진 파일이 남아 있을 때만 사진 정보를 연결하고, 없으면 사진 정보와 그 사진을 가리키는 커버를 빼요.
+
+테스트: `tests/unit/data/zip.test.ts`(CRC 표준 벡터, 왕복, UTF-8 이름, python `zipfile`·Info-ZIP `zip`/`unzip`과 서로 읽기, 위험한 ZIP), `tests/unit/data/backupZip.test.ts`(내보내기·가져오기·적용), E2E `tests/e2e/backup-photos.spec.ts`·`regression-p14-p27.spec.ts` P27·`core-flow.spec.ts`.
 
 ## 첫 실행 옮기기 (`src/data/migrations/legacyLocalStorage.ts`)
 

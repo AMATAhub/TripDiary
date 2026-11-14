@@ -7,6 +7,12 @@ import type { Trip } from '@/domain/types';
 import { Card, CardHead, Chip, Cover, IconButton, IconLink } from '@/ui';
 import styles from './home.module.css';
 
+/**
+ * 맨 앞 카드 사진의 그려질 너비. 세로로 긴 칸(모바일 약 216×256px)이라 높이 × 1.5로 적어요.
+ * 데모 데이터가 있는 모바일 홈의 LCP 요소예요.
+ */
+const PAST_FRONT_SIZES = '(max-width: 767px) 384px, 480px';
+
 function tripTags(trip: Trip, photoCount: number): string[] {
   const tags: string[] = [];
   if (trip.isSample) tags.push('샘플 여행');
@@ -75,7 +81,7 @@ export function PastTripsCard() {
             const photoCount = photos.filter((photo) => photo.tripId === trip.id).length;
             return (
               <article key={trip.id} className={styles.stackCard} data-pos={pos <= 3 ? pos : 'hidden'} aria-hidden={!front} onClick={front ? undefined : () => setIndex((value) => value + pos)}>
-                <Cover src={trip.cover} seed={trip.name} />
+                <Cover src={trip.cover} seed={trip.name} priority={front} sizes={front ? PAST_FRONT_SIZES : undefined} />
                 <div className={styles.stackScrim} />
                 {front ? (
                   <>

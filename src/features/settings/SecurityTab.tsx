@@ -1,13 +1,12 @@
-import { type DragEvent, useEffect, useRef, useState } from 'react';
-import { Cloud, Download, HardDrive, RefreshCw, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Cloud, HardDrive, RefreshCw, Trash2 } from 'lucide-react';
 import { useAppState, useStore, usePreferences } from '@/data/hooks';
 import { getNow } from '@/platform/clock';
-import { LIMITS } from '@/domain/types';
 import { deleteAccount, signOut, useAuth } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { type CloudStatus, type SyncConflict, dismissConflicts, resolveAccountSwitch, resolveConflict, syncNow, useCloudStatus } from '@/data/supabase/sync';
-import { Button, Card, CardHead, Chip, Dialog, EmptyState, Icon, LinkButton, Note, useToast } from '@/ui';
-import { type ApplyResult, type ParsedBackupOk, applyBackup, downloadBackupOf, parseBackupFile } from './backupBridge';
+import { Button, Card, CardHead, Chip, Dialog, EmptyState, LinkButton, Note, useToast } from '@/ui';
+import { BackupCard } from './BackupCard';
 import { Row, Switch } from './parts';
 import styles from './settings.module.css';
 
@@ -66,173 +65,6 @@ function StorageCard() {
         </Row>
         <hr className={styles.divider} />
         <Row title="마지막 저장" desc={saveLine} />
-      </div>
-    </Card>
-  );
-}
-
-type ImportState =
-  | { step: 'idle' }
-  | { step: 'reading' }
-  | { step: 'preview'; parsed: ParsedBackupOk }
-  | { step: 'applying'; parsed: ParsedBackupOk }
-  | { step: 'done'; result: ApplyResult };
-
-function BackupCard() {
-  const store = useStore();
-  const toast = useToast();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [state, setState] = useState<ImportState>({ step: 'idle' });
-  const [error, setError] = useState('');
-  const [dragging, setDragging] = useState(false);
-  const mb = Math.round(LIMITS.maxImportBytes / (1024 * 1024));
-
-  const download = () => {
-    try {
-      downloadBackupOf(store.getState());
-      toast.show({ message: '기록 파일을 내려받았어요. 숙소·메모 같은 개인 기록이 들어 있으니 보관할 곳을 확인해 주세요.' });
-    } catch {
-      toast.error('기록 파일을 만들지 못했어요. 기록은 그대로예요.');
-    }
-  };
-
-  const pick = async (file: File | undefined) => {
-    if (!file || state.step === 'reading' || state.step === 'applying') return;
-    setError('');
-    if (file.size > LIMITS.maxImportBytes) {
-      setError(`파일이 ${mb}MB보다 커요. 또떠나에서 내려받은 기록 파일만 가져올 수 있어요.`);
-      return;
-    }
-    setState({ step: 'reading' });
-    try {
-      const parsed = await parseBackupFile(file);
-      if (parsed.ok) {
-        setState({ step: 'preview', parsed });
-      } else {
-        setState({ step: 'idle' });
-        setError(parsed.message);
-      }
-    } catch {
-      setState({ step: 'idle' });
-      setError('파일을 읽지 못했어요. 지금 기록은 그대로예요.');
-    } finally {
-      if (inputRef.current) inputRef.current.value = '';
-    }
-  };
-
-  const apply = async () => {
-    if (state.step !== 'preview') return;
-    const { parsed } = state;
-    setState({ step: 'applying', parsed });
-    try {
-      const result = await applyBackup(store, parsed, 'append');
-      if (result.ok) setState({ step: 'done', result });
-      else {
-        setState({ step: 'preview', parsed });
-        setError(result.message);
-      }
-    } catch {
-      setState({ step: 'preview', parsed });
-      setError('가져오지 못했어요. 지금 기록은 그대로예요.');
-    }
-  };
-
-  const onDrop = (event: DragEvent) => {
-    event.preventDefault();
-    setDragging(false);
-    void pick(event.dataTransfer.files[0]);
-  };
-
-  const busy = state.step === 'reading' || state.step === 'applying';
-
-  return (
-    <Card labelledBy="set-backup" className={styles.span2}>
-      <CardHead icon={ShieldCheck} title="기록 백업" id="set-backup" />
-      <div className={styles.panel}>
-        <div className={styles.stack}>
-          <p className={styles.rowTitle}>기록 내려받기</p>
-          <p className={styles.desc}>여행·장소·일정·방문 기록·메모와 사진 정보를 JSON 파일 하나로 보관해요. 숙소·메모 같은 개인 기록이 들어 있으니 보관할 곳을 확인해 주세요.</p>
-          <div className={styles.actions}>
-            <Button variant="primary" icon={Download} onClick={download}>
-              기록 내려받기
-            </Button>
-          </div>
-        </div>
-        <div className={styles.stack}>
-          <p className={styles.rowTitle}>기록 가져오기</p>
-          <input ref={inputRef} type="file" accept="application/json,.json" className={styles.hiddenInput} tabIndex={-1} aria-label="기록 파일 선택" onChange={(event) => void pick(event.target.files?.[0])} />
-          {state.step === 'idle' || state.step === 'reading' ? (
-            <button
-              type="button"
-              className={`${styles.drop} ${dragging ? styles.dropActive : ''}`}
-              onClick={() => inputRef.current?.click()}
-              onDragOver={(event) => {
-                event.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={onDrop}
-              disabled={busy}
-            >
-              <Icon icon={Upload} size={22} />
-              <span>{state.step === 'reading' ? '파일을 확인하는 중이에요…' : '기록 파일을 끌어다 놓거나 눌러서 고르기'}</span>
-              <span className={styles.desc}>JSON 파일, {mb}MB 이하 · 확인한 뒤에 가져와요</span>
-            </button>
-          ) : null}
-          {state.step === 'preview' || state.step === 'applying' ? (
-            <div className={styles.stack}>
-              <p className={styles.desc}>{state.parsed.fileName} · {state.parsed.summary}</p>
-              <div className={styles.summary}>
-                <div className={styles.summaryCell}>
-                  <span className={styles.bigNumber}>{state.parsed.counts.trips}</span>
-                  <span className={styles.label}>여행</span>
-                </div>
-                <div className={styles.summaryCell}>
-                  <span className={styles.bigNumber}>{state.parsed.counts.photos}</span>
-                  <span className={styles.label}>사진 정보</span>
-                </div>
-                <div className={styles.summaryCell}>
-                  <span className={styles.bigNumber}>{state.parsed.skipped.length}</span>
-                  <span className={styles.label}>건너뜀</span>
-                </div>
-              </div>
-              {state.parsed.skipped.length ? (
-                <Note tone="warn">
-                  <ul className={styles.dialogList}>
-                    {state.parsed.skipped.slice(0, 5).map((item, index) => (
-                      <li key={`${item.what}-${index}`}>
-                        {item.what}: {item.reason}
-                      </li>
-                    ))}
-                  </ul>
-                </Note>
-              ) : null}
-              <Note>기존 여행은 덮어쓰지 않아요. 같은 여행이 이미 있으면 건너뛰어요.</Note>
-              <div className={styles.actions}>
-                <Button variant="primary" onClick={() => void apply()} disabled={state.step === 'applying' || state.parsed.counts.trips === 0}>
-                  {state.step === 'applying' ? '가져오는 중…' : '가져오기'}
-                </Button>
-                <Button onClick={() => setState({ step: 'idle' })} disabled={state.step === 'applying'}>
-                  취소
-                </Button>
-              </div>
-            </div>
-          ) : null}
-          {state.step === 'done' ? (
-            <div className={styles.stack}>
-              <Note>
-                {state.result.message}
-              </Note>
-              <div className={styles.actions}>
-                <LinkButton to="/trips" variant="primary">
-                  내 여행에서 확인
-                </LinkButton>
-                <Button onClick={() => setState({ step: 'idle' })}>다른 파일 가져오기</Button>
-              </div>
-            </div>
-          ) : null}
-          {error ? <Note tone="error">{error}</Note> : null}
-        </div>
       </div>
     </Card>
   );

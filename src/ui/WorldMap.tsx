@@ -6,18 +6,23 @@ import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import { Minus, Plus } from 'lucide-react';
 import { countryByCode } from '@/domain/countries';
 import type { CountryInfo } from '@/domain/trip';
+import { whenPageSettled } from '@/app/idle';
 import { getFaults } from '@/debug/faults';
 import { IconButton, cx } from './primitives';
 import styles from './ui.module.css';
 
 type CountryFeature = Feature<Geometry, { name: string }>;
 
-let geoCache: Promise<CountryFeature[]> | null = null;
+/** 지도 데이터 두 단계: 1:110m(약 38KB gzip, 처음엔 이것) · 1:50m(약 230KB gzip, 확대하거나 작은 나라가 필요할 때만) */
+export type GeoDetail = '110m' | '50m';
 
-/** 세계지도 데이터(Natural Earth 1:50m, self-host)를 필요할 때 한 번만 불러와요. */
-export function loadWorld(): Promise<CountryFeature[]> {
-  if (!geoCache) {
-    geoCache = fetch('/geo/countries-50m.json')
+const geoCache = new Map<GeoDetail, Promise<CountryFeature[]>>();
+
+/** 세계지도 데이터(Natural Earth, self-host)를 필요할 때 단계별로 한 번만 불러와요. */
+export function loadWorld(detail: GeoDetail = '110m'): Promise<CountryFeature[]> {
+  let cached = geoCache.get(detail);
+  if (!cached) {
+    cached = fetch(`/geo/countries-${detail}.json`)
       .then((response) => {
         if (!response.ok) throw new Error(`geo ${response.status}`);
         return response.json() as Promise<Topology<{ countries: GeometryCollection<{ name: string }> }>>;
@@ -27,15 +32,115 @@ export function loadWorld(): Promise<CountryFeature[]> {
         return collection.features.filter((item) => item.id !== '010'); // 남극 제외
       })
       .catch((error: unknown) => {
-        geoCache = null;
+        geoCache.delete(detail);
         throw error;
       });
+    geoCache.set(detail, cached);
   }
-  return geoCache;
+  return cached;
+}
+
+/** 화면에서 세계 전체(800px 폭) 대비 몇 배로 커 보이면 1:50m로 바꿀지. 이보다 작으면 1:110m와 구분이 안 돼요. */
+export const DETAIL_ZOOM = 3;
+
+/**
+ * 1:50m가 필요한지. 1:110m에는 작은 나라(싱가포르·홍콩·몰타 등 61곳)가 없어서,
+ * 표시할 나라가 빠져 있으면 바로 1:50m로 바꿔요. 그 밖에는 화면에서 충분히 확대됐을 때만.
+ */
+export function needsDetailedMap({ zoom, codes, available }: { zoom: number; codes: readonly string[]; available: ReadonlySet<string> }): boolean {
+  if (codes.some((code) => code && !available.has(code))) return true;
+  return zoom >= DETAIL_ZOOM;
+}
+
+// ───────────── 도시 이름 놓기 ─────────────
+
+export interface LabelPoint {
+  name: string;
+  /** 화면 px */
+  x: number;
+  y: number;
+}
+export type LabelSide = 'right' | 'left' | 'top' | 'bottom';
+export interface PlacedLabel extends LabelPoint {
+  /** null = 네 자리 모두 겹쳐서 이름을 숨겨요(점은 그대로) */
+  side: LabelSide | null;
+}
+
+const LABEL_FONT = 11;
+const LABEL_GAP = 7;
+const DOT_BOX = 5;
+const LABEL_SIDES: readonly LabelSide[] = ['right', 'left', 'top', 'bottom'];
+
+/** 11px 굵은 글씨 폭 어림값: 한글·한자는 한 글자 ≈ 1em, 나머지 ≈ 0.6em, 흰 테두리 몫 4px */
+export function estimateLabelWidth(text: string): number {
+  let width = 4;
+  for (const char of text) width += /[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff]/.test(char) ? LABEL_FONT : LABEL_FONT * 0.6;
+  return width;
+}
+
+interface Box {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+/** 점 기준 이름 상자 (화면 px). text의 기준선·정렬은 labelAttrs와 같아요. */
+function labelBox(point: LabelPoint, side: LabelSide, width: number): Box {
+  const h = LABEL_FONT + 2;
+  switch (side) {
+    case 'right':
+      return { x1: point.x + LABEL_GAP, y1: point.y - h / 2, x2: point.x + LABEL_GAP + width, y2: point.y + h / 2 };
+    case 'left':
+      return { x1: point.x - LABEL_GAP - width, y1: point.y - h / 2, x2: point.x - LABEL_GAP, y2: point.y + h / 2 };
+    case 'top':
+      return { x1: point.x - width / 2, y1: point.y - LABEL_GAP + 1 - h, x2: point.x + width / 2, y2: point.y - LABEL_GAP + 1 };
+    case 'bottom':
+      return { x1: point.x - width / 2, y1: point.y + LABEL_GAP - 1, x2: point.x + width / 2, y2: point.y + LABEL_GAP - 1 + h };
+  }
+}
+
+/** <text>의 x·y·정렬 (점을 원점으로, 화면 px) */
+export function labelAttrs(side: LabelSide): { x: number; y: number; textAnchor: 'start' | 'end' | 'middle' } {
+  switch (side) {
+    case 'right':
+      return { x: LABEL_GAP, y: 4, textAnchor: 'start' };
+    case 'left':
+      return { x: -LABEL_GAP, y: 4, textAnchor: 'end' };
+    case 'top':
+      return { x: 0, y: -LABEL_GAP - 2, textAnchor: 'middle' };
+    case 'bottom':
+      return { x: 0, y: LABEL_GAP + LABEL_FONT - 1, textAnchor: 'middle' };
+  }
+}
+
+const overlaps = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+
+/**
+ * 도시 이름을 서로·다른 점과 겹치지 않게 놓아요. 앞에 온 도시부터 오른쪽 → 왼쪽 → 위 → 아래 순서로 시도하고,
+ * 네 자리 모두 겹치면(또는 bounds 밖이면) 그 이름만 숨겨요. 점은 항상 그려요.
+ * 같은 입력이면 항상 같은 결과예요.
+ */
+export function placeLabels(points: readonly LabelPoint[], bounds?: Box, measure: (text: string) => number = estimateLabelWidth): PlacedLabel[] {
+  const dots: Box[] = points.map((point) => ({ x1: point.x - DOT_BOX, y1: point.y - DOT_BOX, x2: point.x + DOT_BOX, y2: point.y + DOT_BOX }));
+  const placed: Box[] = [];
+  return points.map((point) => {
+    const width = measure(point.name);
+    for (const side of LABEL_SIDES) {
+      const box = labelBox(point, side, width);
+      if (bounds && (box.x1 < bounds.x1 || box.y1 < bounds.y1 || box.x2 > bounds.x2 || box.y2 > bounds.y2)) continue;
+      if (dots.some((dot) => overlaps(dot, box)) || placed.some((other) => overlaps(other, box))) continue;
+      placed.push(box);
+      return { ...point, side };
+    }
+    return { ...point, side: null };
+  });
 }
 
 const W = 800;
 const H = 440;
+/** 세계 전체를 W 폭에 맞췄을 때의 메르카토르 배율(경도 350°) — 확대 정도의 기준 */
+const WORLD_SCALE = W / ((350 * Math.PI) / 180);
 
 interface WorldMapProps {
   countries: readonly CountryInfo[];
@@ -61,53 +166,54 @@ function describe(info: CountryInfo): string {
  * 키보드: 나라에 Tab으로 이동, +/−로 확대·축소, 화살표로 이동.
  */
 export function WorldMap({ countries, scope = 'auto', focusCode, showCities = true, className, label = '내 여행 지도' }: WorldMapProps) {
-  const [features, setFeatures] = useState<CountryFeature[] | null>(null);
+  const [world, setWorld] = useState<{ detail: GeoDetail; features: CountryFeature[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
-  const [renderScale, setRenderScale] = useState(1);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  // preserveAspectRatio="slice": 칸을 꽉 채우는 쪽 배율로 그려지고 남는 쪽은 가운데 기준으로 잘려요.
+  const renderScale = size ? Math.max(size.w / W, size.h / H) : 1;
 
   useEffect(() => {
     const element = wrapRef.current;
     if (!element || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
-      if (element.clientWidth > 0) setRenderScale(Math.max(element.clientWidth / W, element.clientHeight / H));
+      if (element.clientWidth > 0) setSize({ w: element.clientWidth, h: element.clientHeight });
     });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
 
+  // 지도 데이터는 첫 화면(사진·글자)이 다 그려진 뒤 한가할 때 불러와요 (LCP·TBT 보호). 먼저 1:110m.
   useEffect(() => {
     let cancelled = false;
-    const start = () => {
+    const cancelWait = whenPageSettled(() => {
       if (getFaults().offline) {
         setFailed(true);
         return;
       }
-      loadWorld().then(
+      loadWorld('110m').then(
         (loaded) => {
-          if (!cancelled) setFeatures(loaded);
+          if (!cancelled) setWorld((current) => current ?? { detail: '110m', features: loaded });
         },
         () => {
           if (!cancelled) setFailed(true);
         },
       );
-    };
-    // 홈이 먼저 그려진 뒤에 불러와요 (초기 JS·LCP 예산 보호)
-    const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback(start, { timeout: 1200 }) : (setTimeout(start, 200) as unknown as number);
+    });
     return () => {
       cancelled = true;
-      if (typeof cancelIdleCallback === 'function') cancelIdleCallback(idle);
-      else clearTimeout(idle);
+      cancelWait();
     };
   }, []);
+  const features = world?.features ?? null;
 
   const byCode = useMemo(() => new Map(countries.filter((item) => item.code).map((item) => [item.code, item])), [countries]);
 
-  const { paths, cityDots } = useMemo(() => {
-    if (!features) return { paths: [] as { key: string; id: string; d: string; name: string }[], cityDots: [] as { name: string; x: number; y: number }[] };
+  const { paths, cityDots, fitZoom } = useMemo(() => {
+    if (!features) return { paths: [] as { key: string; id: string; d: string; name: string }[], cityDots: [] as { name: string; x: number; y: number }[], fitZoom: 1 };
     const codes = focusCode ? [focusCode] : scope === 'auto' ? [...byCode.keys()] : [];
     const targets = features.filter((item) => codes.includes(String(item.id)));
     const projection = geoMercator();
@@ -153,8 +259,29 @@ export function WorldMap({ countries, scope = 'auto', focusCode, showCities = tr
         const point = projection([city.lng, city.lat]);
         return point ? [{ name: city.name, x: point[0], y: point[1] }] : [];
       });
-    return { paths: drawn, cityDots: dots };
+    return { paths: drawn, cityDots: dots, fitZoom: projection.scale() / WORLD_SCALE };
   }, [features, countries, byCode, scope, focusCode]);
+
+  // 확대해서 보거나(지역 자동 맞춤 포함) 1:110m에 없는 작은 나라가 있으면 한가할 때 1:50m로 바꿔요.
+  const available = useMemo(() => new Set(features?.map((item) => String(item.id)) ?? []), [features]);
+  const wantDetail =
+    world?.detail === '110m' && needsDetailedMap({ zoom: fitZoom * view.k * renderScale, codes: [...byCode.keys()], available });
+  useEffect(() => {
+    if (!wantDetail) return;
+    let cancelled = false;
+    const cancelWait = whenPageSettled(() => {
+      loadWorld('50m').then(
+        (loaded) => {
+          if (!cancelled) setWorld({ detail: '50m', features: loaded });
+        },
+        () => undefined, // 1:110m 그대로 둬요
+      );
+    });
+    return () => {
+      cancelled = true;
+      cancelWait();
+    };
+  }, [wantDetail]);
 
   useEffect(() => {
     setView({ k: 1, x: 0, y: 0 });
@@ -211,6 +338,23 @@ export function WorldMap({ countries, scope = 'auto', focusCode, showCities = tr
   // 화면에 그려지는 배율을 되돌려서 도시 라벨이 항상 11px로 보이게 해요.
   const labelScale = 1 / (view.k * renderScale);
 
+  // 도시 이름: 화면 px로 바꿔서 네 자리(오른쪽·왼쪽·위·아래) 중 안 겹치는 곳에 놓아요. 다 겹치면 이름만 숨겨요
+  // (이름은 툴팁·목록으로 읽을 수 있어요). 같은 도시가 두 번 나오면 한 번만 그려요.
+  const labels = useMemo(() => {
+    const seen = new Set<string>();
+    const unique = cityDots.filter((city) => (seen.has(city.name) ? false : (seen.add(city.name), true)));
+    // 화면 px (svg 왼쪽 위 기준). 잘려서 안 보이는 쪽으로는 이름을 놓지 않아요.
+    const toScreen = (value: number, offset: number) => (value * view.k + offset) * renderScale;
+    const bounds = size
+      ? { x1: (W * renderScale - size.w) / 2, y1: (H * renderScale - size.h) / 2, x2: (W * renderScale + size.w) / 2, y2: (H * renderScale + size.h) / 2 }
+      : undefined;
+    const placed = placeLabels(
+      unique.map((city) => ({ name: city.name, x: toScreen(city.x, view.x), y: toScreen(city.y, view.y) })),
+      bounds,
+    );
+    return placed.map((label, index) => ({ ...label, x: unique[index]?.x ?? 0, y: unique[index]?.y ?? 0 }));
+  }, [cityDots, view, renderScale, size]);
+
   return (
     <div className={cx(styles.mapWrap, className)} ref={wrapRef} onKeyDown={onKeyDown}>
       <svg
@@ -251,18 +395,16 @@ export function WorldMap({ countries, scope = 'auto', focusCode, showCities = tr
             );
           })}
           {showCities
-            ? cityDots.map((city, index) => {
-                // 가까운 도시끼리 이름이 겹치면 점만 남겨요 (이름은 툴팁·목록으로 읽을 수 있어요).
-                const px = view.k * renderScale;
-                const crowded = cityDots.slice(0, index).some((other) => Math.abs(other.y - city.y) * px < 13 && Math.abs(other.x - city.x) * px < 58);
+            ? labels.map((city) => {
+                const attrs = city.side ? labelAttrs(city.side) : null;
                 return (
                   <g key={city.name} transform={`translate(${city.x} ${city.y}) scale(${labelScale})`}>
                     <circle r="4" className={styles.mapCityDot} />
-                    {crowded ? null : (
-                      <text x="8" y="4" className={styles.mapCityLabel}>
+                    {attrs ? (
+                      <text x={attrs.x} y={attrs.y} textAnchor={attrs.textAnchor} className={styles.mapCityLabel}>
                         {city.name}
                       </text>
-                    )}
+                    ) : null}
                   </g>
                 );
               })

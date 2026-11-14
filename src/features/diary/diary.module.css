@@ -57,7 +57,7 @@
 .bannerScrim {
   position: absolute;
   inset: 0;
-  background: var(--photo-scrim);
+  background: linear-gradient(rgb(16 32 40 / 0.52), rgb(16 32 40 / 0.52)), var(--photo-scrim);
 }
 .bannerBody {
   position: relative;

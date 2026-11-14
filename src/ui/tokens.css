@@ -6,7 +6,7 @@
   color-scheme: light;
 
   /* 층: 바다 사진 → 셸 → 카드 → 칩 */
-  --glass-shell: rgb(222 236 248 / 0.55);
+  --glass-shell: rgb(222 236 248 / 0.64);
   --glass-shell-filter: blur(26px) saturate(1.3);
   --glass-card: rgb(236 244 250 / 0.72);
   --glass-card-strong: rgb(244 247 252 / 0.86);
@@ -25,12 +25,12 @@
   --ink-2: #3b4a54;
   --muted: #485963;
   /* 카드 없이 셸(반투명 유리) 위에 바로 놓는 보조 글자. 배경 사진의 어두운 곳 위에서도 4.5:1 */
-  --on-shell: #1b2b38;
+  --on-shell: #15242f;
   --on-photo: #ffffff;
 
   /* 강조: 분홍 = 다녀옴·주요 행동·확정 / 연두 = 계획·앞으로·나 */
   --pink: #f5bcea;
-  --pink-ink: #93407a;
+  --pink-ink: #7d2f67;
   --pink-btn-text: #2a2630;
   --pink-soft: rgb(245 188 234 / 0.32);
   --lime: #c9e680;

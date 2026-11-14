@@ -199,6 +199,8 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+}
+.mainAnimated {
   animation: page-in var(--dur-page) ease-out;
 }
 .main:focus {

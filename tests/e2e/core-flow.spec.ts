@@ -525,18 +525,16 @@ test.describe('핵심 흐름에서 드러난 결함', () => {
     await expect(summary.locator('dl > div').filter({ has: page.locator('dt', { hasText: '다녀옴' }) }).locator('dd')).toHaveText('1');
   });
 
-  // 결함 P27(부분) / PRD P-10: 기록 백업(JSON)에는 사진 파일이 없고 "사진 원본 내보내기"도 없어서,
-  // 초기화 뒤 백업을 가져오면 다이어리 사진이 돌아오지 않아요("사진 3장은 파일이 없어 옮기지 않았어요").
-  // 핵심 흐름의 "기록 백업 → 초기화 → 가져오기로 복구"에서 사진까지 돌아와야 해요.
+  // P27 / PRD P-10 (고침): 기록 백업(JSON)에는 여전히 사진 파일이 없지만, "사진까지 함께 내려받기"(ZIP)는
+  // 사진 파일까지 담아요. 핵심 흐름의 "기록 백업 → 초기화 → 가져오기로 복구"에서 ZIP으로 사진까지 돌아와요.
   test('백업 → 초기화 → 가져오기 뒤에 다이어리 사진도 돌아와요', async ({ page }, testInfo) => {
     test.setTimeout(120_000);
-    test.fail(true, 'P27/P-10: 사진 파일이 백업에 들어가지 않고 사진 원본 내보내기도 없어서 복구 뒤 사진이 사라져요');
     const dates = await tripWithPhotos(page);
     await expect(page.getByRole('region', { name: TRIP_NAME })).toContainText(/3\s*사진/);
     await page.goto('/settings?tab=security');
     const downloading = page.waitForEvent('download');
-    await page.getByRole('button', { name: '기록 내려받기' }).click();
-    const backupPath = asciiPath(testInfo, 'backup.json');
+    await page.getByRole('button', { name: '사진까지 함께 내려받기' }).click();
+    const backupPath = asciiPath(testInfo, 'backup.zip');
     await (await downloading).saveAs(backupPath);
     await reset(page);
     await page.goto('/settings?tab=security');
@@ -544,6 +542,7 @@ test.describe('핵심 흐름에서 드러난 결함', () => {
     const card = page.locator('section[aria-labelledby="set-backup"]');
     await card.getByRole('button', { name: '가져오기', exact: true }).click();
     await expect(card).toContainText('1개 여행을 새로 추가했어요.');
+    await expect(card).toContainText('사진 3장을 파일까지 되살렸어요.');
     await page.goto(`/diary?date=${dates.start}`);
     await expect(page.getByRole('region', { name: TRIP_NAME })).toContainText(/3\s*사진/);
   });

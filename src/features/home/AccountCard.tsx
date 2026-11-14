@@ -15,7 +15,8 @@ export function AccountCard() {
   return (
     <Card className={styles.account} labelledBy="home-account">
       <div className={styles.accountPhoto}>
-        <Cover src={preferences.avatar ?? 'asset:/img/kyoto-a.webp'} seed={name} eager />
+        {/* 모바일에서는 홈 맨 아래라 lazy로 둬요(첫 화면 사진과 대역폭을 나눠 쓰지 않게). 데스크톱은 화면 안이라 곧 받아요. */}
+        <Cover src={preferences.avatar ?? 'asset:/img/kyoto-a.webp'} seed={name} />
       </div>
       <div className={styles.accountScrim} aria-hidden="true" />
       <div className={styles.accountBody}>

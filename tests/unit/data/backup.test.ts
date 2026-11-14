@@ -167,7 +167,7 @@ describe('parseBackupFile', () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.format).toBe('ttotteona-legacy-v1');
-    expect(parsed.counts).toEqual({ trips: 1, schedule: 1, visits: 1, notes: 1, photos: 0 });
+    expect(parsed.counts).toEqual({ trips: 1, schedule: 1, visits: 1, notes: 1, photos: 0, photoFiles: 0 });
     expect(parsed.summary).toContain('이전 또떠나에서 만든 백업이에요.');
     expect(parsed.trips[0]?.schedule[0]?.fixed).toBe(true);
     const store = await freshStore();

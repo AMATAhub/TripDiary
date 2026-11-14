@@ -21,20 +21,33 @@ export async function lowContrastText(page: Page): Promise<string[]> {
       range.selectNodeContents(node);
       const rect = range.getBoundingClientRect();
       if (style.visibility === 'hidden' || style.display === 'none' || rect.width < 1 || rect.height < 1) continue;
+      // 말줄임이나 가로 스크롤 줄에 잘린 글자는 보이는 칸까지만 재요
+      let box = { l: rect.left, t: rect.top, r: rect.right, b: rect.bottom };
+      for (let anc: Element | null = el; anc && anc !== document.body; anc = anc.parentElement) {
+        const cs = getComputedStyle(anc);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const ar = anc.getBoundingClientRect();
+        box = { l: Math.max(box.l, ar.left), t: Math.max(box.t, ar.top), r: Math.min(box.r, ar.right), b: Math.min(box.b, ar.bottom) };
+      }
+      if (box.r - box.l < 1 || box.b - box.t < 1) continue;
       if (rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth) continue;
+      // 아래 메뉴 같은 다른 요소에 가려진 글자는 사용자에게 보이지 않으니 건너뛰어요
+      const hit = document.elementFromPoint((box.l + box.r) / 2, (box.t + box.b) / 2);
+      if (hit && !el.contains(hit) && !hit.contains(el)) continue;
       let op = 1;
       for (let e: Element | null = el; e; e = e.parentElement) op *= Number(getComputedStyle(e).opacity);
       if (op === 0) continue;
       const color = (style.color.match(/[\d.]+/g) ?? []).map(Number);
-      out.push({ t: text.slice(0, 24), cls: String(el.className).slice(0, 40), color, fs: parseFloat(style.fontSize), fw: parseInt(style.fontWeight, 10), x: rect.x, y: rect.y, w: rect.width, h: rect.height, op });
+      out.push({ t: text.slice(0, 24), cls: String(el.className).slice(0, 40), color, fs: parseFloat(style.fontSize), fw: parseInt(style.fontWeight, 10), x: box.l, y: box.t, w: box.r - box.l, h: box.b - box.t, op });
     }
     return out;
   });
-  const style = await page.addStyleTag({ content: '*{color:transparent!important;text-shadow:none!important;-webkit-text-fill-color:transparent!important} svg text{fill:transparent!important}' });
+  const style = await page.addStyleTag({ content: '[data-debug-root]{visibility:hidden!important}*{color:transparent!important;text-shadow:none!important;-webkit-text-fill-color:transparent!important} svg text{fill:transparent!important}' });
   const shot = await page.screenshot();
   await style.evaluate((node) => (node as Element).remove());
+  const scale = await page.evaluate(() => window.devicePixelRatio);
   return page.evaluate(
-    async ({ b64, list }) => {
+    async ({ b64, list, scale }) => {
       const blob = await (await fetch(`data:image/png;base64,${b64}`)).blob();
       const bitmap = await createImageBitmap(blob);
       const canvas = document.createElement('canvas');
@@ -50,10 +63,10 @@ export async function lowContrastText(page: Page): Promise<string[]> {
       const lum = (r: number, gg: number, b: number) => 0.2126 * ch(r) + 0.7152 * ch(gg) + 0.0722 * ch(b);
       const bad: string[] = [];
       for (const it of list) {
-        const x0 = Math.max(0, Math.floor(it.x));
-        const y0 = Math.max(0, Math.floor(it.y));
-        const w = Math.min(canvas.width - x0, Math.ceil(it.w));
-        const h = Math.min(canvas.height - y0, Math.ceil(it.h));
+        const x0 = Math.max(0, Math.floor(it.x * scale));
+        const y0 = Math.max(0, Math.floor(it.y * scale));
+        const w = Math.min(canvas.width - x0, Math.ceil(it.w * scale));
+        const h = Math.min(canvas.height - y0, Math.ceil(it.h * scale));
         if (w < 1 || h < 1) continue;
         const d = g.getImageData(x0, y0, w, h).data;
         let lo = 9;
@@ -75,6 +88,6 @@ export async function lowContrastText(page: Page): Promise<string[]> {
       }
       return bad;
     },
-    { b64: shot.toString('base64'), list: items },
+    { b64: shot.toString('base64'), list: items, scale },
   );
 }

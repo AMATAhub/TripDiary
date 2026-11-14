@@ -423,7 +423,7 @@
 .stackScrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(rgb(16 32 40 / 0.42), transparent 38%), var(--photo-scrim);
+  background: linear-gradient(rgb(16 32 40 / 0.62), transparent 55%), var(--photo-scrim);
   pointer-events: none;
 }
 .stackTop {

@@ -119,8 +119,11 @@ describe('P5: 글자 토큰의 대비가 4.5:1 이상이에요 (불투명한 대
       for (const name of ['--ink', '--ink-2', '--muted', '--lime-ink', '--on-lime']) {
         expect(contrast(t[name] as string, t['--lime-soft'] as string), `${mode} ${name} on --lime-soft`).toBeGreaterThanOrEqual(4.5);
       }
-      // 반투명한 분홍 면은 카드(--solid-card) 위에 겹쳐 그려요 (알파는 tokens.css의 --pink-soft)
-      const alpha = Number(/--pink-soft:\s*rgb\([^)]*\/\s*([\d.]+)\)/.exec(readFileSync(join(ROOT, 'src/ui/tokens.css'), 'utf8').slice(mode === 'light' ? 0 : readFileSync(join(ROOT, 'src/ui/tokens.css'), 'utf8').indexOf("data-theme='dark'")))?.[1] ?? 0.32);
+      // 반투명한 분홍 면은 카드(--solid-card) 위에 겹쳐 그려요 (알파는 tokens.css의 --pink-soft, 다크 블록이 라이트 값을 덮어써요)
+      const css = readFileSync(join(ROOT, 'src/ui/tokens.css'), 'utf8');
+      const block = mode === 'dark' ? css.slice(css.indexOf("data-theme='dark'")) : css;
+      const alpha = Number(/--pink-soft:\s*rgb\([^)]*\/\s*([\d.]+)\)/.exec(block)?.[1] ?? Number.NaN);
+      expect(alpha).toBeGreaterThan(0);
       const card = parseInt((t['--solid-card'] as string).slice(1), 16);
       const pink = [245, 188, 234];
       const mix = [(card >> 16) & 255, (card >> 8) & 255, card & 255].map((c, i) => Math.round(c * (1 - alpha) + (pink[i] as number) * alpha));

@@ -104,6 +104,11 @@ export function Shell({ children }: { children?: ReactNode }) {
   const mainRef = useRef<HTMLElement>(null);
   const fit = location.pathname === '/';
   const first = useRef(true);
+  // 첫 화면은 페이드 없이 바로 보여요(투명도 0에서 시작하면 첫 화면 사진·글자가 늦게 그려진 것으로 잡혀요 — LCP).
+  // 화면을 한 번이라도 옮긴 뒤부터 전환 애니메이션을 써요.
+  const [firstPath] = useState(location.pathname);
+  const [moved, setMoved] = useState(false);
+  if (!moved && location.pathname !== firstPath) setMoved(true);
 
   // 화면이 바뀌면 본문으로 포커스를 옮기고 맨 위로 (키보드·화면 낭독기)
   useEffect(() => {
@@ -136,7 +141,7 @@ export function Shell({ children }: { children?: ReactNode }) {
             </LinkButton>
           </div>
         </header>
-        <main id="main" className={styles.main} tabIndex={-1} ref={mainRef} key={location.pathname}>
+        <main id="main" className={cx(styles.main, moved && styles.mainAnimated)} tabIndex={-1} ref={mainRef} key={location.pathname}>
           <StorageBanner />
           {children ?? <Outlet />}
         </main>

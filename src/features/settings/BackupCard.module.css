@@ -1,0 +1,46 @@
+/* 기록 백업 카드에만 쓰는 조각 (나머지는 settings.module.css) */
+.estimate {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.estimate > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bar {
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  overflow: hidden;
+}
+.bar::-webkit-progress-bar {
+  background: var(--glass-chip);
+  border-radius: var(--radius-pill);
+}
+.bar::-webkit-progress-value {
+  background: var(--pink-ink);
+  border-radius: var(--radius-pill);
+  transition: width 120ms linear;
+}
+.bar::-moz-progress-bar {
+  background: var(--pink-ink);
+  border-radius: var(--radius-pill);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar::-webkit-progress-value {
+    transition: none;
+  }
+}

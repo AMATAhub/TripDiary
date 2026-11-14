@@ -8,7 +8,7 @@ import { AppStore } from '@/data/store';
 import { mergeTrips } from '@/domain/merge';
 import { isBlocked } from '@/domain/share';
 import { type Trip } from '@/domain/types';
-import { exportBackup, parseBackupText } from '@/features/backup';
+import { exportBackup, exportBackupZip, parseBackupText } from '@/features/backup';
 import { resolveDiaryDate } from '@/features/diary/model';
 import { outsideMessage, outsideRangeCounts, parseDestinationInput, timezoneForDestinations } from '@/features/trip-editor/model';
 import { SAMPLE_CATALOG, candidateToPlace, samplePlaceProvider } from '@/platform/places';
@@ -170,10 +170,19 @@ describe('P24: 차단한 작성자의 일정은 걸러져요', () => {
 });
 
 describe('P27: 사진 파일이 백업에 들어가요', () => {
-  // 남은 문제: 백업은 사진 메타데이터만 담아요 (summary.photosIncluded === false 고정).
-  it.fails('백업 요약이 사진 파일 포함을 알려요 (P27 미해결: photosIncluded는 항상 false)', async () => {
+  // 고침: ‘사진까지 함께 내려받기’(ZIP)는 사진 파일까지 담아요. 기록만 담는 JSON은 여전히 사진 파일이 없고, 그렇다고 알려요.
+  it('사진 백업(ZIP) 요약은 사진 파일 포함을 알리고, JSON 요약은 빠졌다고 알려요', async () => {
     const store = await storeWith([makeTrip({ id: 'with-photo', destinations: [PARIS] })]);
-    const { summary } = exportBackup(store.getState());
-    expect(summary.photosIncluded).toBe(true);
+    const jpeg = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])], { type: 'image/jpeg' });
+    await store.addPhoto(
+      { id: 'ph_p27', tripId: 'with-photo', fileName: 'a.jpg', linkSource: 'none', width: 1, height: 1, size: 8, hash: 'h27', createdAt: '2026-11-14T00:00:00.000Z' },
+      { full: jpeg, thumb: jpeg },
+    );
+    const zip = await exportBackupZip(store.getState(), (id, variant) => store.getPhotoBlob(id, variant));
+    expect(zip.summary.photosIncluded).toBe(true);
+    expect(zip.summary.photoFiles).toBe(1);
+    const json = exportBackup(store.getState()).summary;
+    expect(json.photosIncluded).toBe(false);
+    expect(json.message).toContain('사진 파일은 들어가지 않으니');
   });
 });

@@ -168,10 +168,12 @@ export class ZipWriter {
     if (reason) throw new ZipError('unsafe-name', `${name}: ${reason}`);
     if (this.names.has(name)) throw new ZipError('duplicate-name', `${name}: 같은 이름이 이미 있어요`);
     if (this.central.length >= MAX_ENTRIES_NO_ZIP64) throw new ZipError('too-many-entries', '항목이 너무 많아요');
-    const size = data instanceof Uint8Array ? data.length : data.size;
-    if (!this.fits(name, size)) throw new ZipError('too-large', 'ZIP 파일이 한도를 넘어요');
+    // instanceof는 창(realm)이 다르면 틀려서 ArrayBuffer.isView로 구분해요.
+    const isBytes = ArrayBuffer.isView(data);
+    const size = isBytes ? (data as Uint8Array).length : (data as Blob).size;
+    if (!Number.isSafeInteger(size) || !this.fits(name, size)) throw new ZipError('too-large', 'ZIP 파일이 한도를 넘어요');
     // CRC를 위해 한 번 읽어요. 읽은 바이트는 이 함수가 끝나면 버려지고, ZIP에는 원래 Blob을 넣어요.
-    const bytes = data instanceof Uint8Array ? data : new Uint8Array(await data.arrayBuffer());
+    const bytes = isBytes ? (data as Uint8Array<ArrayBuffer>) : new Uint8Array(await (data as Blob).arrayBuffer());
     if (bytes.length !== size) throw new ZipError('corrupt', `${name}: 읽은 크기가 달라요`);
     const crc = crc32(bytes);
     const nameBytes = encoder.encode(name);
