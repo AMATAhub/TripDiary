@@ -59,21 +59,12 @@ interface Lists {
   notes: DayNote[];
 }
 
-function listsOf(trip: Pick<Trip, 'places' | 'schedule' | 'visits' | 'notes'>): Lists {
-  return { places: trip.places, schedule: trip.schedule, visits: trip.visits, notes: trip.notes };
-}
-
 const KEY_OF: { [K in TombstoneKind]: (item: Lists[K][number]) => string } = {
   places: keyOfPlace,
   schedule: keyOfItem,
   visits: keyOfVisit,
   notes: keyOfNote,
 };
-
-function keysOf<K extends TombstoneKind>(lists: Lists, kind: K): Set<string> {
-  const keyOf = KEY_OF[kind] as (item: Lists[K][number]) => string;
-  return new Set((lists[kind] as Lists[K][number][]).map((item) => keyOf(item)));
-}
 
 /** 표식보다 확실히 나중인 시각: 보통은 지금, 시계가 같거나 뒤로 가 있으면 표식 + 1ms */
 export function laterThan(at: string, nowIso: string): string {
@@ -140,35 +131,52 @@ export function recordDeletions(before: Trip | undefined, after: Trip, nowIso: s
   const marks = tombstonesOf(after);
   // after에 담겨 온 표식보다 before의 표식이 더 최신일 수 있어요(오래된 복사본으로 저장할 때).
   const merged = before ? mergeTombstones(tombstonesOf(before), marks) : marks;
-  const afterLists = listsOf(after);
+  // 저장 전 값은 아직 검증 전이라(화면·디버그·E2E가 목록을 빼고 넘길 수 있어요) 배열이 아니면 건드리지 않고
+  // 그대로 넘겨요 → 뒤의 tripSchema가 기본값을 넣거나 거절해요.
   if (before) {
-    const beforeLists = listsOf(before);
     for (const kind of TOMBSTONE_KINDS) {
-      const now = keysOf(afterLists, kind);
-      for (const key of keysOf(beforeLists, kind)) if (!now.has(key)) merged[kind][key] = nowIso;
+      const now = rawKeys(after[kind], kind);
+      const was = rawKeys(before[kind], kind);
+      if (!now || !was) continue;
+      for (const key of was) if (!now.has(key)) merged[kind][key] = nowIso;
     }
   }
-  const revive = <K extends TombstoneKind>(kind: K): Lists[K] => {
-    const keyOf = KEY_OF[kind] as (item: Lists[K][number]) => string;
-    const list = afterLists[kind] as Lists[K][number][];
+  const revived: Partial<Record<TombstoneKind, unknown[]>> = {};
+  for (const kind of TOMBSTONE_KINDS) {
+    const list: unknown = after[kind];
+    if (!Array.isArray(list)) continue;
     let changed = false;
-    const out = list.map((item) => {
-      const key = keyOf(item);
-      const at = merged[kind][key];
-      if (at === undefined) return item;
+    const out = list.map((item: unknown) => {
+      const key = rawKey(item, kind);
+      const at = key === undefined ? undefined : merged[kind][key];
+      if (key === undefined || at === undefined) return item;
       delete merged[kind][key];
-      if (item.updatedAt > at) return item;
+      const updatedAt = (item as { updatedAt?: unknown }).updatedAt;
+      if (typeof updatedAt === 'string' && updatedAt > at) return item;
       changed = true;
-      return { ...item, updatedAt: laterThan(at, nowIso) };
+      return { ...(item as object), updatedAt: laterThan(at, nowIso) };
     });
-    return (changed ? out : list) as Lists[K];
-  };
-  const places = revive('places');
-  const schedule = revive('schedule');
-  const visits = revive('visits');
-  const notes = revive('notes');
+    if (changed) revived[kind] = out;
+  }
   const pruned = pruneTombstones(merged, nowIso);
   const { deleted: _drop, ...rest } = after;
   void _drop;
-  return { ...rest, places, schedule, visits, notes, ...(isEmptyTombstones(pruned) ? {} : { deleted: pruned }) };
+  return { ...rest, ...(revived as Partial<Lists>), ...(isEmptyTombstones(pruned) ? {} : { deleted: pruned }) };
+}
+
+/** 검증 전 항목의 키 (메모는 date, 나머지는 id). 읽을 수 없으면 undefined */
+function rawKey(item: unknown, kind: TombstoneKind): string | undefined {
+  if (!item || typeof item !== 'object') return undefined;
+  const value = (item as Record<string, unknown>)[kind === 'notes' ? 'date' : 'id'];
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+function rawKeys(list: unknown, kind: TombstoneKind): Set<string> | null {
+  if (!Array.isArray(list)) return null;
+  const out = new Set<string>();
+  for (const item of list) {
+    const key = rawKey(item, kind);
+    if (key !== undefined) out.add(key);
+  }
+  return out;
 }

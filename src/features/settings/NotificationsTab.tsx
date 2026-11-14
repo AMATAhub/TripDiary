@@ -144,7 +144,7 @@ function InboxCard() {
                 </Link>
                 {fresh ? (
                   <Button size="sm" variant="quiet" className={styles.inboxMark} onClick={() => read([reminder.id])} aria-label={`${reminder.title} 읽음으로 표시`}>
-                    읽음
+                    읽음 표시
                   </Button>
                 ) : null}
               </li>

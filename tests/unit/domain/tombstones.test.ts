@@ -86,6 +86,16 @@ describe('recordDeletions (저장할 때 표식 남기기)', () => {
     expect(next.deleted?.places.b).toBe(T1);
   });
 
+  it('passes unvalidated input through untouched (missing or non-array lists are left for the schema)', () => {
+    const partial = { ...base(), visits: undefined, notes: 'oops' } as unknown as Trip;
+    const out = recordDeletions(base(), partial, T1);
+    expect(out.visits).toBeUndefined();
+    expect(out.notes as unknown).toBe('oops');
+    expect(tripSchema.safeParse(out).success).toBe(false);
+    const fresh = recordDeletions(undefined, { ...base(), visits: undefined, notes: undefined } as unknown as Trip, T1);
+    expect(tripSchema.parse(fresh).visits).toEqual([]);
+  });
+
   it('a note emptied and written again on the same date is a new note', () => {
     const cleared = save(base(), T1, (t) => ({ ...t, notes: [] }));
     expect(cleared.deleted?.notes['2026-11-20']).toBe(T1);
