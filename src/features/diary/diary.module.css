@@ -860,3 +860,8 @@
     transition: none;
   }
 }
+@media (max-width: 560px) {
+  .lightStage {
+    height: min(36dvh, 300px);
+  }
+}

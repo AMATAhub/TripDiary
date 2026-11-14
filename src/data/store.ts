@@ -213,7 +213,7 @@ export class AppStore {
             // 이 탭에도 아직 저장 중인 변경이 있어요 → 항목 단위로 합쳐요.
             const merged = mergeTrips(local, remote);
             this.set({ trips: this.state.trips.map((trip) => (trip.id === remote.id ? merged.trip : trip)) });
-            this.persistTrip(merged.trip, local);
+            this.persistTrip(merged.trip);
             if (merged.conflicts.length > 0) {
               this.notice({ kind: 'conflict', message: `다른 탭과 같은 항목을 고쳤어요. 더 나중에 고친 내용으로 맞췄어요 (${merged.conflicts.length}곳).` });
             }
@@ -315,7 +315,7 @@ export class AppStore {
     this.set({ trips: saved ? [...others, saved] : others });
   }
 
-  private persistTrip(trip: Trip, _before?: Trip): Promise<void> {
+  private persistTrip(trip: Trip): Promise<void> {
     const key = `trip:${trip.id}`;
     return this.enqueue(
       key,
@@ -342,7 +342,7 @@ export class AppStore {
     const before = this.getTrip(input.id);
     const trip = tripSchema.parse({ ...input, rev: (before?.rev ?? input.rev ?? 0) + 1, updatedAt: getNow().toISOString() });
     this.set({ trips: before ? this.state.trips.map((item) => (item.id === trip.id ? trip : item)) : [...this.state.trips, trip] });
-    void this.persistTrip(trip, before);
+    void this.persistTrip(trip);
     return trip;
   }
 
@@ -373,7 +373,7 @@ export class AppStore {
     return () => {
       if (!this.getTrip(id)) {
         this.set({ trips: [...this.state.trips, before] });
-        void this.persistTrip(before, undefined);
+        void this.persistTrip(before);
       }
     };
   }
