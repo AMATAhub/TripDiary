@@ -109,6 +109,8 @@ export function toPhotoMeta(item: ImportItem, tripId: string, ids: { id: string;
     placeId: target?.placeId,
     visitId: target?.visitId,
     linkSource: target ? item.choice.linkSource : 'none',
+    // 자동으로 찾은 연결을 그대로 받았으면 그 근거를 남겨요 (라이트박스에서 "왜 여기?"를 보여 줘요)
+    ...(target && (item.choice.linkSource === 'gps' || item.choice.linkSource === 'time') && item.match && 'reason' in item.match ? { evidence: [item.match.reason.slice(0, 200)] } : {}),
     width: size.width,
     height: size.height,
     size: size.bytes,

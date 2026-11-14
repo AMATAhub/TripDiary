@@ -278,6 +278,10 @@
   font-size: 12px;
   line-height: 1.6;
 }
+.privacyExcluded {
+  display: block;
+  margin-top: 4px;
+}
 .privacyBox strong {
   display: block;
   margin-bottom: 2px;

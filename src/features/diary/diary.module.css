@@ -638,6 +638,14 @@
   font-weight: 700;
   color: var(--ink);
 }
+.lightEvidence {
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+.photoNote textarea {
+  min-height: 72px;
+  resize: vertical;
+}
 .lightActions {
   display: flex;
   flex-wrap: wrap;

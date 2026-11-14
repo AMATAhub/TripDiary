@@ -5,7 +5,7 @@
  */
 import { type LocalDate, type LocalTime, diffDays, formatMonthDay, formatTimeKo, timeToMinutes, zonedNow } from './date';
 import { realTrips, scheduleForDate, tripToday, placeById } from './trip';
-import type { Trip } from './types';
+import { LIMITS, type Trip } from './types';
 
 export interface NotificationSettings {
   enabled: boolean;
@@ -129,4 +129,23 @@ export function computeReminders(trips: readonly Trip[], settings: NotificationS
   }
   departures.sort((a, b) => a.left - b.left);
   return [...today, ...departures.map((d) => d.reminder), ...records];
+}
+
+// ───────────── 읽음 상태 (preferences.notifications.readIds) ─────────────
+
+/** 읽은 알림 id 목록에 더해요. 중복 없이, 가장 최근 것부터 상한(300개)만 남겨요. */
+export function markRead(readIds: readonly string[], ids: readonly string[], cap: number = LIMITS.maxReadNotifications): string[] {
+  const fresh = ids.filter((id) => id.length > 0 && id.length <= 160);
+  const added = new Set(fresh);
+  const kept = readIds.filter((id) => !added.has(id));
+  return [...kept, ...new Set(fresh)].slice(-cap);
+}
+
+export function isUnread(reminder: Pick<Reminder, 'id'>, readIds: readonly string[]): boolean {
+  return !readIds.includes(reminder.id);
+}
+
+export function unreadCount(reminders: readonly Pick<Reminder, 'id'>[], readIds: readonly string[]): number {
+  const read = new Set(readIds);
+  return reminders.filter((reminder) => !read.has(reminder.id)).length;
 }

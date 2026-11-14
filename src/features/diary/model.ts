@@ -62,18 +62,21 @@ export function buildDayTimeline(trip: Trip, date: LocalDate, photos: readonly P
   const rows: TimelineRow[] = [];
   const byPlace = new Map<string, TimelineRow>();
   const byVisit = new Map<string, TimelineRow>();
+  const byPlan = new Map<string, TimelineRow>();
   const placeOf = (id: string | undefined) => (id ? trip.places.find((place) => place.id === id) : undefined);
 
   const plans = trip.schedule.filter((item) => item.date === date).sort((a, b) => a.start.localeCompare(b.start));
   for (const plan of plans) {
     const row: TimelineRow = { key: `plan:${plan.id}`, time: plan.start, place: placeOf(plan.placeId), plan, visits: [], photos: [] };
     rows.push(row);
+    byPlan.set(plan.id, row);
     if (!byPlace.has(plan.placeId)) byPlace.set(plan.placeId, row);
   }
 
   const visits = trip.visits.filter((visit) => visit.date === date).sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
   for (const visit of visits) {
-    let row = visit.placeId ? byPlace.get(visit.placeId) : undefined;
+    // "다녀왔어요"로 남긴 기록은 그 계획 줄에 (같은 장소를 하루에 두 번 가도 맞는 줄에) 붙어요
+    let row = (visit.scheduleItemId ? byPlan.get(visit.scheduleItemId) : undefined) ?? (visit.placeId ? byPlace.get(visit.placeId) : undefined);
     if (!row) {
       row = { key: `visit:${visit.id}`, time: visit.time, place: placeOf(visit.placeId), visits: [], photos: [] };
       rows.push(row);

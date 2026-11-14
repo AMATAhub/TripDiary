@@ -6,6 +6,7 @@ import type { PermissionState } from '@/domain/types';
 import { Button, Card, CardHead, LinkButton, Note, useToast } from '@/ui';
 import { type PermissionKind, queryPermission, requestPermission, watchPermission } from './permissionsWeb';
 import { StateChip } from './parts';
+import { PhotoMatchCard } from './PhotoMatchCard';
 import styles from './settings.module.css';
 
 interface Spec {
@@ -131,6 +132,7 @@ export function PermissionsTab() {
       {SPECS.map((spec) => (
         <PermissionCard key={spec.kind} spec={spec} state={permissions[spec.kind]} onResult={(state) => record(spec.kind, state)} />
       ))}
+      <PhotoMatchCard />
     </>
   );
 }

@@ -131,7 +131,8 @@ describe('migrateLegacyData', () => {
     expect(a.name).toBe('내 교토');
     expect(a.cover).toBe('photo:ph1');
     expect(a.schedule[0]?.fixed).toBe(true);
-    expect(a.notes[0]?.text).toContain('사진 메모 · ph1.jpg: 노을');
+    expect(store.getState().photos.find((photo) => photo.id === 'ph1')?.note).toBe('노을');
+    expect(a.notes.some((n) => n.text.includes('노을'))).toBe(false);
     expect(store.getState().photos.map((photo) => photo.id).sort()).toEqual(['ph1', 'ph2']);
     expect(store.getState().photos[0]).toMatchObject({ width: 1600, height: 1200, placeId: 'p1' });
     expect(await store.getPhotoBlob('ph1', 'thumb')).toBeDefined();

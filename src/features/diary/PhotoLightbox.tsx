@@ -6,6 +6,7 @@ import { tripDayNumber } from '@/domain/trip';
 import type { PhotoMeta, Trip } from '@/domain/types';
 import { Button, Chip, Cover, Dialog, IconButton, SelectField } from '@/ui';
 import { linkOptions, targetFromValue, tripDates, valueFromLink } from './model';
+import { PhotoNoteField } from './PhotoNoteField';
 import { useDiaryActions } from './useDiaryActions';
 import styles from './diary.module.css';
 
@@ -73,6 +74,7 @@ export function PhotoLightbox({ trip, photos, index, onIndex, onClose }: Props) 
             {isCover ? <Chip variant="pink">대표 사진</Chip> : null}
             {photo.linkSource === 'gps' ? <Chip>위치로 연결</Chip> : photo.linkSource === 'time' ? <Chip>촬영 시각으로 연결</Chip> : photo.linkSource === 'user' ? <Chip>직접 연결</Chip> : null}
           </div>
+          {(photo.linkSource === 'gps' || photo.linkSource === 'time') && photo.evidence && photo.evidence.length > 0 ? <p className={styles.lightEvidence}>{photo.evidence.join(' ')}</p> : null}
           <div className={styles.formRow}>
             <SelectField
               label="날짜"
@@ -92,6 +94,7 @@ export function PhotoLightbox({ trip, photos, index, onIndex, onClose }: Props) 
               }}
             />
           </div>
+          <PhotoNoteField key={photo.id} photo={photo} />
           <div className={styles.lightActions}>
             <Button size="sm" icon={ImageIcon} disabled={isCover} onClick={() => actions.setCover(photo.id)}>
               {isCover ? '대표 사진이에요' : '대표 사진으로'}

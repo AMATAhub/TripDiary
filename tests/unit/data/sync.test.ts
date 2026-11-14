@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { type Trip, tripSchema } from '@/domain/types';
+import { recordDeletions } from '@/domain/tombstones';
 import {
   CloudSync,
   type LocalTrips,
@@ -384,5 +385,97 @@ describe('CloudSync — 가짜 서버와 끝까지', () => {
   it('base는 계정별로 따로 기록돼요 (다른 계정의 기준을 섞지 않아요)', async () => {
     const ctx = await syncedPair(makeTrip('a'));
     expect([...ctx.meta.data.keys()].filter((key) => key.startsWith('cloud:base:'))).toEqual(['cloud:base:user-a']);
+  });
+});
+
+// ───────────── 삭제 표식(tombstone): 다른 기기와 합칠 때 지운 항목이 되살아나지 않아요 ─────────────
+
+/** store.putTrip처럼 저장하면서 지운 항목의 표식을 남겨요 */
+function saved(trip: Trip, at: string, change: (trip: Trip) => Partial<Trip>): Trip {
+  return { ...recordDeletions(trip, { ...trip, ...change(trip) }, at), rev: trip.rev + 1, updatedAt: at };
+}
+const withoutPlace = (id: string) => (t: Trip): Partial<Trip> => ({ places: t.places.filter((p) => p.id !== id), schedule: t.schedule.filter((s) => s.placeId !== id) });
+
+describe('reconcileTrip / CloudSync — 삭제 표식', () => {
+  const trip = makeTrip('a');
+  const remoteRecord = (t: Trip, rev: number): RemoteTripRecord => ({ id: t.id, rev, updatedAt: t.updatedAt, deleted: false, trip: t });
+
+  it('기기에서 지운 장소는 서버가 다른 것을 고쳤어도 합친 결과에 없어요', () => {
+    const mine = saved(trip, T1, withoutPlace('p1'));
+    const theirs = edit(trip, T2, (t) => placeRenamed(t, 'p2', '니시키', T2));
+    const decision = reconcileTrip({ remoteRev: 1, trip }, mine, remoteRecord(theirs, 2));
+    expect(decision.action).toBe('merge');
+    if (decision.action !== 'merge') return;
+    expect(decision.trip.places.map((p) => p.id)).toEqual(['p2']);
+    expect(decision.trip.schedule).toEqual([]);
+    expect(decision.trip.deleted?.places.p1).toBe(T1);
+    expect(decision.conflicts).toEqual([]);
+    expect(tripSchema.safeParse(decision.trip).success).toBe(true);
+  });
+
+  it('base가 없어도(처음 맞추는 계정·낡은 기준) 표식보다 예전인 서버 항목은 되살리지 않아요', () => {
+    const mine = saved(trip, T1, () => ({ notes: [], visits: [] }));
+    const theirs = edit(trip, T2, () => ({ name: '다른 기기' }));
+    const merged = mergeWithBase(null, mine, theirs).trip;
+    expect(merged.notes).toEqual([]);
+    expect(merged.deleted?.notes['2026-12-01']).toBe(T1);
+  });
+
+  it('지운 뒤 다른 기기가 고쳤으면 고친 쪽, 고친 뒤 지웠으면 지운 쪽 — 어느 쪽이든 충돌로 알려 고를 수 있어요', () => {
+    const editLater = edit(trip, T2, (t) => placeRenamed(t, 'p2', '나중에 고침', T2));
+    const deleteEarlier = saved(trip, T1, withoutPlace('p2'));
+    const keep = mergeWithBase(trip, deleteEarlier, editLater);
+    expect(keep.trip.places.find((p) => p.id === 'p2')?.name).toBe('나중에 고침');
+    expect(keep.conflicts).toEqual([expect.objectContaining({ kind: 'place', id: 'p2', local: null, chosen: 'remote' })]);
+
+    const editEarlier = edit(trip, T1, (t) => placeRenamed(t, 'p2', '먼저 고침', T1));
+    const deleteLater = saved(trip, T2, withoutPlace('p2'));
+    const gone = mergeWithBase(trip, deleteLater, editEarlier);
+    expect(gone.trip.places.some((p) => p.id === 'p2')).toBe(false);
+    expect(gone.conflicts).toEqual([expect.objectContaining({ kind: 'place', id: 'p2', local: null, chosen: 'local' })]);
+    // 반대 방향(서버 쪽이 지움)도 같은 답이에요
+    expect(mergeWithBase(trip, editEarlier, deleteLater).trip.places.some((p) => p.id === 'p2')).toBe(false);
+
+    // 사용자가 "다른 기기(고친 쪽)"를 고르면 되살아나고, 저장할 때 표식도 지워져요
+    const conflict = gone.conflicts[0]!;
+    const chosen = recordDeletions(gone.trip, applyConflictChoice(gone.trip, conflict, 'remote'), T3);
+    expect(chosen.places.find((p) => p.id === 'p2')?.name).toBe('먼저 고침');
+    expect(chosen.deleted?.places.p2).toBeUndefined();
+    expect(mergeWithBase(gone.trip, chosen, deleteLater).trip.places.some((p) => p.id === 'p2')).toBe(true);
+  });
+
+  it('양쪽에서 같은 항목을 지우면 충돌 없이 지워져요', () => {
+    const mine = saved(trip, T1, (t) => ({ notes: t.notes.filter((n) => n.date !== '2026-12-01') }));
+    const theirs = saved(trip, T2, () => ({ notes: [] }));
+    const { trip: merged, conflicts } = mergeWithBase(trip, mine, theirs);
+    expect(merged.notes).toEqual([]);
+    expect(conflicts).toEqual([]);
+    expect(merged.deleted?.notes['2026-12-01']).toBe(T2);
+  });
+
+  it('여행 필드 충돌 비교에 삭제 표식은 들어가지 않아요', () => {
+    const mine = saved(trip, T1, (t) => ({ visits: t.visits, notes: [] }));
+    const theirs = edit(trip, T2, (t) => placeRenamed(t, 'p1', '이름', T2));
+    expect(mergeWithBase(trip, mine, theirs).conflicts.filter((c) => c.kind === 'trip')).toEqual([]);
+  });
+
+  it('끝까지: 기기에서 지운 장소가 서버 병합 뒤에도 기기·서버 모두에 없어요', async () => {
+    const ctx = await syncedPair(makeTrip('a'));
+    const start = ctx.local.trips.get('a')!;
+    ctx.local.trips.set('a', saved(start, T1, withoutPlace('p1')));
+    ctx.remote.seed(edit(start, T2, (t) => placeRenamed(t, 'p2', '다른 기기', T2)), 2);
+    const report = await ctx.sync.sync();
+    expect(report.merged).toBe(1);
+    for (const result of [ctx.local.trips.get('a'), ctx.remote.rows.get('a')?.trip]) {
+      expect(result?.places.map((p) => p.id)).toEqual(['p2']);
+      expect(result?.places[0]?.name).toBe('다른 기기');
+      expect(result?.deleted?.places.p1).toBe(T1);
+    }
+    // 다른 기기가 낡은 사본(p1 있음, 표식 없음)을 다시 올려도 p1은 돌아오지 않아요
+    const stale = edit(start, T3, () => ({ name: '낡은 사본' }));
+    ctx.remote.seed(stale, 5);
+    ctx.local.trips.set('a', edit(ctx.local.trips.get('a')!, T3, () => ({})));
+    await ctx.sync.sync();
+    expect(ctx.local.trips.get('a')?.places.map((p) => p.id)).toEqual(['p2']);
   });
 });

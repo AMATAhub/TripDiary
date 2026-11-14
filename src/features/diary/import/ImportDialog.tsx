@@ -1,8 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
-import { useStore } from '@/data/hooks';
+import { usePreferences, useStore } from '@/data/hooks';
 import { type LocalDate, formatMonthDayWeek } from '@/domain/date';
-import { DEFAULT_MATCH_THRESHOLDS, type MatchCandidate } from '@/domain/photoMatch';
+import { type MatchCandidate, thresholdsFromPreferences } from '@/domain/photoMatch';
 import { tripDayNumber } from '@/domain/trip';
 import { type PhotoMeta, type Trip, newId } from '@/domain/types';
 import { getNow } from '@/platform/clock';
@@ -134,6 +134,9 @@ const ReviewRow = memo(function ReviewRow({ item, group, trip, currentDate, onCh
  */
 export function ImportDialog({ trip, files, trips, allPhotos, currentDate, onClose, onApplied }: Props) {
   const store = useStore();
+  const photoMatch = usePreferences().photoMatch;
+  // 설정의 사진 연결 기준 (가져오기를 시작할 때의 값으로 한 묶음을 끝까지 분석해요)
+  const [thresholds] = useState(() => thresholdsFromPreferences(photoMatch));
   const accepted = useMemo(() => files.slice(0, photoPlatform.maxBatch), [files]);
   const overflow = files.length - accepted.length;
   const [items, setItems] = useState<ImportItem[]>(() => accepted.map((file, index) => newItem(`it${index}`, file.name || `사진 ${index + 1}`)));
@@ -174,7 +177,7 @@ export function ImportDialog({ trip, files, trips, allPhotos, currentDate, onClo
           list.map((item) => {
             if (item.id !== id) return item;
             if (!result.ok) return { ...item, state: 'failed', failure: result.failure };
-            return resolveItem(item, result.photo, tripRef.current, DEFAULT_MATCH_THRESHOLDS, duplicateOf);
+            return resolveItem(item, result.photo, tripRef.current, thresholds, duplicateOf);
           }),
         );
         await yieldToUi();
@@ -250,6 +253,9 @@ export function ImportDialog({ trip, files, trips, allPhotos, currentDate, onClo
     <Dialog open onClose={close} title="사진 가져오기" wide actions={footer}>
       <div className={styles.importBody}>
         <p className={styles.importLead}>원본 분석 → 연결 확인 → 적용. 사진은 이 기기에서만 분석하고 서버로 올리지 않아요. 예정 일정의 시간은 바꾸지 않아요.</p>
+        <p className={styles.reviewHint}>
+          연결 기준: 담은 장소에서 {thresholds.distanceMeters}m 안, 일정 시각과 {thresholds.minutes}분 안. 설정의 권한 탭에서 바꿀 수 있어요.
+        </p>
         {overflow > 0 ? <Note tone="warn">한 번에 {photoPlatform.maxBatch}장까지 가져와요. 나머지 {overflow}장은 다음에 골라 주세요.</Note> : null}
 
         {phase === 'analysing' ? (

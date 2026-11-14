@@ -1,12 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link2, Share2 } from 'lucide-react';
-import { useNow, usePreferences, useTrips } from '@/data/hooks';
+import { useNow, usePreferences, useShared, useTrips } from '@/data/hooks';
 import { formatRange } from '@/domain/date';
 import { tripStatus, tripTitlePlace } from '@/domain/trip';
-import { tripToShared } from '@/domain/share';
+import { shareExcludedPlaces, tripToShared } from '@/domain/share';
 import type { Trip } from '@/domain/types';
 import { Button, Chip, Cover, Dialog, EmptyState, LinkButton, Note, TextField, useToast } from '@/ui';
-import { type PublishOutcome, useLocalAuthor, useSharedActions } from '@/features/shared/api';
+import { type PublishOutcome, findPublished, useLocalAuthor, useSharedActions } from '@/features/shared/api';
 import { copyText } from '@/features/shared/clipboard';
 import { SharedDays } from '@/features/shared/SharedDays';
 import styles from './explore.module.css';
@@ -83,6 +83,8 @@ function PreviewStep({ trip, onBack, onDone }: { trip: Trip; onBack: () => void;
   const [includeNotes, setIncludeNotes] = useState(false);
   const busy = useRef(false);
   const preview = tripToShared(trip, author, { token: 'preview', visibility, includeNotes, now });
+  const excluded = shareExcludedPlaces(trip);
+  const existing = findPublished(useShared(), trip.id);
 
   const publish = () => {
     if (busy.current) return;
@@ -124,9 +126,15 @@ function PreviewStep({ trip, onBack, onDone }: { trip: Trip; onBack: () => void;
           </div>
           <div className={styles.privacyBox}>
             <strong>공개되지 않아요</strong>
-            사진, 동행자, 예산, 숙소, 방문 기록, 날짜별 감상, 정확한 날짜{includeNotes ? '' : ', 장소 메모'}
+            사진과 사진 메모, 동행자, 예산, 숙소, 방문 기록, 날짜별 감상, 정확한 날짜{includeNotes ? '' : ', 장소 메모'}
+            {excluded.length > 0 ? (
+              <span className={styles.privacyExcluded}>
+                공유에서 뺀 장소 {excluded.length}곳: {excluded.map((place) => place.name).join(', ')}
+              </span>
+            ) : null}
           </div>
         </div>
+        {existing ? <Note>이미 내놓은 일정이에요. 내놓으면 새 링크를 만들지 않고 지금 내용으로 바꿔요. 링크는 그대로예요.</Note> : null}
         <fieldset className={styles.fieldset}>
           <legend className={styles.legend}>공개 범위</legend>
           <label className={styles.choice}>
@@ -160,7 +168,7 @@ function PreviewStep({ trip, onBack, onDone }: { trip: Trip; onBack: () => void;
           뒤로
         </Button>
         <Button variant="primary" icon={Share2} onClick={publish}>
-          {visibility === 'public' ? '공개로 내놓기' : '링크로 내놓기'}
+          {existing ? '내용 바꾸기' : visibility === 'public' ? '공개로 내놓기' : '링크로 내놓기'}
         </Button>
       </div>
     </>

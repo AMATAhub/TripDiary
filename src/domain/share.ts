@@ -80,9 +80,21 @@ function publicCover(cover: string | undefined): string | undefined {
   return cover && (cover.startsWith('asset:') || cover.startsWith('art:')) ? cover : undefined;
 }
 
+/** 공유본에 들어가지 않는 장소인지: 숙소 분류이거나 사용자가 "공유에서 빼기"를 켰어요. */
+export function isShareExcluded(place: Pick<Place, 'category' | 'shareExclude'>): boolean {
+  return place.category === '숙소' || place.shareExclude === true;
+}
+
+/** 일정에 올라 있지만 "공유에서 빼기"로 공유본에서 빠지는 장소 (내놓기 미리보기의 "공개되지 않아요"에 보여 줘요) */
+export function shareExcludedPlaces(trip: Pick<Trip, 'places' | 'schedule'>): Place[] {
+  const scheduled = new Set(trip.schedule.map((item) => item.placeId));
+  return trip.places.filter((place) => place.shareExclude === true && scheduled.has(place.id));
+}
+
 /**
  * 내 여행을 공유본으로 바꿔요.
- * 빠지는 것: 사진, 동행자, 예산, 숙소, 방문 기록, 날짜별 감상, 정확한 날짜(달만 남아요), 숙소 분류 장소.
+ * 빠지는 것: 사진(사진 메모 포함), 동행자, 예산, 숙소, 방문 기록, 날짜별 감상, 정확한 날짜(달만 남아요), 숙소 분류 장소,
+ * "공유에서 빼기"를 켠 장소와 그 일정.
  * 메모는 includeNotes일 때만. 샘플 여행과 일정이 없는 여행은 공유할 수 없어요.
  */
 export function tripToShared(trip: Trip, author: ShareAuthor, options: ShareOptions): ShareResult {
@@ -91,7 +103,7 @@ export function tripToShared(trip: Trip, author: ShareAuthor, options: ShareOpti
   const items: SharedItem[] = [];
   for (const item of sorted) {
     const place = trip.places.find((candidate) => candidate.id === item.placeId);
-    if (!place || place.category === '숙소') continue;
+    if (!place || isShareExcluded(place)) continue;
     const day = diffDays(trip.startDate, item.date) + 1;
     if (day < 1 || day > LIMITS.maxTripDays) continue;
     items.push({

@@ -16,6 +16,8 @@ export interface VisitDraft {
   time?: string;
   placeId?: string;
   memo: string;
+  /** "다녀왔어요"로 남긴 계획 항목 */
+  scheduleItemId?: string;
 }
 
 export function useDiaryActions(trip: Trip | undefined) {
@@ -34,12 +36,16 @@ export function useDiaryActions(trip: Trip | undefined) {
         time: draft.time || undefined,
         placeId: draft.placeId || undefined,
         memo: draft.memo,
+        ...(draft.scheduleItemId ? { scheduleItemId: draft.scheduleItemId } : {}),
         updatedAt: stamp,
       };
       try {
         store.updateTrip(tripId, (current) => {
-          const exists = current.visits.some((item) => item.id === visit.id);
-          return { ...current, visits: exists ? current.visits.map((item) => (item.id === visit.id ? visit : item)) : [...current.visits, visit], updatedAt: stamp };
+          const existing = current.visits.find((item) => item.id === visit.id);
+          // 고칠 때 계획 항목 연결은 그대로 이어 가요 (장소를 바꾸면 끊어요)
+          const keepLink = existing?.scheduleItemId && !visit.scheduleItemId && existing.placeId === visit.placeId ? { scheduleItemId: existing.scheduleItemId } : {};
+          const next = { ...visit, ...keepLink };
+          return { ...current, visits: existing ? current.visits.map((item) => (item.id === visit.id ? next : item)) : [...current.visits, next], updatedAt: stamp };
         });
       } catch {
         toast.error('방문 기록을 저장하지 못했어요. 이전 기록은 그대로예요.');
@@ -61,7 +67,7 @@ export function useDiaryActions(trip: Trip | undefined) {
   /** 계획 항목을 한 번에 "다녀왔어요"로 (예정 시간은 바꾸지 않아요) */
   const markVisited = useCallback(
     (plan: ScheduleItem, placeName: string) => {
-      const visit = saveVisit({ date: plan.date, title: placeName, time: plan.start, placeId: plan.placeId, memo: '' });
+      const visit = saveVisit({ date: plan.date, title: placeName, time: plan.start, placeId: plan.placeId, memo: '', scheduleItemId: plan.id });
       if (!visit) return;
       toast.show({
         message: `${placeName}에 다녀왔다고 남겼어요. 시간은 기록 수정에서 바꿀 수 있어요.`,
@@ -89,15 +95,16 @@ export function useDiaryActions(trip: Trip | undefined) {
   const relinkPhoto = useCallback(
     (photo: PhotoMeta, link: { date: LocalDate; placeId?: string; visitId?: string } | null) => {
       if (!link) {
-        store.updatePhoto(photo.id, { placeId: undefined, visitId: undefined, linkSource: 'none' });
+        store.updatePhoto(photo.id, { placeId: undefined, visitId: undefined, linkSource: 'none', evidence: undefined });
         toast.show({
           message: '연결만 풀었어요. 사진은 이 날짜에 그대로 있어요.',
           actionLabel: '되돌리기',
-          onAction: () => store.updatePhoto(photo.id, { placeId: photo.placeId, visitId: photo.visitId, linkSource: photo.linkSource }),
+          onAction: () => store.updatePhoto(photo.id, { placeId: photo.placeId, visitId: photo.visitId, linkSource: photo.linkSource, evidence: photo.evidence }),
         });
         return;
       }
-      store.updatePhoto(photo.id, { date: link.date, placeId: link.placeId, visitId: link.visitId, linkSource: link.placeId || link.visitId ? 'user' : 'none' });
+      // 직접 고른 연결이면 자동 연결 근거는 더 이상 맞지 않아요
+      store.updatePhoto(photo.id, { date: link.date, placeId: link.placeId, visitId: link.visitId, linkSource: link.placeId || link.visitId ? 'user' : 'none', evidence: undefined });
     },
     [store, toast],
   );

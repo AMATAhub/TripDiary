@@ -226,7 +226,7 @@ describe('convertLegacyState', () => {
     ...overrides,
   });
 
-  it('converts photo records and moves photo notes into the day note', () => {
+  it('converts photo records and moves photo notes into the photo itself (not the day note)', () => {
     const result = convertLegacyState({ trips: [legacyTrip()], photos: [photo(), photo({ id: 'photo-2', cover: true, note: '', itemId: undefined, visitId: 'v1' })] }, opts);
     expect(result.photos).toHaveLength(2);
     const [first, second] = result.photos;
@@ -235,9 +235,19 @@ describe('convertLegacyState', () => {
     expect(second?.cover).toBe(false);
     expect(first?.meta).toMatchObject({ id: 'photo-1', tripId: '0b6f2a8e-6b39-4c4e-9a35-2f7d2a1c9e10', fileName: 'IMG_1.jpg', takenAt: '2026-12-01T13:10:00', offset: '+09:00', placeId: 'p1', linkSource: 'user', date: '2026-12-01', size: 1234, hash: 'abc' });
     expect(second?.meta.visitId).toBe('v1');
+    expect(first?.meta.note).toBe('맛있었다');
+    expect(second?.meta.note).toBeUndefined();
     const note = result.trips[0]?.notes.find((n) => n.date === '2026-12-01');
     expect(note?.text).toContain('첫날 좋았다');
-    expect(note?.text).toContain('사진 메모 · IMG_1.jpg: 맛있었다');
+    expect(note?.text).not.toContain('맛있었다');
+  });
+
+  it('keeps a photo note longer than 300 characters: first 300 on the photo, the full text in the day note', () => {
+    const long = '가'.repeat(450);
+    const result = convertLegacyState({ trips: [legacyTrip()], photos: [photo({ note: long, metadata: { evidence: ['촬영 시각 일치', 42, '사용자 확인'], originalLocalTime: '2026-12-01T13:10:00' } })] }, opts);
+    expect(result.photos[0]?.meta.note).toHaveLength(300);
+    expect(result.photos[0]?.meta.evidence).toEqual(['촬영 시각 일치', '사용자 확인']);
+    expect(result.trips[0]?.notes.find((n) => n.date === '2026-12-01')?.text).toContain(`사진 메모 전문 · IMG_1.jpg: ${long}`);
   });
 
   it('skips photos of unknown trips and photos without ids', () => {
@@ -284,5 +294,25 @@ describe('mergeLegacyPreferences', () => {
     const named = mergeLegacyPreferences({ ...current, name: '새이름' }, { preferences: { nickname: '민지' } });
     expect(named.name).toBe('새이름');
     expect(mergeLegacyPreferences(current, { preferences: { nickname: '여행자' } }).name).toBe('');
+  });
+});
+
+describe('schema gaps filled from the original (2회차)', () => {
+  it('maps a sensitive place (“민감한 위치 · 공유 제외”) to shareExclude', () => {
+    const raw = legacyTrip();
+    const places = [{ ...raw.places[0], sensitive: true }, raw.places[1]];
+    const { trip } = convertLegacyTrip({ ...raw, places }, opts);
+    expect(trip?.places.find((p) => p.id === 'p1')?.shareExclude).toBe(true);
+    expect(trip?.places.find((p) => p.id === 'p2')?.shareExclude).toBeUndefined();
+  });
+
+  it('carries matchDistance/matchMinutes into photoMatch only when finite, clamped, and only over defaults', () => {
+    const current = defaultPreferences();
+    expect(current.photoMatch).toEqual({ distanceM: 150, minutes: 90 });
+    expect(mergeLegacyPreferences(current, { preferences: { matchDistance: 300, matchMinutes: 45 } }).photoMatch).toEqual({ distanceM: 300, minutes: 45 });
+    expect(mergeLegacyPreferences(current, { preferences: { matchDistance: 99999, matchMinutes: 0 } }).photoMatch).toEqual({ distanceM: 2000, minutes: 1 });
+    expect(mergeLegacyPreferences(current, { preferences: { matchDistance: null, matchMinutes: Number.NaN } }).photoMatch).toEqual({ distanceM: 150, minutes: 90 });
+    const chosen = { ...current, photoMatch: { distanceM: 50, minutes: 30 } };
+    expect(mergeLegacyPreferences(chosen, { preferences: { matchDistance: 300, matchMinutes: 45 } }).photoMatch).toEqual({ distanceM: 50, minutes: 30 });
   });
 });

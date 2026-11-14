@@ -50,9 +50,8 @@ function initialScripts(): string[] {
 }
 
 test.describe('P1: 초기 로딩이 가벼워요 (원본: 8.4MB 단일 HTML, LCP 42.2s)', () => {
-  test.beforeEach(({}, testInfo) => {
-    test.skip(testInfo.project.name === 'mobile', '빌드 산출물 검사라 한 번만 돌려요');
-  });
+  // 빌드 산출물 검사라 모바일 프로젝트에서는 건너뛰어요 (데스크톱에서 한 번만).
+  test.skip(({ isMobile }) => isMobile, '빌드 산출물 검사라 한 번만 돌려요');
 
   test('P1: 빌드가 있고 index.html이 작아요 (50KB 이하)', () => {
     expect(existsSync(join(DIST, 'index.html')), `${DIST}/index.html`).toBe(true);
@@ -403,6 +402,14 @@ test('P8: 설정 > 저장 상태에서 "오래 보관"을 다시 요청할 수 �
   await expect(page.getByText('오래 보관', { exact: true })).toBeVisible();
 });
 
+/** 달력에서 12월 20일 → 22일을 골라요. 모바일은 한 달씩 보여서 "다음 달"을 눌러 찾아가요. */
+async function pickDecemberRange(page: Page): Promise<void> {
+  const start = page.getByRole('button', { name: /^2026년 12월 20일/ });
+  for (let i = 0; i < 3 && (await start.count()) === 0; i += 1) await page.getByRole('button', { name: '다음 달' }).click();
+  await start.click();
+  await page.getByRole('button', { name: /^2026년 12월 22일/ }).click();
+}
+
 // ───────────────────────── P9 한글 IME Enter ─────────────────────────
 
 /** 입력창에 조합 중인 글자를 두고 Enter(229)를 눌러요. 조합 중 Enter는 아무 일도 일으키면 안 돼요. */
@@ -442,20 +449,20 @@ test('P9: 닉네임 입력창에서 조합 중 Enter는 저장하지 않고, 조
   await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().preferences.name)).toBe('민지');
 });
 
-test('P9: 여행 만들기에서 이름 입력 중 조합 Enter는 제출하지 않고, 일반 Enter는 정확히 1개만 만들어요', async ({ page }) => {
+test('P9: 여행 만들기에서 이름 입력 중 조합 Enter는 제출하지 않고, 제출 버튼은 정확히 1개만 만들어요', async ({ page }) => {
   await openWith(page, 0, '/trips/new');
   await page.getByLabel('여행 이름').fill('조합 테스트 여행');
   await page.getByPlaceholder('교토, 오사카').fill('교토');
   await page.getByPlaceholder('교토, 오사카').press('Enter');
-  await page.getByRole('button', { name: /^2026년 12월 20일/ }).click();
-  await page.getByRole('button', { name: /^2026년 12월 22일/ }).click();
+  await pickDecemberRange(page);
   const nameField = page.getByLabel('여행 이름');
   const wasComposing = await enterWhileComposing(page, nameField);
   expect(wasComposing, '조합 상태의 Enter를 만들지 못했어요 — 테스트 환경 문제').toBe(true);
   await expect(page).toHaveURL(/\/trips\/new/);
   expect(await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips.length)).toBe(0);
+  // 여행 폼은 이름 칸의 Enter로 제출하지 않아요. 제출 버튼을 한 번 눌러야 정확히 1개가 만들어져요.
   await nameField.fill('조합 테스트 여행');
-  await nameField.press('Enter');
+  await page.locator('button[type="submit"]').click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips.length)).toBe(1);
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips.length)).toBe(1);
@@ -463,7 +470,7 @@ test('P9: 여행 만들기에서 이름 입력 중 조합 Enter는 제출하지 
 
 test('P9: 함께 가는 사람 입력창에서 조합 중 Enter는 사람을 추가하지 않아요', async ({ page }) => {
   await openWith(page, 0, '/trips/new');
-  await page.getByRole('button', { name: /스타일·세부 설정/ }).click();
+  await page.getByText('스타일·세부 설정').click();
   const field = page.getByPlaceholder('이름을 쓰고 Enter');
   await field.fill('수현');
   const wasComposing = await enterWhileComposing(page, field);
@@ -532,30 +539,37 @@ test('P12: 어느 화면에도 영문 eyebrow·옛 로그인 카피가 보이지
 
 // ───────────────────────── P13 빈 여행장 초기화 ─────────────────────────
 
+// 배경 이미지 preload 경고는 shell.spec.ts(알려진 결함)에서 따로 다뤄요. 이 테스트들이 확인하는 대상이 아니에요.
+const PRELOAD_WARNING = /was preloaded using link preload but not used/;
+
 async function createOwnTrip(page: Page): Promise<void> {
   await page.goto('/trips/new');
   await page.getByLabel('여행 이름').fill('내 진짜 여행');
   await page.getByPlaceholder('교토, 오사카').fill('교토');
   await page.getByPlaceholder('교토, 오사카').press('Enter');
-  await page.getByRole('button', { name: /^2026년 12월 20일/ }).click();
-  await page.getByRole('button', { name: /^2026년 12월 22일/ }).click();
+  await pickDecemberRange(page);
   await page.locator('button[type="submit"]').click();
   await expect(page).not.toHaveURL(/\/trips\/new/);
 }
 
-test('P13: 샘플 모드에서 만든 내 여행은 "샘플 여행 지우기"로 지워지지 않아요', async ({ page }) => {
+test('P13: 샘플 모드에서 만든 내 여행은 "샘플 여행 지우기"로 지워지지 않아요', async ({ page, allowConsole }) => {
+  allowConsole(PRELOAD_WARNING);
   await page.goto('/');
   await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
   await createOwnTrip(page);
-  await page.goto('/settings?tab=profile');
+  await page.goto('/settings?tab=profile&debug=1');
+  await debugReady(page);
   await expect(page.getByText(/체험용 여행 ‘교토 산책 여행’/)).toBeVisible();
   await page.getByRole('button', { name: '샘플 여행 지우기' }).click();
+  await expect(page.getByText('샘플 여행을 지웠어요.')).toBeVisible();
+  await page.evaluate(() => (window as unknown as { __ttotteona?: Api }).__ttotteona?.store.flush());
   await page.goto('/trips');
   await expect(page.getByText('내 진짜 여행').first()).toBeVisible();
   await expect(page.getByText('교토 산책 여행')).toHaveCount(0);
 });
 
-test('P13: "빈 여행장으로 초기화" 확인창이 지워질 내 여행 수를 알려주고 백업을 권해요', async ({ page }) => {
+test('P13: "빈 여행장으로 초기화" 확인창이 지워질 내 여행 수를 알려주고 백업을 권해요', async ({ page, allowConsole }) => {
+  allowConsole(PRELOAD_WARNING);
   await page.goto('/');
   await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
   await createOwnTrip(page);
@@ -574,7 +588,8 @@ test('P13: "빈 여행장으로 초기화" 확인창이 지워질 내 여행 수
   await expect(page.getByText('내 진짜 여행').first()).toBeVisible();
 });
 
-test('P13: 초기화 전에 기록 내려받기를 누르면 내 여행이 들어 있는 백업 파일이 내려와요', async ({ page }) => {
+test('P13: 초기화 전에 기록 내려받기를 누르면 내 여행이 들어 있는 백업 파일이 내려와요', async ({ page, allowConsole }) => {
+  allowConsole(PRELOAD_WARNING);
   await page.goto('/');
   await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
   await createOwnTrip(page);

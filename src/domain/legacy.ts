@@ -14,6 +14,7 @@ import { resolveDestination } from './countries';
 import {
   COMPANION_STYLES,
   LIMITS,
+  PHOTO_MATCH_LIMITS,
   PLACE_CATEGORIES,
   type DayNote,
   type Destination,
@@ -287,6 +288,8 @@ function convertPlace(raw: unknown, now: string): Omit<Place, 'id'> | string {
     note: noteParts.filter(Boolean).join('\n').slice(0, LIMITS.memo),
     ...(url ? { url } : {}),
     source,
+    // 원본 "숙소·집 등 민감한 위치로 표시 (공유 제외)" → 공유에서 빼기
+    ...(raw.sensitive === true ? { shareExclude: true } : {}),
     updatedAt: now,
   };
 }
@@ -595,7 +598,9 @@ export function readLegacyEnvelope(raw: string | null | undefined, maxChars = 16
 
 /**
  * 원본 앱 상태(AppState v1) → 새 여행 + 사진 후보.
- * - 사진 메모는 새 사진 정보에 칸이 없어서 그날의 하루 메모 뒤에 붙여요.
+ * - 사진 메모는 사진 정보의 `note`로 옮겨요. 300자를 넘으면 앞 300자를 넣고, 잃지 않도록 전문을
+ *   그날의 하루 메모 뒤에도 붙여요.
+ * - 원본의 연결 근거(metadata.evidence)는 `evidence`로 옮겨요.
  * - 사진의 일정 연결(itemId)은 그 일정의 장소 연결로 바꿔요.
  */
 export function convertLegacyState(state: unknown, options: LegacyConvertOptions): LegacyStateResult {
@@ -629,6 +634,11 @@ export function convertLegacyState(state: unknown, options: LegacyConvertOptions
     const visitId = typeof raw.visitId === 'string' ? owner.ctx.visits.get(raw.visitId) : undefined;
     const takenAt = typeof meta.originalLocalTime === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(meta.originalLocalTime) ? meta.originalLocalTime : undefined;
     const offset = typeof meta.offset === 'string' && /^[+-]\d{2}:\d{2}$/.test(meta.offset) ? meta.offset : undefined;
+    const note = str(raw.note, 1000);
+    const evidence = arr(meta.evidence)
+      .map((line) => str(line, 200))
+      .filter(Boolean)
+      .slice(0, 5);
     const parsed = photoMetaSchema.safeParse({
       id,
       tripId: owner.trip.id,
@@ -642,6 +652,8 @@ export function convertLegacyState(state: unknown, options: LegacyConvertOptions
       linkSource: item || visitId ? 'user' : 'none',
       size: clampInt(raw.size, 0, Number.MAX_SAFE_INTEGER, 0),
       hash: str(raw.hash, 80),
+      ...(note ? { note: note.slice(0, LIMITS.photoNote) } : {}),
+      ...(evidence.length > 0 ? { evidence } : {}),
       createdAt: options.now,
     });
     if (!parsed.success) {
@@ -652,11 +664,10 @@ export function convertLegacyState(state: unknown, options: LegacyConvertOptions
     const isCover = raw.cover === true && !coverTaken.has(owner.trip.id);
     if (isCover) coverTaken.add(owner.trip.id);
     photos.push({ legacyId: raw.id, meta: parsed.data, cover: isCover });
-    const note = str(raw.note, 1000);
-    if (note && parsed.data.date) {
+    if (note.length > LIMITS.photoNote && parsed.data.date) {
       const perTrip = notesToAdd.get(owner.trip.id) ?? new Map<string, string[]>();
       const list = perTrip.get(parsed.data.date) ?? [];
-      list.push(`사진 메모 · ${parsed.data.fileName}: ${note}`);
+      list.push(`사진 메모 전문 · ${parsed.data.fileName}: ${note}`);
       perTrip.set(parsed.data.date, list);
       notesToAdd.set(owner.trip.id, perTrip);
     }
@@ -696,7 +707,8 @@ const PERMISSION_MAP: Record<string, PermissionState | undefined> = {
 /**
  * 원본 설정·차단 목록·권한 기록을 새 설정에 얹어요. 새 앱에서 이미 정한 값은 덮어쓰지 않아요
  * (이름이 비어 있을 때만 닉네임, 권한이 unknown일 때만 권한 기록).
- * matchDistance 같은 원본 전용 숫자는 쓰지 않으니 NaN/null이어도 문제없어요(B15).
+ * 사진 연결 기준(matchDistance·matchMinutes)은 새 앱에서 아직 기본값일 때만, 유한한 숫자일 때만 옮겨요
+ * (NaN/null은 무시해요 — B15).
  */
 export function mergeLegacyPreferences(
   current: Preferences,
@@ -709,6 +721,15 @@ export function mergeLegacyPreferences(
   if (typeof prefs.notifications === 'boolean' && !current.notifications.enabled) next.notifications.enabled = prefs.notifications;
   if (isValidTime(prefs.quietStart)) next.notifications.quietStart = prefs.quietStart;
   if (isValidTime(prefs.quietEnd)) next.notifications.quietEnd = prefs.quietEnd;
+  const atDefault = current.photoMatch.distanceM === PHOTO_MATCH_LIMITS.distanceM.default && current.photoMatch.minutes === PHOTO_MATCH_LIMITS.minutes.default;
+  if (atDefault) {
+    const clamp = (value: unknown, limits: { min: number; max: number }) =>
+      typeof value === 'number' && Number.isFinite(value) ? Math.min(limits.max, Math.max(limits.min, Math.round(value))) : undefined;
+    const distanceM = clamp(prefs.matchDistance, PHOTO_MATCH_LIMITS.distanceM);
+    const minutes = clamp(prefs.matchMinutes, PHOTO_MATCH_LIMITS.minutes);
+    if (distanceM !== undefined) next.photoMatch.distanceM = distanceM;
+    if (minutes !== undefined) next.photoMatch.minutes = minutes;
+  }
 
   const history = isObj(legacy.permissionHistory) ? legacy.permissionHistory : {};
   for (const key of ['photos', 'location', 'notifications'] as const) {

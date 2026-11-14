@@ -1,9 +1,9 @@
 import { Link } from 'react-router';
-import { Bell, CalendarClock, Moon } from 'lucide-react';
+import { Bell, CalendarClock, CheckCheck, Moon } from 'lucide-react';
 import { useNow, usePreferences, useStore, useTrips } from '@/data/hooks';
-import { DAYS_BEFORE_OPTIONS, type Reminder, computeReminders, daysBeforeLabel, isQuietNow } from '@/domain/notifications';
+import { DAYS_BEFORE_OPTIONS, type Reminder, computeReminders, daysBeforeLabel, isQuietNow, isUnread, markRead, unreadCount } from '@/domain/notifications';
 import { selectHome } from '@/domain/trip';
-import { Card, CardHead, Chip, EmptyState, Icon, Note, cx, useToast } from '@/ui';
+import { Button, Card, CardHead, Chip, EmptyState, Icon, Note, cx, useToast } from '@/ui';
 import { requestPermission } from './permissionsWeb';
 import { Row, Switch } from './parts';
 import styles from './settings.module.css';
@@ -91,32 +91,65 @@ function SettingsCard() {
 
 function InboxCard() {
   const preferences = usePreferences();
+  const store = useStore();
   const trips = useTrips();
   const now = useNow();
   const reminders = computeReminders(trips, preferences.notifications, now);
+  const readIds = preferences.notifications.readIds;
+  const unread = unreadCount(reminders, readIds);
+
+  const read = (ids: string[]) => {
+    const current = store.getState().preferences.notifications.readIds;
+    if (ids.every((id) => current.includes(id))) return;
+    store.updatePreferences((p) => ({ ...p, notifications: { ...p.notifications, readIds: markRead(p.notifications.readIds, ids) } }));
+  };
 
   return (
     <Card labelledBy="set-inbox">
-      <CardHead icon={CalendarClock} title="알림함" id="set-inbox" right={<Chip>{reminders.length}개</Chip>} />
+      <CardHead
+        icon={CalendarClock}
+        title="알림함"
+        id="set-inbox"
+        right={
+          <span className={styles.inboxHeadRight}>
+            <Chip>{unread > 0 ? `안 읽음 ${unread}` : `${reminders.length}개`}</Chip>
+            {reminders.length > 0 ? (
+              <Button size="sm" variant="quiet" icon={CheckCheck} disabled={unread === 0} onClick={() => read(reminders.map((reminder) => reminder.id))}>
+                모두 읽음
+              </Button>
+            ) : null}
+          </span>
+        }
+      />
       {!preferences.notifications.enabled ? (
         <EmptyState title="알림이 꺼져 있어요" body="왼쪽에서 여행 알림을 켜면 출발 전과 여행 중 알려 드릴 내용이 여기에 모여요." />
       ) : reminders.length === 0 ? (
         <EmptyState title="지금 알려 드릴 게 없어요" body="여행이 가까워지면 출발 알림이, 여행 중에는 오늘의 첫 일정이 여기에 나타나요." />
       ) : (
         <ul className={styles.list}>
-          {reminders.map((reminder) => (
-            <li key={reminder.id}>
-              <Link to={reminder.to} className={styles.inboxItem}>
-                <span className={cx(styles.inboxDot, reminder.kind === 'record' && styles.inboxDotPink)} aria-hidden="true" />
-                <span className={styles.rowText}>
-                  <span className={styles.rowTitle}>
-                    {reminder.title} <Chip>{KIND_LABEL[reminder.kind]}</Chip>
+          {reminders.map((reminder) => {
+            const fresh = isUnread(reminder, readIds);
+            return (
+              <li key={reminder.id} className={styles.inboxRow}>
+                <Link to={reminder.to} className={cx(styles.inboxItem, !fresh && styles.inboxRead)} onClick={() => read([reminder.id])}>
+                  {fresh ? <span className={cx(styles.inboxDot, reminder.kind === 'record' && styles.inboxDotPink)} aria-hidden="true" /> : <span className={styles.inboxDotEmpty} aria-hidden="true" />}
+                  <span className={styles.rowText}>
+                    <span className={styles.rowTitle}>
+                      {fresh ? <span className="sr-only">안 읽음 · </span> : null}
+                      {reminder.title} <Chip>{KIND_LABEL[reminder.kind]}</Chip>
+                      {!fresh ? <span className={styles.inboxReadLabel}>읽음</span> : null}
+                    </span>
+                    <span className={styles.desc}>{reminder.body}</span>
                   </span>
-                  <span className={styles.desc}>{reminder.body}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
+                </Link>
+                {fresh ? (
+                  <Button size="sm" variant="quiet" className={styles.inboxMark} onClick={() => read([reminder.id])} aria-label={`${reminder.title} 읽음으로 표시`}>
+                    읽음
+                  </Button>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       )}
     </Card>

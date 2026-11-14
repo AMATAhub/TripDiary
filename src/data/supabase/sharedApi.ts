@@ -138,13 +138,15 @@ function localApi(store: AppStore): SharedApi {
       return { ok: true, data: all().find((item) => item.token === token) ?? null, mode: 'local' };
     },
     async publish(input) {
+      // 같은 여행을 다시 내놓으면 기존 공유본을 고쳐요 (토큰 유지)
+      const existing = input.tripId ? store.getState().shared.find((item) => item.tripId === input.tripId && item.author.id === 'local') : undefined;
       const draft = {
         ...input,
-        token: newId('sh'),
+        token: existing?.token ?? newId('sh'),
         author: { id: 'local', name: input.author.name || prefs().name || '여행자' },
-        copies: 0,
+        copies: existing?.copies ?? 0,
         isSample: false,
-        createdAt: getNow().toISOString(),
+        createdAt: existing?.createdAt ?? getNow().toISOString(),
       };
       const parsed = validateOne(draft);
       if (!parsed) return { ok: false, error: '공유할 내용을 확인해 주세요. 제목·날짜·장소 중 비어 있는 곳이 있어요.' };
@@ -247,7 +249,9 @@ function cloudApi(store: AppStore, fallback: SharedApi): SharedApi {
       const supabase = await client();
       if (!supabase) return { ok: false, error: NETWORK_ERROR };
       if (!signedIn()) return { ok: false, error: '공유 링크를 만들려면 로그인해 주세요. 기기의 여행은 그대로예요.' };
-      const checked = validateOne({ ...input, createdAt: input.createdAt || getNow().toISOString() });
+      // 원래 여행 id(tripId)는 이 기기에서만 써요. 서버로 보내지 않아요.
+      const { tripId, ...publicInput } = input;
+      const checked = validateOne({ ...publicInput, createdAt: input.createdAt || getNow().toISOString() });
       if (!checked) return { ok: false, error: '공유할 내용을 확인해 주세요. 제목·날짜·장소 중 비어 있는 곳이 있어요.' };
       try {
         const { data, error } = await supabase.rpc('publish_shared', {
@@ -258,7 +262,7 @@ function cloudApi(store: AppStore, fallback: SharedApi): SharedApi {
         if (error) throw error;
         const published = validateOne(data);
         if (!published) return { ok: false, error: '공유는 됐지만 결과를 읽지 못했어요. 내 공유 목록에서 확인해 주세요.' };
-        store.putShared(published); // 내 공유 목록(기기)에 남겨 둬요
+        store.putShared(tripId ? { ...published, tripId } : published); // 내 공유 목록(기기)에 남겨 둬요
         return { ok: true, data: published, mode: 'cloud' };
       } catch {
         return { ok: false, error: isOffline() ? '오프라인이에요. 연결된 뒤 다시 공유해 주세요.' : '공유하지 못했어요. 잠시 뒤 다시 시도해 주세요.' };

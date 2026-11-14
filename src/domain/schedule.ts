@@ -223,7 +223,7 @@ const totalTravel = (timed: readonly Timed[]) => timed.reduce((sum, item) => sum
 
 /**
  * 추천 일정.
- * - 고정 일정, 예약 날짜·시각이 정해진 장소, (여행 중이면) 이미 지난 일정은 그대로 둬요.
+ * - 고정 일정, 직접 시각을 정한 일정(timeSource 'user'), 예약 날짜·시각이 정해진 장소, (여행 중이면) 이미 지난 일정은 그대로 둬요.
  * - 나머지는 우선순위(1 먼저) 순서로, 같은 날 가까운 곳끼리 모이도록 넣어요.
  *   각 장소를 모든 날·모든 순서 자리에 넣어 보고 "늘어나는 이동 시간 + 새 날을 여는 비용 + 하루 부담"이 가장 작은 곳을 골라요.
  * - 하루 활동 시간, 영업시간, 추정 이동 시간, 15분 격자, 하루 최대 장소 수를 지켜요.
@@ -245,7 +245,8 @@ export function autoSchedule(trip: Trip, now?: Date, options: AutoScheduleOption
   const anchors: ScheduleItem[] = [];
   const movable: ScheduleItem[] = [];
   for (const item of trip.schedule) {
-    if (item.fixed || !places.has(item.placeId) || isPast(item)) anchors.push(item);
+    // 사용자가 직접 시각을 정한 일정(timeSource 'user')도 고정처럼 옮기지 않아요 (PRD AC-ID3-4)
+    if (item.fixed || item.timeSource === 'user' || !places.has(item.placeId) || isPast(item)) anchors.push(item);
     else movable.push(item);
   }
   const anchoredPlaceIds = new Set(anchors.map((item) => item.placeId));
@@ -863,7 +864,9 @@ export function setItemTime(trip: Trip, itemId: string, patch: { start?: string;
   if (startMin + stay > LAST_MINUTE) {
     return fail(trip, 'invalid', `일정은 날짜를 넘길 수 없어요. ${minutesToTime(LAST_MINUTE - stay)} 전에 시작해 주세요.`);
   }
-  const updated: ScheduleItem = { ...item, start, end: minutesToTime(startMin + stay), updatedAt: stamp };
+  // 시작 시각을 직접 바꾸면 "직접 정한 시각"이 돼요 → 추천 일정이 옮기지 않아요
+  const userTime = patch.start !== undefined && patch.start !== item.start;
+  const updated: ScheduleItem = { ...item, start, end: minutesToTime(startMin + stay), ...(userTime ? { timeSource: 'user' as const } : {}), updatedAt: stamp };
   let next = replaceItems(trip, [updated]);
   if (options.pushFollowing === false) return { trip: next, changed: [] };
   const pushed = pushFollowing(next, itemId, stamp);
@@ -914,6 +917,13 @@ export function setItemTravel(trip: Trip, itemId: string, minutes: number | null
   }
   const clamped = Math.max(0, Math.min(1440, Math.round(minutes)));
   return replaceItems(trip, [{ ...item, travelMinutes: clamped, travelSource: 'user', updatedAt: stamp }]);
+}
+
+/** "직접 정한 시각"을 풀어 추천 일정이 다시 시각을 정하게 해요 (auto), 또는 직접 정한 시각으로 표시해요 (user). */
+export function setItemTimeSource(trip: Trip, itemId: string, timeSource: 'auto' | 'user', options: EditOptions = {}): Trip {
+  const item = trip.schedule.find((entry) => entry.id === itemId);
+  if (!item || (item.timeSource ?? 'auto') === timeSource) return trip;
+  return replaceItems(trip, [{ ...item, timeSource, updatedAt: options.stamp ?? trip.updatedAt }]);
 }
 
 export function setItemFixed(trip: Trip, itemId: string, fixed: boolean, options: EditOptions = {}): Trip {

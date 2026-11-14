@@ -42,6 +42,19 @@ export interface MatchThresholds {
 /** 원본 설정 기본값: 150m · 90분 */
 export const DEFAULT_MATCH_THRESHOLDS: MatchThresholds = { distanceMeters: 150, minutes: 90 };
 
+/**
+ * 설정(preferences.photoMatch)을 연결 기준으로. 값이 없거나 숫자가 아니면 기본값, 범위 밖이면 범위 안으로 맞춰요
+ * (원본 B15: 빈 칸 → NaN이 저장돼 전체 상태를 못 읽던 문제).
+ */
+export function thresholdsFromPreferences(prefs: { distanceM?: unknown; minutes?: unknown } | undefined): MatchThresholds {
+  const pick = (value: unknown, min: number, max: number, fallback: number) =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
+  return {
+    distanceMeters: pick(prefs?.distanceM, 10, 2000, DEFAULT_MATCH_THRESHOLDS.distanceMeters),
+    minutes: pick(prefs?.minutes, 1, 720, DEFAULT_MATCH_THRESHOLDS.minutes),
+  };
+}
+
 // ───────────────────────── 출력 ─────────────────────────
 
 /** 사진을 붙일 수 있는 곳 하나. 같은 장소의 일정·방문 기록은 하나로 묶어요. */

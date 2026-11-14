@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarPlus, ChevronDown, Lock, MapPin, Trash2 } from 'lucide-react';
+import { CalendarPlus, ChevronDown, EyeOff, Lock, MapPin, Trash2 } from 'lucide-react';
 import { type LocalDate, eachDate, formatMonthDay, weekdayKo } from '@/domain/date';
 import { type UnplacedPlace, priorityLabel } from '@/domain/schedule';
 import { sortSchedule } from '@/domain/trip';
@@ -87,6 +87,11 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
         ) : (
           <Chip variant="warn">영업시간 모름</Chip>
         )}
+        {place.shareExclude ? (
+          <Chip variant="dashed" icon={EyeOff}>
+            공유 제외
+          </Chip>
+        ) : null}
         {place.source === 'sample' ? <Chip variant="warn">샘플 정보</Chip> : null}
         {place.lat === undefined ? <Chip variant="dashed">좌표 없음</Chip> : null}
       </div>
@@ -134,6 +139,21 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
                 {place.hoursVerified ? '확인했어요' : '영업시간을 확인했어요'}
               </Chip>
               <span className={styles.fineNote}>{hasHours ? (place.hoursVerified ? '직접 확인한 영업시간이에요.' : '확인 안 된 영업시간은 충돌에서 "확인 필요"로만 알려요.') : '영업시간을 넣으면 확인 표시를 할 수 있어요.'}</span>
+            </div>
+          </fieldset>
+          <fieldset className={styles.fieldset}>
+            <legend>공유</legend>
+            <div className={styles.verifyRow}>
+              <Chip icon={EyeOff} selected={!!place.shareExclude} pressed={!!place.shareExclude} onClick={() => actions.updatePlace(place.id, { shareExclude: !place.shareExclude })}>
+                공유에서 빼기
+              </Chip>
+              <span className={styles.fineNote}>
+                {place.shareExclude
+                  ? '켜져 있어요. 일정을 내놓을 때 이 장소와 그 일정은 빠져요.'
+                  : place.category === '숙소'
+                    ? '숙소는 켜지 않아도 공유 일정에 들어가지 않아요.'
+                    : '집·숙소처럼 알리고 싶지 않은 곳이면 켜 주세요.'}
+              </span>
             </div>
           </fieldset>
           <MemoField label="메모" value={place.note} onCommit={(value) => actions.updatePlace(place.id, { note: value })} />

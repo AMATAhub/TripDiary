@@ -85,6 +85,11 @@ export function ScheduleRow({ trip, item, place, conflicts, actions, selected, o
             </span>
             {item.fixed ? <Chip variant="pink" icon={Pin}>고정</Chip> : <Chip variant="lime">계획</Chip>}
             {reserved ? <Chip variant="pink">예약 시각</Chip> : null}
+            {!item.fixed && item.timeSource === 'user' ? (
+              <Chip onClick={() => actions.releaseTime(item.id)} ariaLabel={`${name}: 직접 정한 시각이에요. 눌러서 추천에 맡기기`} title="추천 일정이 옮기지 않아요. 누르면 추천에 맡겨요.">
+                직접 정한 시각
+              </Chip>
+            ) : null}
             {hasHours && !place?.hoursVerified ? <Chip variant="warn">영업시간 확인 안 됨</Chip> : null}
             {place?.source === 'sample' ? <Chip variant="warn">샘플 정보</Chip> : null}
           </div>

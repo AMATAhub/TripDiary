@@ -5,7 +5,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
-import { debugReady, expect, openDebug, openWith, reset, seed, test } from './fixtures';
+import { debugReady, expect, openWith, reset, seed, test } from './fixtures';
 
 // ───────────────────────── 공통 도우미 ─────────────────────────
 
@@ -83,6 +83,12 @@ async function importBackupFile(page: Page, file: string | { name: string; mimeT
   return apply;
 }
 
+/** 감상이 이 탭의 저장소 상태(자동 저장 600ms 뒤)에 들어갈 때까지 기다려요 */
+const waitNoteSaved = (page: Page, tripId: string, date: string, text: string) =>
+  expect
+    .poll(async () => (await tripById(page, tripId))?.notes.find((n) => n.date === date)?.text, { message: `${date} 감상이 저장돼야 해요` })
+    .toBe(text);
+
 const noteBox = (page: Page) => page.getByRole('textbox', { name: /의 감상$/ });
 
 // ───────────────────────── P14 다른 탭 ─────────────────────────
@@ -107,7 +113,7 @@ test.describe('P14 다른 탭 변경', () => {
 
     // A에서 감상 입력 → 저장
     await noteBox(page).fill('A 탭에서 쓴 첫째 날 감상');
-    await expect(page.getByText('저장됨')).toBeVisible();
+    await waitNoteSaved(page, 'demo-paris', parisStart, 'A 탭에서 쓴 첫째 날 감상');
     await flush(page);
 
     // B에는 A의 글이 들어와요 (쓰는 중이 아니므로)
@@ -115,11 +121,11 @@ test.describe('P14 다른 탭 변경', () => {
 
     // B에서 이어 쓰기 + 다른 날 쓰기
     await noteBox(tabB).fill('A 탭에서 쓴 첫째 날 감상 / B 탭에서 이어 쓴 말');
-    await expect(tabB.getByText('저장됨')).toBeVisible();
+    await waitNoteSaved(tabB, 'demo-paris', parisStart, 'A 탭에서 쓴 첫째 날 감상 / B 탭에서 이어 쓴 말');
     await flush(tabB);
     await tabB.getByRole('button', { name: '다음 날', exact: true }).click();
     await noteBox(tabB).fill('B 탭에서 쓴 둘째 날 감상');
-    await expect(tabB.getByText('저장됨')).toBeVisible();
+    await waitNoteSaved(tabB, 'demo-paris', day2, 'B 탭에서 쓴 둘째 날 감상');
     await flush(tabB);
 
     // B 새로고침 → B가 쓴 내용이 남아 있어야 해요
@@ -156,8 +162,8 @@ test.describe('P14 다른 탭 변경', () => {
     await tabB.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.setFaults({ delayMs: 400 }));
     await noteBox(page).fill('A: 첫째 날');
     await noteBox(tabB).fill('B: 둘째 날');
-    await expect(page.getByText('저장됨')).toBeVisible();
-    await expect(tabB.getByText('저장됨')).toBeVisible();
+    await waitNoteSaved(page, 'demo-paris', start, 'A: 첫째 날');
+    await waitNoteSaved(tabB, 'demo-paris', day2, 'B: 둘째 날');
     await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.setFaults({ delayMs: 0 }));
     await tabB.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.setFaults({ delayMs: 0 }));
     await flush(page);

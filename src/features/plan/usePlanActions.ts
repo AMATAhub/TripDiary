@@ -16,6 +16,7 @@ import {
   reorderDay,
   setItemFixed,
   setItemTime,
+  setItemTimeSource,
   setItemTravel,
 } from '@/domain/schedule';
 import type { Place, ScheduleItem, Trip } from '@/domain/types';
@@ -144,6 +145,11 @@ export function usePlanActions(tripId: string) {
       },
       setFixed(itemId: string, fixed: boolean) {
         update((trip) => setItemFixed(trip, itemId, fixed, { stamp: stamp() }));
+      },
+      /** 직접 정한 시각을 풀어요 → 다음 추천 때 시각이 바뀔 수 있어요 */
+      releaseTime(itemId: string) {
+        update((trip) => setItemTimeSource(trip, itemId, 'auto', { stamp: stamp() }));
+        toast.show({ message: '이 일정의 시각을 추천에 맡겼어요. 다음 추천 때 바뀔 수 있어요.' });
       },
 
       /** 추천 결과 적용. 되돌리면 적용 전 일정 전체로 돌아가요. */

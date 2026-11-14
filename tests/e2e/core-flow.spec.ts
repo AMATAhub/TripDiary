@@ -16,7 +16,10 @@ import { test as base, debugReady, expect, openWith, reset } from './fixtures';
 const test = base.extend<{ profileDir: string }>({
   // eslint-disable-next-line no-empty-pattern
   profileDir: async ({}, provide, testInfo) => {
-    await provide(testInfo.outputPath('profile'));
+    // 프로필 경로에 한글(테스트 제목)이 들어가면 Chromium이 IndexedDB를 열지 못해요. 그래서 ASCII 경로를 따로 만들어요.
+    const dir = path.dirname(asciiPath(testInfo, 'profile/x'));
+    await provide(dir);
+    fs.rmSync(dir, { recursive: true, force: true });
   },
   context: async ({ playwright, profileDir, viewport, timezoneId, locale, baseURL, isMobile, hasTouch, deviceScaleFactor, userAgent }, provide) => {
     const context = await playwright.chromium.launchPersistentContext(profileDir, {
@@ -49,6 +52,13 @@ const SENSOJI = { lat: 35.7148, lng: 139.7967 };
 // ───────────────────────── 도우미 ─────────────────────────
 
 const SHOT_DIR = path.join('test-results', 'core-flow');
+
+/** 한글이 없는 임시 경로. 이 환경의 Chromium은 한글 경로의 프로필(IndexedDB)·업로드 파일을 열지 못해요. */
+function asciiPath(testInfo: TestInfo, name: string): string {
+  const dir = path.join(testInfo.project.outputDir, 'core-flow-files', `${testInfo.workerIndex}-${testInfo.testId}`);
+  fs.mkdirSync(dir, { recursive: true });
+  return path.join(dir, name);
+}
 
 function shooter(page: Page, testInfo: TestInfo) {
   let count = 0;
@@ -94,6 +104,15 @@ async function mouseDrag(page: Page, from: Locator, to: Locator, toOffset: { x?:
   await page.mouse.down();
   await page.mouse.move(toOffset.x ?? b.x + b.width / 2, toOffset.y ?? b.y + b.height / 2, { steps: 10 });
   await page.mouse.up();
+}
+
+/**
+ * 사람처럼 첫 화면을 잠깐 봐요. 페이지를 연 직후(약 1초 안)에 다른 화면으로 옮기면 배경 사진이 바뀌면서
+ * 미리 받은 배경(preload)이 쓰이지 않아 콘솔 경고가 나요 — 결함 P29(AUDIT.md 재진단 1회차). 그 결함은 거기서 따로 다뤄요.
+ */
+async function settle(page: Page): Promise<void> {
+  await page.waitForLoadState('load');
+  await page.waitForTimeout(1500);
 }
 
 const toast = (page: Page, text: string | RegExp) => page.locator('[role="status"] > div').filter({ hasText: text });
@@ -201,6 +220,7 @@ const row = (page: Page, name: string) => page.locator('li[data-item-id]').filte
 // ───────────────────────── 핵심 흐름 ─────────────────────────
 
 test.describe('핵심 흐름 한 바퀴', () => {
+  // eslint-disable-next-line no-empty-pattern
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', '달력 두 달 보기·마우스 드래그 기준 시나리오는 데스크톱에서 돌려요');
   });
@@ -213,6 +233,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await openWith(page, 0);
     await page.reload();
     await debugReady(page);
+    await settle(page);
     await expect(homeCard(page, 'home-calendar').getByRole('link', { name: '첫 여행 놓기' })).toBeVisible();
     await expect(mapStat(page, '여행한 날')).toHaveText('0');
     await expect(mapStat(page, '다녀온 나라')).toHaveText('0');
@@ -245,7 +266,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     // 쓰키지 장외시장을 메이지 신궁·시부야 스카이가 있는 날로 옮겨 세 곳으로 만든 뒤
     await page.getByRole('button', { name: '쓰키지 장외시장 시간·날짜 수정' }).click();
     const secondDay = `${dates.year}-${String(dates.month).padStart(2, '0')}-04`;
-    await row(page, '쓰키지 장외시장').getByLabel('날짜').selectOption(secondDay);
+    await row(page, '쓰키지 장외시장').getByRole('combobox', { name: '날짜', exact: true }).selectOption(secondDay);
     const day2 = page.getByRole('region', { name: /^2일 차/ });
     await expect(day2.locator('li[data-item-id]')).toHaveCount(3);
     await page.getByRole('button', { name: '메이지 신궁 고정' }).click();
@@ -269,7 +290,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
 
     // ⑥ 충돌 안내: 고정한 일정 시간에 다른 일정을 끼워 넣으면 겹친다고 알려요(저장은 막지 않아요)
     await page.getByRole('button', { name: '쓰키지 장외시장 시간·날짜 수정' }).click();
-    const start = row(page, '쓰키지 장외시장').getByLabel('시작');
+    const start = row(page, '쓰키지 장외시장').getByLabel('시작', { exact: true });
     await start.fill('10:00');
     await start.press('Enter');
     const checks = page.getByRole('region', { name: '확인할 점' });
@@ -367,15 +388,16 @@ test.describe('핵심 흐름 한 바퀴', () => {
     expect(colors.fill).toBe(colors.pink);
     await expect(mapStat(page, '여행한 날')).toHaveText('4');
     await expect(mapStat(page, '다녀온 나라')).toHaveText('1');
-    await expect(homeCard(page, 'home-past')).toContainText(TRIP_NAME);
+    await expect(homeCard(page, 'home-past')).toContainText(`도쿄, 일본${dates.month}월 3 – 6일`);
     await shot('home-after-trip');
 
     // ⑬ 새로고침해도 그대로(가짜 시각도 이 탭에서는 유지돼요)
     await page.reload();
     await debugReady(page);
+    await settle(page);
     await expect(homeCard(page, 'home-map').locator('path[aria-label^="일본 · 다녀옴"]')).toHaveCount(1);
     await expect(mapStat(page, '여행한 날')).toHaveText('4');
-    await expect(homeCard(page, 'home-past')).toContainText(TRIP_NAME);
+    await expect(homeCard(page, 'home-past')).toContainText(`도쿄, 일본${dates.month}월 3 – 6일`);
 
     // ⑭ 공유 미리보기 (내놓지는 않아요)
     await page.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '공유 일정' }).click();
@@ -393,12 +415,13 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // ⑮ 기록 백업 내려받기
-    await page.getByRole('link', { name: '설정' }).click();
+    await page.getByRole('link', { name: '설정', exact: true }).click();
     await page.getByRole('tab', { name: '계정·보안' }).click();
     const downloading = page.waitForEvent('download');
     await page.getByRole('button', { name: '기록 내려받기' }).click();
     const download = await downloading;
-    const backupPath = testInfo.outputPath('backup.json');
+    // 테스트 제목(한글)이 든 outputPath는 Chromium 파일 선택 창이 읽지 못해서(LANG 미설정 환경) ASCII 경로에 둬요.
+    const backupPath = asciiPath(testInfo, 'backup.json');
     await download.saveAs(backupPath);
     const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8')) as { trips: { name: string; places: unknown[]; schedule: unknown[]; notes: { text?: string }[] }[]; photos: unknown[] };
     expect(backup.trips).toHaveLength(1);
@@ -417,7 +440,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await shot('reset-empty');
 
     // ⑰ 가져오기로 복구
-    await page.getByRole('link', { name: '설정' }).click();
+    await page.getByRole('link', { name: '설정', exact: true }).click();
     await page.getByRole('tab', { name: '계정·보안' }).click();
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: /기록 파일을 끌어다 놓거나 눌러서 고르기/ }).click();
@@ -430,7 +453,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await expect(backupCard).toContainText('사진 3장은 파일이 없어 옮기지 않았어요.');
     await shot('restored');
     await goHome(page);
-    await expect(homeCard(page, 'home-past')).toContainText(TRIP_NAME);
+    await expect(homeCard(page, 'home-past')).toContainText(`도쿄, 일본${dates.month}월 3 – 6일`);
     await expect(mapStat(page, '여행한 날')).toHaveText('4');
     await expect(homeCard(page, 'home-map').locator('path[aria-label^="일본 · 다녀옴"]')).toHaveCount(1);
     await page.goto(`/diary?date=${dates.start}`);
@@ -446,6 +469,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     try {
       const again = reopened.pages()[0] ?? (await reopened.newPage());
       await again.goto('/');
+      await settle(again);
       await expect(homeCard(again, 'home-calendar').getByRole('link', { name: new RegExp(`${TRIP_NAME}.*${dates.month}\\.3 – 6`) })).toBeVisible();
       await again.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '내 여행' }).click();
       await expect(again.getByRole('main')).toContainText(TRIP_NAME);
@@ -485,6 +509,7 @@ async function tripWithPhotos(page: Page): Promise<TripDates> {
 }
 
 test.describe('핵심 흐름에서 드러난 결함', () => {
+  // eslint-disable-next-line no-empty-pattern
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', '핵심 흐름과 같은 조건(데스크톱)에서 확인해요');
   });
@@ -512,7 +537,7 @@ test.describe('핵심 흐름에서 드러난 결함', () => {
     await page.goto('/settings?tab=security');
     const downloading = page.waitForEvent('download');
     await page.getByRole('button', { name: '기록 내려받기' }).click();
-    const backupPath = testInfo.outputPath('backup.json');
+    const backupPath = asciiPath(testInfo, 'backup.json');
     await (await downloading).saveAs(backupPath);
     await reset(page);
     await page.goto('/settings?tab=security');

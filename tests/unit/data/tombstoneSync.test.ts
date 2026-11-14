@@ -87,7 +87,8 @@ describe.skipIf(typeof BroadcastChannel === 'undefined')('tab sync keeps deletio
   it('the same race in the other order (B saves first, A deletes after) also keeps the deletion', async () => {
     const { a, b, repo } = await twoTabs(start());
     at(1);
-    b.updateTrip('tab-trip', (t) => ({ ...t, name: 'B 먼저' }));
+    // (여행 이름 같은 여행 필드는 항목 단위가 아니라 더 나중에 저장한 쪽을 따라요 → 여기서는 장소를 고쳐요)
+    b.updateTrip('tab-trip', (t) => ({ ...t, places: t.places.map((p) => (p.id === 'a' ? { ...p, name: 'B 먼저', updatedAt: new Date(BASE + HOUR).toISOString() } : p)) }));
     at(2);
     a.updateTrip('tab-trip', (t) => ({ ...t, visits: [] }));
     await settle(
@@ -95,7 +96,7 @@ describe.skipIf(typeof BroadcastChannel === 'undefined')('tab sync keeps deletio
       b,
       (trip) => {
         expect(trip?.visits).toEqual([]);
-        expect(trip?.name).toBe('B 먼저');
+        expect(trip?.places.find((p) => p.id === 'a')?.name).toBe('B 먼저');
       },
       repo,
     );
@@ -143,7 +144,7 @@ describe.skipIf(typeof BroadcastChannel === 'undefined')('tab sync keeps deletio
   it('a delete in both tabs converges without endless re-saving', async () => {
     const { a, b, repo } = await twoTabs(start());
     at(1);
-    a.updateTrip('tab-trip', (t) => ({ ...t, notes: [] , visits: [] }));
+    a.updateTrip('tab-trip', (t) => ({ ...t, notes: [], visits: [] }));
     at(2);
     b.updateTrip('tab-trip', (t) => ({ ...t, visits: [] }));
     await settle(a, b, (trip) => expect(trip?.visits).toEqual([]), repo);

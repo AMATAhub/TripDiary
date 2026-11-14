@@ -23,6 +23,11 @@ export function isMine(shared: Pick<SharedItinerary, 'author'>): boolean {
   return shared.author.id === LOCAL_AUTHOR_ID;
 }
 
+/** 이 여행으로 이미 내놓은 내 공유본 (같은 여행을 다시 내놓으면 이것을 고쳐요) */
+export function findPublished(list: readonly SharedItinerary[], tripId: string): SharedItinerary | undefined {
+  return list.find((shared) => shared.tripId === tripId && isMine(shared));
+}
+
 export function useLocalAuthor(): { id: string; name: string } {
   const name = usePreferences().name.trim();
   return { id: LOCAL_AUTHOR_ID, name: name || '이름 없는 여행자' };
@@ -115,10 +120,16 @@ export function useSharedActions(): SharedActions {
   return useMemo<SharedActions>(
     () => ({
       publish(trip, options) {
-        const token = newShareToken();
+        // 같은 여행을 다시 내놓으면 새 링크를 만들지 않고 기존 공유본을 고쳐요 (토큰·복사 수·처음 내놓은 시각 유지)
+        const existing = findPublished(store.getState().shared, trip.id);
+        const token = existing?.token ?? newShareToken();
         const result = tripToShared(trip, author, { token, visibility: options.visibility, includeNotes: options.includeNotes, now });
         if (!result.ok) return result;
-        const shared = store.putShared(result.shared);
+        const shared = store.putShared({
+          ...result.shared,
+          tripId: trip.id,
+          ...(existing ? { copies: existing.copies, createdAt: existing.createdAt } : {}),
+        });
         return { ok: true, shared, link: sharedLink(shared.token) };
       },
       unpublish(token) {
