@@ -78,14 +78,14 @@ const ReviewRow = memo(function ReviewRow({ item, group, trip, currentDate, onCh
             {candidates.map((candidate) => {
               const selected = item.choice.target?.key === candidate.key;
               return (
-                <Chip key={candidate.key} variant={selected ? 'pink' : 'light'} pressed={selected} onClick={() => onChoice(item.id, { target: candidate, linkSource: 'user', include: true })}>
+                <Chip key={candidate.key} variant={selected ? 'pink' : 'dashed'} pressed={selected} onClick={() => onChoice(item.id, { target: candidate, linkSource: 'user', include: true })}>
                   {candidate.time ? `${candidate.time} ` : ''}
                   {candidate.label}
                   {candidate.distanceMeters !== undefined ? ` · ${candidate.distanceMeters}m` : ''}
                 </Chip>
               );
             })}
-            <Chip variant={item.choice.target === null ? 'lime' : 'light'} pressed={item.choice.target === null} onClick={() => onChoice(item.id, { target: null, linkSource: 'none' })}>
+            <Chip variant={item.choice.target === null ? 'lime' : 'dashed'} pressed={item.choice.target === null} onClick={() => onChoice(item.id, { target: null, linkSource: 'none' })}>
               날짜에만
             </Chip>
           </div>

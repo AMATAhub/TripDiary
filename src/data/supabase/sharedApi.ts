@@ -17,7 +17,7 @@ import type { AppStore } from '../store';
 import { getAuthState } from './auth';
 import { getSupabase } from './client';
 import { isCloudConfigured } from './config';
-import { SAMPLE_SHARED } from './sampleShared';
+import { SAMPLE_SHARED } from '@/data/sampleShared';
 
 export type SharedSort = 'recent' | 'short' | 'popular';
 

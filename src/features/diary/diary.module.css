@@ -339,16 +339,16 @@
   padding-top: 6px;
   border-top: 1px solid var(--hairline);
 }
-.visitHead {
+.visit {
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  margin: -6px -6px 0 0;
+  flex-direction: column;
+  gap: 2px;
 }
 .visitTools {
   display: flex;
-  flex: none;
+  justify-content: flex-end;
+  margin: -4px -6px -6px 0;
 }
 .visitMemo {
   font-size: 12px;
@@ -608,7 +608,7 @@
 }
 .lightStage {
   position: relative;
-  height: min(56dvh, 480px);
+  height: min(46dvh, 420px);
   border-radius: var(--radius-media);
   overflow: hidden;
   background: var(--ink);

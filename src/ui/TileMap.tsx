@@ -177,7 +177,7 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
 
 // ───────────────────────── 벡터 대체 지도 ─────────────────────────
 
-function VectorView({ points, route, selectedId, onSelect, label }: Omit<TileMapProps, 'className' | 'ariaLabel'> & { label: string }) {
+function VectorView({ points, route, selectedId, onSelect, label, topInset = 0 }: Omit<TileMapProps, 'className' | 'ariaLabel'> & { label: string; topInset?: number }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [ratio, setRatio] = useState(0.7);
   useEffect(() => {
@@ -203,16 +203,17 @@ function VectorView({ points, route, selectedId, onSelect, label }: Omit<TileMap
     const spanX = Math.max((maxLng - minLng) * kx, 0.004);
     const spanY = Math.max(maxLat - minLat, 0.004);
     const pad = 34;
-    const scale = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanY);
+    const top = Math.max(pad, topInset);
+    const scale = Math.min((W - pad * 2) / spanX, (H - pad - top) / spanY);
     const offX = (W - spanX * scale) / 2;
-    const offY = (H - spanY * scale) / 2;
+    const offY = pad + (H - pad - top - spanY * scale) / 2;
     return points.map((point, index) => ({
       point,
       index,
       x: offX + (point.lng - minLng) * kx * scale,
       y: H - (offY + (point.lat - minLat) * scale),
     }));
-  }, [points, H]);
+  }, [points, H, topInset]);
   const path = layout.map((entry, index) => `${index === 0 ? 'M' : 'L'}${entry.x.toFixed(1)} ${entry.y.toFixed(1)}`).join(' ');
 
   return (
@@ -276,7 +277,7 @@ export default function TileMap({ points, route, selectedId, onSelect, className
     <div className={cx(styles.root, className)} role="region" aria-label={ariaLabel}>
       <div className={styles.canvas} aria-hidden={listOpen ? true : undefined}>
         {reason ? (
-          <VectorView points={points} route={route} selectedId={selectedId} onSelect={onSelect} label={`${ariaLabel} (배경 지도 없이 위치만 표시)`} />
+          <VectorView points={points} route={route} selectedId={selectedId} onSelect={onSelect} label={`${ariaLabel} (배경 지도 없이 위치만 표시)`} topInset={reason === 'tile' ? 120 : 96} />
         ) : (
           <LeafletView key={attempt} points={points} route={route} selectedId={selectedId} onSelect={onSelect} onFail={handleFail} />
         )}

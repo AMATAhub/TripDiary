@@ -122,24 +122,22 @@ export function DayTimeline({ trip, date, today, photos, overlay, onOpenPhotos, 
               <div className={cx(styles.tlCell, recorded ? styles.tlRecord : styles.tlPending)}>
                 {row.visits.map((visit) => (
                   <div key={visit.id} className={styles.visit}>
-                    <div className={styles.visitHead}>
-                      <p className={styles.tlMeta}>
-                        <Icon icon={Check} size={13} />
-                        <span>다녀옴{visit.time ? ` · ${visit.time}` : ''}</span>
-                      </p>
-                      <div className={styles.visitTools}>
-                        <IconButton
-                          icon={Pencil}
-                          size="sm"
-                          variant="bare"
-                          label={`${visit.title} 기록 고치기`}
-                          onClick={() => onWriteVisit({ id: visit.id, date: visit.date, title: visit.title, time: visit.time, placeId: visit.placeId, memo: visit.memo })}
-                        />
-                        <IconButton icon={Trash2} size="sm" variant="bare" label={`${visit.title} 기록 지우기`} onClick={() => onDeleteVisit(visit)} />
-                      </div>
-                    </div>
+                    <p className={styles.tlMeta}>
+                      <Icon icon={Check} size={13} />
+                      <span>다녀옴{visit.time ? ` ${visit.time}` : ''}</span>
+                    </p>
                     <p className={styles.tlTitle}>{visit.title}</p>
                     {visit.memo ? <p className={styles.visitMemo}>{visit.memo}</p> : null}
+                    <div className={styles.visitTools}>
+                      <IconButton
+                        icon={Pencil}
+                        size="sm"
+                        variant="bare"
+                        label={`${visit.title} 기록 고치기`}
+                        onClick={() => onWriteVisit({ id: visit.id, date: visit.date, title: visit.title, time: visit.time, placeId: visit.placeId, memo: visit.memo })}
+                      />
+                      <IconButton icon={Trash2} size="sm" variant="bare" label={`${visit.title} 기록 지우기`} onClick={() => onDeleteVisit(visit)} />
+                    </div>
                   </div>
                 ))}
                 {row.visits.length === 0 && row.photos.length > 0 ? (

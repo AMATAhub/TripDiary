@@ -3,6 +3,7 @@ import { type LocalDate, formatMonthDayWeek } from '@/domain/date';
 import { type Conflict } from '@/domain/schedule';
 import { placeById } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
+import { cx } from '@/ui';
 import { ScheduleRow } from './ScheduleRow';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
@@ -102,7 +103,7 @@ export function DayTimeline({
       {items.length === 0 ? (
         <p className={styles.dayEmpty}>이날은 아직 비어 있어요. 담은 장소에서 "일정에 넣기"를 눌러 보세요.</p>
       ) : (
-        <ol className={styles.timeline} ref={listRef} onPointerMove={onPointerMove} onPointerUp={(event) => finish(event, false)} onPointerCancel={(event) => finish(event, true)}>
+        <ol className={cx(styles.timeline, drag && styles.timelineDragging)} ref={listRef} onPointerMove={onPointerMove} onPointerUp={(event) => finish(event, false)} onPointerCancel={(event) => finish(event, true)}>
           {items.map((item, index) => {
             const movableIndex = movable.findIndex((entry) => entry.id === item.id);
             const place = placeById(trip, item.placeId);

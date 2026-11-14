@@ -13,7 +13,7 @@ import { deviceTimeZone, dateInTimeZone } from '@/domain/date';
 import { isBlocked, newShareToken, parseShared, sharedToTrip, tripToShared } from '@/domain/share';
 import type { Preferences, SharedItinerary, Trip } from '@/domain/types';
 import { useToast } from '@/ui';
-import { SAMPLE_SHARED } from './sampleShared';
+import { SAMPLE_SHARED } from '@/data/sampleShared';
 
 /** 이 기기 사용자를 공유 일정의 작성자로 부를 때 쓰는 id */
 export const LOCAL_AUTHOR_ID = 'local';

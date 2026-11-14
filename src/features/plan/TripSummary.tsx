@@ -31,7 +31,7 @@ export function TripSummary({ trip, now }: { trip: Trip; now: Date }) {
           {places.map((place) => (
             <li key={place}>
               <Chip icon={Globe2}>
-                <span className="display">{place}</span>
+                {place}
               </Chip>
             </li>
           ))}

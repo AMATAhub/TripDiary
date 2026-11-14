@@ -131,6 +131,7 @@ export default function DebugPanel() {
 
   const jumpTo = (kind: 'first' | 'after') => {
     if (!selected) return;
+    setTripId(selected.id); // 시각을 옮기면 "다음 여행"이 바뀌니, 지금 고른 여행에 고정해 둬요
     const date = kind === 'first' ? selected.startDate : addDays(selected.endDate, 1);
     setFakeNow(wallClockToInstant(date, '09:00', selected.timezone));
     setMessage(`가짜 시각: ${selected.name}의 현지 ${formatFullDate(date)} 오전 9시`);

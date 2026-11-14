@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CalendarPlus, ChevronDown, Lock, MapPin, Trash2 } from 'lucide-react';
-import { type LocalDate, eachDate, formatMonthDay, formatMonthDayWeek } from '@/domain/date';
+import { type LocalDate, eachDate, formatMonthDay, weekdayKo } from '@/domain/date';
 import { type UnplacedPlace, priorityLabel } from '@/domain/schedule';
 import { sortSchedule } from '@/domain/trip';
 import type { Place, Trip } from '@/domain/types';
@@ -97,7 +97,7 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
           hideLabel
           value={date}
           onChange={setTargetDate}
-          options={dates.map((value, index) => ({ value, label: `${index + 1}일 차 · ${formatMonthDayWeek(value)}` }))}
+          options={dates.map((value, index) => ({ value, label: `${index + 1}일 차 · ${formatMonthDay(value)} ${weekdayKo(value)}` }))}
           className={styles.quickSelect}
         />
         <Button size="sm" icon={CalendarPlus} onClick={() => actions.addToSchedule(place.id, date)}>

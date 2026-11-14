@@ -15,7 +15,7 @@ export function ConflictPanel({ conflicts, onOpen }: { conflicts: readonly Confl
         id="plan-conflicts"
         icon={conflicts.length > 0 ? TriangleAlert : CircleCheck}
         title="확인할 점"
-        right={conflicts.length > 0 ? <Chip variant="warn">{errors > 0 ? `충돌 ${errors} · ` : ''}확인 {conflicts.length - errors}</Chip> : <Chip variant="lime">없음</Chip>}
+        right={conflicts.length > 0 ? <Chip variant="warn">{[errors > 0 ? `충돌 ${errors}` : '', conflicts.length - errors > 0 ? `확인 필요 ${conflicts.length - errors}` : ''].filter(Boolean).join(' · ')}</Chip> : <Chip variant="lime">없음</Chip>}
       />
       {conflicts.length === 0 ? (
         <p className={styles.fineNote}>겹치는 일정, 모자란 이동 시간, 영업시간 밖 일정이 없어요.</p>

@@ -37,7 +37,7 @@ export function RecommendDialog({ trip, result, open, onClose, onApply }: { trip
             <li><Chip variant="lime">새로 넣음 {summary.added}</Chip></li>
             <li><Chip variant={summary.moved > 0 ? 'warn' : 'light'}>시각 바뀜 {summary.moved}</Chip></li>
             <li><Chip variant={summary.removed > 0 ? 'warn' : 'light'}>빠짐 {summary.removed}</Chip></li>
-            <li><Chip variant="pink">그대로 {summary.unchanged}</Chip></li>
+            <li><Chip>그대로 {summary.unchanged}</Chip></li>
             <li><Chip variant={summary.unplaced > 0 ? 'warn' : 'light'}>못 넣음 {summary.unplaced}</Chip></li>
           </ul>
           <p className={styles.fineNote}>고정한 일정과 예약 날짜·시각은 옮기지 않아요. 이동 시간은 직선거리로 계산한 추정이에요. 적용한 뒤에도 되돌릴 수 있어요.</p>
@@ -48,8 +48,8 @@ export function RecommendDialog({ trip, result, open, onClose, onApply }: { trip
             </Note>
           ) : null}
           <PreviewList title="빠지는 일정" items={result.diff.removed.map((item) => ({ key: item.id, text: `${nameOf(item.placeId)} · ${when(item)}` }))} />
-          <PreviewList title="시각이 바뀌는 일정" items={result.diff.moved.map(({ before, after }) => ({ key: after.id, text: `${nameOf(after.placeId)} · ${when(before)} → ${when(after)}` }))} />
-          <PreviewList title="새로 넣는 일정" items={result.diff.added.map((item) => ({ key: item.id, text: `${nameOf(item.placeId)} · ${when(item)}${item.fixed ? ' · 예약 시각(고정)' : ''}` }))} />
+          <PreviewList title="시각이 바뀌는 일정" items={[...result.diff.moved].sort((a, b) => (a.after.date + a.after.start).localeCompare(b.after.date + b.after.start)).map(({ before, after }) => ({ key: after.id, text: `${nameOf(after.placeId)} · ${when(before)} → ${when(after)}` }))} />
+          <PreviewList title="새로 넣는 일정" items={[...result.diff.added].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map((item) => ({ key: item.id, text: `${nameOf(item.placeId)} · ${when(item)}${item.fixed ? ' · 예약 시각(고정)' : ''}` }))} />
           <PreviewList title="넣지 못한 장소" items={result.unplaced.map((entry) => ({ key: entry.placeId, text: `${nameOf(entry.placeId)} — ${entry.message}` }))} />
         </div>
       ) : (

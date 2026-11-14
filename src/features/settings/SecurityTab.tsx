@@ -1,14 +1,15 @@
 import { type DragEvent, useEffect, useRef, useState } from 'react';
-import { Cloud, Download, HardDrive, ShieldCheck, Upload } from 'lucide-react';
+import { Cloud, Download, HardDrive, RefreshCw, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { useAppState, useStore, usePreferences } from '@/data/hooks';
 import { getNow } from '@/platform/clock';
 import { LIMITS } from '@/domain/types';
-import { Button, Card, CardHead, Chip, EmptyState, Icon, LinkButton, Note, useToast } from '@/ui';
+import { deleteAccount, signOut, useAuth } from '@/data/supabase/auth';
+import { isCloudConfigured } from '@/data/supabase/config';
+import { type CloudStatus, type SyncConflict, dismissConflicts, resolveAccountSwitch, resolveConflict, syncNow, useCloudStatus } from '@/data/supabase/sync';
+import { Button, Card, CardHead, Chip, Dialog, EmptyState, Icon, LinkButton, Note, useToast } from '@/ui';
 import { type ApplyResult, type ParsedBackupOk, applyBackup, downloadBackupOf, parseBackupFile } from './backupBridge';
 import { Row, Switch } from './parts';
 import styles from './settings.module.css';
-
-const BACKEND_READY = Boolean(import.meta.env.VITE_SUPABASE_URL);
 
 function StorageCard() {
   const state = useAppState();
@@ -237,28 +238,264 @@ function BackupCard() {
   );
 }
 
+function describeValue(kind: SyncConflict['kind'], value: unknown): string {
+  if (value === null || value === undefined) return '삭제됨';
+  if (typeof value !== 'object') return String(value);
+  const record = value as Record<string, unknown>;
+  const text = (key: string) => (typeof record[key] === 'string' && record[key] ? (record[key] as string) : '');
+  if (kind === 'place') return [text('name'), text('reservedDate') && `예약 ${text('reservedDate')}`].filter(Boolean).join(' · ') || '장소';
+  if (kind === 'schedule') return [text('date'), text('start') && `${text('start')}~${text('end')}`].filter(Boolean).join(' ') || '일정';
+  if (kind === 'visit') return [text('date'), text('memo') || text('note')].filter(Boolean).join(' · ') || '방문 기록';
+  if (kind === 'note') return text('text') || text('body') || '감상 메모';
+  return [text('name'), text('startDate') && `${text('startDate')} ~ ${text('endDate')}`].filter(Boolean).join(' · ') || '여행 정보';
+}
+
+const KIND_LABEL: Record<SyncConflict['kind'], string> = {
+  trip: '여행 정보',
+  place: '장소',
+  schedule: '일정',
+  visit: '방문 기록',
+  note: '날짜별 메모',
+  deleted: '삭제된 여행',
+};
+
+function formatSynced(iso: string | null): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+function SyncStatusLine({ status }: { status: CloudStatus }) {
+  const synced = formatSynced(status.lastSyncedAt);
+  if (status.state === 'syncing') return <>동기화 중이에요…</>;
+  if (status.state === 'offline') return <>오프라인이에요. 기기에는 저장돼 있어요. 연결되면 이어서 올려요.</>;
+  if (status.state === 'error') return <>동기화하지 못했어요. {status.message ?? '기기에는 저장돼 있어요. 잠시 뒤 다시 시도해 주세요.'}</>;
+  return <>{synced ? `동기화됨 · ${synced}` : '아직 동기화한 적이 없어요.'}</>;
+}
+
 function AccountCard() {
+  const auth = useAuth();
+  const cloud = useCloudStatus();
   const preferences = usePreferences();
   const store = useStore();
+  const toast = useToast();
+  const configured = isCloudConfigured();
+  const signedIn = auth.status === 'signed-in';
+  const [signingOut, setSigningOut] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [deletedMessage, setDeletedMessage] = useState('');
+
+  const chip =
+    auth.status === 'disabled' ? '이 기기만 사용' : auth.status === 'loading' ? '확인 중' : signedIn ? '로그인됨' : '로그인 전';
+
+  const doSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    const result = await signOut();
+    setSigningOut(false);
+    if (result.ok) toast.show({ message: result.message });
+    else toast.error(result.error);
+  };
+
+  const doSync = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      await syncNow();
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const closeConfirm = () => {
+    if (!deleting) setConfirmOpen(false);
+  };
+
+  const doDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    const result = await deleteAccount();
+    setDeleting(false);
+    if (result.ok) {
+      setConfirmOpen(false);
+      setDeletedMessage(result.message);
+    } else {
+      setDeleteError(result.error);
+    }
+  };
+
+  const syncReason = !configured
+    ? '이 앱에는 아직 서버가 연결되어 있지 않아서 켤 수 없어요. 기록은 이 기기에만 저장돼요.'
+    : signedIn
+      ? '켜면 여러 기기에서 기록을 이어 볼 수 있어요. 기본은 꺼짐이에요. 끄면 클라우드에 올린 기록은 그대로 두고 더 올리지 않아요.'
+      : '로그인한 뒤에 켤 수 있어요. 기록은 지금 이 기기에만 저장돼요.';
+
   return (
     <Card labelledBy="set-account">
-      <CardHead icon={Cloud} title="이메일 로그인" id="set-account" right={<Chip variant="light">로그인 전</Chip>} />
+      <CardHead icon={Cloud} title="계정·동기화" id="set-account" right={<Chip variant={signedIn ? 'pink' : 'light'}>{chip}</Chip>} />
       <div className={styles.stack}>
-        <p className={styles.desc}>로그인하지 않아도 모든 기능을 쓸 수 있어요. 기록은 이 기기에 저장돼요.</p>
-        <div className={styles.actions}>
-          <LinkButton to="/auth" variant="primary">
-            이메일 로그인
-          </LinkButton>
-        </div>
+        {auth.status === 'disabled' ? (
+          <p className={styles.desc}>이 버전은 로그인 없이 쓰도록 만들어졌어요. 모든 기능을 그대로 쓸 수 있고, 기록은 이 기기에 저장돼요.</p>
+        ) : auth.status === 'loading' ? (
+          <p className={styles.desc}>로그인 상태를 확인하고 있어요. 기록은 이 기기에 저장돼 있어요.</p>
+        ) : signedIn ? (
+          <>
+            <Row title="로그인한 계정" desc={auth.user?.email ?? '이메일 없음'}>
+              <Button size="sm" onClick={() => void doSignOut()} disabled={signingOut}>
+                {signingOut ? '로그아웃 중…' : '로그아웃'}
+              </Button>
+            </Row>
+            <p className={styles.desc}>로그아웃해도 이 기기의 여행 기록은 그대로 남아요.</p>
+          </>
+        ) : (
+          <>
+            <p className={styles.desc}>로그인하지 않아도 모든 기능을 쓸 수 있어요. 기록은 이 기기에 저장돼요.</p>
+            {auth.linkError ? <Note tone="warn">{auth.linkError}</Note> : null}
+            <div className={styles.actions}>
+              <LinkButton to="/auth" variant="primary">
+                이메일 로그인
+              </LinkButton>
+            </div>
+          </>
+        )}
+        {deletedMessage ? <Note>{deletedMessage}</Note> : null}
         <hr className={styles.divider} />
-        <Row
-          title="클라우드 동기화"
-          desc={BACKEND_READY ? '켜면 로그인한 뒤 여러 기기에서 기록을 이어 볼 수 있어요. 기본은 꺼짐이에요.' : '이 앱에는 아직 서버가 연결되어 있지 않아서 켤 수 없어요. 기록은 이 기기에만 저장돼요.'}
-        >
-          <Switch label="클라우드 동기화" checked={preferences.cloudSync && BACKEND_READY} disabled={!BACKEND_READY} onChange={(cloudSync) => store.updatePreferences((p) => ({ ...p, cloudSync }))} />
+        <Row title="클라우드 동기화" desc={syncReason}>
+          <Switch
+            label="클라우드 동기화"
+            checked={preferences.cloudSync && configured && signedIn}
+            disabled={!configured || !signedIn}
+            onChange={(cloudSync) => store.updatePreferences((p) => ({ ...p, cloudSync }))}
+          />
         </Row>
-        <hr className={styles.divider} />
-        <Row title="회원탈퇴" desc="로그인한 계정이 있을 때만 쓸 수 있어요. 지금은 계정이 없고, 기록은 이 기기에만 있어요. 지우려면 프로필의 ‘빈 여행장으로 초기화’를 쓰세요." />
+        {cloud.enabled ? (
+          <>
+            <Row
+              title="동기화 상태"
+              desc={
+                <>
+                  <SyncStatusLine status={cloud} />
+                  {cloud.pending > 0 ? ` · 아직 올리지 않은 변경 ${cloud.pending}건` : ''}
+                </>
+              }
+            >
+              <Button size="sm" icon={RefreshCw} onClick={() => void doSync()} disabled={syncing || cloud.state === 'syncing'}>
+                지금 동기화
+              </Button>
+            </Row>
+          </>
+        ) : null}
+        {signedIn ? (
+          <>
+            <hr className={styles.divider} />
+            <Row title="회원탈퇴" desc="클라우드의 계정과 기록을 모두 지워요. 되돌릴 수 없어요. 이 기기의 기록은 지워지지 않아요.">
+              <Button size="sm" variant="danger" icon={Trash2} onClick={() => setConfirmOpen(true)}>
+                회원탈퇴
+              </Button>
+            </Row>
+          </>
+        ) : null}
+      </div>
+      <Dialog
+        open={confirmOpen}
+        onClose={closeConfirm}
+        title="회원탈퇴할까요?"
+        actions={
+          <>
+            <Button onClick={closeConfirm} disabled={deleting}>
+              취소
+            </Button>
+            <Button variant="danger" onClick={() => void doDelete()} disabled={deleting}>
+              {deleting ? '지우는 중…' : '탈퇴하고 클라우드 기록 지우기'}
+            </Button>
+          </>
+        }
+      >
+        <div className={styles.stack}>
+          <p>아래 내용이 지워지고 되돌릴 수 없어요.</p>
+          <ul className={styles.dialogList}>
+            <li>클라우드에 올린 여행·장소·일정·방문 기록·메모</li>
+            <li>클라우드에 올린 사진 파일</li>
+            <li>공유한 일정, 차단·신고 기록, 프로필</li>
+            <li>로그인 계정({auth.user?.email ?? '이메일 없음'})</li>
+          </ul>
+          <p className={styles.desc}>이 기기에 저장된 여행 기록과 사진은 지워지지 않아요. 계속 이 기기에서 쓸 수 있어요.</p>
+          {deleteError ? <Note tone="error">{deleteError}</Note> : null}
+        </div>
+      </Dialog>
+    </Card>
+  );
+}
+
+function ConflictCard() {
+  const cloud = useCloudStatus();
+  const [busy, setBusy] = useState(false);
+  const accountSwitch = cloud.issue === 'account-switch';
+  if (!accountSwitch && cloud.conflicts.length === 0) return null;
+
+  const switchTo = async (choice: 'merge' | 'local-only') => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await resolveAccountSwitch(choice);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card labelledBy="set-conflicts" className={styles.span2}>
+      <CardHead title={accountSwitch ? '다른 계정으로 로그인했어요' : '내용이 다른 항목'} id="set-conflicts" right={accountSwitch ? undefined : <Chip variant="warn">{cloud.conflicts.length}건</Chip>} />
+      <div className={styles.stack}>
+        {accountSwitch ? (
+          <>
+            <p className={styles.desc}>이 기기의 기록은 이전에 쓰던 계정의 것이에요. 지금 계정에 합칠지, 클라우드 없이 이 기기에서만 쓸지 골라 주세요. 어느 쪽이든 아무것도 지우지 않아요.</p>
+            <div className={styles.actions}>
+              <Button variant="primary" onClick={() => void switchTo('merge')} disabled={busy}>
+                지금 계정에 합치기
+              </Button>
+              <Button onClick={() => void switchTo('local-only')} disabled={busy}>
+                이 기기에서만 쓰기
+              </Button>
+            </div>
+          </>
+        ) : null}
+        {cloud.conflicts.length > 0 ? (
+          <>
+            <p className={styles.desc}>같은 항목을 두 곳에서 다르게 고쳤어요. 남길 쪽을 골라 주세요. 고르기 전까지 자동으로 맞춘 내용이 적용돼 있어요.</p>
+            <ul className={styles.list}>
+              {cloud.conflicts.map((conflict) => (
+                <li key={conflict.key}>
+                  <div className={styles.stack}>
+                    <p className={styles.rowTitle}>
+                      {conflict.tripName} · {KIND_LABEL[conflict.kind]}
+                    </p>
+                    <p className={styles.desc}>이 기기: {describeValue(conflict.kind, conflict.local)}</p>
+                    <p className={styles.desc}>클라우드: {describeValue(conflict.kind, conflict.remote)}</p>
+                    <div className={styles.actions}>
+                      <Button size="sm" onClick={() => resolveConflict(conflict.key, 'local')}>
+                        이 기기 내용
+                      </Button>
+                      <Button size="sm" onClick={() => resolveConflict(conflict.key, 'remote')}>
+                        클라우드 내용
+                      </Button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className={styles.actions}>
+              <Button size="sm" variant="quiet" onClick={() => dismissConflicts()}>
+                자동으로 맞춘 대로 두기
+              </Button>
+            </div>
+          </>
+        ) : null}
       </div>
     </Card>
   );
@@ -303,6 +540,7 @@ export function SecurityTab() {
     <>
       <StorageCard />
       <AccountCard />
+      <ConflictCard />
       <BackupCard />
       <BlockedCard />
     </>
