@@ -1,0 +1,353 @@
+/* 설정 — 토큰만 사용. 카드에는 그림자·테두리를 넣지 않아요. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.tabs {
+  align-self: flex-start;
+  max-width: 100%;
+}
+.panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-card);
+  align-items: stretch;
+  min-width: 0;
+}
+.panel > * {
+  min-width: 0;
+}
+.span2 {
+  grid-column: 1 / -1;
+}
+@media (max-width: 899px) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+.rowTop {
+  align-items: flex-start;
+}
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.rowTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.desc {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.divider {
+  height: 1px;
+  border: 0;
+  background: var(--hairline);
+  margin: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline);
+}
+.list > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.list > li:last-child {
+  padding-bottom: 0;
+}
+.bigNumber {
+  font-size: var(--fs-number);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.1;
+}
+.label {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  color: var(--muted);
+}
+.twoCols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 479px) {
+  .twoCols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ───── 스위치 ───── */
+.switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.switch::before {
+  content: '';
+  width: 46px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--hairline-strong);
+  transition: background-color 150ms var(--ease);
+}
+.switch[aria-checked='true']::before {
+  background: var(--pink);
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: var(--glass-chip);
+  box-shadow: 0 0 0 1px var(--hairline);
+  transition: transform 150ms var(--ease);
+}
+.switch[aria-checked='true']::after {
+  transform: translateX(20px);
+}
+.switch:disabled {
+  opacity: 0.5;
+}
+
+/* ───── 선택지(라디오 그룹) ───── */
+.segmented {
+  align-self: flex-start;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--nav-track);
+  max-width: 100%;
+}
+.segment {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.segment[aria-checked='true'] {
+  background: var(--glass-chip);
+  color: var(--ink);
+  font-weight: 700;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.toggleChip {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.toggleChip[aria-pressed='true'] {
+  background: var(--pink-soft);
+  color: var(--pink-ink);
+  font-weight: 700;
+}
+
+/* ───── 프로필 ───── */
+.avatarRow {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.avatar {
+  position: relative;
+  flex: none;
+  width: 112px;
+  height: 112px;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+  background: var(--glass-chip);
+}
+.nameLine {
+  font-size: var(--fs-display-3);
+  color: var(--lime-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 112px;
+  padding: 14px;
+  border-radius: var(--radius-media);
+  border: 1.5px dashed var(--hairline-strong);
+  color: var(--ink-2);
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+  background: transparent;
+  width: 100%;
+}
+.dropActive {
+  border-color: var(--pink-ink);
+  background: var(--pink-soft);
+}
+
+/* ───── 알림함 ───── */
+.inboxItem {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.inboxDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--lime);
+}
+.inboxDotPink {
+  background: var(--pink);
+}
+.timeInput {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--hairline-strong);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font-size: 13px;
+  width: 100%;
+}
+
+/* ───── 가져오기 ───── */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.summaryCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-media);
+  background: var(--glass-chip);
+}
+
+/* ───── 도움말 ───── */
+.faq {
+  border-top: 1px solid var(--hairline);
+}
+.faq:first-of-type {
+  border-top: 0;
+}
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq[open] summary svg {
+  transform: rotate(180deg);
+}
+.faq p {
+  padding: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.link {
+  color: var(--pink-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dialogList {
+  list-style: disc;
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.titleIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

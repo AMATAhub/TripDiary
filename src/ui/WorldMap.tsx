@@ -251,14 +251,21 @@ export function WorldMap({ countries, scope = 'auto', focusCode, showCities = tr
             );
           })}
           {showCities
-            ? cityDots.map((city) => (
-                <g key={city.name} transform={`translate(${city.x} ${city.y}) scale(${labelScale})`}>
-                  <circle r="4" className={styles.mapCityDot} />
-                  <text x="8" y="4" className={styles.mapCityLabel}>
-                    {city.name}
-                  </text>
-                </g>
-              ))
+            ? cityDots.map((city, index) => {
+                // 가까운 도시끼리 이름이 겹치면 점만 남겨요 (이름은 툴팁·목록으로 읽을 수 있어요).
+                const px = view.k * renderScale;
+                const crowded = cityDots.slice(0, index).some((other) => Math.abs(other.y - city.y) * px < 13 && Math.abs(other.x - city.x) * px < 58);
+                return (
+                  <g key={city.name} transform={`translate(${city.x} ${city.y}) scale(${labelScale})`}>
+                    <circle r="4" className={styles.mapCityDot} />
+                    {crowded ? null : (
+                      <text x="8" y="4" className={styles.mapCityLabel}>
+                        {city.name}
+                      </text>
+                    )}
+                  </g>
+                );
+              })
             : null}
         </g>
       </svg>

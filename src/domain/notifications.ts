@@ -4,7 +4,7 @@
  * 날짜는 전부 여행지 현지 기준(tripToday / dateInTimeZone)이고, 타임스탬프에서 날짜를 계산하지 않아요.
  */
 import { type LocalDate, type LocalTime, diffDays, formatMonthDay, formatTimeKo, timeToMinutes, zonedNow } from './date';
-import { realTrips, scheduleForDate, tripToday, placeById, tripTitlePlace } from './trip';
+import { realTrips, scheduleForDate, tripToday, placeById } from './trip';
 import type { Trip } from './types';
 
 export interface NotificationSettings {
@@ -63,7 +63,7 @@ function departureReminder(trip: Trip, today: LocalDate, settings: NotificationS
   // 지나간 기준 중 가장 가까운 것 하나 (D-7을 놓쳤어도 D-1 전까지는 알림함에 남아 있어요)
   const threshold = [...settings.daysBefore].filter((d) => d >= left).sort((a, b) => a - b)[0];
   if (threshold === undefined) return null;
-  const place = tripTitlePlace(trip);
+  const place = trip.destinations[0]?.city ?? trip.name;
   const title = left === 0 ? `오늘 ${place} 여행을 떠나요` : `${place} 출발 ${left}일 전이에요`;
   return {
     id: `departure:${trip.id}:${threshold}`,

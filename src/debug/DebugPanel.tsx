@@ -28,12 +28,18 @@ function useFaults(): Faults {
   return useSyncExternalStore(subscribeFaults, getFaults, getFaults);
 }
 
-function useClockTick(): number {
-  return useSyncExternalStore(
-    subscribeClock,
-    () => getNow().getTime(),
-    () => 0,
-  );
+/** 가짜 시각이 바뀔 때, 그리고 1분마다 다시 그려요. */
+function useClockTick(): void {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setTick((value) => value + 1);
+    const timer = window.setInterval(bump, 30_000);
+    const unsubscribe = subscribeClock(bump);
+    return () => {
+      window.clearInterval(timer);
+      unsubscribe();
+    };
+  }, []);
 }
 
 export default function DebugPanel() {
@@ -67,6 +73,7 @@ export default function DebugPanel() {
     api.store = store;
     api.setFaults = setFaults;
     api.setFakeNow = setFakeNow;
+    api.demoTrips = (count: 1 | 4 | 50 = 4) => demoTrips(dateInTimeZone(getNow(), deviceTimeZone()), count);
     api.testPhotos = (options?: { startDate?: string; offset?: string; lat?: number; lng?: number }) => {
       const first = selectHome(store.getState().trips, getNow()).next ?? store.getState().trips[0];
       const startDate = options?.startDate ?? first?.startDate ?? dateInTimeZone(getNow(), deviceTimeZone());
@@ -80,6 +87,7 @@ export default function DebugPanel() {
     };
     return () => {
       delete api.testPhotos;
+      delete api.demoTrips;
     };
   }, [store]);
 

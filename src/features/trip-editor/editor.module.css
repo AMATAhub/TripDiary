@@ -1,0 +1,359 @@
+/* 여행 만들기·수정 */
+.page {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+}
+.card {
+  padding: 22px;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+  align-items: start;
+}
+.noteRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 여행지 */
+.destField {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.suggest {
+  position: absolute;
+  z-index: 5;
+  top: 74px;
+  left: 0;
+  right: 0;
+  padding: 6px;
+  border-radius: var(--radius-field);
+  background: var(--glass-chip);
+  border: 1px solid var(--hairline-strong);
+  list-style: none;
+  margin: 0;
+}
+.suggestItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--ink);
+  text-align: left;
+}
+.suggestItem:hover,
+.suggestItem[data-active] {
+  background: var(--lime-soft);
+  color: var(--pink-btn-text);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* 기간 */
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-field);
+  background: var(--glass-chip);
+  color: var(--ink-2);
+  flex-wrap: wrap;
+}
+.summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.summary strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.summaryLabel {
+  font-size: 11px;
+  color: var(--muted);
+}
+.badge {
+  margin-left: auto;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--lime-soft);
+  color: var(--pink-btn-text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 달력 */
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 8px;
+  border-radius: var(--radius-media);
+  background: var(--glass-chip);
+}
+.calendarInvalid {
+  outline: 1.5px solid var(--danger);
+}
+.calNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.calHint {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.months {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 28px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.monthsOne {
+  grid-template-columns: 1fr;
+}
+.month {
+  min-width: 0;
+}
+.monthTitle {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 4px 0 6px;
+}
+.weeks {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.weekday {
+  height: 28px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.dayCell,
+.dayEmpty {
+  position: relative;
+  height: 44px;
+  padding: 2px 0;
+  text-align: center;
+}
+.inRange {
+  background: var(--lime-soft);
+}
+.rangeStart {
+  border-top-left-radius: 22px;
+  border-bottom-left-radius: 22px;
+}
+.rangeEnd {
+  border-top-right-radius: 22px;
+  border-bottom-right-radius: 22px;
+}
+/* 주가 바뀌는 자리에서 띠가 끊겨 보이게 */
+.weekFirst.inRange {
+  border-top-left-radius: 22px;
+  border-bottom-left-radius: 22px;
+}
+.weekLast.inRange {
+  border-top-right-radius: 22px;
+  border-bottom-right-radius: 22px;
+}
+.day {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: none;
+}
+.inRange .day {
+  color: var(--pink-btn-text);
+}
+.day:hover {
+  background: var(--hairline);
+}
+.dayEdge,
+.dayEdge:hover {
+  background: var(--lime);
+  color: var(--pink-btn-text);
+  font-weight: 700;
+}
+.dayToday {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.calFoot {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* 세부 설정 */
+.details {
+  border-radius: var(--radius-media);
+}
+.summaryToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.summaryToggle::-webkit-details-marker {
+  display: none;
+}
+.summaryToggle svg {
+  transition: transform 150ms var(--ease);
+  transform: rotate(-90deg);
+}
+.details[open] .summaryToggle svg {
+  transform: none;
+}
+.optional {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.detailsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 6px;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.groupLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.covers {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.coverOption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 92px;
+  cursor: pointer;
+}
+.coverThumb {
+  display: block;
+  height: 62px;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+.coverOption:has(input:checked) .coverThumb {
+  outline-color: var(--lime-ink);
+}
+.coverOption:has(input:focus-visible) .coverThumb {
+  box-shadow: var(--focus-ring);
+}
+.coverLabel {
+  font-size: 11px;
+  color: var(--ink-2);
+  text-align: center;
+}
+.mutedNote {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+.deleteButton {
+  margin-right: auto;
+}
+
+@media (max-width: 650px) {
+  .card {
+    padding: 16px;
+  }
+  .twoCol {
+    grid-template-columns: 1fr;
+  }
+  .summary {
+    gap: 10px;
+  }
+  .badge {
+    margin-left: 0;
+  }
+  .actions > button {
+    flex: 1;
+  }
+  .actions > .deleteButton {
+    flex-basis: 100%;
+    margin-right: 0;
+    order: 3;
+  }
+}

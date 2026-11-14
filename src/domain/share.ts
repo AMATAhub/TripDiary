@@ -142,7 +142,7 @@ export function sharedToTrip(shared: SharedItinerary, startDate: LocalDate, now:
 
   const ordered = shared.items
     .map((item, index) => ({ item, index }))
-    .sort((a, b) => a.item.day - b.item.day || (a.item.start ?? '').localeCompare(b.item.start ?? '') || a.index - b.index);
+    .sort((a, b) => a.item.day - b.item.day || a.index - b.index);
 
   let previous: { day: number; end: string; lat?: number; lng?: number } | null = null;
   for (const { item } of ordered) {
@@ -285,8 +285,7 @@ export function groupByDay(shared: Pick<SharedItinerary, 'items' | 'days'>): { d
   for (const item of shared.items) days.set(item.day, [...(days.get(item.day) ?? []), item]);
   const last = Math.max(shared.days, ...days.keys());
   return Array.from({ length: last }, (_, index) => {
-    const items = (days.get(index + 1) ?? []).slice().sort((a, b) => (a.start ?? '99:99').localeCompare(b.start ?? '99:99'));
-    return { day: index + 1, items };
+    return { day: index + 1, items: days.get(index + 1) ?? [] };
   });
 }
 

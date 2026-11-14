@@ -1,0 +1,81 @@
+import { memo } from 'react';
+import { Archive, ArchiveRestore, BookOpen, MapPinned, Pencil, Share2, Trash2 } from 'lucide-react';
+import { formatNights, formatRange } from '@/domain/date';
+import { tripTitlePlace } from '@/domain/trip';
+import { TRIP_STATUS_LABEL, type Trip, type TripStatus } from '@/domain/types';
+import { Card, Chip, Cover, IconButton, IconLink, LinkButton, cx } from '@/ui';
+import styles from './trips.module.css';
+
+interface Props {
+  trip: Trip;
+  status: TripStatus;
+  onArchive: (trip: Trip) => void;
+  onRemove: (trip: Trip) => void;
+}
+
+/** 상태 칩: 예정·여행 중은 연두(앞으로·나), 지난 여행은 분홍(다녀온 곳). 글자로도 구분해요. */
+function StatusChip({ status }: { status: TripStatus }) {
+  const variant = status === 'past' ? 'pink' : status === 'archived' ? 'light' : 'lime';
+  return <Chip variant={variant}>{TRIP_STATUS_LABEL[status]}</Chip>;
+}
+
+export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemove }: Props) {
+  const place = tripTitlePlace(trip) || '목적지 미정';
+  const archived = status === 'archived';
+  const past = status === 'past';
+  const cover = trip.cover ?? trip.places.find((item) => item.image)?.image;
+  const titleId = `trip-${trip.id}`;
+  const planTo = `/plan?trip=${trip.id}`;
+  const diaryTo = `/diary?trip=${trip.id}`;
+
+  return (
+    <Card as="article" flush labelledBy={titleId} className={cx(styles.card, archived && styles.cardArchived)}>
+      <div className={styles.photo}>
+        <Cover src={cover} seed={trip.name} variant="thumb" />
+        <div className={styles.scrim} aria-hidden="true" />
+        <div className={styles.photoTop}>
+          <StatusChip status={status} />
+          {trip.isSample ? <Chip variant="photo">샘플 여행</Chip> : null}
+        </div>
+        <p className={cx('display', styles.place)}>{place}</p>
+      </div>
+      <div className={styles.body}>
+        <h3 className={styles.name} id={titleId}>
+          {trip.name}
+        </h3>
+        <p className={styles.meta}>
+          {formatRange(trip.startDate, trip.endDate)}
+          <span aria-hidden="true"> · </span>
+          <span>{formatNights(trip.startDate, trip.endDate)}</span>
+        </p>
+        {trip.origin ? (
+          <p className={styles.origin}>
+            {trip.origin.author}님의 “{trip.origin.title}” 일정에서 가져왔어요
+          </p>
+        ) : null}
+        <div className={styles.actions}>
+          {archived ? (
+            <Chip icon={ArchiveRestore} onClick={() => onArchive(trip)} ariaLabel={`${trip.name} 보관 해제`}>
+              보관 해제
+            </Chip>
+          ) : (
+            <div className={styles.mainActions}>
+              <LinkButton to={diaryTo} size="sm" variant={past ? 'primary' : 'ghost'} icon={BookOpen} ariaLabel={`${trip.name} 다이어리`}>
+                다이어리
+              </LinkButton>
+              <LinkButton to={planTo} size="sm" variant={past ? 'ghost' : 'primary'} icon={MapPinned} ariaLabel={`${trip.name} 일정 계획`}>
+                일정 계획
+              </LinkButton>
+            </div>
+          )}
+          <div className={styles.iconActions}>
+            {!archived && !trip.isSample ? <IconLink to={`/explore?tab=shared&share=${trip.id}`} icon={Share2} label={`${trip.name} 공유 일정으로 내놓기`} size="sm" /> : null}
+            <IconLink to={`/trips/${trip.id}/edit`} icon={Pencil} label={`${trip.name} 수정`} size="sm" />
+            {!archived ? <IconButton icon={Archive} label={`${trip.name} 보관`} size="sm" onClick={() => onArchive(trip)} /> : null}
+            <IconButton icon={Trash2} label={`${trip.name} 삭제`} size="sm" onClick={() => onRemove(trip)} />
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+});
