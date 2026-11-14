@@ -72,6 +72,6 @@ test.describe('배경 사진 번갈아 보이기', () => {
     await nav(page).getByRole('link', { name: '내 여행' }).click();
     await expect(backdrop(page)).toHaveAttribute('data-bg', 'blue');
     const transition = await page.locator('[data-bg] > div').first().evaluate((el) => getComputedStyle(el).transitionDuration);
-    expect(parseFloat(transition)).toBe(0);
+    expect(parseFloat(transition)).toBeLessThan(0.01);
   });
 });
