@@ -543,18 +543,20 @@ test('P12: 어느 화면에도 영문 eyebrow·옛 로그인 카피가 보이지
 const PRELOAD_WARNING = /was preloaded using link preload but not used/;
 
 async function createOwnTrip(page: Page): Promise<void> {
-  await page.goto('/trips/new');
+  await page.goto('/trips/new?debug=1');
   await page.getByLabel('여행 이름').fill('내 진짜 여행');
   await page.getByPlaceholder('교토, 오사카').fill('교토');
   await page.getByPlaceholder('교토, 오사카').press('Enter');
   await pickDecemberRange(page);
   await page.locator('button[type="submit"]').click();
   await expect(page).not.toHaveURL(/\/trips\/new/);
+  // 저장이 끝난 뒤에 화면을 옮겨요 (바로 새로고침하면 저장 전 기록이 사라질 수 있어서 테스트가 흔들려요)
+  await page.evaluate(() => (window as unknown as { __ttotteona?: Api }).__ttotteona?.store.flush());
 }
 
 test('P13: 샘플 모드에서 만든 내 여행은 "샘플 여행 지우기"로 지워지지 않아요', async ({ page, allowConsole }) => {
   allowConsole(PRELOAD_WARNING);
-  await page.goto('/');
+  await page.goto('/?debug=1');
   await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
   await createOwnTrip(page);
   await page.goto('/settings?tab=profile&debug=1');
@@ -570,7 +572,7 @@ test('P13: 샘플 모드에서 만든 내 여행은 "샘플 여행 지우기"로
 
 test('P13: "빈 여행장으로 초기화" 확인창이 지워질 내 여행 수를 알려주고 백업을 권해요', async ({ page, allowConsole }) => {
   allowConsole(PRELOAD_WARNING);
-  await page.goto('/');
+  await page.goto('/?debug=1');
   await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
   await createOwnTrip(page);
   await page.goto('/settings?tab=profile');
@@ -590,7 +592,7 @@ test('P13: "빈 여행장으로 초기화" 확인창이 지워질 내 여행 수
 
 test('P13: 초기화 전에 기록 내려받기를 누르면 내 여행이 들어 있는 백업 파일이 내려와요', async ({ page, allowConsole }) => {
   allowConsole(PRELOAD_WARNING);
-  await page.goto('/');
+  await page.goto('/?debug=1');
   await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
   await createOwnTrip(page);
   await page.goto('/settings?tab=profile');
