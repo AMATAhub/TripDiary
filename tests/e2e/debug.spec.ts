@@ -51,7 +51,7 @@ test.describe('디버그 패널', () => {
       });
       if (label) reached.add(label);
     }
-    for (const name of ['여행 1개', '여행 4개 (시안 대조용)', '여행 50개', '샘플 여행 넣기', '전체 초기화', '다음 여행 첫날로', '다음 여행 끝난 다음 날로', '실제 시각으로', '테스트 사진 세트 넣기']) {
+    for (const name of ['여행 1개', '여행 5개(시안 대조용)', '여행 50개', '샘플 여행 넣기', '전체 초기화', '다음 여행 첫날로', '다음 여행 끝난 다음 날로', '실제 시각으로', '테스트 사진 세트 넣기']) {
       expect(reached, name).toContain(name);
     }
     // 보이는 포커스 링 (box-shadow)
@@ -98,7 +98,7 @@ test.describe('디버그 패널', () => {
     await expect(trips).toHaveText('1');
     await expect(page.locator('section[aria-labelledby="home-next"]').getByRole('heading', { name: '파리, 프랑스' })).toBeVisible();
 
-    await panel(page).getByRole('button', { name: '여행 4개 (시안 대조용)' }).click();
+    await panel(page).getByRole('button', { name: '여행 5개(시안 대조용)' }).click();
     await expect(trips).toHaveText('5');
 
     await panel(page).getByRole('button', { name: '샘플 여행 넣기' }).click();

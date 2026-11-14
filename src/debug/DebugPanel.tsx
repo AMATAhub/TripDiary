@@ -24,6 +24,9 @@ const FAULT_SWITCHES: { key: Exclude<keyof Faults, 'delayMs'>; label: string }[]
 
 const FIRST_RUN_KEY = 'first-run-done';
 
+/** demoTrips(count)가 실제로 만드는 여행 수 (src/data/seed.ts: 4는 기본 묶음 5개) */
+const SEED_TRIP_COUNT = { 1: 1, 4: 5, 50: 50 } as const;
+
 function useFaults(): Faults {
   return useSyncExternalStore(subscribeFaults, getFaults, getFaults);
 }
@@ -121,7 +124,7 @@ export default function DebugPanel() {
     }
   };
 
-  const seed = (count: 1 | 4 | 50) => run(`여행 ${count}개 넣기`, () => store.importTrips(demoTrips(today, count), [], { overwrite: true }));
+  const seed = (count: 1 | 4 | 50) => run(`여행 ${SEED_TRIP_COUNT[count]}개 넣기`, () => store.importTrips(demoTrips(today, count), [], { overwrite: true }));
   const clear = () =>
     run('전체 초기화', async () => {
       await store.clearAll();
@@ -205,7 +208,7 @@ export default function DebugPanel() {
                 여행 1개
               </button>
               <button type="button" className={styles.btn} disabled={busy} onClick={() => void seed(4)}>
-                여행 4개 (시안 대조용)
+                여행 5개(시안 대조용)
               </button>
               <button type="button" className={styles.btn} disabled={busy} onClick={() => void seed(50)}>
                 여행 50개
