@@ -1,0 +1,113 @@
+import { useEffect } from 'react';
+import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2Off, Trash2 } from 'lucide-react';
+import { type LocalDate, formatMonthDayWeek } from '@/domain/date';
+import { photoLocalMoment } from '@/domain/photoMatch';
+import { tripDayNumber } from '@/domain/trip';
+import type { PhotoMeta, Trip } from '@/domain/types';
+import { Button, Chip, Cover, Dialog, IconButton, SelectField } from '@/ui';
+import { linkOptions, targetFromValue, tripDates, valueFromLink } from './model';
+import { useDiaryActions } from './useDiaryActions';
+import styles from './diary.module.css';
+
+interface Props {
+  trip: Trip;
+  photos: readonly PhotoMeta[];
+  index: number;
+  onIndex: (index: number) => void;
+  onClose: () => void;
+}
+
+/** 사진 크게 보기. ←/→ 키로 넘기고 Esc로 닫아요. 연결 바꾸기·대표 사진·삭제(되돌리기). */
+export function PhotoLightbox({ trip, photos, index, onIndex, onClose }: Props) {
+  const actions = useDiaryActions(trip);
+  const photo = photos[index];
+  const count = photos.length;
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'SELECT' || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (event.key === 'ArrowRight' && index < count - 1) {
+        event.preventDefault();
+        onIndex(index + 1);
+      } else if (event.key === 'ArrowLeft' && index > 0) {
+        event.preventDefault();
+        onIndex(index - 1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [index, count, onIndex]);
+
+  // 지워서 사진이 없어지면 닫아요
+  useEffect(() => {
+    if (!photo) onClose();
+  }, [photo, onClose]);
+
+  if (!photo) return null;
+
+  const moment = photoLocalMoment(photo, trip.timezone);
+  const date = photo.date as LocalDate | undefined;
+  const isCover = trip.cover === `photo:${photo.id}`;
+  const linked = !!(photo.placeId || photo.visitId);
+
+  return (
+    <Dialog open onClose={onClose} title="사진 크게 보기" wide>
+      <div className={styles.lightbox}>
+        <div className={styles.lightStage}>
+          <Cover src={`photo:${photo.id}`} seed={photo.id} variant="full" alt={`${photo.fileName} 사진`} className={styles.lightImg} eager />
+          <IconButton icon={ChevronLeft} label="이전 사진" variant="photo" className={styles.lightPrev} disabled={index === 0} onClick={() => onIndex(index - 1)} />
+          <IconButton icon={ChevronRight} label="다음 사진" variant="photo" className={styles.lightNext} disabled={index >= count - 1} onClick={() => onIndex(index + 1)} />
+        </div>
+        <div className={styles.lightMeta}>
+          <p className={styles.lightCount} aria-live="polite">
+            {index + 1} / {count}
+          </p>
+          <p className={styles.lightWhen}>
+            {date ? `DAY ${tripDayNumber(trip, date) ?? '-'} · ${formatMonthDayWeek(date)}` : '날짜 없음'}
+            {moment ? ` · ${moment.time}` : ''}
+          </p>
+          <div className={styles.chipRow}>
+            {moment?.assumedLocal ? <Chip variant="warn">시간대 정보가 없어 현지 시각으로 봤어요</Chip> : null}
+            {!moment ? <Chip variant="warn">촬영 시각 없음</Chip> : null}
+            {isCover ? <Chip variant="pink">대표 사진</Chip> : null}
+            {photo.linkSource === 'gps' ? <Chip>위치로 연결</Chip> : photo.linkSource === 'time' ? <Chip>촬영 시각으로 연결</Chip> : photo.linkSource === 'user' ? <Chip>직접 연결</Chip> : null}
+          </div>
+          <div className={styles.formRow}>
+            <SelectField
+              label="날짜"
+              value={date ?? ''}
+              options={tripDates(trip).map((value) => ({ value, label: `DAY ${tripDayNumber(trip, value)} · ${formatMonthDayWeek(value)}` }))}
+              onChange={(value) => actions.relinkPhoto(photo, { date: value })}
+            />
+            <SelectField
+              label="연결한 곳"
+              value={valueFromLink(photo)}
+              options={linkOptions(trip, date)}
+              onChange={(value) => {
+                if (!date) return;
+                const target = targetFromValue(trip, date, value);
+                if (!target) actions.relinkPhoto(photo, null);
+                else actions.relinkPhoto(photo, { date, placeId: target.placeId, visitId: target.visitId });
+              }}
+            />
+          </div>
+          <div className={styles.lightActions}>
+            <Button size="sm" icon={ImageIcon} disabled={isCover} onClick={() => actions.setCover(photo.id)}>
+              {isCover ? '대표 사진이에요' : '대표 사진으로'}
+            </Button>
+            <Button size="sm" icon={Link2Off} disabled={!linked} onClick={() => actions.relinkPhoto(photo, null)}>
+              연결 풀기
+            </Button>
+            <Button size="sm" variant="danger" icon={Trash2} onClick={() => actions.deletePhotos([photo.id])}>
+              앱에서 지우기
+            </Button>
+            <Button size="sm" variant="quiet" onClick={onClose}>
+              닫기
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

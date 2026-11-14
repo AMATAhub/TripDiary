@@ -1,0 +1,505 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  countryStatuses,
+  defaultTimelineStart,
+  layoutTimeline,
+  placeById,
+  placeCategoryCounts,
+  realTrips,
+  routePoints,
+  scheduleForDate,
+  selectHome,
+  sortSchedule,
+  timelineWindow,
+  topPlaces,
+  traveledDays,
+  travelDaysByYear,
+  travelStats,
+  tripDayNumber,
+  tripStatus,
+  tripTitlePlace,
+  tripToday,
+} from '@/domain/trip';
+import { dateInTimeZone } from '@/domain/date';
+import { KYOTO, PARIS, TOKYO, makeItem, makePlace, makeTrip } from '../helpers/factories';
+
+afterEach(() => vi.useRealTimers());
+
+const d = (iso: string) => new Date(iso);
+
+describe('tripToday / tripStatus', () => {
+  const tokyo = makeTrip({ startDate: '2026-11-15', endDate: '2026-11-18', timezone: 'Asia/Tokyo' });
+
+  it('uses the trip time zone, not the device one', () => {
+    // 2026-11-14T15:00Z는 도쿄에서 11월 15일 0시, 뉴욕에서는 11월 14일 10시예요.
+    expect(tripToday(tokyo, d('2026-11-14T14:59:00Z'))).toBe('2026-11-14');
+    expect(tripToday(tokyo, d('2026-11-14T15:00:00Z'))).toBe('2026-11-15');
+    expect(tripStatus(tokyo, d('2026-11-14T14:59:00Z'))).toBe('upcoming');
+    expect(tripStatus(tokyo, d('2026-11-14T15:00:00Z'))).toBe('ongoing');
+  });
+
+  it('flips to past exactly at local midnight after the last day', () => {
+    expect(tripStatus(tokyo, d('2026-11-18T14:59:00Z'))).toBe('ongoing');
+    expect(tripStatus(tokyo, d('2026-11-18T15:00:00Z'))).toBe('past');
+  });
+
+  it('is ongoing on both the first and last day', () => {
+    expect(tripStatus(tokyo, d('2026-11-15T03:00:00Z'))).toBe('ongoing');
+    expect(tripStatus(tokyo, d('2026-11-18T03:00:00Z'))).toBe('ongoing');
+  });
+
+  it('gives different answers for the same instant in different trip zones', () => {
+    const ny = makeTrip({ startDate: '2026-11-15', endDate: '2026-11-15', timezone: 'America/New_York' });
+    const seoul = makeTrip({ startDate: '2026-11-15', endDate: '2026-11-15', timezone: 'Asia/Seoul' });
+    const instant = d('2026-11-14T20:00:00Z'); // 서울 11/15 05:00, 뉴욕 11/14 15:00
+    expect(tripStatus(seoul, instant)).toBe('ongoing');
+    expect(tripStatus(ny, instant)).toBe('upcoming');
+  });
+
+  it('stays correct on DST transition days', () => {
+    const ny = makeTrip({ startDate: '2026-03-08', endDate: '2026-03-08', timezone: 'America/New_York' });
+    expect(tripStatus(ny, d('2026-03-08T04:59:00Z'))).toBe('upcoming');
+    expect(tripStatus(ny, d('2026-03-08T05:00:00Z'))).toBe('ongoing');
+    expect(tripStatus(ny, d('2026-03-08T07:00:00Z'))).toBe('ongoing'); // 02:00 → 03:00
+    expect(tripStatus(ny, d('2026-03-09T03:59:00Z'))).toBe('ongoing'); // 23:59 EDT
+    expect(tripStatus(ny, d('2026-03-09T04:00:00Z'))).toBe('past');
+  });
+
+  it('archived wins over dates', () => {
+    expect(tripStatus({ ...tokyo, archived: true }, d('2026-11-16T00:00:00Z'))).toBe('archived');
+  });
+
+  it('follows the mocked system clock', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(d('2026-11-14T14:59:59Z'));
+    expect(tripStatus(tokyo, new Date())).toBe('upcoming');
+    vi.setSystemTime(d('2026-11-14T15:00:00Z'));
+    expect(tripStatus(tokyo, new Date())).toBe('ongoing');
+  });
+
+  it('tripToday agrees with dateInTimeZone', () => {
+    const instant = d('2026-06-30T23:30:00Z');
+    expect(tripToday(tokyo, instant)).toBe(dateInTimeZone(instant, 'Asia/Tokyo'));
+  });
+});
+
+describe('tripDayNumber', () => {
+  const trip = makeTrip({ startDate: '2026-12-30', endDate: '2027-01-02' });
+  it('counts from 1 across New Year and returns null outside the period', () => {
+    expect(tripDayNumber(trip, '2026-12-30')).toBe(1);
+    expect(tripDayNumber(trip, '2026-12-31')).toBe(2);
+    expect(tripDayNumber(trip, '2027-01-01')).toBe(3);
+    expect(tripDayNumber(trip, '2027-01-02')).toBe(4);
+    expect(tripDayNumber(trip, '2026-12-29')).toBeNull();
+    expect(tripDayNumber(trip, '2027-01-03')).toBeNull();
+  });
+});
+
+describe('tripTitlePlace', () => {
+  it('joins city and country, or just the city when they match or country is empty', () => {
+    expect(tripTitlePlace({ destinations: [PARIS] })).toBe('파리, 프랑스');
+    expect(tripTitlePlace({ destinations: [{ city: '싱가포르', country: '싱가포르', countryCode: '702' }] })).toBe('싱가포르');
+    expect(tripTitlePlace({ destinations: [{ city: '어딘가', country: '', countryCode: '' }] })).toBe('어딘가');
+    expect(tripTitlePlace({ destinations: [] })).toBe('');
+  });
+});
+
+describe('schedule helpers', () => {
+  const places = [makePlace('a'), makePlace('b'), makePlace('c')];
+  const schedule = [
+    makeItem('s3', 'c', '2026-11-21', '09:00', '10:00'),
+    makeItem('s2', 'b', '2026-11-20', '13:00', '14:00'),
+    makeItem('s1', 'a', '2026-11-20', '09:00', '10:00'),
+    makeItem('s4', 'a', '2026-11-20', '09:00', '09:30'),
+  ];
+  const trip = makeTrip({ places, schedule });
+
+  it('sortSchedule orders by date then start and does not mutate', () => {
+    const original = [...schedule];
+    const sorted = sortSchedule(schedule);
+    expect(sorted.map((i) => i.id).slice(0, 2).sort()).toEqual(['s1', 's4']);
+    expect(sorted.map((i) => i.id)[2]).toBe('s2');
+    expect(sorted.at(-1)?.id).toBe('s3');
+    expect(schedule).toEqual(original);
+  });
+
+  it('scheduleForDate filters and sorts', () => {
+    expect(scheduleForDate(trip, '2026-11-20').map((i) => i.start)).toEqual(['09:00', '09:00', '13:00']);
+    expect(scheduleForDate(trip, '2026-11-22')).toEqual([]);
+  });
+
+  it('placeById finds or returns undefined', () => {
+    expect(placeById(trip, 'b')?.id).toBe('b');
+    expect(placeById(trip, 'zzz')).toBeUndefined();
+    expect(placeById(trip, undefined)).toBeUndefined();
+  });
+});
+
+describe('realTrips', () => {
+  it('drops sample trips', () => {
+    const trips = [makeTrip({ id: 'a' }), makeTrip({ id: 'b', isSample: true })];
+    expect(realTrips(trips).map((t) => t.id)).toEqual(['a']);
+  });
+});
+
+describe('selectHome', () => {
+  const now = d('2026-11-14T03:00:00Z');
+  const trips = [
+    makeTrip({ id: 'past-old', startDate: '2026-01-01', endDate: '2026-01-05', timezone: 'Asia/Seoul' }),
+    makeTrip({ id: 'past-new', startDate: '2026-10-01', endDate: '2026-10-05', timezone: 'Asia/Seoul' }),
+    makeTrip({ id: 'ongoing-late', startDate: '2026-11-13', endDate: '2026-11-20', timezone: 'Asia/Seoul' }),
+    makeTrip({ id: 'ongoing-early', startDate: '2026-11-10', endDate: '2026-11-16', timezone: 'Asia/Seoul' }),
+    makeTrip({ id: 'up-far', startDate: '2027-03-01', endDate: '2027-03-03', timezone: 'Asia/Seoul' }),
+    makeTrip({ id: 'up-near', startDate: '2026-12-01', endDate: '2026-12-03', timezone: 'Asia/Seoul' }),
+    makeTrip({ id: 'hidden', startDate: '2026-12-02', endDate: '2026-12-04', timezone: 'Asia/Seoul', archived: true }),
+  ];
+
+  it('picks the earliest-started ongoing trip, the nearest upcoming, and past newest first', () => {
+    const home = selectHome(trips, now);
+    expect(home.ongoing?.id).toBe('ongoing-early');
+    expect(home.next?.id).toBe('up-near');
+    expect(home.upcoming.map((t) => t.id)).toEqual(['up-near', 'up-far']);
+    expect(home.past.map((t) => t.id)).toEqual(['past-new', 'past-old']);
+  });
+
+  it('excludes archived trips everywhere', () => {
+    const home = selectHome(trips, now);
+    const all = [home.ongoing, home.next, ...home.past, ...home.upcoming].filter(Boolean).map((t) => t?.id);
+    expect(all).not.toContain('hidden');
+  });
+
+  it('is empty-safe', () => {
+    expect(selectHome([], now)).toEqual({ ongoing: null, next: null, past: [], upcoming: [] });
+  });
+});
+
+describe('timeline window and layout', () => {
+  it('builds a six-month window with month labels and the exact day count', () => {
+    const window = timelineWindow('2026-10-17');
+    expect(window.start).toBe('2026-10-01');
+    expect(window.end).toBe('2027-03-31');
+    expect(window.months.map((m) => m.label)).toEqual(['10월', '11월', '12월', '1월', '2월', '3월']);
+    expect(window.months[3]).toMatchObject({ year: 2027, month: 1 });
+    expect(window.totalDays).toBe(31 + 30 + 31 + 31 + 28 + 31);
+  });
+
+  it('counts the leap day in February windows', () => {
+    expect(timelineWindow('2028-01-01').totalDays).toBe(31 + 29 + 31 + 30 + 31 + 30);
+  });
+
+  it('defaultTimelineStart puts the current month in the second slot', () => {
+    expect(defaultTimelineStart('2026-11-14')).toBe('2026-10-01');
+    expect(defaultTimelineStart('2026-01-10')).toBe('2025-12-01');
+  });
+
+  const window = timelineWindow('2026-10-01');
+
+  it('anchors chips at their real start offset', () => {
+    const chips = layoutTimeline([makeTrip({ id: 'a', startDate: '2026-10-01', endDate: '2026-10-03' })], window);
+    expect(chips).toHaveLength(1);
+    expect(chips[0]).toMatchObject({ offset: 0, lane: 0 });
+    const mid = layoutTimeline([makeTrip({ id: 'b', startDate: '2026-11-01', endDate: '2026-11-03' })], window);
+    expect(mid[0]?.offset).toBeCloseTo(31 / window.totalDays, 6);
+  });
+
+  it('clamps offsets so the chip never leaves the window on the right', () => {
+    const chips = layoutTimeline([makeTrip({ id: 'late', startDate: '2027-03-30', endDate: '2027-03-31' })], window, 0.27);
+    expect(chips[0]?.offset).toBeCloseTo(1 - 0.27, 6);
+  });
+
+  it('anchors a trip that began before the window at the left edge and drops outside/archived trips', () => {
+    const chips = layoutTimeline(
+      [
+        makeTrip({ id: 'began-before', startDate: '2026-09-25', endDate: '2026-10-05' }),
+        makeTrip({ id: 'before', startDate: '2026-09-01', endDate: '2026-09-30' }),
+        makeTrip({ id: 'after', startDate: '2027-04-01', endDate: '2027-04-02' }),
+        makeTrip({ id: 'arch', startDate: '2026-11-01', endDate: '2026-11-02', archived: true }),
+      ],
+      window,
+    );
+    expect(chips.map((c) => c.trip.id)).toEqual(['began-before']);
+    expect(chips[0]?.offset).toBe(0);
+  });
+
+  it('keeps far-apart trips in lane 0 and stacks close ones into lanes', () => {
+    const far = layoutTimeline(
+      [
+        makeTrip({ id: 'a', startDate: '2026-10-01', endDate: '2026-10-02' }),
+        makeTrip({ id: 'b', startDate: '2027-01-01', endDate: '2027-01-02' }),
+      ],
+      window,
+    );
+    expect(far.map((c) => c.lane)).toEqual([0, 0]);
+
+    const close = layoutTimeline(
+      [
+        makeTrip({ id: 'a', startDate: '2026-10-01', endDate: '2026-10-02' }),
+        makeTrip({ id: 'b', startDate: '2026-10-05', endDate: '2026-10-06' }),
+        makeTrip({ id: 'c', startDate: '2026-10-10', endDate: '2026-10-11' }),
+      ],
+      window,
+    );
+    expect(close.map((c) => c.lane)).toEqual([0, 1, 2]);
+  });
+
+  it('wraps to the lane that frees up first when all lanes are busy', () => {
+    const trips = ['2026-10-01', '2026-10-03', '2026-10-05', '2026-10-07'].map((startDate, i) => makeTrip({ id: `t${i}`, startDate, endDate: startDate }));
+    const chips = layoutTimeline(trips, window, 0.27, 3);
+    expect(chips.map((c) => c.lane)).toEqual([0, 1, 2, 0]);
+    expect(Math.max(...chips.map((c) => c.lane))).toBeLessThanOrEqual(2);
+  });
+
+  it('reuses a lane once the earlier chip has ended', () => {
+    const trips = [
+      makeTrip({ id: 'a', startDate: '2026-10-01', endDate: '2026-10-02' }),
+      makeTrip({ id: 'b', startDate: '2026-10-05', endDate: '2026-10-06' }),
+      makeTrip({ id: 'c', startDate: '2026-12-15', endDate: '2026-12-16' }),
+    ];
+    expect(layoutTimeline(trips, window).map((c) => c.lane)).toEqual([0, 1, 0]);
+  });
+
+  it('returns chips ordered by start date', () => {
+    const chips = layoutTimeline(
+      [makeTrip({ id: 'z', startDate: '2026-12-01', endDate: '2026-12-02' }), makeTrip({ id: 'y', startDate: '2026-10-02', endDate: '2026-10-03' })],
+      window,
+    );
+    expect(chips.map((c) => c.trip.id)).toEqual(['y', 'z']);
+  });
+});
+
+describe('traveledDays', () => {
+  const trip = makeTrip({ startDate: '2026-11-20', endDate: '2026-11-23', timezone: 'Asia/Seoul' });
+  it('is 0 before, partial during, full after', () => {
+    expect(traveledDays(trip, d('2026-11-19T14:59:00Z'))).toBe(0); // 11/19 23:59 서울
+    expect(traveledDays(trip, d('2026-11-19T15:00:00Z'))).toBe(1);
+    expect(traveledDays(trip, d('2026-11-21T03:00:00Z'))).toBe(2);
+    expect(traveledDays(trip, d('2026-11-23T14:59:00Z'))).toBe(4);
+    expect(traveledDays(trip, d('2026-12-30T00:00:00Z'))).toBe(4);
+  });
+});
+
+describe('countryStatuses', () => {
+  const now = d('2026-11-14T03:00:00Z');
+  const past = (id: string, dest = TOKYO, start = '2026-09-01', end = '2026-09-05') =>
+    makeTrip({ id, destinations: [dest], startDate: start, endDate: end, timezone: 'Asia/Seoul' });
+  const upcoming = (id: string, dest = PARIS, start = '2026-12-01', end = '2026-12-05') =>
+    makeTrip({ id, destinations: [dest], startDate: start, endDate: end, timezone: 'Asia/Seoul' });
+
+  it('marks past trips visited and future trips planned', () => {
+    const result = countryStatuses([past('a'), upcoming('b')], now);
+    expect(result.find((c) => c.code === '392')).toMatchObject({ status: 'visited', month: '2026-09' });
+    expect(result.find((c) => c.code === '250')).toMatchObject({ status: 'planned', month: '2026-12' });
+  });
+
+  it('visited wins over planned for the same country, whichever comes first', () => {
+    const plannedTokyo = upcoming('b', TOKYO, '2026-12-01', '2026-12-05');
+    const result = countryStatuses([plannedTokyo, past('a')], now);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ status: 'visited', month: '2026-09' });
+    expect(result[0]?.cities.map((c) => c.name)).toEqual(['도쿄']);
+  });
+
+  it('handles an equal-start ordering where planned is seen first', () => {
+    // 시작일이 같은 두 여행(시간대가 달라 하나는 이미 시작, 하나는 아직)
+    const ny = makeTrip({ id: 'ny', destinations: [TOKYO], startDate: '2026-11-14', endDate: '2026-11-14', timezone: 'Pacific/Kiritimati' });
+    const hon = makeTrip({ id: 'hon', destinations: [TOKYO], startDate: '2026-11-14', endDate: '2026-11-14', timezone: 'Pacific/Pago_Pago' });
+    // now = 11/14 03:00Z → Kiritimati(+14)는 11/14 17:00(진행 중), Pago_Pago(-11)는 11/13 16:00(예정)
+    const result = countryStatuses([hon, ny], now);
+    expect(result[0]?.status).toBe('visited');
+  });
+
+  it('treats an ongoing trip as visited', () => {
+    const ongoing = makeTrip({ id: 'o', destinations: [PARIS], startDate: '2026-11-13', endDate: '2026-11-16', timezone: 'Asia/Seoul' });
+    expect(countryStatuses([ongoing], now)[0]?.status).toBe('visited');
+  });
+
+  it('excludes sample trips', () => {
+    expect(countryStatuses([makeTrip({ id: 's', isSample: true, startDate: '2026-09-01', endDate: '2026-09-02' })], now)).toEqual([]);
+  });
+
+  it('merges cities of the same country, once each', () => {
+    const result = countryStatuses([past('a', TOKYO), past('b', KYOTO, '2026-10-01', '2026-10-03'), past('c', TOKYO, '2026-10-10', '2026-10-12')], now);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.cities.map((c) => c.name)).toEqual(['도쿄', '교토']);
+    expect(result[0]?.month).toBe('2026-10'); // 가장 최근 방문 달
+  });
+
+  it('keeps the latest visited month even if a later trip is listed first', () => {
+    const newer = past('new', TOKYO, '2026-10-10', '2026-10-12');
+    const older = past('old', TOKYO, '2026-05-01', '2026-05-03');
+    expect(countryStatuses([newer, older], now)[0]?.month).toBe('2026-10');
+  });
+
+  it('includes archived past trips but not archived upcoming ones', () => {
+    const archivedPast = { ...past('ap'), archived: true };
+    const archivedUp = { ...upcoming('au'), archived: true };
+    const result = countryStatuses([archivedPast, archivedUp], now);
+    expect(result.map((c) => c.code)).toEqual(['392']);
+  });
+
+  it('groups destinations without a country code by country name and skips ones with neither', () => {
+    const a = makeTrip({ id: 'a', destinations: [{ city: '가', country: '어떤나라', countryCode: '' }], startDate: '2026-09-01', endDate: '2026-09-02', timezone: 'Asia/Seoul' });
+    const b = makeTrip({ id: 'b', destinations: [{ city: '나', country: '어떤나라', countryCode: '' }], startDate: '2026-09-05', endDate: '2026-09-06', timezone: 'Asia/Seoul' });
+    const c = makeTrip({ id: 'c', destinations: [{ city: '다', country: '', countryCode: '' }], startDate: '2026-09-07', endDate: '2026-09-08', timezone: 'Asia/Seoul' });
+    const result = countryStatuses([a, b, c], now);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.cities.map((x) => x.name)).toEqual(['가', '나']);
+  });
+
+  it('handles multi-destination trips', () => {
+    const multi = makeTrip({ id: 'm', destinations: [TOKYO, PARIS], startDate: '2026-09-01', endDate: '2026-09-09', timezone: 'Asia/Seoul' });
+    expect(countryStatuses([multi], now).map((c) => c.code).sort()).toEqual(['250', '392']);
+  });
+
+  it('uses the trip zone to decide visited vs planned at the boundary', () => {
+    const seoulTrip = makeTrip({ id: 'x', destinations: [PARIS], startDate: '2026-11-15', endDate: '2026-11-16', timezone: 'Asia/Seoul' });
+    expect(countryStatuses([seoulTrip], d('2026-11-14T14:59:00Z'))[0]?.status).toBe('planned');
+    expect(countryStatuses([seoulTrip], d('2026-11-14T15:00:00Z'))[0]?.status).toBe('visited');
+  });
+});
+
+describe('travelStats', () => {
+  const now = d('2026-11-14T03:00:00Z');
+  it('summarises real, unarchived trips only', () => {
+    const trips = [
+      makeTrip({ id: 'p', startDate: '2026-09-01', endDate: '2026-09-03', timezone: 'Asia/Seoul', places: [makePlace('a'), makePlace('b')] }),
+      makeTrip({ id: 'o', destinations: [PARIS], startDate: '2026-11-13', endDate: '2026-11-20', timezone: 'Asia/Seoul', places: [makePlace('c')] }),
+      makeTrip({ id: 'u', destinations: [PARIS], startDate: '2026-12-01', endDate: '2026-12-03', timezone: 'Asia/Seoul' }),
+      makeTrip({ id: 's', isSample: true, startDate: '2026-09-01', endDate: '2026-09-30', timezone: 'Asia/Seoul', places: [makePlace('z')] }),
+      makeTrip({ id: 'x', archived: true, startDate: '2026-08-01', endDate: '2026-08-04', timezone: 'Asia/Seoul', places: [makePlace('y')] }),
+    ];
+    expect(travelStats(trips, now)).toEqual({
+      travelDays: 3 + 2, // 지난 여행 3일 + 진행 중 11/13~11/14
+      countriesVisited: 2, // 일본(지난) + 프랑스(진행 중)
+      tripsPlanned: 1,
+      tripsDone: 1,
+      placesSaved: 3,
+    });
+  });
+
+  it('is all zeros without trips', () => {
+    expect(travelStats([], now)).toEqual({ travelDays: 0, countriesVisited: 0, tripsPlanned: 0, tripsDone: 0, placesSaved: 0 });
+  });
+});
+
+describe('travelDaysByYear', () => {
+  const now = d('2027-06-01T03:00:00Z');
+  it('splits a trip that crosses New Year by calendar day', () => {
+    const trip = makeTrip({ startDate: '2026-12-29', endDate: '2027-01-03', timezone: 'Asia/Seoul' });
+    expect(travelDaysByYear([trip], now)).toEqual([
+      { year: 2026, days: 3 },
+      { year: 2027, days: 3 },
+    ]);
+  });
+
+  it('handles a trip starting on Dec 31 and one ending on Jan 1', () => {
+    expect(travelDaysByYear([makeTrip({ startDate: '2026-12-31', endDate: '2027-01-01', timezone: 'Asia/Seoul' })], now)).toEqual([
+      { year: 2026, days: 1 },
+      { year: 2027, days: 1 },
+    ]);
+  });
+
+  it('spans more than two years', () => {
+    const trip = makeTrip({ startDate: '2026-12-31', endDate: '2028-01-01', timezone: 'Asia/Seoul' });
+    const result = travelDaysByYear([trip], d('2030-01-01T00:00:00Z'));
+    expect(result).toEqual([
+      { year: 2026, days: 1 },
+      { year: 2027, days: 365 },
+      { year: 2028, days: 1 },
+    ]);
+  });
+
+  it('stops counting at today for an ongoing trip, and ignores upcoming/sample/archived', () => {
+    const ongoing = makeTrip({ id: 'o', startDate: '2026-12-30', endDate: '2027-01-10', timezone: 'Asia/Seoul' });
+    const upcoming = makeTrip({ id: 'u', startDate: '2027-07-01', endDate: '2027-07-05', timezone: 'Asia/Seoul' });
+    const sample = makeTrip({ id: 's', isSample: true, startDate: '2026-01-01', endDate: '2026-01-05', timezone: 'Asia/Seoul' });
+    const archived = makeTrip({ id: 'a', archived: true, startDate: '2026-02-01', endDate: '2026-02-05', timezone: 'Asia/Seoul' });
+    const midway = d('2027-01-02T03:00:00Z'); // 서울 1/2 정오
+    expect(travelDaysByYear([ongoing, upcoming, sample, archived], midway)).toEqual([
+      { year: 2026, days: 2 },
+      { year: 2027, days: 2 },
+    ]);
+  });
+
+  it('adds trips in the same year and sorts years ascending', () => {
+    const a = makeTrip({ id: 'a', startDate: '2027-02-01', endDate: '2027-02-02', timezone: 'Asia/Seoul' });
+    const b = makeTrip({ id: 'b', startDate: '2026-03-01', endDate: '2026-03-05', timezone: 'Asia/Seoul' });
+    const c = makeTrip({ id: 'c', startDate: '2027-04-01', endDate: '2027-04-01', timezone: 'Asia/Seoul' });
+    expect(travelDaysByYear([a, b, c], now)).toEqual([
+      { year: 2026, days: 5 },
+      { year: 2027, days: 3 },
+    ]);
+  });
+
+  it('counts a leap year correctly for a year-long trip', () => {
+    const trip = makeTrip({ startDate: '2027-12-31', endDate: '2028-12-31', timezone: 'Asia/Seoul' });
+    const result = travelDaysByYear([trip], d('2030-01-01T00:00:00Z'));
+    expect(result).toEqual([
+      { year: 2027, days: 1 },
+      { year: 2028, days: 366 },
+    ]);
+  });
+
+  it('decides "today" in the trip zone', () => {
+    const trip = makeTrip({ startDate: '2026-12-31', endDate: '2027-01-02', timezone: 'Asia/Seoul' });
+    // 서울은 이미 1월 1일, 뉴욕이라면 아직 12월 31일인 순간
+    const instant = d('2026-12-31T20:00:00Z');
+    expect(travelDaysByYear([trip], instant)).toEqual([
+      { year: 2026, days: 1 },
+      { year: 2027, days: 1 },
+    ]);
+  });
+});
+
+describe('placeCategoryCounts / topPlaces / routePoints', () => {
+  it('counts categories across real trips, most common first', () => {
+    const trips = [
+      makeTrip({ id: 'a', places: [makePlace('1', { category: '맛집' }), makePlace('2', { category: '맛집' }), makePlace('3', { category: '문화' })] }),
+      makeTrip({ id: 'b', isSample: true, places: [makePlace('4', { category: '문화' }), makePlace('5', { category: '문화' })] }),
+    ];
+    expect(placeCategoryCounts(trips)).toEqual([
+      { category: '맛집', count: 2 },
+      { category: '문화', count: 1 },
+    ]);
+  });
+
+  it('topPlaces skips lodging, orders by priority, and respects the count', () => {
+    const trip = makeTrip({
+      places: [
+        makePlace('a', { priority: 3 }),
+        makePlace('b', { priority: 1 }),
+        makePlace('h', { priority: 1, category: '숙소' }),
+        makePlace('c', { priority: 2 }),
+        makePlace('d', { priority: 1 }),
+      ],
+    });
+    expect(topPlaces(trip, 3).map((p) => p.id)).toEqual(['b', 'd', 'c']);
+    expect(topPlaces(trip, 1)).toHaveLength(1);
+    expect(topPlaces(makeTrip(), 3)).toEqual([]);
+  });
+
+  it('routePoints follows the schedule order, dedupes by name, and skips places without coordinates', () => {
+    const places = [
+      makePlace('a', { name: 'A', lat: 1, lng: 1 }),
+      makePlace('b', { name: 'B', lat: 2, lng: 2 }),
+      makePlace('n', { name: 'N' }),
+    ];
+    const trip = makeTrip({
+      places,
+      schedule: [
+        makeItem('s1', 'b', '2026-11-20', '09:00', '10:00'),
+        makeItem('s2', 'n', '2026-11-20', '10:30', '11:00'),
+        makeItem('s3', 'a', '2026-11-20', '11:30', '12:00'),
+        makeItem('s4', 'b', '2026-11-21', '09:00', '10:00'),
+      ],
+    });
+    expect(routePoints(trip).map((p) => p.name)).toEqual(['B', 'A']);
+    expect(routePoints(trip, '2026-11-20').map((p) => p.name)).toEqual(['B', 'A']);
+    expect(routePoints(trip, '2026-11-21').map((p) => p.name)).toEqual(['B']);
+  });
+
+  it('routePoints falls back to saved places when nothing is scheduled', () => {
+    const trip = makeTrip({ places: [makePlace('a', { name: 'A', lat: 1, lng: 1 }), makePlace('b', { name: 'B', lat: 2, lng: 2 })] });
+    expect(routePoints(trip).map((p) => p.name)).toEqual(['A', 'B']);
+  });
+});

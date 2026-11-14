@@ -1,0 +1,87 @@
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { BrowserRouter } from 'react-router';
+import { StoreProvider, useAppState, useStore } from '@/data/hooks';
+import type { AppStore, StoreNotice } from '@/data/store';
+import { startCloudSync } from '@/data/supabase/sync';
+import { getFaults, subscribeFaults } from '@/debug/faults';
+import { ToastProvider, useToast } from '@/ui';
+import { AppRoutes } from './routes';
+
+const DebugPanel = lazy(() => import('@/debug/DebugPanel'));
+
+const DEBUG_KEY = 'ttotteona:debug';
+
+function debugEnabled(): boolean {
+  try {
+    const param = new URLSearchParams(window.location.search).get('debug');
+    if (param === '1') sessionStorage.setItem(DEBUG_KEY, '1');
+    if (param === '0') sessionStorage.removeItem(DEBUG_KEY);
+    return sessionStorage.getItem(DEBUG_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** 테마(라이트·다크·기기 설정)와 유리 효과 스위치를 <html>에 반영해요. */
+function ThemeSync() {
+  const theme = useAppState().preferences.theme;
+  useEffect(() => {
+    const root = document.documentElement;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const dark = theme === 'dark' || (theme === 'system' && media.matches);
+      root.dataset.theme = dark ? 'dark' : 'light';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#14262f' : '#cfe6f5');
+    };
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [theme]);
+
+  useEffect(() => {
+    const apply = () => {
+      if (getFaults().noGlass) document.documentElement.dataset.glass = 'off';
+      else delete document.documentElement.dataset.glass;
+    };
+    apply();
+    return subscribeFaults(apply);
+  }, []);
+  return null;
+}
+
+/** 저장 실패·용량 초과·탭 충돌을 토스트로 알려요. */
+function StoreNotices() {
+  const store = useStore();
+  const toast = useToast();
+  useEffect(() => {
+    const show = (notice: StoreNotice) => {
+      if (notice.kind === 'synced-from-tab') toast.show({ message: notice.message, durationMs: 6000 });
+      else toast.error(notice.message);
+    };
+    store.startupNotices.splice(0).forEach(show);
+    return store.onNotice(show);
+  }, [store, toast]);
+  // 클라우드 동기화: 환경변수가 없거나 사용자가 켜지 않았으면 아무 일도 하지 않아요.
+  useEffect(() => startCloudSync(store), [store]);
+  return null;
+}
+
+export function App({ store }: { store: AppStore }) {
+  const [debug] = useState(debugEnabled);
+  return (
+    <StoreProvider store={store}>
+      <ToastProvider>
+        <BrowserRouter>
+          <ThemeSync />
+          <StoreNotices />
+          <AppRoutes />
+          {debug ? (
+            <Suspense fallback={null}>
+              <DebugPanel />
+            </Suspense>
+          ) : null}
+        </BrowserRouter>
+      </ToastProvider>
+    </StoreProvider>
+  );
+}

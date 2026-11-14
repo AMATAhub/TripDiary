@@ -1,0 +1,144 @@
+/* /auth — 바다 사진 패널 + 유리 폼 카드 */
+.wrap {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 8px 0 16px;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: 100%;
+  max-width: 980px;
+  min-height: 560px;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+/* ── 사진 쪽 ── */
+.photo {
+  position: relative;
+  min-height: 220px;
+  color: var(--on-photo);
+}
+.photoImg {
+  position: absolute;
+  inset: 0;
+}
+.photoImg img {
+  filter: var(--photo-filter);
+}
+.photoScrim {
+  position: absolute;
+  inset: 0;
+  background: var(--photo-scrim);
+}
+.photoCaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 2px;
+  padding: 24px 28px;
+}
+.brand {
+  font-size: var(--fs-display-1);
+  line-height: 1.1;
+}
+.tagline {
+  font-size: 13px;
+  opacity: 0.92;
+}
+
+/* ── 폼 쪽 ── */
+.formCard {
+  border-radius: 0;
+  padding: 32px 36px;
+  gap: 16px;
+  justify-content: center;
+}
+.head {
+  display: grid;
+  gap: 4px;
+}
+.title {
+  font-size: var(--fs-title);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.form:disabled {
+  opacity: 0.55;
+}
+
+.message {
+  min-height: 0;
+}
+
+.actions {
+  display: grid;
+  gap: 8px;
+}
+
+.account {
+  display: grid;
+  gap: 10px;
+}
+.accountEmail {
+  font-size: 13px;
+  color: var(--ink-2);
+  word-break: break-all;
+}
+
+.tabs {
+  justify-self: start;
+}
+
+@media (max-width: 1199px) {
+  .panel {
+    min-height: 520px;
+  }
+  .formCard {
+    padding: 28px;
+  }
+}
+
+@media (max-width: 767px) {
+  .wrap {
+    place-items: stretch;
+    padding: 0;
+  }
+  .panel {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    min-height: 0;
+  }
+  .photo {
+    min-height: 150px;
+  }
+  .photoCaption {
+    padding: 16px 20px;
+  }
+  .formCard {
+    padding: 22px 18px 24px;
+  }
+  .tabs {
+    justify-self: stretch;
+  }
+}

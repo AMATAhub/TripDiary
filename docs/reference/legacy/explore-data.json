@@ -1,0 +1,133 @@
+{
+  "_meta": {
+    "note": "vr (destinations) and _r (shared itineraries) extracted verbatim. Only TWO destinations and ONE shared itinerary exist in the bundle. The destination card pill shows `season` only when months.includes(selectedMonth), else '정보 준비 중'. Default selected month = current month (new Date().getMonth()+1). 'tz' also used in link /trips/new?city=<encoded city>&timezone=<tz>. Coordinates are NOT stored for destinations (미확인/없음) – the per-place coordinates live in sample-data.json.",
+    "attribution": "이미지: Unsplash · 검증된 시즌 자료부터 순차적으로 제공됩니다. / 일본정부관광국 JNTO ↗ (link text) · {checkedAt} 확인 · 일반 계절 정보 · 실제 여행 날짜의 예보가 아닙니다.",
+    "sharedItineraryVisibleInDemoOnly": true,
+    "sharedTripPlacesNote": "sharedItineraries[].trip.places is shortened to place ids here; the original embeds full copies of the first 4 places of sample-data.json (kiyomizu, sannenzaka, gion, nishiki). trip.items dates are absolute (2025-11-15,15,16,16)."
+  },
+  "destinations": [
+    {
+      "id": "kyoto",
+      "city": "교토",
+      "country": "일본",
+      "image": "__ASSET__img05_619a326a.jpg__",
+      "months": [
+        11
+      ],
+      "season": "단풍 성수기",
+      "reason": "11월은 일본 단풍 여행의 대표 시기. 교토의 유명 명소는 붐빌 수 있어 이른 방문을 고려하세요.",
+      "sourceUrl": "https://www.japan.travel/en/guide/november/",
+      "checkedAt": "2026-11-12",
+      "timezone": "Asia/Tokyo"
+    },
+    {
+      "id": "tokyo",
+      "city": "도쿄",
+      "country": "일본",
+      "image": "__ASSET__img06_2686b57c.jpg__",
+      "months": [
+        11
+      ],
+      "season": "가을 여행 시즌",
+      "reason": "도쿄의 가을 정원과 거리를 즐기는 시기. 단풍 절정과 날씨는 해마다 달라집니다.",
+      "sourceUrl": "https://www.japan.travel/en/guide/november/",
+      "checkedAt": "2026-11-12",
+      "timezone": "Asia/Tokyo"
+    }
+  ],
+  "destinationOffMonthText": "{month}월의 지역별 계절 자료는 아직 확인 중입니다. 확인된 11월 자료를 참고할 수 있습니다.",
+  "sharedItineraries": [
+    {
+      "id": "sample-share-kyoto",
+      "author": "여행하는 소윤",
+      "title": "천천히 걸어서 더 좋았던 교토",
+      "city": "교토",
+      "country": "일본",
+      "month": "2025-11",
+      "days": 4,
+      "style": "산책 · 문화",
+      "cover": "__ASSET__img05_619a326a.jpg__",
+      "sample": true,
+      "trip": {
+        "id": "sample-public-trip",
+        "name": "가을빛을 따라, 교토",
+        "cities": [
+          "교토"
+        ],
+        "status": "completed",
+        "cover": "__ASSET__img05_619a326a.jpg__",
+        "places": [
+          "kyoto-kiyomizu",
+          "kyoto-sannenzaka",
+          "kyoto-gion",
+          "kyoto-nishiki"
+        ],
+        "items": [
+          {
+            "id": "sample-item-0",
+            "placeId": "kyoto-kiyomizu",
+            "time": "09:30",
+            "duration": 90,
+            "travelMinutes": 0,
+            "travelSource": "none",
+            "locked": false,
+            "note": "",
+            "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+            "order": 0,
+            "date": "2025-11-15"
+          },
+          {
+            "id": "sample-item-1",
+            "placeId": "kyoto-sannenzaka",
+            "time": "13:30",
+            "duration": 60,
+            "travelMinutes": 20,
+            "travelSource": "estimate",
+            "locked": false,
+            "note": "",
+            "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+            "order": 1,
+            "date": "2025-11-15"
+          },
+          {
+            "id": "sample-item-2",
+            "placeId": "kyoto-gion",
+            "time": "09:30",
+            "duration": 80,
+            "travelMinutes": 0,
+            "travelSource": "none",
+            "locked": false,
+            "note": "",
+            "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+            "order": 2,
+            "date": "2025-11-16"
+          },
+          {
+            "id": "sample-item-3",
+            "placeId": "kyoto-nishiki",
+            "time": "13:30",
+            "duration": 70,
+            "travelMinutes": 20,
+            "travelSource": "estimate",
+            "locked": false,
+            "note": "",
+            "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+            "order": 3,
+            "date": "2025-11-16"
+          }
+        ],
+        "visits": [],
+        "dayNotes": {},
+        "timezone": "Asia/Tokyo",
+        "companion": "혼자",
+        "mode": "WALK",
+        "dayStart": "09:00",
+        "dayEnd": "18:00",
+        "pace": "balanced",
+        "routes": [],
+        "startDate": "2025-11-15",
+        "endDate": "2025-11-18"
+      }
+    }
+  ]
+}

@@ -1,0 +1,304 @@
+/* 거리 단위 지도 (Leaflet) + 벡터 대체 지도. RouteMap과 같은 시각 언어. */
+.root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+  background: var(--map-land);
+  isolation: isolate;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+.leaflet {
+  position: absolute;
+  inset: 0;
+  background: var(--map-land);
+  font: inherit;
+}
+.leaflet :global(.leaflet-control-zoom) {
+  border: 0;
+  box-shadow: none;
+  margin: 10px;
+}
+.leaflet :global(.leaflet-control-zoom a) {
+  width: 34px;
+  height: 34px;
+  line-height: 32px;
+  border-radius: 50% !important;
+  border: 0;
+  margin-bottom: 6px;
+  background: var(--glass-chip);
+  color: var(--ink);
+}
+.leaflet :global(.leaflet-control-zoom a:focus-visible),
+.leaflet :global(.leaflet-marker-icon:focus-visible) {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.tiles {
+  filter: saturate(0.75);
+}
+:global(:root[data-theme='dark']) .tiles {
+  filter: brightness(0.62) saturate(0.6) contrast(1.1);
+}
+
+/* 마커: DOM 노드 (divIcon) */
+.markerHost {
+  background: transparent;
+  border: 0;
+}
+.marker {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--map-border);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  transition: transform var(--dur-slide) var(--ease);
+}
+.markerDot {
+  width: 16px;
+  height: 16px;
+  margin: 6px;
+}
+.markerSelected {
+  transform: scale(1.22);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+.tonePink {
+  background: var(--pink);
+  color: var(--pink-btn-text);
+  fill: var(--pink);
+}
+.toneLime {
+  background: var(--lime);
+  color: var(--pink-btn-text);
+  fill: var(--lime);
+}
+.toneInk {
+  background: var(--ink);
+  color: var(--solid-shell);
+  fill: var(--ink);
+}
+.routeLine {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2px;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+/* 벡터 대체 지도 */
+.vector {
+  position: absolute;
+  inset: 0;
+  background: var(--map-land);
+}
+.vectorSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.vectorLand {
+  fill: var(--map-land);
+}
+.vectorStreet {
+  stroke: var(--map-border);
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+.vectorSea {
+  fill: var(--map-sea);
+  opacity: 0.8;
+}
+.vectorRoute {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6px;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+.vectorPin {
+  cursor: pointer;
+}
+.vectorPin circle {
+  stroke: var(--map-border);
+  stroke-width: 1.5px;
+}
+.vectorPin text {
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--pink-btn-text);
+}
+.vectorPin.toneInk text {
+  fill: var(--solid-shell);
+}
+.vectorPinSelected circle {
+  stroke: var(--ink);
+  stroke-width: 2.5px;
+}
+
+/* 겹쳐 놓는 안내·도구 */
+.emptyNote {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.failNote {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 52px;
+  z-index: 600;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--glass-chip);
+  color: var(--ink);
+  font-size: 12px;
+}
+.failNote p {
+  margin: 0;
+  flex: 1 1 200px;
+}
+.failSub {
+  color: var(--muted);
+}
+.toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 700;
+}
+.smallButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.smallButton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.listPanel {
+  position: absolute;
+  inset: 0;
+  z-index: 650;
+  padding: 52px 10px 34px;
+  overflow: auto;
+  background: var(--glass-card-strong);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.listItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.listItem:hover,
+.listItemSelected {
+  background: var(--glass-chip);
+}
+.listItemSelected {
+  font-weight: 700;
+}
+.listItem:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.listBadge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+}
+.listName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.listEmpty {
+  padding: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.attribution {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  z-index: 600;
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink-2);
+  font-size: 11px;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attribution a {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker {
+    transition: none;
+  }
+}

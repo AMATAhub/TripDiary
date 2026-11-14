@@ -1,0 +1,120 @@
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router';
+import { Bell, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings, Share2 } from 'lucide-react';
+import { useAppState } from '@/data/hooks';
+import { Icon, IconLink, LinkButton, Note, cx } from '@/ui';
+import styles from './Shell.module.css';
+
+const NAV = [
+  { key: 'home', to: '/', label: '홈', icon: House },
+  { key: 'trips', to: '/trips', label: '내 여행', icon: Luggage },
+  { key: 'explore', to: '/explore', label: '탐색', icon: Compass },
+  { key: 'shared', to: '/explore?tab=shared', label: '공유 일정', icon: Share2 },
+  { key: 'stats', to: '/stats', label: '통계', icon: ChartNoAxesColumn },
+] as const;
+
+type NavKey = (typeof NAV)[number]['key'] | null;
+
+/** 지금 주소가 어느 메뉴에 속하는지. 계획·다이어리·캘린더·여행 편집은 "내 여행"에 속해요. */
+export function activeNav(pathname: string, search: string): NavKey {
+  if (pathname === '/') return 'home';
+  if (pathname.startsWith('/trips') || pathname === '/plan' || pathname === '/diary' || pathname === '/calendar') return 'trips';
+  if (pathname.startsWith('/shared')) return 'shared';
+  if (pathname === '/explore') return new URLSearchParams(search).get('tab') === 'shared' ? 'shared' : 'explore';
+  if (pathname === '/stats') return 'stats';
+  return null;
+}
+
+function NavTrack() {
+  const location = useLocation();
+  const active = activeNav(location.pathname, location.search);
+  const ref = useRef<HTMLElement>(null);
+  const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const nav = ref.current;
+    if (!nav) return;
+    const measure = () => {
+      const current = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      setThumb(current ? { x: current.offsetLeft, w: current.offsetWidth } : null);
+    };
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(nav);
+    void document.fonts?.ready.then(measure);
+    return () => observer?.disconnect();
+  }, [active]);
+
+  return (
+    <div className={styles.navHolder}>
+      <nav className={styles.nav} aria-label="주 메뉴" ref={ref}>
+        {thumb ? <span className={styles.navThumb} style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w }} aria-hidden="true" /> : null}
+        {NAV.map((item) => (
+          <Link key={item.key} to={item.to} className={cx(styles.navItem, active === item.key && styles.navItemActive)} aria-current={active === item.key ? 'page' : undefined}>
+            <Icon icon={item.icon} size={18} className={styles.navIcon} />
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function StorageBanner() {
+  const { storage, status } = useAppState();
+  if (status === 'loading') return null;
+  if (storage.kind === 'memory') {
+    return (
+      <Note tone="warn" className={styles.banner}>
+        이 브라우저에서는 기기 저장소를 쓸 수 없어요. 지금 만든 기록은 이 탭을 닫으면 사라져요. 설정에서 기록 파일로 내려받아 두세요.
+      </Note>
+    );
+  }
+  return null;
+}
+
+export function Shell({ children }: { children?: ReactNode }) {
+  const location = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+  const fit = location.pathname === '/';
+  const first = useRef(true);
+
+  // 화면이 바뀌면 본문으로 포커스를 옮기고 맨 위로 (키보드·화면 낭독기)
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+    mainRef.current?.focus({ preventScroll: true });
+  }, [location.pathname]);
+
+  return (
+    <>
+      <div className={styles.backdrop} aria-hidden="true" />
+      <a href="#main" className={styles.skip}>
+        본문으로 건너뛰기
+      </a>
+      <div className={cx(styles.shell, fit && styles.shellFit)}>
+        <header className={styles.topbar}>
+          <Link to="/" className={styles.logo} aria-label="또떠나 홈">
+            또<span className={styles.logoAccent}>떠</span>나
+          </Link>
+          <NavTrack />
+          <div className={styles.actions}>
+            <IconLink to="/settings?tab=notifications" icon={Bell} label="알림함" />
+            <IconLink to="/settings" icon={Settings} label="설정" />
+            <LinkButton to="/trips/new" variant="primary" className={styles.cta} ariaLabel="새 여행 계획">
+              <Icon icon={Plus} size={18} />
+              <span className={styles.ctaLabel}>새 여행 계획</span>
+            </LinkButton>
+          </div>
+        </header>
+        <main id="main" className={styles.main} tabIndex={-1} ref={mainRef} key={location.pathname}>
+          <StorageBanner />
+          {children ?? <Outlet />}
+        </main>
+      </div>
+    </>
+  );
+}

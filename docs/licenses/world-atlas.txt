@@ -1,0 +1,7 @@
+world-atlas v2.0.2
+
+Data: Natural Earth (https://www.naturalearthdata.com/), public domain.
+Packaged as TopoJSON by the world-atlas npm package (https://github.com/topojson/world-atlas),
+licensed under the ISC license.
+
+Files used: countries-50m.json, countries-110m.json (public/geo/).

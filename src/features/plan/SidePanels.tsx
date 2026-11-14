@@ -1,0 +1,68 @@
+import { CalendarPlus, CircleAlert, CircleCheck, MapPinOff, TriangleAlert } from 'lucide-react';
+import { type LocalDate, formatMonthDay } from '@/domain/date';
+import type { Conflict, UnplacedPlace } from '@/domain/schedule';
+import type { Trip } from '@/domain/types';
+import { Card, CardHead, Chip, Icon, IconButton } from '@/ui';
+import type { PlanActions } from './usePlanActions';
+import styles from './plan.module.css';
+
+/** 확인이 필요한 점 목록. 누르면 그 일정으로 가요. */
+export function ConflictPanel({ conflicts, onOpen }: { conflicts: readonly Conflict[]; onOpen: (conflict: Conflict) => void }) {
+  const errors = conflicts.filter((conflict) => conflict.severity === 'error').length;
+  return (
+    <Card labelledBy="plan-conflicts">
+      <CardHead
+        id="plan-conflicts"
+        icon={conflicts.length > 0 ? TriangleAlert : CircleCheck}
+        title="확인할 점"
+        right={conflicts.length > 0 ? <Chip variant="warn">{[errors > 0 ? `충돌 ${errors}` : '', conflicts.length - errors > 0 ? `확인 필요 ${conflicts.length - errors}` : ''].filter(Boolean).join(' · ')}</Chip> : <Chip variant="lime">없음</Chip>}
+      />
+      {conflicts.length === 0 ? (
+        <p className={styles.fineNote}>겹치는 일정, 모자란 이동 시간, 영업시간 밖 일정이 없어요.</p>
+      ) : (
+        <ul className={styles.conflictList}>
+          {conflicts.map((conflict) => (
+            <li key={conflict.key}>
+              <button type="button" className={styles.conflictButton} onClick={() => onOpen(conflict)}>
+                <span className={conflict.severity === 'error' ? styles.conflictError : styles.conflictWarn}>
+                  <Icon icon={conflict.severity === 'error' ? CircleAlert : TriangleAlert} size={14} />
+                  <span className="sr-only">{conflict.severity === 'error' ? '충돌' : '확인 필요'}</span>
+                </span>
+                <span className={styles.conflictText}>
+                  {conflict.date ? <span className={styles.conflictDate}>{formatMonthDay(conflict.date)}</span> : null}
+                  {conflict.message}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** 일정에 아직 없는 장소와 그 이유 */
+export function UnplacedPanel({ trip, unplaced, actions, defaultDate, onSelect }: { trip: Trip; unplaced: readonly UnplacedPlace[]; actions: PlanActions; defaultDate: LocalDate; onSelect: (placeId: string) => void }) {
+  const scheduled = new Set(trip.schedule.map((item) => item.placeId));
+  const waiting = trip.places.filter((place) => !scheduled.has(place.id));
+  if (waiting.length === 0) return null;
+  return (
+    <Card labelledBy="plan-unplaced">
+      <CardHead id="plan-unplaced" icon={MapPinOff} title="아직 일정에 없는 곳" right={<Chip variant="dashed">{waiting.length}곳</Chip>} />
+      <ul className={styles.unplacedList}>
+        {waiting.map((place) => {
+          const reason = unplaced.find((entry) => entry.placeId === place.id);
+          return (
+            <li key={place.id} className={styles.unplacedRow}>
+              <button type="button" className={styles.unplacedName} onClick={() => onSelect(place.id)}>
+                {place.name}
+                <span className={styles.unplacedReason}>{reason ? reason.message : '추천 일정을 적용하면 들어갈 수 있어요.'}</span>
+              </button>
+              <IconButton icon={CalendarPlus} size="sm" label={`${place.name} ${formatMonthDay(defaultDate)} 일정에 넣기`} onClick={() => actions.addToSchedule(place.id, defaultDate)} />
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}

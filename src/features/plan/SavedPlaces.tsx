@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { CalendarPlus, ChevronDown, Lock, MapPin, Trash2 } from 'lucide-react';
+import { type LocalDate, eachDate, formatMonthDay, weekdayKo } from '@/domain/date';
+import { type UnplacedPlace, priorityLabel } from '@/domain/schedule';
+import { sortSchedule } from '@/domain/trip';
+import type { Place, Trip } from '@/domain/types';
+import { Button, Chip, EmptyState, IconButton, SelectField, cx } from '@/ui';
+import { DateField, MemoField, NumberDraftField, TimeField } from './fields';
+import type { PlanActions } from './usePlanActions';
+import styles from './plan.module.css';
+
+interface Props {
+  trip: Trip;
+  actions: PlanActions;
+  selectedId: string | undefined;
+  onSelect: (placeId: string) => void;
+  defaultDate: LocalDate;
+  unplaced: readonly UnplacedPlace[];
+}
+
+/** 내가 담은 장소: 체류·우선순위·예약·영업시간(확인)·메모·지우기·일정에 넣기 */
+export function SavedPlaces({ trip, actions, selectedId, onSelect, defaultDate, unplaced }: Props) {
+  if (trip.places.length === 0) {
+    return <EmptyState icon={MapPin} title="첫 장소를 담아 보세요" body="장소를 담으면 날짜와 시간을 직접 정하거나 추천 일정을 만들 수 있어요." />;
+  }
+  return (
+    <ul className={styles.savedList} aria-label="담은 장소">
+      {trip.places.map((place) => (
+        <SavedPlaceCard
+          key={place.id}
+          trip={trip}
+          place={place}
+          actions={actions}
+          selected={place.id === selectedId}
+          onSelect={onSelect}
+          defaultDate={defaultDate}
+          unplaced={unplaced.find((entry) => entry.placeId === place.id)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate, unplaced }: { trip: Trip; place: Place; actions: PlanActions; selected: boolean; onSelect: (id: string) => void; defaultDate: LocalDate; unplaced?: UnplacedPlace }) {
+  const [open, setOpen] = useState(false);
+  const [targetDate, setTargetDate] = useState<LocalDate>(defaultDate);
+  const items = sortSchedule(trip.schedule.filter((item) => item.placeId === place.id));
+  const hasHours = !!place.openTime && !!place.closeTime;
+  const reserved = place.reservedDate || place.reservedTime;
+  const detailsId = `place-details-${place.id}`;
+  const dates = eachDate(trip.startDate, trip.endDate);
+  const date = dates.includes(targetDate) ? targetDate : (dates[0] ?? trip.startDate);
+
+  return (
+    <li id={`place-${place.id}`} className={cx(styles.savedCard, selected && styles.savedCardSelected)}>
+      <div className={styles.savedHead}>
+        <button type="button" className={styles.savedName} onClick={() => onSelect(place.id)} aria-pressed={selected} title="지도에서 보기">
+          <span className={styles.priorityDot} data-priority={place.priority} aria-hidden="true" />
+          <span>{place.name}</span>
+        </button>
+        <IconButton icon={ChevronDown} size="sm" variant="bare" label={open ? `${place.name} 접기` : `${place.name} 자세히`} aria-expanded={open} aria-controls={detailsId} className={cx(styles.chevron, open && styles.chevronOpen)} onClick={() => setOpen((value) => !value)} />
+        <IconButton icon={Trash2} size="sm" variant="bare" label={`${place.name} 지우기`} onClick={() => actions.removePlace(place.id)} />
+      </div>
+      <div className={styles.savedChips}>
+        <Chip>{place.category}</Chip>
+        <Chip>{priorityLabel(place.priority)}</Chip>
+        <Chip>{place.stayMinutes}분</Chip>
+        {items.length > 0 ? (
+          items.map((item) => (
+            <Chip key={item.id} variant={item.fixed ? 'pink' : 'lime'}>
+              {formatMonthDay(item.date)} {item.start}
+              {item.fixed ? ' · 고정' : ''}
+            </Chip>
+          ))
+        ) : (
+          <Chip variant="dashed">일정 없음</Chip>
+        )}
+        {reserved ? (
+          <Chip variant="pink" icon={Lock}>
+            예약 {place.reservedDate ? formatMonthDay(place.reservedDate) : ''} {place.reservedTime ?? ''}
+          </Chip>
+        ) : null}
+        {hasHours ? (
+          <Chip variant={place.hoursVerified ? 'light' : 'warn'}>
+            {place.openTime}–{place.closeTime} · {place.hoursVerified ? '확인함' : '확인 안 됨'}
+          </Chip>
+        ) : (
+          <Chip variant="warn">영업시간 모름</Chip>
+        )}
+        {place.source === 'sample' ? <Chip variant="warn">샘플 정보</Chip> : null}
+        {place.lat === undefined ? <Chip variant="dashed">좌표 없음</Chip> : null}
+      </div>
+      {unplaced ? <p className={styles.unplacedInline}>{unplaced.message}</p> : null}
+      <div className={styles.savedQuick}>
+        <SelectField
+          label={`${place.name} 넣을 날짜`}
+          hideLabel
+          value={date}
+          onChange={setTargetDate}
+          options={dates.map((value, index) => ({ value, label: `${index + 1}일 차 · ${formatMonthDay(value)} ${weekdayKo(value)}` }))}
+          className={styles.quickSelect}
+        />
+        <Button size="sm" icon={CalendarPlus} onClick={() => actions.addToSchedule(place.id, date)}>
+          일정에 넣기
+        </Button>
+      </div>
+      {open ? (
+        <div id={detailsId} className={styles.savedDetails}>
+          <div className={styles.fieldRow}>
+            <NumberDraftField label="머무는 시간" suffix="분" value={place.stayMinutes} min={10} max={720} step={10} onCommit={(value) => actions.updatePlace(place.id, { stayMinutes: value })} />
+            <SelectField
+              label="우선순위"
+              value={String(place.priority)}
+              onChange={(value) => actions.updatePlace(place.id, { priority: Number(value) as 1 | 2 | 3 })}
+              options={[1, 2, 3].map((value) => ({ value: String(value), label: priorityLabel(value as 1 | 2 | 3) }))}
+            />
+          </div>
+          <fieldset className={styles.fieldset}>
+            <legend>예약</legend>
+            <div className={styles.fieldRow}>
+              <DateField label="예약 날짜" value={place.reservedDate} min={trip.startDate} max={trip.endDate} onCommit={(value) => actions.updatePlace(place.id, { reservedDate: value })} />
+              <TimeField label="예약 시각" value={place.reservedTime} onCommit={(value) => actions.updatePlace(place.id, { reservedTime: value })} />
+            </div>
+            <p className={styles.fineNote}>예약 날짜·시각을 넣으면 추천 일정이 그 시각을 옮기지 않아요.</p>
+          </fieldset>
+          <fieldset className={styles.fieldset}>
+            <legend>영업시간 (여행지 현지 시각)</legend>
+            <div className={styles.fieldRow}>
+              <TimeField label="여는 시각" value={place.openTime} onCommit={(value) => actions.updatePlace(place.id, { openTime: value, hoursVerified: false })} />
+              <TimeField label="닫는 시각" value={place.closeTime} onCommit={(value) => actions.updatePlace(place.id, { closeTime: value, hoursVerified: false })} />
+            </div>
+            <div className={styles.verifyRow}>
+              <Chip variant={place.hoursVerified ? 'pink' : 'light'} onClick={() => actions.updatePlace(place.id, { hoursVerified: !place.hoursVerified })} pressed={place.hoursVerified} disabled={!hasHours}>
+                {place.hoursVerified ? '확인했어요' : '영업시간을 확인했어요'}
+              </Chip>
+              <span className={styles.fineNote}>{hasHours ? (place.hoursVerified ? '직접 확인한 영업시간이에요.' : '확인 안 된 영업시간은 충돌에서 "확인 필요"로만 알려요.') : '영업시간을 넣으면 확인 표시를 할 수 있어요.'}</span>
+            </div>
+          </fieldset>
+          <MemoField label="메모" value={place.note} onCommit={(value) => actions.updatePlace(place.id, { note: value })} />
+        </div>
+      ) : null}
+    </li>
+  );
+}

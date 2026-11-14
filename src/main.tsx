@@ -1,0 +1,26 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from '@/app/App';
+import { createAppStore } from '@/data/createStore';
+import '@/ui/global.css';
+
+// 원본(해시 라우팅) 주소 `/#/plan?trip=…`로 들어오면 같은 경로로 바꿔 줘요.
+if (window.location.hash.startsWith('#/')) {
+  window.history.replaceState(null, '', window.location.hash.slice(1));
+}
+
+const container = document.getElementById('root');
+if (!container) throw new Error('root element not found');
+const root = createRoot(container);
+
+void createAppStore().then((store) => {
+  // 디버그 모드에서만 E2E·디버그 패널이 store에 닿을 수 있게 열어 둬요.
+  if (new URLSearchParams(window.location.search).get('debug') === '1' || sessionStorage.getItem('ttotteona:debug') === '1') {
+    (window as unknown as { __ttotteona?: unknown }).__ttotteona = { store };
+  }
+  root.render(
+    <StrictMode>
+      <App store={store} />
+    </StrictMode>,
+  );
+});
