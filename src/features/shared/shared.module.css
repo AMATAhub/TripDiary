@@ -185,6 +185,9 @@
 }
 
 @media (max-width: 767px) {
+  .cardCover {
+    aspect-ratio: 2 / 1;
+  }
   .day {
     grid-template-columns: minmax(0, 1fr);
   }

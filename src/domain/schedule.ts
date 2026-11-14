@@ -35,7 +35,8 @@ export function priorityLabel(priority: 1 | 2 | 3): string {
 
 /** 받침 유무로 조사를 골라요. 한글이 아니면 "을(를)" 식으로 둘 다 적어요. */
 export function josa(word: string, pair: '이/가' | '을/를' | '은/는' | '와/과' | '으로/로'): string {
-  const [withBatchim, without] = pair.split('/') as [string, string];
+  const forms: Record<typeof pair, [string, string]> = { '이/가': ['이', '가'], '을/를': ['을', '를'], '은/는': ['은', '는'], '와/과': ['과', '와'], '으로/로': ['으로', '로'] };
+  const [withBatchim, without] = forms[pair];
   const last = word.trim().slice(-1);
   const code = last.charCodeAt(0) - 0xac00;
   if (!last || code < 0 || code > 11171) return `${word}${withBatchim}(${without})`;

@@ -18,20 +18,25 @@ export const test = base.extend<Fixtures>({
   allowConsole: async ({ allowedConsole }, provide) => {
     await provide((pattern) => allowedConsole.push(pattern));
   },
-  page: async ({ page, allowedConsole }, provide) => {
+  page: async ({ page, context, allowedConsole }, provide) => {
     const problems: string[] = [];
     const allowed = (text: string) => allowedConsole.some((pattern) => pattern.test(text));
-    page.on('console', (message) => {
-      const type = message.type();
-      if (type !== 'error' && type !== 'warning') return;
-      const text = `[console.${type}] ${message.text()} ${message.location().url}`;
-      if (!allowed(text)) problems.push(text);
-    });
-    page.on('pageerror', (error) => {
-      const text = `[pageerror] ${error.message}`;
-      if (!allowed(text)) problems.push(text);
-    });
-    await page.addInitScript(() => {
+    // 새 탭(context.newPage)도 같은 감시를 받아요.
+    const watch = (target: Page) => {
+      target.on('console', (message) => {
+        const type = message.type();
+        if (type !== 'error' && type !== 'warning') return;
+        const text = `[console.${type}] ${message.text()} ${message.location().url}`;
+        if (!allowed(text)) problems.push(text);
+      });
+      target.on('pageerror', (error) => {
+        const text = `[pageerror] ${error.message}`;
+        if (!allowed(text)) problems.push(text);
+      });
+    };
+    watch(page);
+    context.on('page', watch);
+    await context.addInitScript(() => {
       window.addEventListener('unhandledrejection', (event) => {
         console.error(`[unhandledrejection] ${String((event.reason as Error | undefined)?.message ?? event.reason)}`);
       });
@@ -78,4 +83,18 @@ export async function reset(page: Page): Promise<void> {
     await api.store.clearAll();
     await api.store.repository.setMeta('first-run-done', true);
   });
+}
+
+/** `?debug=1`로 열고 저장소가 준비될 때까지 기다려요. */
+export async function openDebug(page: Page, path = '/'): Promise<void> {
+  const url = path.includes('?') ? `${path}&debug=1` : `${path}?debug=1`;
+  await page.goto(url);
+  await debugReady(page);
+}
+
+/** 빈 여행장 → 데모 n개 (0이면 빈 상태 그대로) */
+export async function openWith(page: Page, count: 0 | 1 | 4 | 50, path = '/'): Promise<void> {
+  await openDebug(page, path);
+  await reset(page);
+  if (count !== 0) await seed(page, count);
 }

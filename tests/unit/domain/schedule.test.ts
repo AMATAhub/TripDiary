@@ -1,0 +1,433 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DAILY_CAP,
+  GRID_MINUTES,
+  LAST_MINUTE,
+  addPlaceToSchedule,
+  autoSchedule,
+  conflictsByItem,
+  dayWindow,
+  detectConflicts,
+  displayTravel,
+  findSlot,
+  josa,
+  moveItem,
+  moveItemToDate,
+  removeItem,
+  reorderDay,
+  setItemFixed,
+  setItemTime,
+  setItemTravel,
+} from '@/domain/schedule';
+import { timeToMinutes } from '@/domain/date';
+import { type Place, type ScheduleItem, type Trip, tripSchema } from '@/domain/types';
+
+const STAMP = '2026-01-01T00:00:00.000Z';
+
+function place(id: string, extra: Partial<Place> = {}): Place {
+  return {
+    id,
+    name: extra.name ?? id,
+    city: '교토',
+    lat: 35.0,
+    lng: 135.77,
+    category: '문화',
+    stayMinutes: 60,
+    priority: 2,
+    hoursVerified: false,
+    note: '',
+    source: 'manual',
+    updatedAt: STAMP,
+    ...extra,
+  };
+}
+
+function item(id: string, placeId: string, date: string, start: string, end: string, extra: Partial<ScheduleItem> = {}): ScheduleItem {
+  return { id, placeId, date, start, end, fixed: false, travelMinutes: 0, travelSource: 'estimated', updatedAt: STAMP, ...extra };
+}
+
+function trip(extra: Partial<Trip> = {}): Trip {
+  return tripSchema.parse({
+    id: 't1',
+    name: '교토',
+    destinations: [{ city: '교토', country: '일본', countryCode: '392' }],
+    startDate: '2026-11-22',
+    endDate: '2026-11-24',
+    timezone: 'Asia/Tokyo',
+    dayStart: '09:00',
+    dayEnd: '21:00',
+    createdAt: STAMP,
+    updatedAt: STAMP,
+    ...extra,
+  });
+}
+
+let counter = 0;
+const makeId = () => `new-${++counter}`;
+
+const minutes = (time: string) => timeToMinutes(time);
+const onGrid = (time: string) => minutes(time) % GRID_MINUTES === 0;
+
+/** 교토 동쪽(기요미즈 근처) 셋, 서쪽(아라시야마) 둘 */
+const EAST = [
+  place('kiyomizu', { name: '기요미즈데라', lat: 34.9949, lng: 135.785, stayMinutes: 90, priority: 1 }),
+  place('sannen', { name: '산넨자카', lat: 34.9959, lng: 135.7809 }),
+  place('gion', { name: '기온 거리', lat: 35.003, lng: 135.778 }),
+];
+const WEST = [
+  place('arashi', { name: '아라시야마', lat: 35.017, lng: 135.6715, stayMinutes: 90 }),
+  place('tenryu', { name: '덴류지', lat: 35.0157, lng: 135.6738 }),
+];
+
+describe('josa', () => {
+  it('받침에 맞춰 조사를 골라요', () => {
+    expect(josa('기요미즈데라', '와/과')).toBe('기요미즈데라와');
+    expect(josa('니시키 시장', '와/과')).toBe('니시키 시장과');
+    expect(josa('서울', '으로/로')).toBe('서울로');
+    expect(josa('Louvre', '을/를')).toBe('Louvre을(를)');
+    expect(josa('Louvre', '와/과')).toBe('Louvre과(와)');
+  });
+});
+
+describe('dayWindow', () => {
+  it('끝이 시작보다 이르면(자정 넘김) 그날 23:59까지만 써요', () => {
+    expect(dayWindow({ dayStart: '09:00', dayEnd: '21:00' })).toEqual({ start: 540, end: 1260 });
+    expect(dayWindow({ dayStart: '18:00', dayEnd: '02:00' })).toEqual({ start: 1080, end: LAST_MINUTE });
+  });
+});
+
+describe('autoSchedule', () => {
+  it('모든 장소를 여행 기간·하루 활동 시간 안, 15분 격자에 넣고 날짜를 넘기지 않아요', () => {
+    const t = trip({ places: [...EAST, ...WEST] });
+    const result = autoSchedule(t, undefined, { makeId });
+    expect(result.unplaced).toEqual([]);
+    expect(result.schedule).toHaveLength(5);
+    for (const entry of result.schedule) {
+      expect(entry.date >= t.startDate && entry.date <= t.endDate).toBe(true);
+      expect(minutes(entry.start)).toBeGreaterThanOrEqual(540);
+      expect(minutes(entry.end)).toBeLessThanOrEqual(1260);
+      expect(minutes(entry.end)).toBeGreaterThan(minutes(entry.start));
+      expect(onGrid(entry.start)).toBe(true);
+      expect(entry.travelSource).toBe('estimated');
+    }
+    expect(detectConflicts({ ...t, schedule: result.schedule })).toEqual([]);
+  });
+
+  it('가까운 곳끼리 같은 날로 모아요 (동쪽 셋 / 서쪽 둘)', () => {
+    const t = trip({ places: [EAST[0]!, WEST[0]!, EAST[1]!, WEST[1]!, EAST[2]!] });
+    const { schedule } = autoSchedule(t, undefined, { makeId });
+    const dateOf = (id: string) => schedule.find((entry) => entry.placeId === id)?.date;
+    expect(dateOf('arashi')).toBe(dateOf('tenryu'));
+    expect(dateOf('kiyomizu')).toBe(dateOf('sannen'));
+    expect(dateOf('kiyomizu')).not.toBe(dateOf('arashi'));
+  });
+
+  it('우선순위 1이 먼저 자리를 잡아요 (공간이 하루뿐일 때 3이 빠져요)', () => {
+    const t = trip({
+      endDate: '2026-11-22',
+      dayStart: '09:00',
+      dayEnd: '12:00',
+      places: [place('low', { priority: 3, stayMinutes: 120 }), place('high', { priority: 1, stayMinutes: 120 })],
+    });
+    const result = autoSchedule(t, undefined, { makeId });
+    expect(result.schedule.map((entry) => entry.placeId)).toEqual(['high']);
+    expect(result.unplaced).toEqual([expect.objectContaining({ placeId: 'low', reason: 'no-gap' })]);
+  });
+
+  it('고정 일정은 시각·날짜·id·updatedAt까지 그대로 둬요', () => {
+    const fixed = item('f1', 'kiyomizu', '2026-11-23', '10:10', '11:40', { fixed: true, travelMinutes: 33, travelSource: 'user' });
+    const t = trip({ places: EAST, schedule: [fixed] });
+    const result = autoSchedule(t, undefined, { makeId });
+    expect(result.schedule.find((entry) => entry.id === 'f1')).toEqual(fixed);
+    expect(result.schedule.filter((entry) => entry.placeId === 'kiyomizu')).toHaveLength(1);
+    expect(result.summary.kept).toBe(1);
+  });
+
+  it('예약 날짜·시각이 있는 장소는 그 시각에 고정으로 넣어요 (격자와 달라도 옮기지 않아요)', () => {
+    const reserved = place('dinner', { category: '맛집', reservedDate: '2026-11-23', reservedTime: '18:10', stayMinutes: 90 });
+    const t = trip({ places: [...EAST, reserved] });
+    const { schedule } = autoSchedule(t, undefined, { makeId });
+    const entry = schedule.find((e) => e.placeId === 'dinner');
+    expect(entry).toMatchObject({ date: '2026-11-23', start: '18:10', end: '19:40', fixed: true });
+  });
+
+  it('예약 날짜만 있으면 그날 안에서 자리를 찾아요', () => {
+    const reserved = place('museum', { reservedDate: '2026-11-24' });
+    const { schedule } = autoSchedule(trip({ places: [reserved] }), undefined, { makeId });
+    expect(schedule[0]?.date).toBe('2026-11-24');
+  });
+
+  it('예약 날짜가 여행 기간 밖이면 넣지 않고 이유를 알려요', () => {
+    const reserved = place('late', { reservedDate: '2026-12-01', reservedTime: '10:00' });
+    const result = autoSchedule(trip({ places: [reserved] }), undefined, { makeId });
+    expect(result.schedule).toEqual([]);
+    expect(result.unplaced[0]).toMatchObject({ placeId: 'late', reason: 'reservation-outside-trip' });
+    expect(result.unplaced[0]?.message).toContain('12월 1일');
+  });
+
+  it('영업시간을 지켜요', () => {
+    const market = place('market', { openTime: '14:00', closeTime: '16:00', stayMinutes: 60 });
+    const { schedule } = autoSchedule(trip({ places: [market] }), undefined, { makeId });
+    expect(minutes(schedule[0]!.start)).toBeGreaterThanOrEqual(840);
+    expect(minutes(schedule[0]!.end)).toBeLessThanOrEqual(960);
+  });
+
+  it('넣을 수 없는 장소는 조용히 버리지 않고 이유와 함께 돌려줘요', () => {
+    const t = trip({
+      dayEnd: '20:00',
+      places: [
+        place('long', { stayMinutes: 720 }),
+        place('short-hours', { openTime: '10:00', closeTime: '10:30', stayMinutes: 60 }),
+      ],
+    });
+    const result = autoSchedule(t, undefined, { makeId });
+    expect(result.unplaced.map((u) => [u.placeId, u.reason])).toEqual([
+      ['long', 'too-long-for-day'],
+      ['short-hours', 'hours-too-short'],
+    ]);
+    expect(result.unplaced.every((u) => u.message.endsWith('요.'))).toBe(true);
+  });
+
+  it('하루 최대 장소 수를 넘기지 않아요', () => {
+    const many = Array.from({ length: DAILY_CAP + 2 }, (_, index) => place(`p${index}`, { stayMinutes: 30, lat: 35 + index * 0.0005 }));
+    const result = autoSchedule(trip({ endDate: '2026-11-22', places: many }), undefined, { makeId });
+    expect(result.schedule).toHaveLength(DAILY_CAP);
+    expect(result.unplaced).toHaveLength(2);
+    expect(result.unplaced[0]?.reason).toBe('days-full');
+  });
+
+  it('다시 추천해도 직접 넣은 일정을 말없이 버리지 않아요: 옮김·빠짐을 diff로 알려요', () => {
+    const manual = item('m1', 'sannen', '2026-11-24', '19:00', '20:00');
+    const duplicate = item('m2', 'sannen', '2026-11-22', '09:00', '10:00');
+    const t = trip({ places: EAST, schedule: [manual, duplicate] });
+    const result = autoSchedule(t, undefined, { makeId });
+    const removedIds = result.diff.removed.map((entry) => entry.id);
+    const movedIds = result.diff.moved.map((change) => change.before.id);
+    // 같은 장소는 한 번만 남고, 나머지 하나는 removed로 알려요.
+    expect(result.schedule.filter((entry) => entry.placeId === 'sannen')).toHaveLength(1);
+    expect([...removedIds, ...movedIds, ...result.diff.unchanged.map((entry) => entry.id)].sort()).toEqual(['m1', 'm2']);
+    expect(removedIds).toHaveLength(1);
+    expect(result.summary.added).toBe(2);
+    expect(result.noChange).toBe(false);
+  });
+
+  it('직접 입력한 이동 시간은 유지해요', () => {
+    const manual = item('m1', 'gion', '2026-11-22', '13:00', '14:00', { travelMinutes: 45, travelSource: 'user' });
+    const { schedule } = autoSchedule(trip({ places: EAST, schedule: [manual] }), undefined, { makeId });
+    expect(schedule.find((entry) => entry.id === 'm1')).toMatchObject({ travelMinutes: 45, travelSource: 'user' });
+  });
+
+  it('한 번 더 추천하면 바뀌는 것이 없어요 (안정적)', () => {
+    const t = trip({ places: [...EAST, ...WEST] });
+    const first = autoSchedule(t, undefined, { makeId });
+    const second = autoSchedule({ ...t, schedule: first.schedule }, undefined, { makeId });
+    expect(second.noChange).toBe(true);
+  });
+
+  it('여행 중이면 지난 날·지난 시각에는 넣지 않고, 지난 일정은 그대로 둬요', () => {
+    // 2026-11-23 12:00 (Asia/Tokyo) = 03:00Z
+    const now = new Date('2026-11-23T03:00:00Z');
+    const past = item('past', 'gion', '2026-11-22', '10:00', '11:00');
+    const t = trip({ places: EAST, schedule: [past] });
+    const result = autoSchedule(t, now, { makeId });
+    expect(result.schedule.find((entry) => entry.id === 'past')).toEqual(past);
+    for (const entry of result.schedule.filter((e) => e.id !== 'past')) {
+      expect(entry.date >= '2026-11-23').toBe(true);
+      if (entry.date === '2026-11-23') expect(minutes(entry.start)).toBeGreaterThanOrEqual(12 * 60);
+    }
+  });
+
+  it('여행 시간대가 기기 시간대와 달라도 "오늘"은 여행지 기준이에요', () => {
+    // 2026-11-23T14:30Z = 도쿄 11-23 23:30, 뉴욕 11-23 09:30. 도쿄 기준이면 11-23에는 더 넣을 수 없어요.
+    const now = new Date('2026-11-23T14:30:00Z');
+    const result = autoSchedule(trip({ places: EAST }), now, { makeId });
+    expect(result.schedule.every((entry) => entry.date === '2026-11-24')).toBe(true);
+    // 하와이 여행이면 같은 순간이 11-23 04:30 → 11-23에도 넣을 수 있어요.
+    const honolulu = autoSchedule(trip({ timezone: 'Pacific/Honolulu', places: EAST }), now, { makeId });
+    expect(honolulu.schedule.some((entry) => entry.date === '2026-11-23')).toBe(true);
+  });
+
+  it('월말·윤년을 넘는 여행도 날짜를 정확히 나눠요 (2028-02-28 ~ 03-01)', () => {
+    const t = trip({ startDate: '2028-02-28', endDate: '2028-03-01', places: [...EAST, ...WEST, place('far', { lat: 35.2, lng: 135.9 })] });
+    const { schedule, unplaced } = autoSchedule(t, undefined, { makeId });
+    expect(unplaced).toEqual([]);
+    const dates = new Set(schedule.map((entry) => entry.date));
+    for (const date of dates) expect(['2028-02-28', '2028-02-29', '2028-03-01']).toContain(date);
+    expect(dates.size).toBeGreaterThanOrEqual(2);
+  });
+
+  it('연말을 넘는 여행 (12-31 ~ 01-01)', () => {
+    const t = trip({ startDate: '2026-12-31', endDate: '2027-01-01', places: [...EAST, ...WEST] });
+    const { schedule } = autoSchedule(t, undefined, { makeId });
+    expect(schedule.every((entry) => entry.date === '2026-12-31' || entry.date === '2027-01-01')).toBe(true);
+  });
+
+  it('하루 활동 시간이 자정을 넘겨도 일정은 23:59를 넘지 않아요', () => {
+    const t = trip({ endDate: '2026-11-22', dayStart: '22:00', dayEnd: '02:00', places: [place('a', { stayMinutes: 60 }), place('b', { stayMinutes: 60 })] });
+    const result = autoSchedule(t, undefined, { makeId });
+    expect(result.schedule).toHaveLength(1);
+    expect(minutes(result.schedule[0]!.end)).toBeLessThanOrEqual(LAST_MINUTE);
+    expect(result.unplaced).toHaveLength(1);
+  });
+});
+
+describe('detectConflicts', () => {
+  const codes = (t: Trip) => detectConflicts(t).map((conflict) => conflict.code);
+
+  it('겹침', () => {
+    const t = trip({ places: EAST, schedule: [item('a', 'kiyomizu', '2026-11-22', '10:00', '11:30'), item('b', 'sannen', '2026-11-22', '11:00', '12:00')] });
+    const conflicts = detectConflicts(t);
+    expect(conflicts[0]).toMatchObject({ code: 'overlap', itemIds: ['a', 'b'], severity: 'error', message: '기요미즈데라와 산넨자카 시간이 겹쳐요.' });
+    expect(conflictsByItem(conflicts).get('b')).toHaveLength(1);
+  });
+
+  it('이동 시간 부족: 추정이면 "추정", 직접 입력이면 "직접 입력"이라고 말해요', () => {
+    const base = [item('a', 'kiyomizu', '2026-11-22', '10:00', '11:00'), item('b', 'arashi', '2026-11-22', '11:05', '12:00')];
+    const estimated = detectConflicts(trip({ places: [...EAST, ...WEST], schedule: base }));
+    expect(estimated[0]).toMatchObject({ code: 'travel-short', severity: 'warn' });
+    expect(estimated[0]?.message).toContain('추정');
+    const user = detectConflicts(trip({ places: [...EAST, ...WEST], schedule: [base[0]!, { ...base[1]!, travelMinutes: 30, travelSource: 'user' }] }));
+    expect(user[0]).toMatchObject({ code: 'travel-short', severity: 'error' });
+    expect(user[0]?.message).toContain('직접 입력 30분');
+  });
+
+  it('하루 활동 시간 밖 · 여행 기간 밖 · 끝이 시작보다 빠름 · 장소 없음', () => {
+    const t = trip({
+      places: EAST,
+      schedule: [
+        item('early', 'kiyomizu', '2026-11-22', '07:00', '08:00'),
+        item('outside', 'sannen', '2026-11-30', '10:00', '11:00'),
+        item('bad', 'gion', '2026-11-23', '23:00', '01:00'),
+        item('ghost', 'nope', '2026-11-24', '10:00', '11:00'),
+      ],
+    });
+    expect(codes(t).sort()).toEqual(['invalid-time', 'missing-place', 'outside-day', 'outside-trip'].sort());
+  });
+
+  it('영업시간 밖: 확인 안 된 영업시간이면 따로 표시해요', () => {
+    const unverified = place('m', { name: '니시키 시장', openTime: '10:00', closeTime: '18:00' });
+    const t = trip({ places: [unverified], schedule: [item('a', 'm', '2026-11-22', '09:00', '10:00')] });
+    expect(detectConflicts(t)[0]).toMatchObject({ code: 'outside-hours-unverified', severity: 'warn' });
+    expect(detectConflicts(t)[0]?.message).toContain('확인 안 된 영업시간');
+    const verified = trip({ places: [{ ...unverified, hoursVerified: true }], schedule: t.schedule });
+    expect(detectConflicts(verified)[0]).toMatchObject({ code: 'outside-hours', severity: 'error' });
+  });
+
+  it('예약과 일정이 다르거나 예약이 일정에 없으면 알려요', () => {
+    const reserved = place('r', { name: '료칸 저녁', reservedDate: '2026-11-23', reservedTime: '18:00' });
+    expect(codes(trip({ places: [reserved] }))).toEqual(['reservation-unscheduled']);
+    const mismatch = trip({ places: [reserved], schedule: [item('a', 'r', '2026-11-23', '19:00', '20:00')] });
+    const conflict = detectConflicts(mismatch)[0];
+    expect(conflict).toMatchObject({ code: 'reservation-mismatch', itemIds: ['a'] });
+    expect(conflict?.message).toBe('료칸 저녁 예약은 11월 23일 18:00인데 일정은 11월 23일 19:00이에요.');
+    const ok = trip({ places: [reserved], schedule: [item('a', 'r', '2026-11-23', '18:00', '19:00')] });
+    expect(detectConflicts(ok)).toEqual([]);
+  });
+
+  it('충돌 key는 같은 입력에 늘 같아요', () => {
+    const t = trip({ places: EAST, schedule: [item('a', 'kiyomizu', '2026-11-22', '10:00', '11:30'), item('b', 'sannen', '2026-11-22', '11:00', '12:00')] });
+    expect(detectConflicts(t).map((c) => c.key)).toEqual(detectConflicts(structuredClone(t)).map((c) => c.key));
+  });
+});
+
+describe('편집 도우미', () => {
+  const day = (t: Trip, date: string) => t.schedule.filter((entry) => entry.date === date).sort((a, b) => a.start.localeCompare(b.start));
+  const base = () =>
+    trip({
+      places: EAST,
+      schedule: [
+        item('a', 'kiyomizu', '2026-11-22', '09:00', '10:30'),
+        item('b', 'sannen', '2026-11-22', '11:00', '12:00'),
+        item('c', 'gion', '2026-11-22', '13:00', '14:00'),
+      ],
+    });
+
+  it('moveItem: 위로 옮기면 순서가 바뀌고 뒤 일정을 다시 이어 붙여요(바뀐 일정을 알려요)', () => {
+    const result = moveItem(base(), 'c', 'up');
+    expect(result.error).toBeUndefined();
+    expect(day(result.trip, '2026-11-22').map((entry) => entry.id)).toEqual(['a', 'c', 'b']);
+    expect(result.changed.map((entry) => entry.id).sort()).toEqual(['b', 'c']);
+    // 첫 일정은 그대로
+    expect(result.trip.schedule.find((entry) => entry.id === 'a')?.start).toBe('09:00');
+    expect(detectConflicts(result.trip).filter((c) => c.code === 'overlap')).toEqual([]);
+  });
+
+  it('moveItem: 맨 위·고정 일정은 옮기지 않고 이유를 알려요', () => {
+    expect(moveItem(base(), 'a', 'up').error?.code).toBe('edge');
+    const pinned = setItemFixed(base(), 'b', true);
+    expect(moveItem(pinned, 'b', 'down').error?.code).toBe('fixed');
+  });
+
+  it('reorderDay: 고정 일정은 시각 그대로 두고 그 앞뒤로 흘려 넣어요', () => {
+    const t = setItemFixed(base(), 'b', true);
+    const result = reorderDay(t, '2026-11-22', ['c', 'a']);
+    const b = result.trip.schedule.find((entry) => entry.id === 'b');
+    expect(b).toMatchObject({ start: '11:00', end: '12:00', fixed: true });
+    expect(detectConflicts(result.trip).filter((c) => c.code === 'overlap')).toEqual([]);
+  });
+
+  it('moveItemToDate: 다른 날의 빈 자리로 옮기고 원래 날 일정은 그대로 둬요', () => {
+    const result = moveItemToDate(base(), 'b', '2026-11-23');
+    expect(result.trip.schedule.find((entry) => entry.id === 'b')).toMatchObject({ date: '2026-11-23', start: '09:00', end: '10:00' });
+    expect(result.trip.schedule.find((entry) => entry.id === 'c')?.start).toBe('13:00');
+    expect(moveItemToDate(base(), 'b', '2026-12-01').error?.code).toBe('outside-trip');
+  });
+
+  it('moveItemToDate: 고정 일정은 같은 시각으로 날짜만 바꿔요', () => {
+    const t = setItemFixed(base(), 'c', true);
+    expect(moveItemToDate(t, 'c', '2026-11-24').trip.schedule.find((entry) => entry.id === 'c')).toMatchObject({ date: '2026-11-24', start: '13:00' });
+  });
+
+  it('setItemTime: 사용자가 정한 시각 그대로, 겹치게 된 뒤 일정만 필요한 만큼 밀어요', () => {
+    const result = setItemTime(base(), 'a', { start: '10:00' });
+    expect(result.trip.schedule.find((entry) => entry.id === 'a')).toMatchObject({ start: '10:00', end: '11:30' });
+    const b = result.trip.schedule.find((entry) => entry.id === 'b')!;
+    expect(minutes(b.start)).toBeGreaterThanOrEqual(minutes('11:30'));
+    expect(onGrid(b.start)).toBe(true);
+    expect(result.changed.map((entry) => entry.id)).toContain('b');
+    // c는 이미 충분히 떨어져 있으면 그대로
+    expect(result.trip.schedule.find((entry) => entry.id === 'c')?.start).toBe('13:00');
+  });
+
+  it('setItemTime: 날짜를 넘기는 시각은 거절해요', () => {
+    const result = setItemTime(base(), 'a', { start: '23:30' });
+    expect(result.error?.code).toBe('invalid');
+    expect(result.trip).toEqual(base());
+  });
+
+  it('setItemTime: 고정 일정은 밀지 않아요', () => {
+    const t = setItemFixed(base(), 'b', true);
+    const result = setItemTime(t, 'a', { start: '10:30' });
+    expect(result.trip.schedule.find((entry) => entry.id === 'b')).toMatchObject({ start: '11:00' });
+    expect(detectConflicts(result.trip).some((c) => c.code === 'overlap')).toBe(true);
+  });
+
+  it('addPlaceToSchedule: 빈 자리 · 예약 시각 · 기간 밖', () => {
+    const t = trip({ places: [...EAST, place('dinner', { reservedDate: '2026-11-22', reservedTime: '18:00' })], schedule: base().schedule });
+    const added = addPlaceToSchedule(t, 'gion', '2026-11-23', { makeId });
+    expect(added.item).toMatchObject({ date: '2026-11-23', start: '09:00', fixed: false });
+    const reserved = addPlaceToSchedule(t, 'dinner', '2026-11-22', { makeId });
+    expect(reserved.item).toMatchObject({ start: '18:00', fixed: true });
+    expect(addPlaceToSchedule(t, 'gion', '2026-11-21').error?.code).toBe('outside-trip');
+  });
+
+  it('findSlot: 일정 사이 빈 시간을 찾아요', () => {
+    const slot = findSlot(base(), '2026-11-22', 'gion', 30);
+    expect(slot.fits).toBe(true);
+    expect(minutes('09:00') <= slot.start).toBe(true);
+  });
+
+  it('removeItem은 지운 일정을 돌려줘요', () => {
+    const result = removeItem(base(), 'b');
+    expect(result.removed?.id).toBe('b');
+    expect(result.trip.schedule).toHaveLength(2);
+  });
+
+  it('setItemTravel: 직접 입력 ↔ 추정', () => {
+    const user = setItemTravel(base(), 'b', 25);
+    expect(user.schedule.find((entry) => entry.id === 'b')).toMatchObject({ travelMinutes: 25, travelSource: 'user' });
+    expect(displayTravel(user, user.schedule.find((entry) => entry.id === 'b')!)).toEqual({ minutes: 25, source: 'user' });
+    const estimated = setItemTravel(user, 'b', null);
+    expect(estimated.schedule.find((entry) => entry.id === 'b')?.travelSource).toBe('estimated');
+  });
+});
