@@ -67,6 +67,17 @@ export function WorldMap({ countries, scope = 'auto', focusCode, showCities = tr
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [renderScale, setRenderScale] = useState(1);
+
+  useEffect(() => {
+    const element = wrapRef.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth > 0) setRenderScale(Math.max(element.clientWidth / W, element.clientHeight / H));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -197,7 +208,8 @@ export function WorldMap({ countries, scope = 'auto', focusCode, showCities = tr
     setTip({ text: describe(info), x: box.left + box.width / 2 - base.left, y: box.top + box.height / 2 - base.top });
   };
 
-  const labelScale = 1 / view.k;
+  // 화면에 그려지는 배율을 되돌려서 도시 라벨이 항상 11px로 보이게 해요.
+  const labelScale = 1 / (view.k * renderScale);
 
   return (
     <div className={cx(styles.mapWrap, className)} ref={wrapRef} onKeyDown={onKeyDown}>

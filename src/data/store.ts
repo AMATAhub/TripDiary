@@ -52,6 +52,9 @@ type SyncMessage =
 
 const CHANNEL = 'ttotteona:sync:v2';
 
+/** 첫 실행 처리(샘플 넣기·원본 기록 옮기기)를 마쳤는지 표시하는 meta 키 */
+export const FIRST_RUN_KEY = 'first-run-done';
+
 export class AppStore {
   private state: AppState;
   private listeners = new Set<Listener>();
@@ -459,6 +462,8 @@ export class AppStore {
   async clearAll(): Promise<void> {
     await this.flush();
     await this.repo.clearAll();
+    // 초기화한 뒤에는 체험용 샘플을 다시 넣지 않아요.
+    await this.repo.setMeta(FIRST_RUN_KEY, true);
     await this.reloadAll();
     this.broadcast({ type: 'reset' });
   }

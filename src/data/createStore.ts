@@ -3,9 +3,7 @@ import { getNow } from '@/platform/clock';
 import { IdbRepository } from './idbRepository';
 import { MemoryRepository } from './memoryRepository';
 import { sampleKyotoTrip } from './seed';
-import { AppStore } from './store';
-
-const FIRST_RUN_KEY = 'first-run-done';
+import { AppStore, FIRST_RUN_KEY } from './store';
 
 /**
  * 앱이 쓰는 store 하나를 만들어요.

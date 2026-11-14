@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNow, useTrips } from '@/data/hooks';
@@ -17,7 +17,16 @@ export function CalendarCard() {
   const [start, setStart] = useState(() => defaultTimelineStart(today));
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
   const window = useMemo(() => timelineWindow(start), [start]);
-  const chips = useMemo(() => layoutTimeline(trips, window), [trips, window]);
+  const [narrow, setNarrow] = useState(() => globalThis.matchMedia?.('(max-width: 767px)').matches ?? false);
+  useEffect(() => {
+    const media = globalThis.matchMedia('(max-width: 767px)');
+    const update = () => setNarrow(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  // 좁은 화면에서는 칩이 더 넓은 비율을 차지해요 → 겹침 계산도 그 폭으로.
+  const chipSpan = narrow ? 0.4 : 0.27;
+  const chips = useMemo(() => layoutTimeline(trips, window, chipSpan), [trips, window, chipSpan]);
   const first = window.months[0];
   const last = window.months[window.months.length - 1];
   const todayYm = parseDate(today);
@@ -86,7 +95,7 @@ export function CalendarCard() {
                 <Link
                   to={status === 'past' ? `/diary?trip=${trip.id}` : `/plan?trip=${trip.id}`}
                   className={cx(styles.tripChip, status === 'past' && styles.tripChipPast)}
-                  style={{ left: `${offset * 100}%`, top: lane * LANE_HEIGHT }}
+                  style={{ left: `${offset * 100}%`, top: lane * LANE_HEIGHT, width: `${(chipSpan - 0.01) * 100}%` }}
                   aria-label={`${trip.name}, ${formatRangeShort(trip.startDate, trip.endDate)}${trip.isSample ? ', 샘플 여행' : ''}`}
                 >
                   <span className={styles.tripChipText}>
