@@ -4,7 +4,7 @@ import { useAppState, useStore, usePreferences } from '@/data/hooks';
 import { getNow } from '@/platform/clock';
 import { LIMITS } from '@/domain/types';
 import { Button, Card, CardHead, Chip, EmptyState, Icon, LinkButton, Note, useToast } from '@/ui';
-import { type ImportPreview, type ParsedBackup, applyBackup, describeApplied, describeParsed, downloadBackupOf, parseBackupFile } from './backupBridge';
+import { type ApplyResult, type ParsedBackupOk, applyBackup, downloadBackupOf, parseBackupFile } from './backupBridge';
 import { Row, Switch } from './parts';
 import styles from './settings.module.css';
 
@@ -73,14 +73,9 @@ function StorageCard() {
 type ImportState =
   | { step: 'idle' }
   | { step: 'reading' }
-  | { step: 'preview'; parsed: ParsedBackup; preview: ImportPreview; fileName: string }
-  | { step: 'applying'; parsed: ParsedBackup; preview: ImportPreview; fileName: string }
-  | { step: 'done'; added: number; skipped: number };
-
-function readError(error: unknown): string {
-  if (error instanceof Error && error.message && /[가-힣]/.test(error.message)) return error.message;
-  return '파일을 읽지 못했어요. 또떠나에서 내려받은 JSON 파일인지 확인해 주세요. 지금 기록은 그대로예요.';
-}
+  | { step: 'preview'; parsed: ParsedBackupOk }
+  | { step: 'applying'; parsed: ParsedBackupOk }
+  | { step: 'done'; result: ApplyResult };
 
 function BackupCard() {
   const store = useStore();
@@ -110,10 +105,15 @@ function BackupCard() {
     setState({ step: 'reading' });
     try {
       const parsed = await parseBackupFile(file);
-      setState({ step: 'preview', parsed, preview: describeParsed(parsed), fileName: file.name });
-    } catch (caught) {
+      if (parsed.ok) {
+        setState({ step: 'preview', parsed });
+      } else {
+        setState({ step: 'idle' });
+        setError(parsed.message);
+      }
+    } catch {
       setState({ step: 'idle' });
-      setError(readError(caught));
+      setError('파일을 읽지 못했어요. 지금 기록은 그대로예요.');
     } finally {
       if (inputRef.current) inputRef.current.value = '';
     }
@@ -121,13 +121,17 @@ function BackupCard() {
 
   const apply = async () => {
     if (state.step !== 'preview') return;
-    const { parsed, preview, fileName } = state;
-    setState({ step: 'applying', parsed, preview, fileName });
+    const { parsed } = state;
+    setState({ step: 'applying', parsed });
     try {
-      const result = describeApplied(await applyBackup(store, parsed, 'append'));
-      setState({ step: 'done', ...result });
+      const result = await applyBackup(store, parsed, 'append');
+      if (result.ok) setState({ step: 'done', result });
+      else {
+        setState({ step: 'preview', parsed });
+        setError(result.message);
+      }
     } catch {
-      setState({ step: 'preview', parsed, preview, fileName });
+      setState({ step: 'preview', parsed });
       setError('가져오지 못했어요. 지금 기록은 그대로예요.');
     }
   };
@@ -176,27 +180,27 @@ function BackupCard() {
           ) : null}
           {state.step === 'preview' || state.step === 'applying' ? (
             <div className={styles.stack}>
-              <p className={styles.desc}>{state.fileName}</p>
+              <p className={styles.desc}>{state.parsed.fileName} · {state.parsed.summary}</p>
               <div className={styles.summary}>
                 <div className={styles.summaryCell}>
-                  <span className={styles.bigNumber}>{state.preview.trips}</span>
+                  <span className={styles.bigNumber}>{state.parsed.counts.trips}</span>
                   <span className={styles.label}>여행</span>
                 </div>
                 <div className={styles.summaryCell}>
-                  <span className={styles.bigNumber}>{state.preview.photos}</span>
+                  <span className={styles.bigNumber}>{state.parsed.counts.photos}</span>
                   <span className={styles.label}>사진 정보</span>
                 </div>
                 <div className={styles.summaryCell}>
-                  <span className={styles.bigNumber}>{state.preview.skipped.length}</span>
+                  <span className={styles.bigNumber}>{state.parsed.skipped.length}</span>
                   <span className={styles.label}>건너뜀</span>
                 </div>
               </div>
-              {state.preview.skipped.length ? (
+              {state.parsed.skipped.length ? (
                 <Note tone="warn">
                   <ul className={styles.dialogList}>
-                    {state.preview.skipped.slice(0, 5).map((item, index) => (
-                      <li key={`${item.label}-${index}`}>
-                        {item.label}: {item.reason}
+                    {state.parsed.skipped.slice(0, 5).map((item, index) => (
+                      <li key={`${item.what}-${index}`}>
+                        {item.what}: {item.reason}
                       </li>
                     ))}
                   </ul>
@@ -204,7 +208,7 @@ function BackupCard() {
               ) : null}
               <Note>기존 여행은 덮어쓰지 않아요. 같은 여행이 이미 있으면 건너뛰어요.</Note>
               <div className={styles.actions}>
-                <Button variant="primary" onClick={() => void apply()} disabled={state.step === 'applying' || state.preview.trips === 0}>
+                <Button variant="primary" onClick={() => void apply()} disabled={state.step === 'applying' || state.parsed.counts.trips === 0}>
                   {state.step === 'applying' ? '가져오는 중…' : '가져오기'}
                 </Button>
                 <Button onClick={() => setState({ step: 'idle' })} disabled={state.step === 'applying'}>
@@ -216,7 +220,7 @@ function BackupCard() {
           {state.step === 'done' ? (
             <div className={styles.stack}>
               <Note>
-                여행 {state.added}개를 추가했어요{state.skipped ? ` (${state.skipped}개는 이미 있어서 건너뛰었어요)` : ''}.
+                {state.result.message}
               </Note>
               <div className={styles.actions}>
                 <LinkButton to="/trips" variant="primary">
