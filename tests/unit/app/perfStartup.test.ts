@@ -48,9 +48,12 @@ describe('서체 CSS 붙이기', () => {
     image.setAttribute('fetchpriority', 'high');
     Object.defineProperty(image, 'complete', { value: false });
     document.body.append(image);
+    vi.useFakeTimers();
     scheduleFontStylesheets();
     expect(fontLinks()).toEqual([]);
     image.dispatchEvent(new Event('load'));
+    // 사진이 화면에 칠해진 다음(다음 프레임)에 붙여요
+    vi.advanceTimersByTime(100);
     expect(fontLinks()).toEqual([...FONT_STYLESHEETS]);
   });
 

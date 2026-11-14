@@ -10,6 +10,17 @@
     <!-- 서체 CSS(@font-face 180여 개)는 렌더·스크립트 실행을 막지 않게 미리 받기만 하고, src/app/fonts.ts가 붙여요
          (재방문은 바로, 첫 방문은 첫 화면 사진을 받은 뒤).
          CSP상 인라인 onload를 쓸 수 없어서 JS가 붙여요. -->
+    <!-- 서체를 받기 전 기본 서체: 한글 폭이 1em인 시스템 서체(Noto Sans CJK·본고딕·문천역정흑)를 Pretendard 한글 폭(약 0.86em)에
+         맞춰요. 서체가 늦게 와서 글꼴이 바뀌어도 줄바꿈이 달라져 내용이 밀리지 않게 해요(CLS). 애플 기기는 앞의
+         Apple SD Gothic Neo가, 윈도는 뒤의 Malgun Gothic이 잡혀서 쓰지 않아요. 한글만(unicode-range) 맞춰요. -->
+    <style>
+      @font-face {
+        font-family: 'Pretendard Fallback';
+        src: local('Noto Sans CJK KR'), local('Noto Sans CJK KR Regular'), local('NotoSansCJKkr-Regular'), local('Noto Sans KR'), local('Source Han Sans K'), local('Source Han Sans KR'), local('WenQuanYi Zen Hei');
+        size-adjust: 86%;
+        unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3;
+      }
+    </style>
     <link rel="preload" as="style" href="/fonts/pretendard.css" />
     <link rel="preload" as="style" href="/fonts/gaegu.css" />
   </head>

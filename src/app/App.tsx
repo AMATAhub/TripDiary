@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react';
 import { BrowserRouter } from 'react-router';
 import { StoreProvider, useAppState, useStore } from '@/data/hooks';
 import type { AppStore, StoreNotice } from '@/data/store';
@@ -81,8 +81,8 @@ function StoreNotices() {
 
 export function App({ store }: { store: AppStore }) {
   const [debug] = useState(debugEnabled);
-  // 서체 CSS(index.html이 preload로 받아 둔 것)는 첫 화면이 DOM에 들어간 뒤에 붙여요 (src/app/fonts.ts).
-  useEffect(() => scheduleFontStylesheets(), []);
+  // 서체 CSS(index.html이 preload로 받아 둔 것)는 첫 화면이 DOM에 들어간 뒤, 칠하기 전에 정해요 (src/app/fonts.ts).
+  useLayoutEffect(() => scheduleFontStylesheets(), []);
   return (
     <StoreProvider store={store}>
       <BrowserRouter>

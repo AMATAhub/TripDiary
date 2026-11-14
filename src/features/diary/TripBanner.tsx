@@ -14,7 +14,7 @@ export function TripBanner({ trip, status, photoCount, visitCount, photos }: { t
   const cities = trip.destinations.map((destination) => destination.city).join(' · ');
   return (
     <section className={styles.banner} aria-labelledby="diary-trip-name">
-      <Cover src={cover} seed={trip.name} className={styles.bannerCover} eager />
+      <Cover src={cover} seed={trip.name} className={styles.bannerCover} priority />
       <div className={styles.bannerScrim} aria-hidden="true" />
       <div className={styles.bannerBody}>
         <div className={styles.chipRow}>

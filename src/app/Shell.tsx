@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 're
 import { Link, Outlet, useLocation } from 'react-router';
 import { Bell, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings, Share2 } from 'lucide-react';
 import { type BgVariant, getLoadVariant, nextVariant, warmOtherVariant, writeStoredVariant } from './background';
+import { afterPriorityImages } from './idle';
 import { useAppState } from '@/data/hooks';
 import { Icon, IconLink, LinkButton, Note, cx } from '@/ui';
 import styles from './Shell.module.css';
@@ -87,7 +88,18 @@ function Backdrop({ pathname }: { pathname: string }) {
   useEffect(() => {
     writeStoredVariant(variant);
   }, [variant]);
-  useEffect(() => warmOtherVariant(getLoadVariant(), () => setWarm(true)), []);
+  // 다른 변형은 첫 화면 사진(LCP 후보)을 다 받은 뒤에 한가할 때 받아요 (대역폭을 다투지 않게).
+  useEffect(() => {
+    let active = true;
+    let cancelWarm: (() => void) | null = null;
+    afterPriorityImages(() => {
+      if (active) cancelWarm = warmOtherVariant(getLoadVariant(), () => setWarm(true));
+    });
+    return () => {
+      active = false;
+      cancelWarm?.();
+    };
+  }, []);
 
   // 이번 로드에 먼저 받은 사진(data-keep)은 화면을 옮겨 안 보이게 돼도 떼지 않아요 — 받은 것이 버려지지 않게(P29).
   const kept = getLoadVariant();

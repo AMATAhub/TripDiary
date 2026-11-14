@@ -1,3 +1,5 @@
+import { afterPriorityImages } from './idle';
+
 /** index.html이 preload로 미리 받아 두는 서체 CSS. 두 곳을 같이 고쳐요. */
 export const FONT_STYLESHEETS = ['/fonts/pretendard.css', '/fonts/gaegu.css'] as const;
 
@@ -39,50 +41,21 @@ function defaultEntries(url: string): readonly TimingLike[] {
 }
 
 /**
- * 서체를 언제 붙일지 정해요. 첫 화면이 DOM에 들어간 뒤(App의 첫 effect)에 불러요.
+ * 서체를 언제 붙일지 정해요. 첫 화면이 DOM에 들어간 뒤(App의 useLayoutEffect)에 불러요.
  * - 재방문(서체 CSS가 캐시에서 옴)이거나 첫 화면에 우선순위 사진이 없으면: 바로 붙여요.
- *   (글자가 주인공인 화면은 칸 높이가 글자에 따라 바뀌어서, 늦게 붙이면 글꼴이 바뀔 때 자리가 밀려요 — CLS)
- * - 첫 방문이고 첫 화면에 아직 덜 받은 우선순위 사진(fetchpriority=high, LCP 후보 — 홈 카드처럼 칸 크기가
- *   고정된 곳에만 써요)이 있으면: 그 사진을 다 받은 뒤에 붙여요. 서체 파일(화면당 10여 개, 300KB 안팎)이
- *   첫 화면 사진과 대역폭을 다투지 않게 해요. 그동안 글자는 기본 서체로 보여요(font-display: swap).
- *   늦어도 load 뒤 2.5초에는 붙여요.
+ *   글자가 주인공인 화면(계획·통계 등)은 기다리게 하면 LCP가 서체 다운로드(300KB 안팎)만큼 늦어져요. 서체가 늦게 와서
+ *   글꼴이 바뀌어도 줄바꿈이 거의 안 바뀌게, 받기 전 기본 서체의 한글 폭을 Pretendard에 맞춰 둬요
+ *   (index.html의 'Pretendard Fallback', tokens.css의 서체 목록).
+ * - 첫 방문이고 첫 화면에 덜 받은 우선순위 사진(fetchpriority=high, LCP 후보 — 칸 크기가 고정된 홈 카드에만 써요)이
+ *   있으면: 그 사진을 받아 칠한 뒤에 붙여요. 서체 파일이 첫 화면 사진과 대역폭을 다투지 않게 해요.
+ *   그동안 글자는 기본 서체로 보여요(font-display: swap). 늦어도 load 뒤 2.5초에는 붙여요.
+ * 돌려주는 함수: 정리할 때 아직 안 붙였으면 지금 붙여요.
  */
 export function scheduleFontStylesheets(doc: Document = document): () => void {
-  const pending = [...doc.querySelectorAll<HTMLImageElement>('img[fetchpriority="high"]')].filter((image) => !image.complete);
-  if (pending.length === 0 || fontsLikelyCached()) {
+  const hasPendingPriorityImage = [...doc.querySelectorAll<HTMLImageElement>('img[fetchpriority="high"]')].some((image) => !image.complete);
+  if (!hasPendingPriorityImage || fontsLikelyCached()) {
     attachFontStylesheets(doc);
     return () => undefined;
   }
-  let done = false;
-  let timer: number | null = null;
-  const attach = () => {
-    if (done) return;
-    done = true;
-    cleanup();
-    attachFontStylesheets(doc);
-  };
-  const cap = () => {
-    timer = window.setTimeout(attach, MAX_DEFER_AFTER_LOAD_MS);
-  };
-  let left = pending.length;
-  const settle = () => {
-    left -= 1;
-    if (left === 0) attach();
-  };
-  const cleanup = () => {
-    window.removeEventListener('load', cap);
-    if (timer !== null) window.clearTimeout(timer);
-    for (const image of pending) {
-      image.removeEventListener('load', settle);
-      image.removeEventListener('error', settle);
-    }
-  };
-  if (doc.readyState === 'complete') cap();
-  else window.addEventListener('load', cap, { once: true });
-  for (const image of pending) {
-    image.addEventListener('load', settle, { once: true });
-    image.addEventListener('error', settle, { once: true });
-  }
-  // 화면이 사라져도(StrictMode 재마운트 등) 서체는 꼭 붙여요.
-  return attach;
+  return afterPriorityImages(() => attachFontStylesheets(doc), { capMs: MAX_DEFER_AFTER_LOAD_MS, doc });
 }

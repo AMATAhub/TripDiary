@@ -82,7 +82,9 @@ export function preloadLoadVariant(): string | null {
   if (typeof Image === 'undefined') return null;
   const image = new Image();
   image.decoding = 'async';
-  image.setAttribute('fetchpriority', 'high');
+  // 낮은 우선순위: 첫 화면 JS·화면 코드·첫 화면 사진(LCP)과 대역폭을 다투지 않게 해요. 흐린 배경이라
+  // 조금 늦게 와도 셸 색 위에 그대로 나타나요(자리 변화 없음).
+  image.setAttribute('fetchpriority', 'low');
   image.src = bgUrl(variant, bgWidthForViewport(window.innerWidth));
   loadImage = image; // 받는 동안 가비지 컬렉션으로 요청이 끊기지 않게 잡아 둬요.
   return loadImage.src;

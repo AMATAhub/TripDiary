@@ -193,6 +193,9 @@ test.describe('P15 저장 용량', () => {
         await page.getByRole('button', { name: `${name} 가고 싶은 곳에 담기` }).click();
       }
       await expect(page.getByRole('tab', { name: new RegExp(`가고 싶은 곳 ${SAMPLE_PLACES.length}`) })).toBeVisible();
+      // 다음 바퀴는 page.goto(새로고침)로 시작해요. 화면은 낙관적으로 먼저 바뀌니, 저장이 끝나기 전에
+      // 새로고침하면 마지막 IndexedDB 쓰기가 끊길 수 있어요(이 테스트가 보려는 용량 문제가 아니에요).
+      await flush(page);
     }
     await flush(page);
 
@@ -516,6 +519,8 @@ test.describe('P23 공유 일정 출처', () => {
   test('P23: 복사한 여행에서 원본 공유 일정으로 가는 링크가 보여요', async ({ page }) => {
     await openWith(page, 0);
     await copySharedSample(page, 'sample-kyoto');
+    // 새로고침 전에 저장이 끝나기를 기다려요(낙관적 저장 — P15와 같은 이유).
+    await flush(page);
     await page.goto('/trips?debug=1');
     await debugReady(page);
     await expect(page.locator('a[href="/shared/sample-kyoto"]').first()).toBeVisible();
