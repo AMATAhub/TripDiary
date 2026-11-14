@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
+// 여러 작업자가 동시에 E2E를 돌릴 때는 E2E_PORT를 다르게 주면 빌드 폴더와 서버가 겹치지 않아요.
+// 예: E2E_PORT=4201 npx playwright test
+const PORT = Number(process.env.E2E_PORT ?? 4173);
+const OUT_DIR = PORT === 4173 ? 'dist' : `.e2e/${PORT}`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -9,6 +12,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [['list']],
+  outputDir: `test-results/${PORT}`,
   timeout: 30_000,
   expect: { timeout: 7_000 },
   use: {
@@ -17,7 +21,7 @@ export default defineConfig({
     locale: 'ko-KR',
   },
   webServer: {
-    command: 'npm run build && npm run preview -- --port 4173 --strictPort',
+    command: `npm run build -- --outDir ${OUT_DIR} --emptyOutDir && npx vite preview --outDir ${OUT_DIR} --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,

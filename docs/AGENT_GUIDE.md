@@ -63,3 +63,9 @@ store 메서드 (전부 낙관적: 화면 먼저 바뀌고 뒤에서 저장, 실
 - 화면 확인: 개발 서버가 `http://localhost:5173`에 떠 있다(HMR). Playwright가 깔려 있다(`require('playwright')`, `chromium.launch()` 옵션 없이). `http://localhost:5173/?debug=1`로 열면 `window.__ttotteona.store`에 닿을 수 있고, `await import('/src/data/seed.ts')`의 `demoTrips(today, 4)`를 `store.importTrips()`에 넣어 데모 데이터를 채울 수 있다. 1440×900과 390×844에서 캡처해 직접 보고 고친다(캡처는 스크래치 폴더 `/tmp/claude-0/-home-user-TripDiary/a781c1af-e596-556a-9236-3b0d1b00a4b2/scratchpad/<본인 이름>/`에). 콘솔 에러·경고 0.
 - 관련 스킬이 있으면 적극적으로 쓴다(Skill 도구): `frontend-patterns`, `coding-standards`, `tdd-workflow`(도메인 로직), `webapp-testing`(브라우저 확인), `web-security-checklist`(입력·인증·파일), `backend-patterns`(Supabase/SQL).
 - 최종 보고(간결하게): 만든·바꾼 파일, 구현한 기능 목록, 원본 대비 빠진 것과 이유, 확인한 것(타입·린트·테스트·캡처)과 **확인하지 못한 것**, 총괄에게 요청하는 공용 코드 변경.
+
+## 동시 작업 규칙 (2회차 추가)
+- E2E는 **본인에게 배정된 포트**로 돌린다: `E2E_PORT=<포트> npx playwright test <파일> --trace off`. 빌드는 `.e2e/<포트>/`에 따로 생겨서 다른 작업자와 겹치지 않는다. 포트 없이 `npx playwright test`나 `npm run build`(`dist/`)를 돌리지 않는다.
+- 개발 서버 `http://localhost:5173`은 모두가 같이 쓴다. 끄거나 다시 띄우지 않는다.
+- 테스트 담당은 `src/`를 고치지 않는다. 앱의 결함을 찾으면 테스트를 `test.fail(...)`로 두고 이유를 주석에 적은 뒤, 최종 보고에 재현 방법과 함께 적는다(수정은 다음 단계에서 담당자가 한다).
+- 작업 중 생긴 파일은 커밋하지 않는다(총괄이 커밋한다).
