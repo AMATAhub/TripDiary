@@ -1,0 +1,804 @@
+/* 여행 계획 화면 — 토큰만 써요. 연두 = 계획, 분홍 = 고정·예약·주요 행동. */
+.page {
+  display: grid;
+  gap: var(--gap-card);
+  min-width: 0;
+}
+.page > header {
+  margin-bottom: 0;
+}
+.tripSelect {
+  min-width: 220px;
+}
+.fineNote {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.count {
+  color: var(--lime-ink);
+  margin-left: 2px;
+}
+
+/* ───── 여행 요약 ───── */
+.summary {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+}
+.summaryCover {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+}
+.summaryBody {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.summaryTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.summaryName {
+  margin: 0;
+  font-size: var(--fs-display-4);
+  line-height: 1.15;
+  color: var(--ink);
+}
+.summaryFacts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.summaryEdit {
+  flex: none;
+  align-self: flex-start;
+}
+
+/* ───── 배치 ───── */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--gap-card);
+  align-items: start;
+}
+.mainCard {
+  gap: 12px;
+}
+.mainHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.panel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.side {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: var(--gap-card);
+  min-width: 0;
+}
+.mapCard {
+  gap: 0;
+}
+.mapBox {
+  height: 380px;
+  min-height: 0;
+}
+.legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legendDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.legendDot[data-tone='pink'] {
+  background: var(--pink);
+  box-shadow: inset 0 0 0 1.5px var(--pink-ink);
+}
+.legendDot[data-tone='lime'] {
+  background: var(--lime);
+  box-shadow: inset 0 0 0 1.5px var(--lime-ink);
+}
+.legendNote {
+  color: var(--muted);
+}
+
+/* ───── 블록 공통 ───── */
+.blockHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.blockTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.fieldRow,
+.fieldRow3 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.fieldRow3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.fieldset legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.inlineLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  min-height: 24px;
+}
+.inlineLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 4px;
+}
+
+/* ───── 장소 찾기 ───── */
+.searchBlock {
+  display: grid;
+  gap: 10px;
+}
+.searchRow {
+  position: relative;
+}
+.searchIcon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+  z-index: 1;
+}
+.searchField input {
+  padding-left: 38px;
+}
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 300px;
+  overflow: auto;
+}
+.resultRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--hairline);
+}
+.resultRow:last-child {
+  border-bottom: 0;
+}
+.resultThumb {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.resultText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.resultName {
+  font-weight: 700;
+  color: var(--ink);
+}
+.resultMeta {
+  font-size: 11px;
+  color: var(--muted);
+}
+.resultAdd {
+  flex: none;
+}
+.resultAdded {
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+}
+.manualForm {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--glass-chip);
+}
+
+/* ───── 담은 장소 ───── */
+.savedBlock {
+  display: grid;
+  gap: 10px;
+}
+.savedList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.savedCard {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-radius: 16px;
+  background: var(--glass-chip);
+  scroll-margin: 80px;
+}
+.savedCardSelected {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.savedHead {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.savedName {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.savedName:focus-visible,
+.rowName:focus-visible,
+.unplacedName:focus-visible,
+.conflictButton:focus-visible,
+.handle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 8px;
+}
+.priorityDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+}
+.priorityDot[data-priority='1'] {
+  background: var(--ink);
+}
+.priorityDot[data-priority='3'] {
+  border-style: dashed;
+}
+.chevron {
+  transition: transform var(--dur-slide) var(--ease);
+}
+.chevronOpen {
+  transform: rotate(180deg);
+}
+.savedChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.savedQuick {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.quickSelect {
+  flex: 1;
+  min-width: 0;
+}
+.savedDetails {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+.verifyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.unplacedInline {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  font-size: 12px;
+}
+
+/* ───── 날짜별 일정 ───── */
+.scheduleTab {
+  display: grid;
+  gap: 16px;
+}
+.dayChips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: thin;
+}
+.dayChips > * {
+  flex: none;
+}
+.chipCount {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 2px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--pink-btn-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.day {
+  display: grid;
+  gap: 8px;
+}
+.dayTitle {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.dayNumber {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+  font-size: 11px;
+}
+.dayNumberOut {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  font-size: 11px;
+}
+.dayCount {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.dayEmpty {
+  margin: 0;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px dashed var(--hairline-strong);
+  font-size: 12px;
+  color: var(--muted);
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  touch-action: pan-y;
+}
+.row {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 8px 8px 8px 6px;
+  border-radius: 16px;
+  background: var(--glass-chip);
+  box-shadow: inset 3px 0 0 var(--lime);
+  scroll-margin: 80px;
+}
+.rowFixed {
+  box-shadow: inset 3px 0 0 var(--pink-ink);
+}
+.rowSelected {
+  box-shadow: inset 3px 0 0 var(--lime), inset 0 0 0 2px var(--ink);
+}
+.rowFixed.rowSelected {
+  box-shadow: inset 3px 0 0 var(--pink-ink), inset 0 0 0 2px var(--ink);
+}
+.rowDragging {
+  z-index: 2;
+  opacity: 0.92;
+  box-shadow: inset 3px 0 0 var(--lime), inset 0 0 0 2px var(--ink);
+  transition: none;
+}
+.dropBefore::before,
+.dropAfter::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--ink);
+}
+.dropBefore::before {
+  top: -5px;
+}
+.dropAfter::after {
+  bottom: -5px;
+}
+.travel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 40px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.travelLine {
+  width: 14px;
+  border-top: 2px dashed var(--hairline-strong);
+}
+.rowMain {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.handle,
+.handleLocked {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+}
+.handle {
+  cursor: grab;
+  touch-action: none;
+}
+.handle:active {
+  cursor: grabbing;
+}
+.handleLocked {
+  color: var(--pink-ink);
+}
+.rowTime {
+  display: grid;
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+.rowStart {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.rowEnd {
+  font-size: 11px;
+  color: var(--muted);
+}
+.rowText {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.rowName {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rowChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.rowMeta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-right: 2px;
+}
+.rowActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0;
+}
+.rowConflicts {
+  list-style: none;
+  margin: 0 0 0 40px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.conflictError,
+.conflictWarn {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.conflictError {
+  color: var(--danger);
+}
+.conflictWarn {
+  color: var(--warn-ink);
+}
+.conflictError svg,
+.conflictWarn svg {
+  flex: none;
+  margin-top: 2px;
+}
+.rowEditor {
+  display: grid;
+  gap: 10px;
+  margin-left: 40px;
+  padding: 10px 0 2px;
+  border-top: 1px solid var(--hairline);
+}
+.travelEdit {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.travelEdit > :first-child {
+  flex: 1 1 220px;
+}
+.diaryLink {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ───── 옆 패널 ───── */
+.conflictList,
+.unplacedList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 320px;
+  overflow: auto;
+}
+.conflictButton {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+}
+.conflictButton:hover {
+  background: var(--glass-chip);
+}
+.conflictText {
+  min-width: 0;
+}
+.conflictDate {
+  margin-right: 6px;
+  font-weight: 700;
+}
+.unplacedRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.unplacedName {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.unplacedReason {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* ───── 추천 미리보기 ───── */
+.preview {
+  display: grid;
+  gap: 12px;
+}
+.previewChips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.previewSection {
+  display: grid;
+  gap: 4px;
+}
+.previewTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.previewList {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+  max-height: 160px;
+  overflow: auto;
+}
+
+/* ───── 반응형 ───── */
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    position: static;
+  }
+  .mapBox {
+    height: 320px;
+  }
+}
+@media (max-width: 767px) {
+  .summary {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .summaryCover {
+    width: 52px;
+    height: 52px;
+  }
+  .summaryBody {
+    flex-basis: calc(100% - 66px);
+  }
+  .summaryEdit {
+    margin-left: 66px;
+  }
+  .tripSelect {
+    min-width: 0;
+    width: 100%;
+  }
+  .mainHead > button {
+    width: 100%;
+  }
+  .fieldRow3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rowMain {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .rowActions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding-left: 32px;
+  }
+  .rowEditor,
+  .rowConflicts {
+    margin-left: 0;
+  }
+  .travel {
+    padding-left: 32px;
+  }
+  .mapBox {
+    height: 280px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

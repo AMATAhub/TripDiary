@@ -60,7 +60,7 @@ const ReviewRow = memo(function ReviewRow({ item, group, trip, currentDate, onCh
     [trip],
   );
   const needsDate = group === 'outside' || (group === 'choose' && match?.status === 'no-time');
-  const candidates: MatchCandidate[] = match?.status === 'ambiguous' ? match.candidates : [];
+  const candidates: MatchCandidate[] = group === 'choose' && match?.status === 'ambiguous' ? match.candidates : [];
 
   return (
     <li className={styles.reviewRow}>
@@ -163,13 +163,17 @@ export function ImportDialog({ trip, files, trips, allPhotos, currentDate, onClo
         setItems((list) => list.map((item) => (item.id === id ? { ...item, state: 'working' } : item)));
         const result = await photoPlatform.analyse(file);
         if (cancelled) return;
+        // 중복 판정은 상태 갱신 함수 밖에서 (갱신 함수는 두 번 불릴 수 있어요)
+        let duplicateOf: string | undefined;
+        if (result.ok) {
+          const hash = result.photo.hash;
+          duplicateOf = known.get(hash) ?? (seen.has(hash) ? '이번에 고른 사진' : undefined);
+          seen.add(hash);
+        }
         setItems((list) =>
           list.map((item) => {
             if (item.id !== id) return item;
             if (!result.ok) return { ...item, state: 'failed', failure: result.failure };
-            const hash = result.photo.hash;
-            const duplicateOf = known.get(hash) ?? (seen.has(hash) ? '이번에 고른 사진' : undefined);
-            seen.add(hash);
             return resolveItem(item, result.photo, tripRef.current, DEFAULT_MATCH_THRESHOLDS, duplicateOf);
           }),
         );
