@@ -3,7 +3,7 @@
  * 가져오기 미리보기 모양이 바뀌어도 이 파일만 고치면 돼요.
  */
 import type { AppState } from '@/data/store';
-import { type ParsedBackup, applyBackup, downloadBlob, exportBackup, parseBackupFile } from './backupStub';
+import { type ParsedBackup, applyBackup, downloadBlob, exportBackup, parseBackupFile } from '@/features/backup';
 
 export { applyBackup, parseBackupFile };
 export type { ParsedBackup };

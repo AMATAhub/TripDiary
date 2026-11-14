@@ -209,13 +209,23 @@ function PublishBody({ initialTripId, onClose }: { initialTripId: string | null;
   const [tripId, setTripId] = useState<string | null>(initialTripId);
   const [done, setDone] = useState<(PublishOutcome & { ok: true }) | null>(null);
   const trip = tripId ? trips.find((candidate) => candidate.id === tripId && !candidate.isSample) : undefined;
+  const doneAt = useRef(0);
+  const finish = (outcome: PublishOutcome & { ok: true }) => {
+    doneAt.current = performance.now();
+    setDone(outcome);
+  };
+  // 내놓기를 연달아 눌렀을 때 두 번째 클릭이 배경에 떨어져 대화상자가 닫히지 않게 해요.
+  const close = () => {
+    if (done && performance.now() - doneAt.current < 600) return;
+    onClose();
+  };
 
   return (
-    <Dialog open onClose={onClose} wide title={done ? '내놓았어요' : trip ? '이 내용을 내놓을까요?' : '내 일정 내놓기'}>
+    <Dialog open onClose={close} wide title={done ? '내놓았어요' : trip ? '이 내용을 내놓을까요?' : '내 일정 내놓기'}>
       {done ? (
         <DoneStep outcome={done} onClose={onClose} />
       ) : trip ? (
-        <PreviewStep trip={trip} onBack={() => setTripId(null)} onDone={setDone} />
+        <PreviewStep trip={trip} onBack={() => setTripId(null)} onDone={finish} />
       ) : (
         <>
           {initialTripId && !trip && tripId === initialTripId ? <Note tone="warn">그 여행은 내놓을 수 없어요. 다른 여행을 골라 주세요.</Note> : null}

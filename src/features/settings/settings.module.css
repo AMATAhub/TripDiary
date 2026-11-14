@@ -351,3 +351,8 @@
   align-items: center;
   gap: 6px;
 }
+
+/* 탭 터치 영역 44px */
+.tabs [role='tab'] {
+  min-height: 44px;
+}
