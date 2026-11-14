@@ -12,7 +12,7 @@ const phone = { ...devices['Pixel 5'], locale: 'ko-KR', timezoneId: 'Asia/Seoul'
 {
   const ctx = await browser.newContext(phone); const page = await ctx.newPage();
   const files = []; page.on('response', async (r) => {
-    try { const b = await r.body(); files.push({ url: r.url().replace(BASE, ''), type: r.request().resourceType(), raw: b.length, gz: zlib.gzipSync(b).length, enc: r.headers()['content-encoding'] ?? '-' }); } catch {}
+    try { const b = await r.body(); files.push({ url: r.url().replace(BASE, ''), type: r.request().resourceType(), raw: b.length, gz: zlib.gzipSync(b).length, enc: r.headers()['content-encoding'] ?? '-' }); } catch { /* 응답 본문을 못 읽으면 건너뛰어요 */ }
   });
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
