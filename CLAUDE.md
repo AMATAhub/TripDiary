@@ -11,13 +11,25 @@
 
 docx/pdf/pptx/xlsx/skill-creator/claude-api from anthropics/skills are not copied because they are already built in.
 
-## Tool setup
+## Plugins and MCP servers
 
-Run `scripts/setup-claude-tools.sh` once per machine (installs `agent-browser` and `astryx` CLIs).
+| Tool | How it is installed | Notes |
+| --- | --- | --- |
+| [obra/superpowers](https://github.com/obra/superpowers) | `claude plugin install superpowers@superpowers-marketplace` | Planning, TDD, debugging, code review workflow skills |
+| [jarrodwatts/claude-hud](https://github.com/jarrodwatts/claude-hud) | `claude plugin install claude-hud`, then `hud install` for the status line | Status line; first render appears after the next message |
+| [upstash/context7](https://github.com/upstash/context7) | `claude plugin install context7@anthropic-plugin-directory` | Up-to-date library docs. Requires OAuth sign-in: run `/mcp`, select `plugin:context7:context7`, Authenticate |
+| [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) | `uv tool install graphifyy`, then `graphify install` | Codebase knowledge graph, `/graphify` skill |
+| [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp) | `claude mcp add --scope user playwright -- npx -y @playwright/mcp@latest --headless --no-sandbox --executable-path /opt/pw-browsers/chromium-1243/chrome-linux64/chrome` | Adopted browser automation tool. Uses the Chromium pre-installed in cloud containers |
 
-The script also runs `agent-browser install`, which downloads the current Chrome for Testing; agent-browser finds it automatically, so do not set `AGENT_BROWSER_EXECUTABLE_PATH` (the Chromium pre-installed at `/opt/pw-browsers/chromium` in cloud containers is outdated).
+The environment setup script installs all of the above on a fresh container, so new sessions get them without manual steps.
 
-In Claude Code cloud containers, also set:
+## Browser automation
+
+`playwright` MCP is the browser tool for this project. Use it for UI verification, E2E checks and screenshots.
+
+`agent-browser` (installed by `scripts/setup-claude-tools.sh`) is kept for existing skill workflows. Prefer playwright MCP for new work.
+
+If you need agent-browser in a cloud container, set:
 
 ```bash
 export AGENT_BROWSER_ARGS=--no-sandbox
