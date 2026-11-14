@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { Bell, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings, Share2 } from 'lucide-react';
+import { type BgVariant, getLoadVariant, nextVariant, warmOtherVariant, writeStoredVariant } from './background';
 import { useAppState } from '@/data/hooks';
 import { Icon, IconLink, LinkButton, Note, cx } from '@/ui';
 import styles from './Shell.module.css';
@@ -73,6 +74,29 @@ function StorageBanner() {
   return null;
 }
 
+/** 화면(경로)을 옮길 때마다 번갈아 바뀌는 배경. 쿼리만 바뀔 땐 그대로예요. */
+function Backdrop({ pathname }: { pathname: string }) {
+  const [state, setState] = useState<{ path: string; variant: BgVariant }>(() => ({ path: pathname, variant: getLoadVariant() }));
+  const [warm, setWarm] = useState(false);
+  let variant = state.variant;
+  if (state.path !== pathname) {
+    variant = nextVariant(state.variant);
+    setState({ path: pathname, variant });
+  }
+
+  useEffect(() => {
+    writeStoredVariant(variant);
+  }, [variant]);
+  useEffect(() => warmOtherVariant(getLoadVariant(), () => setWarm(true)), []);
+
+  return (
+    <div className={styles.backdrop} data-bg={variant} data-warm={warm ? '1' : undefined} aria-hidden="true">
+      <div className={cx(styles.layer, styles.sunset)} data-active={variant === 'sunset' ? '1' : undefined} />
+      <div className={cx(styles.layer, styles.blue)} data-active={variant === 'blue' ? '1' : undefined} />
+    </div>
+  );
+}
+
 export function Shell({ children }: { children?: ReactNode }) {
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
@@ -91,7 +115,7 @@ export function Shell({ children }: { children?: ReactNode }) {
 
   return (
     <>
-      <div className={styles.backdrop} aria-hidden="true" />
+      <Backdrop pathname={location.pathname} />
       <a href="#main" className={styles.skip}>
         본문으로 건너뛰기
       </a>

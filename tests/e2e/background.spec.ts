@@ -1,0 +1,77 @@
+import { expect, test } from './fixtures';
+
+const backdrop = (page: import('@playwright/test').Page) => page.locator('[data-bg]');
+const nav = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: '주 메뉴' });
+
+test.describe('배경 사진 번갈아 보이기', () => {
+  test('화면(경로)을 옮길 때마다 바뀌어요', async ({ page }) => {
+    await page.goto('/');
+    await expect(backdrop(page)).toHaveAttribute('data-bg', 'sunset');
+    await nav(page).getByRole('link', { name: '내 여행' }).click();
+    await expect(page).toHaveURL(/\/trips$/);
+    await expect(backdrop(page)).toHaveAttribute('data-bg', 'blue');
+    await nav(page).getByRole('link', { name: '통계' }).click();
+    await expect(page).toHaveURL(/\/stats$/);
+    await expect(backdrop(page)).toHaveAttribute('data-bg', 'sunset');
+  });
+
+  test('쿼리만 바뀌면(탭 전환) 그대로예요', async ({ page }) => {
+    await page.goto('/explore');
+    const before = await backdrop(page).getAttribute('data-bg');
+    await nav(page).getByRole('link', { name: '공유 일정' }).click();
+    await expect(page).toHaveURL(/\/explore\?tab=shared$/);
+    await expect(backdrop(page)).toHaveAttribute('data-bg', before ?? '');
+    await page.waitForTimeout(300);
+    await expect(backdrop(page)).toHaveAttribute('data-bg', before ?? '');
+  });
+
+  test('새로 고치면 지난번과 다른 사진이에요', async ({ page }) => {
+    await page.goto('/');
+    await expect(backdrop(page)).toHaveAttribute('data-bg', 'sunset');
+    await page.reload();
+    await expect(backdrop(page)).toHaveAttribute('data-bg', 'blue');
+    await page.reload();
+    await expect(backdrop(page)).toHaveAttribute('data-bg', 'sunset');
+  });
+
+  test('저장소를 못 쓰면 sunset으로 시작해요', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new Error('denied');
+        },
+      });
+    });
+    await page.goto('/');
+    await expect(backdrop(page)).toHaveAttribute('data-bg', 'sunset');
+  });
+
+  test('쓰지 않은 preload 경고 없이 이번 사진만 미리 불러와요', async ({ page }) => {
+    const warnings: string[] = [];
+    page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text()));
+    await page.goto('/');
+    await expect(nav(page).getByRole('link', { name: '홈' })).toBeVisible();
+    const preloads = await page.locator('link[rel="preload"][as="image"]').evaluateAll((links) => links.map((l) => (l as HTMLLinkElement).getAttribute('href')));
+    expect(preloads).toHaveLength(3);
+    expect(preloads.every((href) => href?.includes('/bg/sea-') && !href.includes('blue'))).toBe(true);
+    await page.waitForTimeout(4500);
+    expect(warnings).toEqual([]);
+  });
+
+  test('다른 사진은 한가할 때 미리 받아 둬요', async ({ page }) => {
+    const requested: string[] = [];
+    page.on('request', (request) => request.url().includes('/bg/') && requested.push(request.url()));
+    await page.goto('/');
+    await expect.poll(() => requested.some((url) => url.includes('sea-blue-'))).toBe(true);
+  });
+
+  test('모션 줄이기에서도 바뀌어요', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(backdrop(page)).toHaveAttribute('data-bg', 'sunset');
+    await nav(page).getByRole('link', { name: '내 여행' }).click();
+    await expect(backdrop(page)).toHaveAttribute('data-bg', 'blue');
+    const transition = await page.locator('[data-bg] > div').first().evaluate((el) => getComputedStyle(el).transitionDuration);
+    expect(parseFloat(transition)).toBe(0);
+  });
+});

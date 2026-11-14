@@ -1,8 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { preloadLoadVariant } from '@/app/background';
 import { App } from '@/app/App';
 import { createAppStore } from '@/data/createStore';
 import '@/ui/global.css';
+
+// 이번 로드의 배경 사진을 store보다 먼저 불러 와요.
+preloadLoadVariant();
 
 // 원본(해시 라우팅) 주소 `/#/plan?trip=…`로 들어오면 같은 경로로 바꿔 줘요.
 if (window.location.hash.startsWith('#/')) {
