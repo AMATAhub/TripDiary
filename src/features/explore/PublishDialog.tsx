@@ -14,7 +14,7 @@ import styles from './explore.module.css';
 type Visibility = 'public' | 'link';
 
 function reasonText(reason: 'sample' | 'empty'): string {
-  return reason === 'sample' ? '샘플 여행은 공유할 수 없어요.' : '일정에 올린 장소가 있어야 내놓을 수 있어요.';
+  return reason === 'sample' ? '샘플 여행은 공유할 수 없어요.' : '일정에 올린 장소가 있어야 공유할 수 있어요.';
 }
 
 function TripPicker({ onPick }: { onPick: (id: string) => void }) {
@@ -36,8 +36,8 @@ function TripPicker({ onPick }: { onPick: (id: string) => void }) {
   if (rows.length === 0) {
     return (
       <EmptyState
-        title="내놓을 여행이 아직 없어요"
-        body="여행을 만들고 일정을 채우면 다른 여행자에게 내놓을 수 있어요."
+        title="공유할 여행이 아직 없어요"
+        body="여행을 만들고 일정을 채우면 다른 여행자에게 공유할 수 있어요."
         actions={
           <LinkButton to="/trips/new" variant="primary">
             새 여행 계획
@@ -48,7 +48,7 @@ function TripPicker({ onPick }: { onPick: (id: string) => void }) {
   }
   return (
     <>
-      <p>내놓을 여행을 골라 주세요. 다녀온 여행이 먼저 나와요.</p>
+      <p>공유할 여행을 골라 주세요. 다녀온 여행이 먼저 나와요.</p>
       <ul className={styles.pick} aria-label="내 여행">
         {rows.map(({ trip, past, blocked }) => (
           <li key={trip.id}>
@@ -74,7 +74,7 @@ function TripPicker({ onPick }: { onPick: (id: string) => void }) {
   );
 }
 
-function PreviewStep({ trip, onBack, onDone }: { trip: Trip; onBack: () => void; onDone: (outcome: PublishOutcome & { ok: true }) => void }) {
+function PreviewStep({ trip, onBack, onDone, onClose }: { trip: Trip; onBack: () => void; onDone: (outcome: PublishOutcome & { ok: true }) => void; onClose: () => void }) {
   const now = useNow();
   const author = useLocalAuthor();
   const actions = useSharedActions();
@@ -98,23 +98,50 @@ function PreviewStep({ trip, onBack, onDone }: { trip: Trip; onBack: () => void;
       }
     } catch {
       busy.current = false;
-      toast.error('내놓지 못했어요. 내 여행은 그대로예요.');
+      toast.error('공유하지 못했어요. 내 여행은 그대로예요.');
     }
   };
 
   if (!preview.ok) {
     return (
-      <div className={styles.form}>
-        <Note tone="warn">{reasonText(preview.reason)}</Note>
-        <div>
-          <Button onClick={onBack}>다른 여행 고르기</Button>
+      <Dialog
+        open
+        onClose={onClose}
+        wide
+        title="이 내용을 공유할까요?"
+        actions={
+          <>
+            <Button variant="quiet" onClick={onClose}>
+              닫기
+            </Button>
+            <Button onClick={onBack}>다른 여행 고르기</Button>
+          </>
+        }
+      >
+        <div className={styles.form}>
+          <Note tone="warn">{reasonText(preview.reason)}</Note>
         </div>
-      </div>
+      </Dialog>
     );
   }
   const itemCount = preview.shared.items.length;
   return (
-    <>
+    <Dialog
+      open
+      onClose={onClose}
+      wide
+      title="이 내용을 공유할까요?"
+      actions={
+        <>
+          <Button variant="quiet" onClick={onBack}>
+            뒤로
+          </Button>
+          <Button variant="primary" icon={Share2} onClick={publish}>
+            {existing ? '내용 바꾸기' : visibility === 'public' ? '공개로 공유하기' : '링크로 공유하기'}
+          </Button>
+        </>
+      }
+    >
       <div className={styles.form}>
         <p>
           <span className="display">{trip.name}</span> · {preview.shared.days}일 · {itemCount}곳. 아래 내용이 그대로 공개돼요.
@@ -134,7 +161,7 @@ function PreviewStep({ trip, onBack, onDone }: { trip: Trip; onBack: () => void;
             ) : null}
           </div>
         </div>
-        {existing ? <Note>이미 내놓은 일정이에요. 내놓으면 새 링크를 만들지 않고 지금 내용으로 바꿔요. 링크는 그대로예요.</Note> : null}
+        {existing ? <Note>이미 공유한 일정이에요. 다시 공유하면 새 링크를 만들지 않고 지금 내용으로 바꿔요. 링크는 그대로예요.</Note> : null}
         <fieldset className={styles.fieldset}>
           <legend className={styles.legend}>공개 범위</legend>
           <label className={styles.choice}>
@@ -163,19 +190,11 @@ function PreviewStep({ trip, onBack, onDone }: { trip: Trip; onBack: () => void;
           <SharedDays shared={preview.shared} />
         </div>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: 18 }}>
-        <Button variant="quiet" onClick={onBack}>
-          뒤로
-        </Button>
-        <Button variant="primary" icon={Share2} onClick={publish}>
-          {existing ? '내용 바꾸기' : visibility === 'public' ? '공개로 내놓기' : '링크로 내놓기'}
-        </Button>
-      </div>
-    </>
+    </Dialog>
   );
 }
 
-function DoneStep({ outcome, onClose }: { outcome: PublishOutcome & { ok: true }; onClose: () => void }) {
+function DoneStep({ outcome, onClose, onDismiss }: { outcome: PublishOutcome & { ok: true }; onClose: () => void; onDismiss: () => void }) {
   const toast = useToast();
   const copy = async () => {
     const ok = await copyText(outcome.link);
@@ -186,27 +205,36 @@ function DoneStep({ outcome, onClose }: { outcome: PublishOutcome & { ok: true }
     }
   };
   return (
-    <div className={styles.form}>
-      <Note>
-        {outcome.shared.visibility === 'public' ? '내놓았어요. 탐색의 공유 일정에서 볼 수 있어요.' : '내놓았어요. 링크를 아는 사람만 볼 수 있어요.'} 언제든 공유를 멈출 수 있어요.
-      </Note>
-      <div className={styles.linkRow}>
-        <TextField id="share-link" label="공유 링크" value={outcome.link} onChange={() => undefined} readOnly onFocus={(event) => event.currentTarget.select()} />
-        <Button variant="primary" icon={Link2} onClick={copy}>
-          링크 복사
-        </Button>
+    <Dialog
+      open
+      onClose={onDismiss}
+      wide
+      title="공유했어요"
+      actions={
+        <>
+          <LinkButton to={`/shared/${encodeURIComponent(outcome.shared.token)}`}>일정 보기</LinkButton>
+          <Button variant="quiet" onClick={onClose}>
+            닫기
+          </Button>
+        </>
+      }
+    >
+      <div className={styles.form}>
+        <Note>
+          {outcome.shared.visibility === 'public' ? '공유했어요. 탐색의 공유 일정에서 볼 수 있어요.' : '공유했어요. 링크를 아는 사람만 볼 수 있어요.'} 언제든 공유를 멈출 수 있어요.
+        </Note>
+        <div className={styles.linkRow}>
+          <TextField id="share-link" label="공유 링크" value={outcome.link} onChange={() => undefined} readOnly onFocus={(event) => event.currentTarget.select()} />
+          <Button variant="primary" icon={Link2} onClick={copy}>
+            링크 복사
+          </Button>
+        </div>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 }}>
-        <LinkButton to={`/shared/${encodeURIComponent(outcome.shared.token)}`}>일정 보기</LinkButton>
-        <Button variant="quiet" onClick={onClose}>
-          닫기
-        </Button>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
-/** 내 일정 내놓기: 여행 고르기 → 공개될 내용 미리보기와 공개 범위 → 링크. 열 때마다 새로 시작해요. */
+/** 내 일정 공유하기: 여행 고르기 → 공개될 내용 미리보기와 공개 범위 → 링크. 열 때마다 새로 시작해요. */
 export function PublishDialog({ open, initialTripId, onClose }: { open: boolean; initialTripId: string | null; onClose: () => void }) {
   return open ? <PublishBody initialTripId={initialTripId} onClose={onClose} /> : null;
 }
@@ -222,29 +250,28 @@ function PublishBody({ initialTripId, onClose }: { initialTripId: string | null;
     doneAt.current = performance.now();
     setDone(outcome);
   };
-  // 내놓기를 연달아 눌렀을 때 두 번째 클릭이 배경에 떨어져 대화상자가 닫히지 않게 해요.
+  // 공유하기를 연달아 눌렀을 때 두 번째 클릭이 배경에 떨어져 대화상자가 닫히지 않게 해요.
   const close = () => {
     if (done && performance.now() - doneAt.current < 600) return;
     onClose();
   };
 
+  if (done) return <DoneStep outcome={done} onClose={onClose} onDismiss={close} />;
+  if (trip) return <PreviewStep trip={trip} onBack={() => setTripId(null)} onDone={finish} onClose={close} />;
   return (
-    <Dialog open onClose={close} wide title={done ? '내놓았어요' : trip ? '이 내용을 내놓을까요?' : '내 일정 내놓기'}>
-      {done ? (
-        <DoneStep outcome={done} onClose={onClose} />
-      ) : trip ? (
-        <PreviewStep trip={trip} onBack={() => setTripId(null)} onDone={finish} />
-      ) : (
-        <>
-          {initialTripId && !trip && tripId === initialTripId ? <Note tone="warn">그 여행은 내놓을 수 없어요. 다른 여행을 골라 주세요.</Note> : null}
-          <TripPicker onPick={setTripId} />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 18 }}>
-            <Button variant="quiet" onClick={onClose}>
-              닫기
-            </Button>
-          </div>
-        </>
-      )}
+    <Dialog
+      open
+      onClose={close}
+      wide
+      title="내 일정 공유하기"
+      actions={
+        <Button variant="quiet" onClick={onClose}>
+          닫기
+        </Button>
+      }
+    >
+      {initialTripId && !trip && tripId === initialTripId ? <Note tone="warn">그 여행은 공유할 수 없어요. 다른 여행을 골라 주세요.</Note> : null}
+      <TripPicker onPick={setTripId} />
     </Dialog>
   );
 }

@@ -22,6 +22,7 @@ function NameCard() {
   const store = useStore();
   const [name, setName] = useState(preferences.name);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const composing = useRef(false);
   const latest = useRef(name);
   latest.current = name;
 
@@ -49,7 +50,17 @@ function NameCard() {
           onChange={(value) => {
             setName(value);
             clearTimeout(timer.current);
-            timer.current = setTimeout(() => commit(value), 600);
+            timer.current = setTimeout(() => {
+              // 한글 조합 중에는 낱자("김ㅈ")를 저장하지 않고 조합이 끝날 때 저장해요
+              if (!composing.current) commit(value);
+            }, 600);
+          }}
+          onCompositionStart={() => {
+            composing.current = true;
+          }}
+          onCompositionEnd={() => {
+            composing.current = false;
+            commit(latest.current);
           }}
           onBlur={() => commit(name)}
           onEnter={() => commit(name)}

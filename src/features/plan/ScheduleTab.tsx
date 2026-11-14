@@ -1,5 +1,5 @@
 import { CalendarRange, MapPin, Sparkles } from 'lucide-react';
-import { type LocalDate, eachDate, formatRangeShort, parseDate, weekdayKo } from '@/domain/date';
+import { type LocalDate, eachDate, formatRangeShort, parseDate, weekdayKo, formatDayNumber } from '@/domain/date';
 import { type Conflict, sortItems } from '@/domain/schedule';
 import { tripDayNumber } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
@@ -49,7 +49,7 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
         {days.map((day, index) => {
           const count = trip.schedule.filter((item) => item.date === day).length;
           return (
-            <Chip key={day} onClick={() => onDate(day)} selected={date === day} ariaLabel={`${index + 1}일 차 ${parseDate(day).m}월 ${parseDate(day).d}일, 일정 ${count}개`}>
+            <Chip key={day} onClick={() => onDate(day)} selected={date === day} ariaLabel={`${formatDayNumber(index + 1)} ${parseDate(day).m}월 ${parseDate(day).d}일, 일정 ${count}개`}>
               {index + 1}일 · {parseDate(day).m}.{parseDate(day).d} {weekdayKo(day)}
               {count > 0 ? <span className={styles.chipCount}>{count}</span> : null}
             </Chip>

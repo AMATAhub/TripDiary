@@ -143,6 +143,33 @@ describe('sharedToTrip', () => {
     expect(trip.isSample).toBe(false);
   });
 
+  it('하루 활동 시간을 일정의 가장 이른 시작과 가장 늦은 끝까지 넓혀요 (30분 단위)', () => {
+    const early = shared({
+      items: [
+        { day: 1, start: '08:30', name: '왕궁', category: '문화', stayMinutes: 90, note: '' },
+        { day: 1, start: '20:15', name: '야시장', category: '맛집', stayMinutes: 100, note: '' },
+      ],
+    });
+    const trip = sharedToTrip(early, '2026-12-20', NOW);
+    expect(trip.dayStart).toBe('08:30');
+    expect(trip.dayEnd).toBe('22:00');
+    const first = trip.schedule[0]!;
+    expect(first.start >= trip.dayStart).toBe(true);
+  });
+
+  it('09:00–21:00 안에 들어오는 일정이면 기본 시간을 그대로 둬요', () => {
+    const trip = sharedToTrip(shared(), '2026-12-20', NOW);
+    expect(trip.dayStart).toBe('09:00');
+    expect(trip.dayEnd).toBe('21:00');
+  });
+
+  it('밤늦게 끝나는 일정도 하루 끝은 23:59를 넘지 않아요', () => {
+    const late = shared({ items: [{ day: 1, start: '23:00', name: '야경', category: '자연', stayMinutes: 120, note: '' }] });
+    const trip = sharedToTrip(late, '2026-12-20', NOW);
+    expect(trip.dayEnd).toBe('23:59');
+    expect(trip.dayStart).toBe('09:00');
+  });
+
   it('두 번 복사하면 id가 서로 달라요', () => {
     const a = sharedToTrip(shared(), '2026-12-20', NOW);
     const b = sharedToTrip(shared(), '2026-12-20', NOW);
@@ -193,7 +220,7 @@ describe('sharedToTrip', () => {
     expect(trip.schedule).toHaveLength(2);
   });
 
-  it('내놓은 여행을 그대로 복사하는 왕복이 유효해요', () => {
+  it('공유한 여행을 그대로 복사하는 왕복이 유효해요', () => {
     const result = tripToShared(makeTrip(), AUTHOR, OPTIONS);
     if (!result.ok) throw new Error('실패');
     const copy = sharedToTrip(result.shared, '2027-03-01', NOW);

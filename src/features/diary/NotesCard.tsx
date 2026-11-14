@@ -119,6 +119,8 @@ export function NotesCard({ trip, date, textareaRef, notStarted }: { trip: Trip;
     setStatus('pending');
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      // 한글 조합 중이면 낱자("김ㅈ")를 저장하지 않고 조합이 끝날 때 저장해요
+      if (composing.current) return;
       flush();
       setStatus('saved');
     }, SAVE_DELAY);
@@ -152,6 +154,10 @@ export function NotesCard({ trip, date, textareaRef, notStarted }: { trip: Trip;
         }}
         onCompositionEnd={() => {
           composing.current = false;
+          if (pending.current !== null) {
+            flush();
+            setStatus('saved');
+          }
         }}
         onBlur={() => {
           if (pending.current !== null) {

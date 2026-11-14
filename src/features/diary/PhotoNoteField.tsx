@@ -59,6 +59,7 @@ export function PhotoNoteField({ photo }: { photo: PhotoMeta }) {
     setStatus('pending');
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      if (composing.current) return; // 조합 중 낱자는 저장하지 않고 조합이 끝날 때 저장해요
       flush();
       setStatus('saved');
     }, SAVE_DELAY);
@@ -79,6 +80,10 @@ export function PhotoNoteField({ photo }: { photo: PhotoMeta }) {
       }}
       onCompositionEnd={() => {
         composing.current = false;
+        if (pending.current !== null) {
+          flush();
+          setStatus('saved');
+        }
       }}
       onBlur={() => {
         if (pending.current !== null) {

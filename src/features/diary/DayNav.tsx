@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { type LocalDate, addDays, formatMonthDayWeek, parseDate } from '@/domain/date';
+import { type LocalDate, addDays, formatMonthDayWeek, parseDate, formatDayNumber } from '@/domain/date';
 import { tripDayNumber } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { IconButton, cx } from '@/ui';
@@ -15,7 +15,7 @@ interface Props {
   onDate: (date: LocalDate) => void;
 }
 
-/** DAY N 이동: 이전·다음 + 날짜 칩 (기록 있는 날은 분홍 점) */
+/** N일 차 이동: 이전·다음 + 날짜 칩 (기록 있는 날은 분홍 점) */
 export function DayNav({ trip, date, dates, recorded, today, onDate }: Props) {
   const rail = useRef<HTMLDivElement>(null);
   const day = tripDayNumber(trip, date);
@@ -34,7 +34,7 @@ export function DayNav({ trip, date, dates, recorded, today, onDate }: Props) {
       <div className={styles.dayHead}>
         <IconButton icon={ChevronLeft} label="이전 날" disabled={first} onClick={() => onDate(addDays(date, -1))} />
         <div className={styles.dayTitle}>
-          <p className={styles.dayNumber}>DAY {day}</p>
+          <p className={styles.dayNumber}>{day ? formatDayNumber(day) : '기간 밖'}</p>
           <p className={styles.dayDate}>
             {formatMonthDayWeek(date)}
             {date === today ? <span className={styles.todayTag}>오늘</span> : null}
@@ -54,10 +54,10 @@ export function DayNav({ trip, date, dates, recorded, today, onDate }: Props) {
                 type="button"
                 className={cx(styles.dayChip, value === date && styles.dayChipActive)}
                 aria-current={value === date ? 'date' : undefined}
-                aria-label={`DAY ${index + 1}, ${y}년 ${m}월 ${d}일${has ? ', 기록 있음' : ''}`}
+                aria-label={`${formatDayNumber(index + 1)}, ${y}년 ${m}월 ${d}일${has ? ', 기록 있음' : ''}`}
                 onClick={() => onDate(value)}
               >
-                <span className={styles.dayChipNum}>D{index + 1}</span>
+                <span className={styles.dayChipNum}>{formatDayNumber(index + 1, true)}</span>
                 <span>
                   {m}.{d}
                 </span>

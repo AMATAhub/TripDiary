@@ -1,6 +1,6 @@
 import { type PointerEvent as ReactPointerEvent, type KeyboardEvent, useState } from 'react';
 import { ArrowDown, ArrowUp, CircleAlert, Clock3, GripVertical, Lock, Pin, PinOff, Trash2, TriangleAlert } from 'lucide-react';
-import { type LocalDate, eachDate, formatDuration, formatMonthDayWeek, timeToMinutes } from '@/domain/date';
+import { type LocalDate, eachDate, formatDuration, formatMonthDayWeek, timeToMinutes, formatDayNumber } from '@/domain/date';
 import { type Conflict, displayTravel } from '@/domain/schedule';
 import type { Place, ScheduleItem, Trip } from '@/domain/types';
 import { Button, Chip, Icon, IconButton, SelectField, cx } from '@/ui';
@@ -126,7 +126,7 @@ export function ScheduleRow({ trip, item, place, conflicts, actions, selected, o
               onChange={(value) => actions.moveToDate(item.id, value as LocalDate)}
               options={[
                 ...(dates.includes(item.date) ? [] : [{ value: item.date, label: `${item.date} (여행 기간 밖)` }]),
-                ...dates.map((value, index) => ({ value, label: `${index + 1}일 차 · ${formatMonthDayWeek(value)}` })),
+                ...dates.map((value, index) => ({ value, label: `${formatDayNumber(index + 1)} · ${formatMonthDayWeek(value)}` })),
               ]}
             />
           </div>

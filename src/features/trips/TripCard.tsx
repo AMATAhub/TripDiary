@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { Link } from 'react-router';
 import { Archive, ArchiveRestore, BookOpen, MapPinned, Pencil, Share2, Trash2 } from 'lucide-react';
 import { formatNights, formatRange } from '@/domain/date';
 import { tripTitlePlace } from '@/domain/trip';
@@ -11,6 +12,8 @@ interface Props {
   status: TripStatus;
   onArchive: (trip: Trip) => void;
   onRemove: (trip: Trip) => void;
+  /** 사용자가 고른 표지가 없을 때 쓸 첫 사진 (`photo:<id>`) */
+  photoCover?: string;
 }
 
 /** 상태 칩: 예정·여행 중은 연두(앞으로·나), 지난 여행은 분홍(다녀온 곳). 글자로도 구분해요. */
@@ -19,11 +22,11 @@ function StatusChip({ status }: { status: TripStatus }) {
   return <Chip variant={variant}>{TRIP_STATUS_LABEL[status]}</Chip>;
 }
 
-export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemove }: Props) {
+export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemove, photoCover }: Props) {
   const place = tripTitlePlace(trip) || '목적지 미정';
   const archived = status === 'archived';
   const past = status === 'past';
-  const cover = trip.cover ?? trip.places.find((item) => item.image)?.image;
+  const cover = trip.cover ?? photoCover ?? trip.places.find((item) => item.image)?.image;
   const titleId = `trip-${trip.id}`;
   const planTo = `/plan?trip=${trip.id}`;
   const diaryTo = `/diary?trip=${trip.id}`;
@@ -50,7 +53,9 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
         </p>
         {trip.origin ? (
           <p className={styles.origin}>
-            {trip.origin.author}님의 “{trip.origin.title}” 일정에서 가져왔어요
+            <Link to={`/shared/${encodeURIComponent(trip.origin.token)}`} className={styles.originLink} aria-label={`${trip.origin.author}님의 “${trip.origin.title}” 공유 일정 보기`}>
+              {trip.origin.author}님의 “{trip.origin.title}” 일정에서 가져왔어요
+            </Link>
           </p>
         ) : null}
         <div className={styles.actions}>
@@ -69,7 +74,7 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
             </div>
           )}
           <div className={styles.iconActions}>
-            {!archived && !trip.isSample ? <IconLink to={`/explore?tab=shared&share=${trip.id}`} icon={Share2} label={`${trip.name} 공유 일정으로 내놓기`} size="sm" /> : null}
+            {!archived && !trip.isSample ? <IconLink to={`/explore?tab=shared&share=${trip.id}`} icon={Share2} label={`${trip.name} 공유 일정으로 올리기`} size="sm" /> : null}
             <IconLink to={`/trips/${trip.id}/edit`} icon={Pencil} label={`${trip.name} 수정`} size="sm" />
             {!archived ? <IconButton icon={Archive} label={`${trip.name} 보관`} size="sm" onClick={() => onArchive(trip)} /> : null}
             <IconButton icon={Trash2} label={`${trip.name} 삭제`} size="sm" onClick={() => onRemove(trip)} />

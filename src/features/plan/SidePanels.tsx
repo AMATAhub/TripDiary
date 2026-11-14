@@ -1,5 +1,6 @@
 import { CalendarPlus, CircleAlert, CircleCheck, MapPinOff, TriangleAlert } from 'lucide-react';
 import { type LocalDate, formatMonthDay } from '@/domain/date';
+import { type FarPlace, farPlacesMessage } from '@/domain/destinationFit';
 import type { Conflict, UnplacedPlace } from '@/domain/schedule';
 import type { Trip } from '@/domain/types';
 import { Card, CardHead, Chip, Icon, IconButton } from '@/ui';
@@ -7,7 +8,7 @@ import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
 
 /** 확인이 필요한 점 목록. 누르면 그 일정으로 가요. */
-export function ConflictPanel({ conflicts, onOpen }: { conflicts: readonly Conflict[]; onOpen: (conflict: Conflict) => void }) {
+export function ConflictPanel({ conflicts, onOpen, far = [], destinationNames = '' }: { conflicts: readonly Conflict[]; onOpen: (conflict: Conflict) => void; far?: readonly FarPlace[]; destinationNames?: string }) {
   const errors = conflicts.filter((conflict) => conflict.severity === 'error').length;
   return (
     <Card labelledBy="plan-conflicts">
@@ -37,6 +38,7 @@ export function ConflictPanel({ conflicts, onOpen }: { conflicts: readonly Confl
           ))}
         </ul>
       )}
+      {far.length > 0 ? <p className={styles.fineNote}>{farPlacesMessage(far, destinationNames)}</p> : null}
     </Card>
   );
 }

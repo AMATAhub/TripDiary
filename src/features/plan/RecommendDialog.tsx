@@ -1,4 +1,5 @@
 import { formatMonthDay } from '@/domain/date';
+import { farPlacesMessage, placesFarFromDestinations } from '@/domain/destinationFit';
 import type { AutoScheduleResult } from '@/domain/schedule';
 import type { ScheduleItem, Trip } from '@/domain/types';
 import { Button, Chip, Dialog, Note } from '@/ui';
@@ -10,6 +11,7 @@ const when = (item: ScheduleItem) => `${formatMonthDay(item.date)} ${item.start}
 export function RecommendDialog({ trip, result, open, onClose, onApply }: { trip: Trip; result: AutoScheduleResult | null; open: boolean; onClose: () => void; onApply: () => void }) {
   const nameOf = (placeId: string) => trip.places.find((place) => place.id === placeId)?.name ?? '장소';
   const summary = result?.summary;
+  const far = placesFarFromDestinations(trip);
   return (
     <Dialog
       open={open}
@@ -41,6 +43,7 @@ export function RecommendDialog({ trip, result, open, onClose, onApply }: { trip
             <li><Chip variant={summary.unplaced > 0 ? 'warn' : 'light'}>못 넣음 {summary.unplaced}</Chip></li>
           </ul>
           <p className={styles.fineNote}>고정한 일정, 직접 정한 시각, 예약 날짜·시각은 옮기지 않아요. 이동 시간은 직선거리로 계산한 추정이에요. 적용한 뒤에도 되돌릴 수 있어요.</p>
+          {far.length > 0 ? <Note tone="warn">{farPlacesMessage(far, trip.destinations.map((destination) => destination.city).join('·'))}</Note> : null}
           {result.noChange ? <Note>지금 일정과 달라지는 것이 없어요.</Note> : null}
           {result.diff.removed.length > 0 ? (
             <Note tone="warn">

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { CalendarDays, Heart, MapPinned, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { useAppState, useStore } from '@/data/hooks';
 import { type LocalDate, dateInTimeZone } from '@/domain/date';
+import { placesFarFromDestinations } from '@/domain/destinationFit';
 import { type AutoScheduleResult, type Conflict, autoSchedule, conflictsByItem, detectConflicts } from '@/domain/schedule';
 import { tripStatus } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
@@ -77,6 +78,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
   const [preview, setPreview] = useState<AutoScheduleResult | null>(null);
 
   const conflicts = useMemo(() => detectConflicts(trip), [trip]);
+  const far = useMemo(() => placesFarFromDestinations(trip), [trip]);
   const byItem = useMemo(() => conflictsByItem(conflicts), [conflicts]);
   // 일정에 없는 장소가 "왜" 못 들어가는지 알려 주려고 추천을 미리 계산해 둬요 (저장하지 않아요).
   const background = useMemo(() => autoSchedule(trip, now), [trip, now]);
@@ -179,7 +181,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
 
         <div className={styles.side}>
           <PlanMap trip={trip} date={tab === 'schedule' ? date : null} selectedId={selectedPlaceId} onSelect={(id) => select(id, true)} />
-          <ConflictPanel conflicts={conflicts} onOpen={openConflict} />
+          <ConflictPanel conflicts={conflicts} onOpen={openConflict} far={far} destinationNames={trip.destinations.map((destination) => destination.city).join('·')} />
           <UnplacedPanel trip={trip} unplaced={background.unplaced} actions={actions} defaultDate={defaultDate} onSelect={(id) => select(id, true)} />
           <p className={styles.fineNote}>추천은 초안이에요. 이동 시간은 직선거리로 계산한 추정이고, 확인 안 된 영업시간과 샘플 정보는 따로 표시해요. 직접 정한 시간은 바꾸지 않아요.</p>
         </div>

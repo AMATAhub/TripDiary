@@ -170,6 +170,8 @@ function zoneFormatter(timeZone: string): Intl.DateTimeFormat {
 
 export function isValidTimeZone(timeZone: unknown): timeZone is string {
   if (typeof timeZone !== 'string' || timeZone.length === 0) return false;
+  // 이미 포매터를 만든 시간대는 유효해요. 매번 Intl 객체를 새로 만들지 않아요(첫 화면에서 수백 번 불려요).
+  if (formatterCache.has(timeZone)) return true;
   try {
     new Intl.DateTimeFormat('en-CA', { timeZone });
     return true;
@@ -304,4 +306,9 @@ export function formatDuration(minutes: number): string {
   const m = total % 60;
   if (h === 0) return `${m}분`;
   return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
+}
+
+/** 일차 표기 (전 화면 공통): 전체 "1일 차", 칩처럼 좁은 곳은 "1일" */
+export function formatDayNumber(day: number, compact = false): string {
+  return compact ? `${day}일` : `${day}일 차`;
 }

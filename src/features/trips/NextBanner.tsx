@@ -1,12 +1,12 @@
 import { BookOpen, MapPinned, Plus } from 'lucide-react';
-import { formatDday, formatRange } from '@/domain/date';
+import { formatDayNumber, formatDday, formatRange } from '@/domain/date';
 import { tripDayNumber, tripTitlePlace, tripToday } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { Card, CardHead, Cover, LinkButton } from '@/ui';
 import styles from './trips.module.css';
 
 /** "곧 떠나는 여행": 지금 여행 중이면 N일 차, 아니면 가장 가까운 예정 여행의 D-day */
-export function NextBanner({ trip, ongoing, now }: { trip: Trip | null; ongoing: boolean; now: Date }) {
+export function NextBanner({ trip, ongoing, now, photoCover }: { trip: Trip | null; ongoing: boolean; now: Date; photoCover?: string }) {
   if (!trip) {
     return (
       <Card variant="strong" labelledBy="trips-next" className={styles.banner}>
@@ -22,13 +22,13 @@ export function NextBanner({ trip, ongoing, now }: { trip: Trip | null; ongoing:
   }
   const today = tripToday(trip, now);
   const day = tripDayNumber(trip, today);
-  const badge = ongoing ? (day ? `여행 ${day}일 차` : '여행 중') : formatDday(today, trip.startDate);
+  const badge = ongoing ? (day ? `여행 ${formatDayNumber(day)}` : '여행 중') : formatDday(today, trip.startDate);
   return (
     <Card variant="strong" labelledBy="trips-next" className={styles.banner}>
       <CardHead title={ongoing ? '지금 여행 중' : '곧 떠나는 여행'} id="trips-next" />
       <div className={styles.bannerRow}>
         <div className={styles.bannerThumb}>
-          <Cover src={trip.cover ?? trip.places.find((place) => place.image)?.image} seed={trip.name} variant="thumb" />
+          <Cover src={trip.cover ?? photoCover ?? trip.places.find((place) => place.image)?.image} seed={trip.name} variant="thumb" />
         </div>
         <div className={styles.bannerText}>
           <div className={styles.bannerTitle}>

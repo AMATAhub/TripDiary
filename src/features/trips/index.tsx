@@ -1,8 +1,8 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Compass, Plus, Search, X } from 'lucide-react';
-import { useAppState, useNow, useStore, useTrips } from '@/data/hooks';
-import { selectHome } from '@/domain/trip';
+import { useAppState, useNow, usePhotos, useStore, useTrips } from '@/data/hooks';
+import { firstPhotoCover, selectHome } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { Button, Chip, EmptyState, IconButton, LinkButton, Note, PageHeader, Skeleton, useToast } from '@/ui';
 import { NextBanner } from './NextBanner';
@@ -33,6 +33,7 @@ export default function TripsPage() {
   const toast = useToast();
   const state = useAppState();
   const trips = useTrips();
+  const allPhotos = usePhotos();
   const now = useNow();
   const [params, setParams] = useSearchParams();
   const filter = parseFilter(params.get('filter'));
@@ -59,6 +60,7 @@ export default function TripsPage() {
   const counts = useMemo(() => countByFilter(entries), [entries]);
   const visible = useMemo(() => applyFilter(entries, filter, query), [entries, filter, query]);
   const home = useMemo(() => selectHome(trips, now), [trips, now]);
+  const photoCovers = useMemo(() => new Map(trips.map((trip) => [trip.id, firstPhotoCover(trip.id, allPhotos)] as const)), [trips, allPhotos]);
   const bannerTrip = home.ongoing ?? home.next;
 
   const setFilter = (value: TripFilter) =>
@@ -126,7 +128,7 @@ export default function TripsPage() {
         />
       ) : (
         <>
-          <NextBanner trip={bannerTrip} ongoing={home.ongoing !== null} now={now} />
+          <NextBanner trip={bannerTrip} photoCover={bannerTrip ? photoCovers.get(bannerTrip.id) : undefined} ongoing={home.ongoing !== null} now={now} />
 
           <div className={styles.toolbar}>
             <div className={styles.search}>
@@ -159,7 +161,7 @@ export default function TripsPage() {
           {visible.length > 0 ? (
             <div className={styles.grid}>
               {visible.map(({ trip, status }) => (
-                <TripCard key={trip.id} trip={trip} status={status} onArchive={onArchive} onRemove={onRemove} />
+                <TripCard key={trip.id} trip={trip} status={status} onArchive={onArchive} onRemove={onRemove} photoCover={photoCovers.get(trip.id)} />
               ))}
             </div>
           ) : searching ? (

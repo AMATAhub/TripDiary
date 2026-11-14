@@ -23,17 +23,21 @@
   /* 글자 */
   --ink: #182838;
   --ink-2: #3b4a54;
-  --muted: #5f707a;
+  --muted: #52636d;
+  /* 카드 없이 셸(반투명 유리) 위에 바로 놓는 보조 글자. 배경 사진의 어두운 곳 위에서도 4.5:1 */
+  --on-shell: #1b2b38;
   --on-photo: #ffffff;
 
   /* 강조: 분홍 = 다녀옴·주요 행동·확정 / 연두 = 계획·앞으로·나 */
   --pink: #f5bcea;
-  --pink-ink: #b85a98;
+  --pink-ink: #93407a;
   --pink-btn-text: #2a2630;
   --pink-soft: rgb(245 188 234 / 0.32);
   --lime: #c9e680;
   --lime-soft: #e6f6c8;
-  --lime-ink: #6f9324;
+  --lime-ink: #4d6c10;
+  /* 연두 면(--lime-soft) 위의 글자. 다크에서는 면이 어두워져 글자가 밝아져요 */
+  --on-lime: #2b3d07;
   --danger: #b3261e;
   --danger-soft: rgb(179 38 30 / 0.1);
   --warn-ink: #8a5a00;
@@ -98,9 +102,13 @@
   --photo-filter: brightness(0.55);
   --ink: #f1f6fa;
   --ink-2: #d3dee6;
-  --muted: #a9bac5;
+  --muted: #b3c3cd;
+  --on-shell: #f1f6fa;
   --pink-ink: #f5bcea;
-  --lime-ink: #c9e680;
+  --lime-ink: #d4ee94;
+  --lime-soft: #34471a;
+  --on-lime: #eef9cf;
+  --pink-soft: rgb(245 188 234 / 0.24);
   --danger: #ffb4ab;
   --danger-soft: rgb(255 180 171 / 0.16);
   --warn-ink: #ffd88a;

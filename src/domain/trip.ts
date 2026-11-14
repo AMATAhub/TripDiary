@@ -16,7 +16,7 @@ import {
   startOfMonth,
   formatDate,
 } from './date';
-import type { Place, ScheduleItem, Trip, TripStatus } from './types';
+import type { PhotoMeta, Place, ScheduleItem, Trip, TripStatus } from './types';
 
 /** 여행지 현지 기준 오늘 */
 export function tripToday(trip: Pick<Trip, 'timezone'>, now: Date): LocalDate {
@@ -248,4 +248,23 @@ export function routePoints(trip: Trip, date?: LocalDate): { name: string; lat: 
     }
   }
   return points;
+}
+
+/** 연결된 사진 중 표지로 쓸 첫 장 (촬영 시각 → 가져온 시각 순). 없으면 undefined */
+export function firstPhotoCover(tripId: string, photos: readonly PhotoMeta[]): string | undefined {
+  let best: PhotoMeta | undefined;
+  const key = (photo: PhotoMeta) => `${photo.takenAt ?? photo.date ?? '9999'}|${photo.createdAt}`;
+  for (const photo of photos) {
+    if (photo.tripId !== tripId) continue;
+    if (!best || key(photo) < key(best)) best = photo;
+  }
+  return best ? `photo:${best.id}` : undefined;
+}
+
+/**
+ * 여행 표지 참조: 사용자가 고른 표지(`trip.cover`)가 있으면 그대로, 없으면 첫 사진, 그것도 없으면 undefined(생성 그림).
+ * 저장된 표지를 덮어쓰지 않는 화면용 계산이에요.
+ */
+export function tripCoverRef(trip: Pick<Trip, 'id' | 'cover'>, photos: readonly PhotoMeta[]): string | undefined {
+  return trip.cover ?? firstPhotoCover(trip.id, photos);
 }

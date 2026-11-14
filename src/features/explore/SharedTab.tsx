@@ -50,7 +50,7 @@ function MineRow({ shared }: { shared: SharedItinerary }) {
   );
 }
 
-/** 공유 일정 탭: 둘러보기(필터·정렬), 저장한 일정, 내가 내놓은 일정, 내놓기 */
+/** 공유 일정 탭: 둘러보기(필터·정렬), 저장한 일정, 내가 공유한 일정, 공유하기 */
 export function SharedTab({ shareTripId, publishOpen, onPublishOpen, onPublishClose }: { shareTripId: string | null; publishOpen: boolean; onPublishOpen: () => void; onPublishClose: () => void }) {
   const catalog = useSharedCatalog();
   const actions = useSharedActions();
@@ -75,7 +75,7 @@ export function SharedTab({ shareTripId, publishOpen, onPublishOpen, onPublishCl
         <div className={styles.searchRow}>
           <TextField className={styles.search} label="도시나 일정 제목 검색" hideLabel placeholder="도시나 일정 제목으로 찾기" type="search" value={filter.query} onChange={(query) => setFilter({ ...filter, query })} />
           <Button variant="primary" icon={Share2} onClick={onPublishOpen}>
-            내 일정 내놓기
+            내 일정 공유하기
           </Button>
         </div>
         <div className={styles.toolbarRow}>
@@ -98,13 +98,13 @@ export function SharedTab({ shareTripId, publishOpen, onPublishOpen, onPublishCl
             <EmptyState
               icon={Search}
               title={filtered ? '조건에 맞는 일정이 없어요' : '아직 공개된 일정이 없어요'}
-              body={filtered ? '조건을 바꾸거나 지워 보세요.' : '다녀온 여행을 내놓으면 여기에 나타나요.'}
+              body={filtered ? '조건을 바꾸거나 지워 보세요.' : '다녀온 여행을 공유하면 여기에 나타나요.'}
               actions={
                 filtered ? (
                   <Button onClick={() => setFilter(EMPTY_FILTER)}>조건 지우기</Button>
                 ) : (
                   <Button variant="primary" icon={Share2} onClick={onPublishOpen}>
-                    내 일정 내놓기
+                    내 일정 공유하기
                   </Button>
                 )
               }
@@ -142,7 +142,7 @@ export function SharedTab({ shareTripId, publishOpen, onPublishOpen, onPublishCl
       <section aria-labelledby="shared-mine">
         <div className={styles.sectionHead}>
           <h2 className={styles.sectionTitle} id="shared-mine">
-            내가 내놓은 일정
+            내가 공유한 일정
           </h2>
           <span className={styles.sectionCount}>{catalog.mine.length}개</span>
         </div>
@@ -150,11 +150,11 @@ export function SharedTab({ shareTripId, publishOpen, onPublishOpen, onPublishCl
           <Card>
             <EmptyState
               icon={Share2}
-              title="아직 내놓은 일정이 없어요"
-              body="다녀온 여행을 내놓으면 다른 여행자가 내 여행으로 복사해 갈 수 있어요. 사진과 예산은 공개되지 않아요."
+              title="아직 공유한 일정이 없어요"
+              body="다녀온 여행을 공유하면 다른 여행자가 내 여행으로 복사해 갈 수 있어요. 사진과 예산은 공개되지 않아요."
               actions={
                 <Button variant="primary" onClick={onPublishOpen}>
-                  내 일정 내놓기
+                  내 일정 공유하기
                 </Button>
               }
             />

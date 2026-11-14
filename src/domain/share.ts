@@ -141,12 +141,26 @@ export function tripToShared(trip: Trip, author: ShareAuthor, options: ShareOpti
 }
 
 /** 공유본을 내 여행으로 복사해요. 모든 id는 새로 만들고, 날짜는 고른 시작일부터 이어서 놓아요. */
+const HALF_HOUR = 30;
+
+/** 기본 하루 활동 시간을 넓혀 일정의 가장 이른 시작과 가장 늦은 끝을 30분 단위로 덮어요 (좁히지는 않아요). */
+function dayRangeFor(schedule: readonly Pick<ScheduleItem, 'start' | 'end'>[], defaultStart: string, defaultEnd: string): { dayStart: string; dayEnd: string } {
+  let start = timeToMinutes(defaultStart);
+  let end = timeToMinutes(defaultEnd);
+  for (const item of schedule) {
+    start = Math.min(start, Math.floor(timeToMinutes(item.start) / HALF_HOUR) * HALF_HOUR);
+    end = Math.max(end, Math.ceil(timeToMinutes(item.end) / HALF_HOUR) * HALF_HOUR);
+  }
+  return { dayStart: minutesToTime(Math.max(0, start)), dayEnd: minutesToTime(Math.min(23 * 60 + 59, end)) };
+}
+
 export function sharedToTrip(shared: SharedItinerary, startDate: LocalDate, now: Date): Trip {
   if (!isValidDate(startDate)) throw new Error('올바른 시작일이 아니에요');
   const stamp = now.toISOString();
   const days = Math.max(1, shared.days, ...shared.items.map((item) => item.day));
   const endDate = addDays(startDate, days - 1);
-  const dayStart = '09:00';
+  const defaultDayStart = '09:00';
+  const defaultDayEnd = '21:00';
 
   const places: Place[] = [];
   const placeKeys = new Map<string, string>();
@@ -182,7 +196,7 @@ export function sharedToTrip(shared: SharedItinerary, startDate: LocalDate, now:
     }
     const sameDay = previous !== null && previous.day === item.day ? previous : null;
     const travel = sameDay && sameDay.lat !== undefined && item.lat !== undefined ? estimateTravelMinutes(sameDay as { lat: number; lng: number }, item as { lat: number; lng: number }) : 0;
-    const start = item.start ?? (sameDay ? addMinutes(sameDay.end, travel) : dayStart);
+    const start = item.start ?? (sameDay ? addMinutes(sameDay.end, travel) : defaultDayStart);
     const end = addMinutes(start, item.stayMinutes);
     schedule.push({
       id: newId('sc'),
@@ -198,6 +212,8 @@ export function sharedToTrip(shared: SharedItinerary, startDate: LocalDate, now:
     previous = { day: item.day, end, lat: item.lat, lng: item.lng };
   }
 
+  const { dayStart, dayEnd } = dayRangeFor(schedule, defaultDayStart, defaultDayEnd);
+
   const trip: Trip = {
     id: newId('trip'),
     name: clip(`${shared.title} · 나의 여행`, LIMITS.tripName),
@@ -210,7 +226,7 @@ export function sharedToTrip(shared: SharedItinerary, startDate: LocalDate, now:
     themes: [...shared.themes],
     companions: [],
     dayStart,
-    dayEnd: '21:00',
+    dayEnd,
     archived: false,
     isSample: false,
     origin: { token: shared.token, title: clip(shared.title, LIMITS.tripName), author: clip(shared.author.name, 40) },

@@ -1,24 +1,26 @@
 import { CalendarRange, Settings } from 'lucide-react';
 import { countDays, formatRange } from '@/domain/date';
-import type { Trip, TripStatus } from '@/domain/types';
+import { tripCoverRef } from '@/domain/trip';
+import type { PhotoMeta, Trip, TripStatus } from '@/domain/types';
 import { Chip, Cover, IconLink, LinkButton } from '@/ui';
 import styles from './diary.module.css';
 
 const STATUS_TEXT: Record<TripStatus, string> = { upcoming: '떠나기 전', ongoing: '여행 중', past: '다녀온 여행', archived: '보관한 여행' };
 
 /** 어느 여행의 다이어리인지: 대표 사진 위에 여행 이름·기간·도시 */
-export function TripBanner({ trip, status, photoCount, visitCount }: { trip: Trip; status: TripStatus; photoCount: number; visitCount: number }) {
-  const ownPhoto = trip.cover?.startsWith('photo:');
+export function TripBanner({ trip, status, photoCount, visitCount, photos }: { trip: Trip; status: TripStatus; photoCount: number; visitCount: number; photos: readonly PhotoMeta[] }) {
+  const cover = tripCoverRef(trip, photos);
+  const ownPhoto = cover?.startsWith('photo:');
   const cities = trip.destinations.map((destination) => destination.city).join(' · ');
   return (
     <section className={styles.banner} aria-labelledby="diary-trip-name">
-      <Cover src={trip.cover} seed={trip.name} className={styles.bannerCover} eager />
+      <Cover src={cover} seed={trip.name} className={styles.bannerCover} eager />
       <div className={styles.bannerScrim} aria-hidden="true" />
       <div className={styles.bannerBody}>
         <div className={styles.chipRow}>
           <Chip variant="photo">{STATUS_TEXT[status]}</Chip>
           {trip.isSample ? <Chip variant="photo">샘플 여행</Chip> : null}
-          {trip.cover ? <Chip variant="photo">{ownPhoto ? '내 여행 사진' : '여행 분위기 참고 사진'}</Chip> : null}
+          {cover ? <Chip variant="photo">{ownPhoto ? '내 여행 사진' : '여행 분위기 참고 사진'}</Chip> : null}
         </div>
         <h2 className={`display ${styles.bannerName}`} id="diary-trip-name">
           {trip.name}

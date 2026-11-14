@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2Off, Trash2 } from 'lucide-react';
-import { type LocalDate, formatMonthDayWeek } from '@/domain/date';
+import { type LocalDate, formatMonthDayWeek, formatDayNumber } from '@/domain/date';
 import { photoLocalMoment } from '@/domain/photoMatch';
 import { tripDayNumber } from '@/domain/trip';
 import type { PhotoMeta, Trip } from '@/domain/types';
@@ -65,7 +65,7 @@ export function PhotoLightbox({ trip, photos, index, onIndex, onClose }: Props) 
             {index + 1} / {count}
           </p>
           <p className={styles.lightWhen}>
-            {date ? `DAY ${tripDayNumber(trip, date) ?? '-'} · ${formatMonthDayWeek(date)}` : '날짜 없음'}
+            {date ? `${formatDayNumber(tripDayNumber(trip, date) ?? 0)} · ${formatMonthDayWeek(date)}` : '날짜 없음'}
             {moment ? ` · ${moment.time}` : ''}
           </p>
           <div className={styles.chipRow}>
@@ -79,7 +79,7 @@ export function PhotoLightbox({ trip, photos, index, onIndex, onClose }: Props) 
             <SelectField
               label="날짜"
               value={date ?? ''}
-              options={tripDates(trip).map((value) => ({ value, label: `DAY ${tripDayNumber(trip, value)} · ${formatMonthDayWeek(value)}` }))}
+              options={tripDates(trip).map((value) => ({ value, label: `${formatDayNumber(tripDayNumber(trip, value) ?? 0)} · ${formatMonthDayWeek(value)}` }))}
               onChange={(value) => actions.relinkPhoto(photo, { date: value })}
             />
             <SelectField

@@ -2,6 +2,7 @@ import { CalendarDays, Clock3, Globe2, Pencil } from 'lucide-react';
 import { formatNights, formatRange } from '@/domain/date';
 import { tripStatus } from '@/domain/trip';
 import { TRIP_STATUS_LABEL, type Trip } from '@/domain/types';
+import { Link } from 'react-router';
 import { Card, Chip, Cover, LinkButton } from '@/ui';
 import styles from './plan.module.css';
 
@@ -41,6 +42,13 @@ export function TripSummary({ trip, now }: { trip: Trip; now: Date }) {
             </Chip>
           </li>
         </ul>
+        {trip.origin ? (
+          <p className={styles.fineNote}>
+            <Link to={`/shared/${encodeURIComponent(trip.origin.token)}`} className={styles.originLink} aria-label={`${trip.origin.author}님의 “${trip.origin.title}” 공유 일정 보기`}>
+              {trip.origin.author}님의 “{trip.origin.title}” 일정에서 가져왔어요
+            </Link>
+          </p>
+        ) : null}
       </div>
       <LinkButton to={`/trips/${trip.id}/edit`} size="sm" icon={Pencil} className={styles.summaryEdit} ariaLabel={`${trip.name} 여행 설정 바꾸기`}>
         여행 설정

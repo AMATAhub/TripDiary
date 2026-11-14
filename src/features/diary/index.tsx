@@ -18,7 +18,7 @@ import { PhotoAlbum } from './PhotoAlbum';
 import { PhotoLightbox } from './PhotoLightbox';
 import { TripBanner } from './TripBanner';
 import { VisitDialog } from './VisitDialog';
-import { buildDayTimeline, defaultDiaryTrip, recordedDates, resolveDiaryDate, tripDates } from './model';
+import { defaultDiaryTrip, recordedDates, resolveDiaryDate, summarizeDay, tripDates } from './model';
 import { type VisitDraft, useDiaryActions } from './useDiaryActions';
 import styles from './diary.module.css';
 
@@ -209,16 +209,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
     const byId = new Map(tripPhotos.map((photo) => [photo.id, photo]));
     return lightbox.ids.flatMap((id) => byId.get(id) ?? []);
   }, [lightbox, tripPhotos]);
-  const dayCounts = useMemo(() => {
-    const timeline = buildDayTimeline(trip, date, tripPhotos);
-    const visited = timeline.rows.filter((row) => row.plan && (row.visits.length > 0 || row.photos.length > 0)).length;
-    return {
-      planned: timeline.plannedCount,
-      visited,
-      visits: trip.visits.filter((visit) => visit.date === date).length,
-      photos: tripPhotos.filter((photo) => photo.date === date).length,
-    };
-  }, [trip, date, tripPhotos]);
+  const dayCounts = useMemo(() => summarizeDay(trip, date, tripPhotos), [trip, date, tripPhotos]);
 
   const openVisit = (draft: VisitDraft) => {
     draftCounter.current += 1;
@@ -258,7 +249,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
 
       {missing ? <Note tone="warn">찾는 여행이 없어서 &lsquo;{trip.name}&rsquo; 다이어리를 열었어요.</Note> : null}
 
-      <TripBanner trip={trip} status={status} photoCount={tripPhotos.length} visitCount={trip.visits.length} />
+      <TripBanner trip={trip} status={status} photoCount={tripPhotos.length} visitCount={trip.visits.length} photos={tripPhotos} />
 
       {notStarted ? (
         <Note>
@@ -268,7 +259,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
       {declined ? <Note>사진 없이도 방문 기록과 감상은 그대로 남길 수 있어요. 마음이 바뀌면 &lsquo;사진 가져오기&rsquo;를 다시 눌러 주세요.</Note> : null}
 
       <div className={styles.layout}>
-        <Card variant="strong" className={styles.mainCard} label={`DAY 기록`}>
+        <Card variant="strong" className={styles.mainCard} label="일차별 기록">
           <DayNav trip={trip} date={date} dates={dates} recorded={recorded} today={today} onDate={setDate} />
           <div className={styles.tabBar}>
             <PillTabs items={TABS} value={tab} onChange={setTab} label="다이어리 보기" />
@@ -325,7 +316,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
                   <span className={styles.dot_pink} aria-hidden="true" />
                   다녀옴
                 </dt>
-                <dd>{dayCounts.visits}</dd>
+                <dd>{dayCounts.visited}</dd>
               </div>
               <div>
                 <dt>
@@ -337,7 +328,8 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
             </dl>
             {dayCounts.planned > 0 ? (
               <p className={styles.summaryLine}>
-                계획한 {dayCounts.planned}곳 중 {dayCounts.visited}곳을 다녀왔어요.
+                계획한 {dayCounts.planned}곳 중 {dayCounts.plannedVisited}곳을 다녀왔어요.
+                {dayCounts.extraVisited > 0 ? ` 계획 밖 ${dayCounts.extraVisited}곳도 다녀왔어요.` : ''}
               </p>
             ) : null}
             <LinkButton to={`/plan?trip=${trip.id}&date=${date}`} size="sm" variant="quiet">

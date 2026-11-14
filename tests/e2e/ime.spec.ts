@@ -768,7 +768,7 @@ test.describe('조합 중 자동 저장', () => {
   // 결함(낮음): 입력이 600ms 멈추면 자동 저장이 돌아, 아직 조합 중인 낱자(예: "김ㅈ")가 그대로 저장돼요.
   // 재현: 설정 > 프로필 > 이름 칸에서 "김"을 치고 ㅈ만 누른 채 0.6초 이상 멈춘다. 저장된 이름이 "김ㅈ"이 되고
   // 홈 계정 카드에도 그렇게 보였다가 다음 글자를 치면 바뀐다. 조합이 끝나기 전에는 저장하지 않아야 한다.
-  test.fail('프로필 이름 — 조합 중 멈춰도 낱자는 저장하지 않아요', async ({ page }) => {
+  test('프로필 이름 — 조합 중 멈춰도 낱자는 저장하지 않아요', async ({ page }) => {
     await openWith(page, 4, '/settings?tab=profile');
     const ime = await newIme(page);
     await ime.type(page.getByPlaceholder('여행자'), '김ㅈ', { leaveComposing: true });
@@ -778,7 +778,7 @@ test.describe('조합 중 자동 저장', () => {
 
   // 결함(낮음): 하루 감상 노트도 같아요. 600ms 멈추면 조합 중인 낱자가 포함된 글이 저장돼요.
   // 재현: 다이어리 > 감상 노트에 "오늘은 ㄷ"처럼 치다가 ㄷ을 누른 채 0.6초 이상 멈춘다.
-  test.fail('감상 노트 — 조합 중 멈춰도 낱자는 저장하지 않아요', async ({ page }) => {
+  test('감상 노트 — 조합 중 멈춰도 낱자는 저장하지 않아요', async ({ page }) => {
     const kyoto = await openDiary(page);
     const ime = await newIme(page);
     await ime.type(page.getByRole('textbox', { name: /의 감상$/ }), '오늘은 ㄷ', { leaveComposing: true });

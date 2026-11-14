@@ -806,3 +806,9 @@
     transition: none;
   }
 }
+
+.originLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

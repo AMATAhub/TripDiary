@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { CalendarPlus } from 'lucide-react';
 import { type DayEntry } from '@/domain/calendar';
-import { formatMonthDayWeek, formatRangeShort, formatTimeKo } from '@/domain/date';
+import { formatMonthDayWeek, formatRangeShort, formatTimeKo, formatDayNumber } from '@/domain/date';
 import { tripDayNumber } from '@/domain/trip';
 import { type Trip, TRIP_STATUS_LABEL } from '@/domain/types';
 import type { TripStatus } from '@/domain/types';
@@ -74,7 +74,7 @@ export const DayPanel = memo(function DayPanel({ date, today, entry, tripsById, 
                   <div>
                     <p className={cx('display', styles.tripName)}>{trip.name}</p>
                     <p className={styles.tripMeta}>
-                      {day ? `${day}일차 · ` : ''}
+                      {day ? `${formatDayNumber(day)} · ` : ''}
                       {formatRangeShort(trip.startDate, trip.endDate)}
                     </p>
                   </div>

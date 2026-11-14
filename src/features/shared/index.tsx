@@ -236,7 +236,7 @@ function Detail({ shared, mode, saved, actions, previewTripId }: { shared: Share
               </>
             ) : (
               <LinkButton to={`/explore?tab=shared&share=${encodeURIComponent(previewTripId ?? '')}`} variant="primary" icon={Share2}>
-                이 일정 내놓기
+                이 일정 공유하기
               </LinkButton>
             )}
           </div>
@@ -275,7 +275,7 @@ function PreviewView({ tripId }: { tripId: string }) {
     return (
       <StateCard
         title={result.reason === 'sample' ? '샘플 여행은 공유할 수 없어요.' : '일정에 올린 장소가 있어야 미리 볼 수 있어요.'}
-        body={result.reason === 'sample' ? '내 여행을 만들면 공유 일정으로 내놓을 수 있어요.' : '여행 계획에서 장소를 일정에 올려 주세요.'}
+        body={result.reason === 'sample' ? '내 여행을 만들면 공유 일정으로 공유할 수 있어요.' : '여행 계획에서 장소를 일정에 올려 주세요.'}
         actions={
           <LinkButton to={`/plan?trip=${encodeURIComponent(trip.id)}`} variant="primary">
             여행 계획으로
@@ -288,7 +288,7 @@ function PreviewView({ tripId }: { tripId: string }) {
   return <Detail shared={previewShared} mode="preview" saved={false} actions={actions} previewTripId={trip.id} />;
 }
 
-/** /shared/:token — 공유 일정 보기. `preview:<tripId>`는 내놓기 전 미리보기예요. */
+/** /shared/:token — 공유 일정 보기. `preview:<tripId>`는 공유 전 미리보기예요. */
 export default function SharedPage() {
   const { token } = useParams();
   const parsed = parseShareToken(token);

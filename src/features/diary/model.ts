@@ -109,6 +109,33 @@ export function buildDayTimeline(trip: Trip, date: LocalDate, photos: readonly P
   return { rows, loose, plannedCount: plans.length };
 }
 
+export interface DaySummary {
+  /** 계획한 곳 */
+  planned: number;
+  /** 계획한 곳 중 다녀온 곳 (방문 기록이나 연결된 사진이 있는 계획 줄) */
+  plannedVisited: number;
+  /** 계획에 없던 다녀온 곳 */
+  extraVisited: number;
+  /** 다녀온 곳 전체 = plannedVisited + extraVisited ("다녀옴" 숫자) */
+  visited: number;
+  photos: number;
+}
+
+/** "이 날 한눈에" 숫자와 문장이 모두 이 한 곳에서 나와요 (같은 타임라인 기준) */
+export function summarizeDay(trip: Trip, date: LocalDate, photos: readonly PhotoMeta[]): DaySummary {
+  const { rows, plannedCount } = buildDayTimeline(trip, date, photos);
+  const visitedRows = rows.filter((row) => row.visits.length > 0 || (row.photos.length > 0 && (row.plan || row.place)));
+  const plannedVisited = visitedRows.filter((row) => row.plan).length;
+  const extraVisited = visitedRows.length - plannedVisited;
+  return {
+    planned: plannedCount,
+    plannedVisited,
+    extraVisited,
+    visited: visitedRows.length,
+    photos: photos.filter((photo) => photo.date === date).length,
+  };
+}
+
 export function tripDates(trip: Trip): LocalDate[] {
   return eachDate(trip.startDate, trip.endDate);
 }

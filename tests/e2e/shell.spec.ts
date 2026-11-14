@@ -9,7 +9,7 @@ test.describe('앱 셸', () => {
     const nav = page.getByRole('navigation', { name: '주 메뉴' });
     await expect(nav.getByRole('link')).toHaveText(['홈', '내 여행', '탐색', '공유 일정', '통계']);
     await expect(page.getByRole('link', { name: '알림함' })).toBeVisible();
-    await expect(page.getByRole('link', { name: '설정' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '설정', exact: true })).toBeVisible();
     const cta = page.getByRole('link', { name: '새 여행 계획' });
     await expect(cta).toBeVisible();
     await expect(cta).toHaveAttribute('href', '/trips/new');

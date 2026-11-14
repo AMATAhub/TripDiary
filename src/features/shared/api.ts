@@ -23,7 +23,7 @@ export function isMine(shared: Pick<SharedItinerary, 'author'>): boolean {
   return shared.author.id === LOCAL_AUTHOR_ID;
 }
 
-/** 이 여행으로 이미 내놓은 내 공유본 (같은 여행을 다시 내놓으면 이것을 고쳐요) */
+/** 이 여행으로 이미 공유한 내 공유본 (같은 여행을 다시 공유하면 이것을 고쳐요) */
 export function findPublished(list: readonly SharedItinerary[], tripId: string): SharedItinerary | undefined {
   return list.find((shared) => shared.tripId === tripId && isMine(shared));
 }
@@ -39,7 +39,7 @@ export interface SharedCatalog {
   loading: boolean;
   /** 둘러보기에 나오는 공개 일정 (차단한 작성자 제외, 내 공개 일정과 샘플 포함) */
   discover: SharedItinerary[];
-  /** 내가 내놓은 일정 (공개·링크만 모두) */
+  /** 내가 공유한 일정 (공개·링크만 모두) */
   mine: SharedItinerary[];
   /** 저장한 일정 (차단한 작성자 제외) */
   saved: SharedItinerary[];
@@ -120,7 +120,7 @@ export function useSharedActions(): SharedActions {
   return useMemo<SharedActions>(
     () => ({
       publish(trip, options) {
-        // 같은 여행을 다시 내놓으면 새 링크를 만들지 않고 기존 공유본을 고쳐요 (토큰·복사 수·처음 내놓은 시각 유지)
+        // 같은 여행을 다시 공유하면 새 링크를 만들지 않고 기존 공유본을 고쳐요 (토큰·복사 수·처음 공유한 시각 유지)
         const existing = findPublished(store.getState().shared, trip.id);
         const token = existing?.token ?? newShareToken();
         const result = tripToShared(trip, author, { token, visibility: options.visibility, includeNotes: options.includeNotes, now });

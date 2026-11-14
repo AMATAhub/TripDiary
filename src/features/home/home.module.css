@@ -254,13 +254,10 @@
   flex: none;
   font-size: 12px;
   font-weight: 700;
-  color: var(--ink);
+  color: var(--on-lime);
   padding: 2px 9px;
   border-radius: var(--radius-pill);
   background: var(--lime-soft);
-}
-:global(:root[data-theme='dark']) .dday {
-  color: #1c2e06;
 }
 .nextMeta {
   margin-top: 2px;
@@ -288,7 +285,7 @@
   border-radius: 50%;
   border: 2px solid #fff;
   background: var(--lime-soft);
-  color: #2f4208;
+  color: var(--on-lime);
   font-size: 11px;
   font-weight: 700;
   margin-left: -8px;

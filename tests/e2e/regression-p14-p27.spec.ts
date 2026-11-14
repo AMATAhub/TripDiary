@@ -123,7 +123,10 @@ test.describe('P14 다른 탭 변경', () => {
     await noteBox(tabB).fill('A 탭에서 쓴 첫째 날 감상 / B 탭에서 이어 쓴 말');
     await waitNoteSaved(tabB, 'demo-paris', parisStart, 'A 탭에서 쓴 첫째 날 감상 / B 탭에서 이어 쓴 말');
     await flush(tabB);
+    const day1Name = await noteBox(tabB).evaluate((el) => (el as HTMLTextAreaElement).labels?.[0]?.textContent ?? '');
     await tabB.getByRole('button', { name: '다음 날', exact: true }).click();
+    // 날짜가 실제로 넘어간 뒤(둘째 날 입력칸이 새로 그려진 뒤)에 써요 — 넘어가기 전에 쓰면 첫째 날에 들어가요
+    await expect(noteBox(tabB)).not.toHaveAccessibleName(day1Name);
     await noteBox(tabB).fill('B 탭에서 쓴 둘째 날 감상');
     await waitNoteSaved(tabB, 'demo-paris', day2, 'B 탭에서 쓴 둘째 날 감상');
     await flush(tabB);
@@ -346,10 +349,7 @@ test.describe('P17 다른 도시의 샘플 장소', () => {
     await expect(page.getByRole('button', { name: '직접 입력' })).toBeVisible();
   });
 
-  // 남은 문제: 교토 샘플 장소를 도쿄 여행에 담아도 "도시가 다르다"는 경고가 어디에도 없고,
-  // 추천 미리보기도 교토 장소를 도쿄 일정에 그대로 채워요 (경고는 "샘플 정보" 칩뿐).
   test('P17: 다른 도시의 샘플 장소를 담으면 도시가 다르다는 경고가 나와요', async ({ page }) => {
-    test.fail(true, 'P17 미해결: 도쿄 여행에 교토 샘플 장소를 담아도 도시 불일치 경고가 없어요 (src/features/plan/PlaceSearch·SavedPlaces·RecommendDialog)');
     await openWith(page, 0);
     await createTripViaForm(page, '도쿄 테스트', '일본 도쿄');
     await page.getByRole('button', { name: /교토 샘플 장소 보기/ }).click();
@@ -443,9 +443,9 @@ test.describe('P21 여행 중 다이어리', () => {
     await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.setFakeNow(new Date('2026-11-24T16:00:00Z')));
     await page.goto('/diary?debug=1');
     await debugReady(page);
-    await expect(page.getByText('DAY 4', { exact: true })).toBeVisible();
+    await expect(page.getByText('4일 차', { exact: true })).toBeVisible();
     await expect(page.getByText(/^11월 25일/).first()).toBeVisible();
-    await expect(page.getByText('DAY 1', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('1일 차', { exact: true })).toHaveCount(0);
   });
 });
 
@@ -513,9 +513,7 @@ test.describe('P23 공유 일정 출처', () => {
     expect(restored.origin).toEqual(copied.origin);
   });
 
-  // 남은 문제: 작성자와 원본 제목은 내 여행 카드에 글자로만 나오고, 원본 일정으로 가는 링크가 없어요.
   test('P23: 복사한 여행에서 원본 공유 일정으로 가는 링크가 보여요', async ({ page }) => {
-    test.fail(true, 'P23 부분 미해결: src/features/trips/TripCard.tsx는 작성자·제목을 글자로만 보여 주고 /shared/<token> 링크가 없어요');
     await openWith(page, 0);
     await copySharedSample(page, 'sample-kyoto');
     await page.goto('/trips?debug=1');
@@ -570,22 +568,22 @@ test.describe('P24 작성자 차단', () => {
 });
 
 test.describe('P25 플랫폼 순환', () => {
-  test('P25: 내 일정을 내놓으면 링크로 열리고 다른 사람이 내 여행으로 복사해 갈 수 있어요 (기기 안에서 한 바퀴)', async ({ page }) => {
+  test('P25: 내 일정을 공유하면 링크로 열리고 다른 사람이 내 여행으로 복사해 갈 수 있어요 (기기 안에서 한 바퀴)', async ({ page }) => {
     await openWith(page, 4);
     await page.goto('/explore?tab=shared&debug=1');
     await debugReady(page);
-    await page.getByRole('button', { name: '내 일정 내놓기' }).first().click();
+    await page.getByRole('button', { name: '내 일정 공유하기' }).first().click();
     await page.getByRole('button', { name: /교토 단풍 여행/ }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('radio', { name: /^공개/ }).check();
-    await dialog.getByRole('button', { name: /내놓기$/ }).last().click();
+    await dialog.getByRole('button', { name: /공유하기$/ }).last().click();
     await expect.poll(async () => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().shared.length)).toBe(1);
     await flush(page);
     const token = await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().shared[0]!.token);
 
-    // 내가 내놓은 일정에 나타나고, 링크로 열려요
+    // 내가 공유한 일정에 나타나고, 링크로 열려요
     await page.goto('/explore?tab=shared&debug=1');
-    await expect(page.getByRole('region', { name: '내가 내놓은 일정' }).or(page.locator('section[aria-labelledby="shared-mine"]')).getByText('교토 단풍 여행')).toBeVisible();
+    await expect(page.getByRole('region', { name: '내가 공유한 일정' }).or(page.locator('section[aria-labelledby="shared-mine"]')).getByText('교토 단풍 여행')).toBeVisible();
     await page.goto(`/shared/${token}?debug=1`);
     await debugReady(page);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('교토');

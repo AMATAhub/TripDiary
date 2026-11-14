@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter } from 'react-router';
 import { StoreProvider, useAppState, useStore } from '@/data/hooks';
 import type { AppStore, StoreNotice } from '@/data/store';
-import { startCloudSync } from '@/data/supabase/sync';
+import { isCloudConfigured } from '@/data/supabase/config';
 import { getFaults, subscribeFaults } from '@/debug/faults';
 import { ToastProvider, useToast } from '@/ui';
 import { AppRoutes } from './routes';
@@ -62,7 +62,19 @@ function StoreNotices() {
     return store.onNotice(show);
   }, [store, toast]);
   // 클라우드 동기화: 환경변수가 없거나 사용자가 켜지 않았으면 아무 일도 하지 않아요.
-  useEffect(() => startCloudSync(store), [store]);
+  // 동기화 코드(인증·병합 규칙)는 첫 화면에 필요 없어서 따로 불러와요. 설정이 없는 빌드는 아예 받지 않아요.
+  useEffect(() => {
+    if (!isCloudConfigured()) return;
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    void import('@/data/supabase/sync').then(({ startCloudSync }) => {
+      if (!cancelled) stop = startCloudSync(store);
+    });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [store]);
   return null;
 }
 

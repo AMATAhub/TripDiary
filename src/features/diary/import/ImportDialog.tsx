@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { usePreferences, useStore } from '@/data/hooks';
-import { type LocalDate, formatMonthDayWeek } from '@/domain/date';
+import { type LocalDate, formatMonthDayWeek, formatDayNumber } from '@/domain/date';
 import { type MatchCandidate, thresholdsFromPreferences } from '@/domain/photoMatch';
 import { tripDayNumber } from '@/domain/trip';
 import { type PhotoMeta, type Trip, newId } from '@/domain/types';
@@ -56,7 +56,7 @@ const ReviewRow = memo(function ReviewRow({ item, group, trip, currentDate, onCh
   const date = item.choice.date;
   const canInclude = group === 'linked' || group === 'choose' || group === 'outside';
   const dateOptions = useMemo(
-    () => [{ value: '', label: '날짜 고르기' }, ...tripDates(trip).map((value) => ({ value, label: `DAY ${tripDayNumber(trip, value)} · ${formatMonthDayWeek(value)}` }))],
+    () => [{ value: '', label: '날짜 고르기' }, ...tripDates(trip).map((value) => ({ value, label: `${formatDayNumber(tripDayNumber(trip, value) ?? 0)} · ${formatMonthDayWeek(value)}` }))],
     [trip],
   );
   const needsDate = group === 'outside' || (group === 'choose' && match?.status === 'no-time');

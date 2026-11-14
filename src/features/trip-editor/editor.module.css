@@ -62,7 +62,7 @@
 .suggestItem:hover,
 .suggestItem[data-active] {
   background: var(--lime-soft);
-  color: var(--pink-btn-text);
+  color: var(--on-lime);
 }
 .chips {
   display: flex;
@@ -119,7 +119,7 @@
   padding: 4px 12px;
   border-radius: var(--radius-pill);
   background: var(--lime-soft);
-  color: var(--pink-btn-text);
+  color: var(--on-lime);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -218,7 +218,7 @@
   touch-action: none;
 }
 .inRange .day {
-  color: var(--pink-btn-text);
+  color: var(--on-lime);
 }
 .day:hover {
   background: var(--hairline);

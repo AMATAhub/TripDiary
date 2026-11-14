@@ -81,7 +81,7 @@
 }
 .chipLime {
   background: var(--lime-soft);
-  color: #2f4208;
+  color: var(--on-lime);
 }
 .chipWarn {
   background: var(--warn-soft);
@@ -344,7 +344,7 @@ a.chip {
 .pageSub {
   margin-top: 2px;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--on-shell);
 }
 .pageActions {
   display: flex;
@@ -436,7 +436,12 @@ a.chip {
   background: var(--solid-card);
   color: var(--ink-2);
   box-shadow: var(--shadow-shell);
-  overflow: auto;
+  overflow: hidden;
+}
+/* 열려 있을 때만 세로 배치: 제목·행동 줄은 고정, 본문만 스크롤 */
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 .dialogWide {
   width: min(720px, calc(100vw - 28px));
@@ -449,17 +454,25 @@ a.chip {
   font-weight: 700;
   color: var(--ink);
   margin-bottom: 8px;
+  flex: 0 0 auto;
 }
 .dialogBody {
   font-size: 14px;
   line-height: 1.6;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  /* 본문 가장자리의 포커스 링이 잘리지 않게 */
+  margin-inline: -4px;
+  padding: 4px;
 }
 .dialogActions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   flex-wrap: wrap;
-  margin-top: 18px;
+  flex: 0 0 auto;
+  margin-top: 14px;
 }
 
 /* ───── 토스트 ───── */

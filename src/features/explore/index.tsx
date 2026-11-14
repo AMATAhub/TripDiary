@@ -17,7 +17,7 @@ export default function ExplorePage() {
   const [params, setParams] = useSearchParams();
   const shareParam = params.get('share');
   const tab: Tab = params.get('tab') === 'shared' || shareParam !== null ? 'shared' : 'destinations';
-  // ?share=로 들어오면 내놓기 대화상자를 바로 열어요. 닫으면 주소에서 지워요.
+  // ?share=로 들어오면 공유하기 대화상자를 바로 열어요. 닫으면 주소에서 지워요.
   const [manualOpen, setManualOpen] = useState(false);
   const publishOpen = manualOpen || shareParam !== null;
 

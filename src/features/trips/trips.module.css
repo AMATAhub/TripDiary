@@ -48,7 +48,7 @@
   padding: 2px 9px;
   border-radius: var(--radius-pill);
   background: var(--lime-soft);
-  color: var(--pink-btn-text);
+  color: var(--on-lime);
   font-size: 12px;
   font-weight: 700;
 }
@@ -124,7 +124,7 @@
 }
 .count {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--on-shell);
 }
 
 /* 카드 목록 */
@@ -231,4 +231,10 @@
   .iconActions {
     gap: 12px;
   }
+}
+
+.originLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

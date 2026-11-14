@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
-import { type LocalDate, formatMonthDayWeek } from '@/domain/date';
+import { type LocalDate, formatMonthDayWeek, formatDayNumber } from '@/domain/date';
 import { tripDayNumber } from '@/domain/trip';
 import type { PhotoMeta, Trip } from '@/domain/types';
 import { Button, Chip, EmptyState } from '@/ui';
@@ -92,7 +92,7 @@ export function PhotoAlbum({ trip, date, photos, onOpen, onImport }: { trip: Tri
           <section key={section.date} className={styles.albumSection} aria-label={`${formatMonthDayWeek(section.date)} 사진`}>
             {scope === 'trip' ? (
               <h3 className={styles.albumDay}>
-                DAY {tripDayNumber(trip, section.date) ?? '-'} · {formatMonthDayWeek(section.date)}
+                {formatDayNumber(tripDayNumber(trip, section.date) ?? 0)} · {formatMonthDayWeek(section.date)}
               </h3>
             ) : null}
             <div className={styles.albumGrid}>

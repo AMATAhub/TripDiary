@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { CalendarPlus, ChevronDown, EyeOff, Lock, MapPin, Trash2 } from 'lucide-react';
-import { type LocalDate, eachDate, formatMonthDay, weekdayKo } from '@/domain/date';
+import { CalendarPlus, ChevronDown, EyeOff, Lock, MapPin, Trash2, TriangleAlert } from 'lucide-react';
+import { type LocalDate, eachDate, formatMonthDay, weekdayKo, formatDayNumber } from '@/domain/date';
+import { FAR_PLACE_CHIP, placesFarFromDestinations } from '@/domain/destinationFit';
 import { type UnplacedPlace, priorityLabel } from '@/domain/schedule';
 import { sortSchedule } from '@/domain/trip';
 import type { Place, Trip } from '@/domain/types';
@@ -23,6 +24,7 @@ export function SavedPlaces({ trip, actions, selectedId, onSelect, defaultDate, 
   if (trip.places.length === 0) {
     return <EmptyState icon={MapPin} title="첫 장소를 담아 보세요" body="장소를 담으면 날짜와 시간을 직접 정하거나 추천 일정을 만들 수 있어요." />;
   }
+  const farIds = new Set(placesFarFromDestinations(trip).map((entry) => entry.place.id));
   return (
     <ul className={styles.savedList} aria-label="담은 장소">
       {trip.places.map((place) => (
@@ -35,13 +37,14 @@ export function SavedPlaces({ trip, actions, selectedId, onSelect, defaultDate, 
           onSelect={onSelect}
           defaultDate={defaultDate}
           unplaced={unplaced.find((entry) => entry.placeId === place.id)}
+          far={farIds.has(place.id)}
         />
       ))}
     </ul>
   );
 }
 
-function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate, unplaced }: { trip: Trip; place: Place; actions: PlanActions; selected: boolean; onSelect: (id: string) => void; defaultDate: LocalDate; unplaced?: UnplacedPlace }) {
+function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate, unplaced, far }: { trip: Trip; place: Place; actions: PlanActions; selected: boolean; onSelect: (id: string) => void; defaultDate: LocalDate; unplaced?: UnplacedPlace; far: boolean }) {
   const [open, setOpen] = useState(false);
   const [targetDate, setTargetDate] = useState<LocalDate>(defaultDate);
   const items = sortSchedule(trip.schedule.filter((item) => item.placeId === place.id));
@@ -92,6 +95,11 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
             공유 제외
           </Chip>
         ) : null}
+        {far ? (
+          <Chip variant="warn" icon={TriangleAlert} title="이 여행의 여행지에서 80km 넘게 떨어져 있어요">
+            {FAR_PLACE_CHIP}
+          </Chip>
+        ) : null}
         {place.source === 'sample' ? <Chip variant="warn">샘플 정보</Chip> : null}
         {place.lat === undefined ? <Chip variant="dashed">좌표 없음</Chip> : null}
       </div>
@@ -102,7 +110,7 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
           hideLabel
           value={date}
           onChange={setTargetDate}
-          options={dates.map((value, index) => ({ value, label: `${index + 1}일 차 · ${formatMonthDay(value)} ${weekdayKo(value)}` }))}
+          options={dates.map((value, index) => ({ value, label: `${formatDayNumber(index + 1)} · ${formatMonthDay(value)} ${weekdayKo(value)}` }))}
           className={styles.quickSelect}
         />
         <Button size="sm" icon={CalendarPlus} onClick={() => actions.addToSchedule(place.id, date)}>
@@ -149,7 +157,7 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
               </Chip>
               <span className={styles.fineNote}>
                 {place.shareExclude
-                  ? '켜져 있어요. 일정을 내놓을 때 이 장소와 그 일정은 빠져요.'
+                  ? '켜져 있어요. 일정을 공유할 때 이 장소와 그 일정은 빠져요.'
                   : place.category === '숙소'
                     ? '숙소는 켜지 않아도 공유 일정에 들어가지 않아요.'
                     : '집·숙소처럼 알리고 싶지 않은 곳이면 켜 주세요.'}

@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
-import { type LocalDate, formatMonthDayWeek } from '@/domain/date';
+import { type LocalDate, formatMonthDayWeek, formatDayNumber } from '@/domain/date';
 import { type Conflict } from '@/domain/schedule';
 import { placeById } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
@@ -96,7 +96,7 @@ export function DayTimeline({
   return (
     <section className={styles.day} aria-labelledby={headingId}>
       <h3 className={styles.dayTitle} id={headingId}>
-        {dayNumber ? <span className={styles.dayNumber}>{dayNumber}일 차</span> : <span className={styles.dayNumberOut}>기간 밖</span>}
+        {dayNumber ? <span className={styles.dayNumber}>{formatDayNumber(dayNumber)}</span> : <span className={styles.dayNumberOut}>기간 밖</span>}
         {formatMonthDayWeek(date)}
         <span className={styles.dayCount}>{items.length > 0 ? `${items.length}곳` : ''}</span>
       </h3>

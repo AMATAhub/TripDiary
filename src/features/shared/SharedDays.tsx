@@ -1,4 +1,4 @@
-import { formatDuration, formatTimeKo } from '@/domain/date';
+import { formatDuration, formatTimeKo, formatDayNumber } from '@/domain/date';
 import { groupByDay } from '@/domain/share';
 import type { SharedItem, SharedItinerary } from '@/domain/types';
 import { Card, Chip, RouteMap } from '@/ui';
@@ -16,9 +16,9 @@ export function SharedDays({ shared }: { shared: Pick<SharedItinerary, 'items' |
       {groups.map((group) => {
         const route = points(group.items);
         return (
-          <Card key={group.day} as="article" label={`${group.day}일차`} className={styles.day}>
+          <Card key={group.day} as="article" label={formatDayNumber(group.day)} className={styles.day}>
             <div className={styles.dayHead}>
-              <h3 className={styles.dayTitle}>{group.day}일차</h3>
+              <h3 className={styles.dayTitle}>{formatDayNumber(group.day)}</h3>
               <span className={styles.dayCount}>{group.items.length > 0 ? `${group.items.length}곳` : '쉬는 날'}</span>
             </div>
             {group.items.length === 0 ? (
@@ -45,7 +45,7 @@ export function SharedDays({ shared }: { shared: Pick<SharedItinerary, 'items' |
             )}
             {route.length > 0 ? (
               <div className={styles.dayMap}>
-                <RouteMap points={route} label={`${group.day}일차 경로: ${route.map((point) => point.name).join(', ')}`} />
+                <RouteMap points={route} label={`${formatDayNumber(group.day)} 경로: ${route.map((point) => point.name).join(', ')}`} />
               </div>
             ) : null}
           </Card>

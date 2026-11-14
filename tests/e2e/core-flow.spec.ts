@@ -337,7 +337,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await next.getByRole('link', { name: '오늘 기록하기' }).click();
     await expect(page.getByRole('heading', { level: 1, name: '여행 다이어리' })).toBeVisible();
     const dayNav = page.getByRole('navigation', { name: '여행 날짜 이동' });
-    await expect(dayNav).toContainText('DAY 1');
+    await expect(dayNav).toContainText('1일 차');
     await expect(dayNav).toContainText(`${dates.month}월 3일`);
     await expect(dayNav).toContainText('오늘');
     const files = await testPhotos(page, SENSOJI);
@@ -399,19 +399,19 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await expect(mapStat(page, '여행한 날')).toHaveText('4');
     await expect(homeCard(page, 'home-past')).toContainText(`도쿄, 일본${dates.month}월 3 – 6일`);
 
-    // ⑭ 공유 미리보기 (내놓지는 않아요)
+    // ⑭ 공유 미리보기 (공유하지는 않아요)
     await page.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '공유 일정' }).click();
-    await page.getByRole('button', { name: '내 일정 내놓기' }).first().click();
-    const publish = page.getByRole('dialog', { name: '내 일정 내놓기' });
+    await page.getByRole('button', { name: '내 일정 공유하기' }).first().click();
+    const publish = page.getByRole('dialog', { name: '내 일정 공유하기' });
     await publish.getByRole('list', { name: '내 여행' }).getByRole('button', { name: new RegExp(TRIP_NAME) }).click();
-    const preview = page.getByRole('dialog', { name: '이 내용을 내놓을까요?' });
+    const preview = page.getByRole('dialog', { name: '이 내용을 공유할까요?' });
     await expect(preview).toContainText('4일 · 4곳');
     const previewBody = preview.getByRole('region', { name: '공개될 일정 미리보기' });
     for (const place of PLACES) await expect(previewBody).toContainText(place.name);
     await expect(preview).toContainText(/공개되지 않아요\s*사진/);
     await shot('share-preview');
     await preview.getByRole('button', { name: '뒤로' }).click();
-    await page.getByRole('dialog', { name: '내 일정 내놓기' }).getByRole('button', { name: '닫기' }).click();
+    await page.getByRole('dialog', { name: '내 일정 공유하기' }).getByRole('button', { name: '닫기' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // ⑮ 기록 백업 내려받기
@@ -519,7 +519,6 @@ test.describe('핵심 흐름에서 드러난 결함', () => {
   // (src/features/diary/index.tsx "이 날 한눈에" 블록) 숫자와 문장이 같은 기준이어야 해요.
   test('다이어리 "이 날 한눈에"의 다녀옴 숫자와 문장이 서로 맞아요', async ({ page }) => {
     test.setTimeout(120_000);
-    test.fail(true, 'P28: 다녀옴 숫자(방문 기록 수)와 "n곳 중 m곳을 다녀왔어요"(사진 연결 포함)의 기준이 달라요');
     await tripWithPhotos(page);
     const summary = page.getByRole('region', { name: '이 날 한눈에' });
     await expect(summary).toContainText('계획한 1곳 중 1곳을 다녀왔어요.');

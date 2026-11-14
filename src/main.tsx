@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { preloadLoadVariant } from '@/app/background';
 import { App } from '@/app/App';
+import { preloadRoute } from '@/app/routes';
 import { createAppStore } from '@/data/createStore';
 import '@/ui/global.css';
 
@@ -12,6 +13,9 @@ preloadLoadVariant();
 if (window.location.hash.startsWith('#/')) {
   window.history.replaceState(null, '', window.location.hash.slice(1));
 }
+
+// 첫 화면 코드는 저장소를 여는 동안 같이 받아요 (store → 화면 코드 순서로 기다리지 않게).
+preloadRoute(window.location.pathname);
 
 const container = document.getElementById('root');
 if (!container) throw new Error('root element not found');
