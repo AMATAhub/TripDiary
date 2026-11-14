@@ -40,8 +40,8 @@ export function loadWorld(detail: GeoDetail = '110m'): Promise<CountryFeature[]>
   return cached;
 }
 
-/** 화면에서 세계 전체(800px 폭) 대비 몇 배로 커 보이면 1:50m로 바꿀지. 이보다 작으면 1:110m와 구분이 안 돼요. */
-export const DETAIL_ZOOM = 3;
+/** 세계 전체가 화면에서 1200px(= 800px × 1.5)보다 넓게 그려질 만큼 확대되면 1:50m로 바꿔요. 그보다 작으면 1:110m와 구분이 거의 안 돼요. */
+export const DETAIL_ZOOM = 1.5;
 
 /**
  * 1:50m가 필요한지. 1:110m에는 작은 나라(싱가포르·홍콩·몰타 등 61곳)가 없어서,
