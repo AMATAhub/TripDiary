@@ -15,10 +15,11 @@ docx/pdf/pptx/xlsx/skill-creator/claude-api from anthropics/skills are not copie
 
 Run `scripts/setup-claude-tools.sh` once per machine (installs `agent-browser` and `astryx` CLIs).
 
-In Claude Code cloud containers, point agent-browser at the pre-installed Chromium:
+The script also runs `agent-browser install`, which downloads the current Chrome for Testing; agent-browser finds it automatically, so do not set `AGENT_BROWSER_EXECUTABLE_PATH` (the Chromium pre-installed at `/opt/pw-browsers/chromium` in cloud containers is outdated).
+
+In Claude Code cloud containers, also set:
 
 ```bash
-export AGENT_BROWSER_EXECUTABLE_PATH=/opt/pw-browsers/chromium
 export AGENT_BROWSER_ARGS=--no-sandbox
 export AGENT_BROWSER_CA_CERT=/root/.ccr/ca-bundle.crt
 ```

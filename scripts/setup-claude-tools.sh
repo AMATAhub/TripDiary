@@ -3,5 +3,6 @@
 set -euo pipefail
 command -v agent-browser >/dev/null || npm i -g agent-browser
 command -v astryx >/dev/null || npm i -g @astryxdesign/cli
-# Use the pre-installed Chromium in Claude Code cloud containers; elsewhere download Chrome for Testing.
-if [ ! -x /opt/pw-browsers/chromium ]; then agent-browser install; fi
+# Download the current Chrome for Testing for agent-browser (no-op when already installed).
+# The Chromium pre-installed in Claude Code cloud containers lags behind stable releases.
+agent-browser install
