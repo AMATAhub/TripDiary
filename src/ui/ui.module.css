@@ -1,0 +1,637 @@
+/* 공용 부품 스타일. 색·반경·간격은 전부 tokens.css 변수만 써요. */
+
+/* ───── 카드 ───── */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--pad-card);
+  border-radius: var(--radius-card);
+  background: var(--glass-card);
+  overflow: hidden;
+}
+.cardStrong {
+  background: var(--glass-card-strong);
+}
+.cardFlush {
+  padding: 0;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  margin-bottom: 10px;
+  flex: none;
+}
+.cardTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.cardHeadRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.onPhoto .cardTitle {
+  color: var(--on-photo);
+}
+
+/* ───── 칩 ───── */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+  transition: filter 120ms var(--ease), background-color 120ms var(--ease);
+}
+.chipPhoto {
+  background: var(--glass-on-photo);
+  color: var(--on-photo);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.chipDashed {
+  background: transparent;
+  border: 1.5px dashed var(--hairline-strong);
+  color: var(--muted);
+}
+.chipPink {
+  background: var(--pink);
+  color: var(--pink-btn-text);
+}
+.chipLime {
+  background: var(--lime-soft);
+  color: #2f4208;
+}
+.chipWarn {
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+.chipSelected {
+  background: var(--ink);
+  color: #fff;
+}
+:global(:root[data-theme='dark']) .chipSelected {
+  background: #f1f6fa;
+  color: #14262f;
+}
+button.chip:hover,
+a.chip:hover {
+  filter: brightness(1.04);
+}
+button.chip,
+a.chip {
+  cursor: pointer;
+}
+/* 터치 영역 44px 확보 (보이는 높이는 28px 그대로) */
+button.chip::after,
+a.chip::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+button.chip,
+a.chip {
+  position: relative;
+  overflow: visible;
+}
+
+/* ───── 버튼 ───── */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: filter 120ms var(--ease), background-color 120ms var(--ease), opacity 120ms;
+}
+.button:disabled {
+  opacity: 0.5;
+}
+.buttonPrimary {
+  background: var(--pink);
+  color: var(--pink-btn-text);
+}
+.buttonPrimary:hover:not(:disabled) {
+  filter: brightness(0.97) saturate(1.1);
+}
+.buttonGhost {
+  background: var(--glass-chip);
+  color: var(--ink);
+}
+.buttonGhost:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+.buttonQuiet {
+  background: transparent;
+  color: var(--ink-2);
+}
+.buttonQuiet:hover:not(:disabled) {
+  background: var(--hairline);
+}
+.buttonDanger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.buttonSmall {
+  min-height: 32px;
+  padding: 0 13px;
+  font-size: 12px;
+}
+.buttonBlock {
+  width: 100%;
+}
+@media (max-width: 767px) {
+  .button {
+    min-height: 44px;
+  }
+  .buttonSmall {
+    min-height: 44px;
+  }
+}
+
+.iconButton {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--glass-chip);
+  color: var(--ink);
+  flex: none;
+  transition: filter 120ms var(--ease);
+}
+.iconButton::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.iconButton:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.iconButton:disabled {
+  opacity: 0.45;
+}
+.iconButtonPhoto {
+  background: var(--glass-on-photo);
+  color: var(--on-photo);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.iconButtonSmall {
+  width: 28px;
+  height: 28px;
+}
+.iconButtonSmall::after {
+  inset: -8px;
+}
+.iconButtonBare {
+  background: transparent;
+}
+
+/* ───── 알약 탭 (메뉴 트랙) ───── */
+.track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--nav-track);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.track::-webkit-scrollbar {
+  display: none;
+}
+.trackThumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  transition: transform var(--dur-nav) var(--ease), width var(--dur-nav) var(--ease);
+  pointer-events: none;
+}
+.trackItem {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  flex: none;
+}
+.trackItemActive {
+  font-weight: 700;
+  color: var(--ink);
+}
+@media (max-width: 767px) {
+  .trackItem {
+    height: 40px;
+    padding: 0 14px;
+  }
+}
+
+/* ───── 입력 ───── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.fieldLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.fieldHint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.fieldError {
+  font-size: 12px;
+  color: var(--danger);
+}
+.input,
+.textarea,
+.select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--hairline-strong);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font-size: 14px;
+}
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--muted);
+}
+.textarea {
+  min-height: 110px;
+  resize: vertical;
+  line-height: 1.6;
+}
+.input:focus-visible,
+.textarea:focus-visible,
+.select:focus-visible {
+  border-radius: var(--radius-field);
+}
+.inputInvalid {
+  border-color: var(--danger);
+}
+/* iOS에서 입력 시 확대되지 않게 */
+@media (max-width: 767px) {
+  .input,
+  .textarea,
+  .select {
+    font-size: 16px;
+  }
+}
+
+/* ───── 화면 머리 ───── */
+.pageHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.pageTitle {
+  font-size: var(--fs-title);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.pageSub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pageActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ───── 이미지 ───── */
+.cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--glass-card);
+}
+.coverImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.coverLoading {
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+/* ───── 상태 ───── */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 18px;
+  text-align: center;
+  border-radius: var(--radius-media);
+  border: 1.5px dashed var(--hairline-strong);
+  color: var(--muted);
+  min-height: 140px;
+}
+.emptyTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.emptyActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 6px;
+}
+.skeleton {
+  border-radius: var(--radius-media);
+  background: var(--glass-card-strong);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-field);
+  font-size: 12px;
+  line-height: 1.5;
+  background: var(--glass-chip);
+  color: var(--ink-2);
+}
+.noteWarn {
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+.noteError {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.note svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* ───── 대화상자 ───── */
+.dialog {
+  width: min(480px, calc(100vw - 28px));
+  max-height: min(86dvh, 720px);
+  padding: 22px;
+  border: 1px solid var(--shell-border);
+  border-radius: var(--radius-card);
+  background: var(--solid-card);
+  color: var(--ink-2);
+  box-shadow: var(--shadow-shell);
+  overflow: auto;
+}
+.dialogWide {
+  width: min(720px, calc(100vw - 28px));
+}
+.dialog::backdrop {
+  background: rgb(16 32 40 / 0.45);
+}
+.dialogTitle {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.dialogBody {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+/* ───── 토스트 ───── */
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(440px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 10px 10px 16px;
+  min-height: 48px;
+  border-radius: 16px;
+  background: #182838;
+  color: #fff;
+  font-size: 13px;
+  pointer-events: auto;
+  box-shadow: 0 10px 30px rgb(16 32 40 / 0.3);
+}
+.toastError {
+  background: #7a1c16;
+}
+.toastAction {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--pink);
+  color: var(--pink-btn-text);
+  font-weight: 700;
+  font-size: 12px;
+}
+@media (max-width: 767px) {
+  /* 하단 메뉴가 토스트를 가리지 않게 */
+  .toasts {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ───── 지도 ───── */
+.mapWrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+  background: var(--map-sea);
+}
+.mapSvg {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.mapCountry {
+  fill: var(--map-land);
+  stroke: var(--map-border);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.mapVisited {
+  fill: var(--pink);
+}
+.mapPlanned {
+  fill: url(#ttn-hatch);
+}
+.mapCountryActive {
+  cursor: pointer;
+}
+.mapCountryActive:focus-visible {
+  outline: none;
+  box-shadow: none;
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+.mapCityDot {
+  fill: #182838;
+}
+.mapCityLabel {
+  font-size: 11px;
+  font-weight: 600;
+  fill: #182838;
+  paint-order: stroke;
+  stroke: rgb(255 255 255 / 0.85);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.mapZoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mapTooltip {
+  position: absolute;
+  z-index: 2;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: #182838;
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -130%);
+}
+.mapLegend {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.55);
+  font-size: 11px;
+  color: #3b4a54;
+  white-space: nowrap;
+}
+.mapLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.legendDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgb(24 40 56 / 0.25);
+}
+.mapState {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+  font-size: 12px;
+  color: #3b4a54;
+}
+.routeLine {
+  fill: none;
+  stroke: #182838;
+  stroke-width: 1.6px;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+.routeDot {
+  fill: #182838;
+  stroke: #fff;
+  stroke-width: 1.5px;
+}
+.routeNum {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #fff;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.routeStreet {
+  stroke: rgb(255 255 255 / 0.9);
+  stroke-linecap: round;
+}
