@@ -96,30 +96,6 @@
   gap: 8px;
 }
 
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
-  font-size: 12px;
-}
-.linkButton {
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--ink-2);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-  border-radius: 8px;
-}
-.linkButton:focus-visible {
-  box-shadow: var(--focus-ring);
-  outline: none;
-}
-
 .account {
   display: grid;
   gap: 10px;

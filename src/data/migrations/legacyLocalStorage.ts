@@ -223,8 +223,12 @@ export async function browserThumbnail(blob: Blob): Promise<ThumbnailResult | nu
   }
 }
 
+/** IndexedDB에서 읽은 값은 믿지 않아요: Blob이고, 비어 있지 않고, 크기 한도 안이고, 이미지 형식일 때만. */
 function isUsableBlob(value: unknown): value is Blob {
-  return typeof Blob !== 'undefined' && value instanceof Blob && value.size > 0 && value.size <= LIMITS.maxPhotoBytes && IMAGE_TYPES.has(value.type);
+  const tag = Object.prototype.toString.call(value);
+  if (tag !== '[object Blob]' && tag !== '[object File]') return false;
+  const blob = value as Blob;
+  return typeof blob.size === 'number' && blob.size > 0 && blob.size <= LIMITS.maxPhotoBytes && IMAGE_TYPES.has(blob.type);
 }
 
 /**
@@ -261,6 +265,8 @@ export async function migrateLegacyData(store: AppStore, deps: LegacyMigrationDe
   const scopes: string[] = [];
   let legacyPreferences: unknown;
   let legacyBlocked: unknown;
+  const skippedSamples = new Set<string>();
+  const photoIds = new Set<string>();
   let readable = 0;
   let legacyTripCount = 0;
   for (const { scope, raw } of keys.scopes) {
@@ -279,16 +285,21 @@ export async function migrateLegacyData(store: AppStore, deps: LegacyMigrationDe
     const photoTrips = new Set(converted.photos.map((photo) => photo.meta.tripId));
     for (const trip of converted.trips) {
       if (tripIds.has(trip.id)) continue; // 같은 여행이 다른 범위에도 있어요 (로그인 전후 복사)
-      if (isLegacySampleId(trip.id) && !photoTrips.has(trip.id)) continue;
+      if (isLegacySampleId(trip.id) && !photoTrips.has(trip.id)) {
+        skippedSamples.add(trip.id);
+        continue;
+      }
       tripIds.add(trip.id);
       trips.push(trip);
     }
     for (const photo of converted.photos) {
-      if (tripIds.has(photo.meta.tripId) && !photos.some((item) => item.meta.id === photo.meta.id)) photos.push({ ...photo, scope });
+      if (!tripIds.has(photo.meta.tripId) || photoIds.has(photo.meta.id)) continue;
+      photoIds.add(photo.meta.id);
+      photos.push({ ...photo, scope });
     }
   }
   if (readable === 0) return result('failed', { scopes, skipped });
-  const samplesSkipped = countSamples(keys.scopes) - trips.filter((trip) => trip.isSample).length;
+  for (const trip of trips) skippedSamples.delete(trip.id);
 
   // 2) 사진 복사 (원본 DB는 읽기만)
   let photosCopied = 0;
@@ -392,7 +403,7 @@ export async function migrateLegacyData(store: AppStore, deps: LegacyMigrationDe
     scopes,
     tripsImported,
     tripsAlreadyPresent: imported.skipped,
-    samplesSkipped: Math.max(0, samplesSkipped),
+    samplesSkipped: skippedSamples.size,
     photosCopied,
     photosWithoutThumbnail,
     photosMissing,
@@ -408,18 +419,4 @@ function remember(map: Map<string, { id: string; cover: boolean }[]>, photo: Leg
   const list = map.get(photo.meta.tripId) ?? [];
   list.push({ id: photo.meta.id, cover: photo.cover });
   map.set(photo.meta.tripId, list);
-}
-
-/** 원본에 있던 샘플 여행 수 (범위 사이 중복 제외) */
-function countSamples(scopes: Array<{ raw: string | null }>): number {
-  const ids = new Set<string>();
-  for (const { raw } of scopes) {
-    const envelope = readLegacyEnvelope(raw, MAX_ENVELOPE_CHARS);
-    if (!envelope.ok || !Array.isArray(envelope.state.trips)) continue;
-    for (const trip of envelope.state.trips) {
-      const id = typeof trip === 'object' && trip !== null ? (trip as { id?: unknown }).id : undefined;
-      if (isLegacySampleId(id)) ids.add(id as string);
-    }
-  }
-  return ids.size;
 }

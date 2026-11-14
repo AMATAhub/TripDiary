@@ -54,11 +54,15 @@ const CHANNEL = 'ttotteona:sync:v2';
 
 /** 첫 실행 처리(샘플 넣기·원본 기록 옮기기)를 마쳤는지 표시하는 meta 키 */
 export const FIRST_RUN_KEY = 'first-run-done';
+/** 원본 앱 기록 옮기기를 마쳤는지 표시하는 meta 키 (migrations/legacyLocalStorage와 같은 값) */
+export const LEGACY_MIGRATED_KEY = 'legacy-migrated';
 
 export class AppStore {
   private state: AppState;
   private listeners = new Set<Listener>();
   private noticeListeners = new Set<NoticeListener>();
+  /** 화면이 뜨기 전에 생긴 안내(원본 기록 옮기기 결과 등). 화면이 뜨면 한 번 보여 줘요. */
+  readonly startupNotices: StoreNotice[] = [];
   private queues = new Map<string, Promise<void>>();
   private pending = new Map<string, number>();
   private channel: BroadcastChannel | undefined;
@@ -464,6 +468,8 @@ export class AppStore {
     await this.repo.clearAll();
     // 초기화한 뒤에는 체험용 샘플을 다시 넣지 않아요.
     await this.repo.setMeta(FIRST_RUN_KEY, true);
+    // 원본 기록도 다시 옮겨 오지 않게 표시를 남겨요 (원본 자체는 그대로 있어요).
+    await this.repo.setMeta(LEGACY_MIGRATED_KEY, true);
     await this.reloadAll();
     this.broadcast({ type: 'reset' });
   }

@@ -310,6 +310,9 @@ create policy blocks_delete_own on public.blocks
   for delete to authenticated using (blocker_id = (select auth.uid()));
 
 revoke all on public.blocks from anon;
+-- list_public_shared()(security invoker)가 비로그인 상태에서도 blocks 를 참조할 수 있게 select 만 줘요.
+-- anon 용 정책이 없으므로 실제로 보이는 행은 0개예요.
+grant select on public.blocks to anon;
 
 -- ───────────────────────────── reports ─────────────────────────────
 

@@ -18,6 +18,7 @@ test.describe('앱 셸', () => {
 
   test('본문으로 건너뛰기 링크가 키보드 첫 Tab에 나타나요', async ({ page }) => {
     await page.goto('/');
+    await expect(page.getByRole('navigation', { name: '주 메뉴' })).toBeVisible(); // 화면이 그려진 뒤에 눌러요
     await page.keyboard.press('Tab');
     const skip = page.getByRole('link', { name: '본문으로 건너뛰기' });
     await expect(skip).toBeFocused();
@@ -78,23 +79,34 @@ test.describe('메뉴 이동', () => {
     const nav = page.getByRole('navigation', { name: '주 메뉴' });
     const thumb = nav.locator('[class*="navThumb"]');
     await expect(thumb).toBeVisible();
+    // 트랙(하얀 알약)은 현재 메뉴 항목 바로 아래에 와요 (전환이 끝날 때까지 기다려요)
+    const expectThumbUnder = async (label: string) => {
+      const link = nav.getByRole('link', { name: label });
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      await expect
+        .poll(async () => {
+          const [t, l] = await Promise.all([thumb.boundingBox(), link.boundingBox()]);
+          return t && l ? Math.round(Math.abs(t.x - l.x) + Math.abs(t.width - l.width)) : 999;
+        })
+        .toBeLessThanOrEqual(2);
+    };
+    await expectThumbUnder('홈');
     const home = await thumb.boundingBox();
 
     await nav.getByRole('link', { name: '공유 일정' }).click();
     await expect(page).toHaveURL(/\/explore\?tab=shared$/);
     await expect(nav.locator('[aria-current="page"]')).toHaveText('공유 일정');
-    await expect.poll(async () => (await thumb.boundingBox())?.x ?? 0).toBeGreaterThan((home?.x ?? 0) + 20);
-    const shared = await thumb.boundingBox();
+    await expectThumbUnder('공유 일정');
+    expect((await thumb.boundingBox())?.x ?? 0).toBeGreaterThan((home?.x ?? 0) + 20);
 
     await nav.getByRole('link', { name: '탐색' }).click();
     await expect(page).toHaveURL(/\/explore$/);
     await expect(nav.locator('[aria-current="page"]')).toHaveText('탐색');
-    await expect.poll(async () => (await thumb.boundingBox())?.x ?? 0).toBeLessThan((shared?.x ?? 0) - 20);
+    await expectThumbUnder('탐색');
 
     await nav.getByRole('link', { name: '홈' }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(nav.locator('[aria-current="page"]')).toHaveText('홈');
-    await expect.poll(async () => Math.abs(((await thumb.boundingBox())?.x ?? 0) - (home?.x ?? 0))).toBeLessThan(2);
+    await expectThumbUnder('홈');
   });
 
   test('화면을 옮기면 포커스가 본문으로 가요', async ({ page }) => {
@@ -172,5 +184,20 @@ test.describe('주소로 바로 들어가기', () => {
     await expect(page.getByText('찾는 화면이 없어요')).toBeVisible();
     await page.getByRole('link', { name: '홈으로' }).click();
     await expect(page).toHaveURL(/\/$/);
+  });
+});
+
+test.describe('알려진 결함 (test.fail로 기록)', () => {
+  // index.html의 <link rel="preload" imagesrcset="768w 1280w 1920w" imagesizes="100vw">는 390px·DPR 2(=780px 필요)에서
+  // 768w가 모자라 1280w를 내려받아요. 셸은 모바일에서 sea-768.webp만 쓰므로 3초 뒤
+  // "preloaded using link preload but not used" 경고가 콘솔에 떠요. 고침: media 조건으로 구간별 preload로 나누기.
+  test.fail('모바일 배경 preload가 실제로 쓰여서 콘솔 경고가 없어야 해요', async ({ page }, testInfo) => {
+    test.skip(!isMobile(testInfo.project.name), '모바일 전용');
+    const warnings: string[] = [];
+    page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text()));
+    await page.goto('/');
+    await expect(page.getByRole('navigation', { name: '주 메뉴' })).toBeVisible();
+    await page.waitForTimeout(4500);
+    expect(warnings).toEqual([]);
   });
 });

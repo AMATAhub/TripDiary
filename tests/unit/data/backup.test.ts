@@ -232,9 +232,9 @@ describe('parseBackupFile', () => {
       cover: 'asset:https://evil.example/x.png',
       places: trip!.places.map((place, i) => (i === 0 ? { ...place, image: 'javascript:alert(1)', url: 'javascript:alert(1)' } : place)),
       schedule: [...trip!.schedule, { ...trip!.schedule[0]!, id: 'dangling', placeId: 'nowhere' }],
-      __proto__: { polluted: true },
     };
-    const parsed = parseBackupText(JSON.stringify({ app: 'ttotteona', schemaVersion: 2, exportedAt: '2026-11-14T00:00:00.000Z', trips: [evil] }));
+    const text = JSON.stringify({ app: 'ttotteona', schemaVersion: 2, exportedAt: '2026-11-14T00:00:00.000Z', trips: [evil] }).replace('"app":', '"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"app":');
+    const parsed = parseBackupText(text);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     const out = parsed.trips[0]!;
@@ -243,6 +243,7 @@ describe('parseBackupFile', () => {
     expect(out.places[0]?.url).toBeUndefined();
     expect(out.schedule.some((s) => s.id === 'dangling')).toBe(false);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect((out as unknown as Record<string, unknown>).polluted).toBeUndefined();
   });
 });
 
@@ -269,7 +270,7 @@ describe('helpers', () => {
     let clicked: HTMLAnchorElement | null = null;
     const originalClick = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement) {
-      clicked = this;
+      clicked = document.querySelector('a');
     };
     try {
       downloadBlob(new Blob(['{}']), '../evil<name>.json');

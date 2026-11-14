@@ -79,7 +79,7 @@ test.describe('홈 (여행 4개)', () => {
     await expect(map.locator('path[class*="mapVisited"]').first()).toBeAttached();
     expect(await map.locator('path[class*="mapVisited"]').count()).toBeGreaterThanOrEqual(3); // 일본·이탈리아·스페인
     expect(await map.locator('path[class*="mapPlanned"]').count()).toBeGreaterThanOrEqual(1); // 프랑스
-    const legend = map.locator('[class*="mapLegend"]');
+    const legend = map.locator('div[class*="mapLegend_"]');
     await expect(legend).toBeVisible();
     await expect(legend).toContainText('다녀옴');
     await expect(legend).toContainText('계획');

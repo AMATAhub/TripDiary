@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter } from 'react-router';
 import { StoreProvider, useAppState, useStore } from '@/data/hooks';
-import type { AppStore } from '@/data/store';
+import type { AppStore, StoreNotice } from '@/data/store';
+import { startCloudSync } from '@/data/supabase/sync';
 import { getFaults, subscribeFaults } from '@/debug/faults';
 import { ToastProvider, useToast } from '@/ui';
 import { AppRoutes } from './routes';
@@ -52,14 +53,16 @@ function ThemeSync() {
 function StoreNotices() {
   const store = useStore();
   const toast = useToast();
-  useEffect(
-    () =>
-      store.onNotice((notice) => {
-        if (notice.kind === 'synced-from-tab') toast.show({ message: notice.message });
-        else toast.error(notice.message);
-      }),
-    [store, toast],
-  );
+  useEffect(() => {
+    const show = (notice: StoreNotice) => {
+      if (notice.kind === 'synced-from-tab') toast.show({ message: notice.message, durationMs: 6000 });
+      else toast.error(notice.message);
+    };
+    store.startupNotices.splice(0).forEach(show);
+    return store.onNotice(show);
+  }, [store, toast]);
+  // 클라우드 동기화: 환경변수가 없거나 사용자가 켜지 않았으면 아무 일도 하지 않아요.
+  useEffect(() => startCloudSync(store), [store]);
   return null;
 }
 

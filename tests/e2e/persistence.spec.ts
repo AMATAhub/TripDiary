@@ -39,9 +39,8 @@ test.describe('저장과 새로고침', () => {
     expect(await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips.length)).toBe(0);
   });
 
-  // store.clearAll()은 "처음 실행했음" 표시(meta)까지 지워서, 새로고침하면 체험용 샘플 여행이 다시 생겨요.
-  // "빈 여행장으로 초기화"가 새로고침 뒤에도 비어 있어야 한다면 결함이에요 (src/data/store.ts clearAll / createStore.ts).
-  test.fail('store.clearAll() 뒤 새로고침해도 여행장이 비어 있어야 해요', async ({ page }) => {
+  // 회귀: clearAll이 "처음 실행했음" 표시까지 지우면 새로고침 때 체험용 샘플 여행이 다시 생겼어요 (지금은 고쳐져 있어요).
+  test('store.clearAll() 뒤 새로고침해도 여행장이 비어 있어요', async ({ page }) => {
     await openDebug(page);
     await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.clearAll());
     await page.reload();

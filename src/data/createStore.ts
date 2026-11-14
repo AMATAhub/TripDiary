@@ -2,6 +2,7 @@ import { dateInTimeZone, deviceTimeZone } from '@/domain/date';
 import { getNow } from '@/platform/clock';
 import { IdbRepository } from './idbRepository';
 import { MemoryRepository } from './memoryRepository';
+import { migrateLegacyData } from './migrations/legacyLocalStorage';
 import { sampleKyotoTrip } from './seed';
 import { AppStore, FIRST_RUN_KEY } from './store';
 
@@ -16,12 +17,17 @@ export async function createAppStore(): Promise<AppStore> {
   if (store.getState().status === 'error') {
     await store.swapRepository(new MemoryRepository());
   }
+  // 원본 앱(localStorage·keyval-store)이 남긴 기록을 새 저장소로 옮겨요. 원본은 지우지 않아요.
+  const legacy = await migrateLegacyData(store);
+  if (legacy.message) {
+    store.startupNotices.push({ kind: legacy.status === 'failed' || legacy.status === 'partial' ? 'save-failed' : 'synced-from-tab', message: legacy.message });
+  }
   try {
     const repo = store.repository;
     const done = await repo.getMeta<boolean>(FIRST_RUN_KEY);
     if (!done) {
-      // 원본(localStorage) 기록 옮기기는 src/data/migrations 에서 이 뒤에 실행해요.
-      if (store.getState().trips.length === 0) {
+      // 원본에서 "빈 여행장으로 시작"을 골랐던 사람에게는 샘플을 넣지 않아요.
+      if (store.getState().trips.length === 0 && !legacy.legacyHadEmptyJournal) {
         const today = dateInTimeZone(getNow(), deviceTimeZone());
         await store.importTrips([sampleKyotoTrip(today)]);
       }
