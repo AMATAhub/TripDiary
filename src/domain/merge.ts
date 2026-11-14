@@ -1,9 +1,13 @@
 /**
  * 같은 여행이 두 곳(탭·기기)에서 바뀌었을 때 항목 단위로 합쳐요.
- * 규칙: 항목(id)마다 updatedAt이 더 나중인 쪽을 남겨요. 양쪽 모두에서 같은 항목이
- * 서로 다르게 바뀌었으면 conflicts에 기록해서 사용자에게 알릴 수 있게 해요.
+ * 규칙:
+ * - 항목(id, 메모는 날짜)마다 updatedAt이 더 나중인 쪽을 남겨요. 같은 시각이면 내용으로 정해서
+ *   어느 쪽에서 합쳐도 같은 결과가 나와요(두 탭이 서로 다른 값을 주고받으며 끝없이 저장하지 않게).
+ * - 지운 항목은 삭제 표식(trip.deleted, src/domain/tombstones.ts)으로 판단해요. 표식보다 나중에 고친 항목만 남아요.
+ * - 양쪽 모두에서 같은 항목이 서로 다르게 바뀌었으면 conflicts에 기록해서 사용자에게 알릴 수 있게 해요.
  */
-import type { Trip } from './types';
+import { applyTombstones, isEmptyTombstones, mergeTombstones } from './tombstones';
+import type { Place, ScheduleItem, Tombstones, Trip } from './types';
 
 export interface MergeConflict {
   kind: 'trip' | 'place' | 'schedule' | 'visit' | 'note';
@@ -12,6 +16,23 @@ export interface MergeConflict {
 
 interface Stamped {
   updatedAt: string;
+}
+
+/** 키 순서와 undefined에 흔들리지 않는 직렬화 (비교용) */
+export function stableStringify(value: unknown): string {
+  if (value === undefined) return 'undefined';
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((item) => (item === undefined ? 'null' : stableStringify(item))).join(',')}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, item]) => item !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stableStringify(item)}`).join(',')}}`;
+}
+
+/** 더 나중에 고친 쪽. 같은 시각이면 내용 순서로 정해요(양쪽에서 같은 답). */
+function pickNewer<T extends Stamped>(a: T, b: T, fingerprint: (item: T) => string = stableStringify): T {
+  if (a.updatedAt !== b.updatedAt) return a.updatedAt > b.updatedAt ? a : b;
+  return fingerprint(a) >= fingerprint(b) ? a : b;
 }
 
 function mergeList<T extends Stamped>(
@@ -30,31 +51,93 @@ function mergeList<T extends Stamped>(
       result.set(key, item);
       continue;
     }
-    if (JSON.stringify(other) === JSON.stringify(item)) continue;
+    if (stableStringify(other) === stableStringify(item)) continue;
     conflicts.push({ kind, id: key });
-    if (item.updatedAt >= other.updatedAt) result.set(key, item);
+    result.set(key, pickNewer(item, other));
   }
   return [...result.values()];
 }
 
+type ListKey = 'places' | 'schedule' | 'visits' | 'notes' | 'deleted' | 'rev' | 'updatedAt';
+export type TripTopFields = Omit<Trip, ListKey>;
+
+/** 목록·표식·rev·updatedAt을 뺀 여행 필드 (이름·날짜·여행지 …) */
+export function topFieldsOf(trip: Trip): TripTopFields {
+  const { places: _p, schedule: _s, visits: _v, notes: _n, deleted: _d, rev: _r, updatedAt: _u, ...top } = trip;
+  void [_p, _s, _v, _n, _d, _r, _u];
+  return top;
+}
+
+/**
+ * 표식 때문에 장소가 지워졌는데 그 장소를 가리키는 일정이 표식보다 나중에 고쳐졌으면(지운 뒤 다른 쪽에서 일정에 넣음)
+ * 장소를 되살려 일정을 지켜요. 되살린 장소는 updatedAt을 그 일정 시각으로 올려 다음 합치기에서도 남아요.
+ * 되살릴 수 없는 일정(어느 쪽에도 장소가 없음)은 빼요.
+ */
+export function keepSchedulePlaces(
+  places: readonly Place[],
+  schedule: readonly ScheduleItem[],
+  sources: readonly (readonly Place[])[],
+  tombstones: Tombstones,
+): { places: Place[]; schedule: ScheduleItem[]; tombstones: Tombstones } {
+  const out = [...places];
+  const ids = new Set(out.map((place) => place.id));
+  const marks = { ...tombstones, places: { ...tombstones.places } };
+  for (const item of schedule) {
+    if (ids.has(item.placeId)) continue;
+    const deletedAt = marks.places[item.placeId];
+    if (deletedAt !== undefined && item.updatedAt <= deletedAt) continue;
+    const found = sources.flatMap((list) => list.filter((place) => place.id === item.placeId)).reduce<Place | undefined>((best, place) => (best ? pickNewer(best, place) : place), undefined);
+    if (!found) continue;
+    out.push(found.updatedAt >= item.updatedAt ? found : { ...found, updatedAt: item.updatedAt });
+    ids.add(found.id);
+    delete marks.places[found.id];
+  }
+  return { places: out, schedule: schedule.filter((item) => ids.has(item.placeId)), tombstones: marks };
+}
+
 export function mergeTrips(mine: Trip, theirs: Trip): { trip: Trip; conflicts: MergeConflict[] } {
   const conflicts: MergeConflict[] = [];
-  const newer = mine.updatedAt >= theirs.updatedAt ? mine : theirs;
-  const { places: _p, schedule: _s, visits: _v, notes: _n, rev: _r, updatedAt: _u, ...mineTop } = mine;
-  const { places: _p2, schedule: _s2, visits: _v2, notes: _n2, rev: _r2, updatedAt: _u2, ...theirsTop } = theirs;
-  void [_p, _s, _v, _n, _r, _u, _p2, _s2, _v2, _n2, _r2, _u2];
-  if (JSON.stringify(mineTop) !== JSON.stringify(theirsTop)) conflicts.push({ kind: 'trip', id: mine.id });
+  const mineTop = topFieldsOf(mine);
+  const theirsTop = topFieldsOf(theirs);
+  const sameTop = stableStringify(mineTop) === stableStringify(theirsTop);
+  if (!sameTop) conflicts.push({ kind: 'trip', id: mine.id });
+  const newer = pickNewer(mine, theirs, (trip) => stableStringify(topFieldsOf(trip)));
 
-  const places = mergeList(mine.places, theirs.places, (item) => item.id, 'place', conflicts);
-  const placeIds = new Set(places.map((place) => place.id));
-  const trip: Trip = {
-    ...newer,
-    places,
-    schedule: mergeList(mine.schedule, theirs.schedule, (item) => item.id, 'schedule', conflicts).filter((item) => placeIds.has(item.placeId)),
+  const union = {
+    places: mergeList(mine.places, theirs.places, (item) => item.id, 'place', conflicts),
+    schedule: mergeList(mine.schedule, theirs.schedule, (item) => item.id, 'schedule', conflicts),
     visits: mergeList(mine.visits, theirs.visits, (item) => item.id, 'visit', conflicts),
     notes: mergeList(mine.notes, theirs.notes, (item) => item.date, 'note', conflicts),
+  };
+  const applied = applyTombstones(union, mergeTombstones(mine.deleted, theirs.deleted));
+  const kept = keepSchedulePlaces(applied.lists.places, applied.lists.schedule, [mine.places, theirs.places], applied.tombstones);
+
+  const trip: Trip = {
+    ...topFieldsOf(newer),
+    places: kept.places,
+    schedule: kept.schedule,
+    visits: applied.lists.visits,
+    notes: applied.lists.notes,
+    ...(isEmptyTombstones(kept.tombstones) ? {} : { deleted: kept.tombstones }),
     rev: Math.max(mine.rev, theirs.rev) + 1,
     updatedAt: newer.updatedAt,
   };
   return { trip, conflicts };
+}
+
+/** rev·updatedAt과 목록 순서를 빼고 두 여행의 내용이 같은지 (탭 동기화에서 다시 저장할 필요가 있는지 판단) */
+export function sameTripContent(a: Trip, b: Trip): boolean {
+  const normalize = (trip: Trip) => {
+    const byId = <T extends { id: string }>(items: readonly T[]) => [...items].sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+    const marks = trip.deleted && !isEmptyTombstones(trip.deleted) ? trip.deleted : undefined;
+    return stableStringify({
+      ...topFieldsOf(trip),
+      places: byId(trip.places),
+      schedule: byId(trip.schedule),
+      visits: byId(trip.visits),
+      notes: [...trip.notes].sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0)),
+      deleted: marks,
+    });
+  };
+  return normalize(a) === normalize(b);
 }

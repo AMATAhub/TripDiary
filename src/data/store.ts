@@ -16,7 +16,8 @@ import {
   sharedItinerarySchema,
   tripSchema,
 } from '@/domain/types';
-import { mergeTrips } from '@/domain/merge';
+import { mergeTrips, sameTripContent } from '@/domain/merge';
+import { recordDeletions } from '@/domain/tombstones';
 import { getNow } from '@/platform/clock';
 import { type PhotoBlobs, type PhotoVariant, type Repository, isQuotaError } from './repository';
 
@@ -209,19 +210,23 @@ export class AppStore {
           const remote = parsed.data;
           this.savedTrips.set(remote.id, remote);
           const local = this.state.trips.find((trip) => trip.id === remote.id);
-          if (local && (this.pending.get(`trip:${remote.id}`) ?? 0) > 0) {
-            // 이 탭에도 아직 저장 중인 변경이 있어요 → 항목 단위로 합쳐요.
-            const merged = mergeTrips(local, remote);
-            this.set({ trips: this.state.trips.map((trip) => (trip.id === remote.id ? merged.trip : trip)) });
-            this.persistTrip(merged.trip);
-            if (merged.conflicts.length > 0) {
-              this.notice({ kind: 'conflict', message: `다른 탭과 같은 항목을 고쳤어요. 더 나중에 고친 내용으로 맞췄어요 (${merged.conflicts.length}곳).` });
-            }
+          if (!local) {
+            this.set({ trips: [...this.state.trips, remote] });
             return;
           }
-          this.set({
-            trips: local ? this.state.trips.map((trip) => (trip.id === remote.id ? remote : trip)) : [...this.state.trips, remote],
-          });
+          // 항상 항목 단위로 합쳐요. 다른 탭이 이 탭의 마지막 저장을 못 보고 덮어썼어도(저장 경합)
+          // 이 탭의 변경과 삭제 표식이 사라지지 않아요. 합친 결과가 저장소와 같으면 다시 저장하지 않아요.
+          const merged = mergeTrips(local, remote);
+          if (sameTripContent(merged.trip, remote)) {
+            this.set({ trips: this.state.trips.map((trip) => (trip.id === remote.id ? remote : trip)) });
+            return;
+          }
+          const busy = (this.pending.get(`trip:${remote.id}`) ?? 0) > 0;
+          this.set({ trips: this.state.trips.map((trip) => (trip.id === remote.id ? merged.trip : trip)) });
+          void this.persistTrip(merged.trip);
+          if (busy && merged.conflicts.length > 0) {
+            this.notice({ kind: 'conflict', message: `다른 탭과 같은 항목을 고쳤어요. 더 나중에 고친 내용으로 맞췄어요 (${merged.conflicts.length}곳).` });
+          }
           return;
         }
         case 'trip-deleted':
@@ -337,10 +342,16 @@ export class AppStore {
     return this.state.trips.find((trip) => trip.id === id);
   }
 
-  /** 새 여행을 넣거나 통째로 바꿔요. 검증에 실패하면 예외를 던져요. */
+  /**
+   * 새 여행을 넣거나 통째로 바꿔요. 검증에 실패하면 예외를 던져요.
+   * 이전 모습과 비교해 없어진 장소·일정·방문 기록·하루 메모는 삭제 표식을 남기고,
+   * 다시 들어온 항목(되돌리기)은 표식을 지워요 → 탭·기기 사이 합치기에서 지운 항목이 되살아나지 않아요.
+   */
   putTrip(input: Trip): Trip {
     const before = this.getTrip(input.id);
-    const trip = tripSchema.parse({ ...input, rev: (before?.rev ?? input.rev ?? 0) + 1, updatedAt: getNow().toISOString() });
+    const now = getNow().toISOString();
+    const tracked = recordDeletions(before, input, now);
+    const trip = tripSchema.parse({ ...tracked, rev: (before?.rev ?? input.rev ?? 0) + 1, updatedAt: now });
     this.set({ trips: before ? this.state.trips.map((item) => (item.id === trip.id ? trip : item)) : [...this.state.trips, trip] });
     void this.persistTrip(trip);
     return trip;

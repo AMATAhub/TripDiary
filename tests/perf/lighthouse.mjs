@@ -62,6 +62,9 @@ async function runOne(sc, i) {
         await w.store.importTrips(w.demoTrips(4), [], { overwrite: true });
         await w.store.flush();
       });
+      // 저장 데이터는 남기고 HTTP 캐시만 비워서 전송량이 콜드 로드 기준이 되게 해요.
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('Network.clearBrowserCache');
       await page.goto('about:blank');
     }
     const r = await lighthouse(sc.url, {

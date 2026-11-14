@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeTrips } from '@/domain/merge';
+import { mergeTrips, sameTripContent } from '@/domain/merge';
 import { dayNoteSchema, visitSchema } from '@/domain/types';
 import { makeItem, makePlace, makeTrip } from '../helpers/factories';
 
@@ -46,10 +46,14 @@ describe('mergeTrips', () => {
     expect(reversed.conflicts).toContainEqual({ kind: 'place', id: 'a' });
   });
 
-  it('prefers mine when updatedAt is exactly equal', () => {
-    const mine = makeTrip({ places: [place('a', { name: '나', updatedAt: T2 })], updatedAt: T2 });
-    const theirs = makeTrip({ places: [place('a', { name: '너', updatedAt: T2 })], updatedAt: T2 });
-    expect(mergeTrips(mine, theirs).trip.places[0]?.name).toBe('나');
+  it('breaks an exact updatedAt tie the same way from both sides (탭끼리 끝없이 주고받지 않게)', () => {
+    const mine = makeTrip({ name: '내 여행', places: [place('a', { name: '나', updatedAt: T2 })], updatedAt: T2 });
+    const theirs = makeTrip({ name: '남의 여행', places: [place('a', { name: '너', updatedAt: T2 })], updatedAt: T2 });
+    const ab = mergeTrips(mine, theirs).trip;
+    const ba = mergeTrips(theirs, mine).trip;
+    expect(ab.places[0]?.name).toBe(ba.places[0]?.name);
+    expect(ab.name).toBe(ba.name);
+    expect(sameTripContent(ab, ba)).toBe(true);
   });
 
   it('merges schedule items and flags conflicts by kind', () => {

@@ -19,6 +19,9 @@ export const LIMITS = {
   maxTripDays: 120,
   maxPhotoBytes: 20 * 1024 * 1024,
   maxImportBytes: 8 * 1024 * 1024,
+  photoNote: 300,
+  maxTombstonesPerKind: 2000,
+  maxReadNotifications: 300,
 } as const;
 
 const zDate = z.string().refine(isValidDate, '날짜 형식이 맞지 않아요');
@@ -66,6 +69,8 @@ export const placeSchema = z.object({
   note: z.string().max(LIMITS.memo).default(''),
   url: z.string().max(500).optional(),
   source: z.enum(['sample', 'manual', 'shared', 'provider']).default('manual'),
+  /** 공유에서 빼기 (원본 "민감한 위치"). 켜면 공유 일정에 이 장소와 그 일정이 들어가지 않아요. 없으면 false로 봐요. */
+  shareExclude: z.boolean().optional(),
   updatedAt: zIso,
 });
 export type Place = z.infer<typeof placeSchema>;
@@ -82,6 +87,8 @@ export const scheduleItemSchema = z.object({
   travelMinutes: z.number().int().min(0).max(1440).default(0),
   /** estimated = 직선거리로 추정, user = 사용자가 직접 입력 */
   travelSource: z.enum(['estimated', 'user']).default('estimated'),
+  /** 시각을 누가 정했는지. user = 사용자가 직접 시각을 고침 → 추천 일정이 옮기지 않아요. 없으면 auto로 봐요. */
+  timeSource: z.enum(['auto', 'user']).optional(),
   updatedAt: zIso,
 });
 export type ScheduleItem = z.infer<typeof scheduleItemSchema>;
@@ -93,6 +100,8 @@ export const visitSchema = z.object({
   title: z.string().trim().min(1).max(LIMITS.placeName),
   time: zTime.optional(),
   memo: z.string().max(LIMITS.memo).default(''),
+  /** "다녀왔어요"로 남긴 계획 항목. 같은 장소를 하루에 두 번 가도 맞는 줄에 붙어요. */
+  scheduleItemId: zId.optional(),
   updatedAt: zIso,
 });
 export type Visit = z.infer<typeof visitSchema>;
@@ -103,6 +112,23 @@ export const dayNoteSchema = z.object({
   updatedAt: zIso,
 });
 export type DayNote = z.infer<typeof dayNoteSchema>;
+
+/**
+ * 삭제 표식(tombstone). 항목 id(메모는 날짜) → 지운 시각(ISO).
+ * 두 탭·두 기기가 같은 여행을 동시에 고칠 때 한쪽에서 지운 항목이 합치면서 되살아나지 않게 해요.
+ * 규칙: 항목의 updatedAt이 표식보다 나중이면(지운 뒤 다시 고침) 남고, 아니면 지워져요.
+ * 표식은 저장할 때 자동으로 남고(store.putTrip), 90일이 지나면 정리돼요(src/domain/tombstones.ts).
+ */
+const zTombstoneMap = z
+  .record(z.string().min(1).max(80), zIso)
+  .refine((value) => Object.keys(value).length <= LIMITS.maxTombstonesPerKind, '삭제 표식이 너무 많아요');
+export const tombstonesSchema = z.object({
+  places: zTombstoneMap.default({}),
+  schedule: zTombstoneMap.default({}),
+  visits: zTombstoneMap.default({}),
+  notes: zTombstoneMap.default({}),
+});
+export type Tombstones = z.infer<typeof tombstonesSchema>;
 
 export const companionSchema = z.object({
   name: z.string().trim().min(1).max(20),
@@ -136,6 +162,8 @@ export const tripSchema = z.object({
   schedule: z.array(scheduleItemSchema).max(LIMITS.maxScheduleItems).default([]),
   visits: z.array(visitSchema).max(2000).default([]),
   notes: z.array(dayNoteSchema).max(LIMITS.maxTripDays).default([]),
+  /** 지운 항목의 표식. 없거나 형식이 틀리면 표식 없음으로 봐요(여행 전체를 버리지 않아요). */
+  deleted: tombstonesSchema.optional().catch(undefined),
   /** 저장할 때마다 1씩 올라가요. 탭·기기 사이 충돌 감지에 써요. */
   rev: z.number().int().min(0).default(0),
   createdAt: zIso,
@@ -164,6 +192,10 @@ export const photoMetaSchema = z.object({
   size: z.number().int().min(0).default(0),
   /** 같은 사진 중복 가져오기 방지용 지문 */
   hash: z.string().max(80).default(''),
+  /** 사진 메모 (원본 "사진 메모"). 백업에는 들어가고 공유 일정에는 절대 들어가지 않아요. */
+  note: z.string().max(LIMITS.photoNote).optional(),
+  /** 연결 근거 문장 (예: "사진 위치가 기요미즈데라에서 150m 안이에요."). 직접 연결하면 비워요. */
+  evidence: z.array(z.string().max(200)).max(5).optional(),
   createdAt: zIso,
 });
 export type PhotoMeta = z.infer<typeof photoMetaSchema>;
@@ -175,7 +207,32 @@ export const notificationPrefsSchema = z.object({
   dailyBriefing: z.boolean().default(true),
   quietStart: zTime.default('22:00'),
   quietEnd: zTime.default('08:00'),
+  /** 알림함에서 읽은 알림 id (최근 것만 남겨요) */
+  readIds: z.array(z.string().max(160)).max(LIMITS.maxReadNotifications).default([]),
 });
+
+/** 사진 연결 기준 범위 (원본 설정 화면과 같아요: 10~2000m, 1~720분) */
+export const PHOTO_MATCH_LIMITS = {
+  distanceM: { min: 10, max: 2000, default: 150 },
+  minutes: { min: 1, max: 720, default: 90 },
+} as const;
+
+/** 숫자로 읽을 수 있으면 범위 안으로 맞추고, NaN·빈 값·문자는 기본값으로 (원본 B15: NaN 저장 방지) */
+function clampedInt(limits: { min: number; max: number; default: number }) {
+  return z.preprocess((value) => {
+    const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN;
+    if (!Number.isFinite(n)) return limits.default;
+    return Math.min(limits.max, Math.max(limits.min, Math.round(n)));
+  }, z.number().int().min(limits.min).max(limits.max));
+}
+
+export const photoMatchPrefsSchema = z.object({
+  /** 사진 GPS가 담은 장소에서 이 거리(m) 안이면 그 장소로 연결해요 */
+  distanceM: clampedInt(PHOTO_MATCH_LIMITS.distanceM),
+  /** 촬영 시각이 일정·방문 시각과 이 시간(분) 안이면 연결해요 */
+  minutes: clampedInt(PHOTO_MATCH_LIMITS.minutes),
+});
+export type PhotoMatchPrefs = z.infer<typeof photoMatchPrefsSchema>;
 
 export const permissionStateSchema = z.enum(['unknown', 'granted', 'denied', 'unsupported']);
 export type PermissionState = z.infer<typeof permissionStateSchema>;
@@ -197,6 +254,10 @@ export const preferencesSchema = z.object({
   sampleDismissed: z.boolean().default(false),
   blockedAuthors: z.array(z.object({ id: z.string().max(80), name: z.string().max(40) })).max(500).default([]),
   savedShared: z.array(z.string().max(120)).max(500).default([]),
+  /** 사진 연결 기준. 형식이 틀리면 기본값(150m · 90분)으로 봐요. */
+  photoMatch: photoMatchPrefsSchema
+    .default(() => ({ distanceM: PHOTO_MATCH_LIMITS.distanceM.default, minutes: PHOTO_MATCH_LIMITS.minutes.default }))
+    .catch(() => ({ distanceM: PHOTO_MATCH_LIMITS.distanceM.default, minutes: PHOTO_MATCH_LIMITS.minutes.default })),
   updatedAt: zIso.default('1970-01-01T00:00:00.000Z'),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;
@@ -232,6 +293,8 @@ export const sharedItinerarySchema = z.object({
   items: z.array(sharedItemSchema).max(LIMITS.maxScheduleItems),
   copies: z.number().int().min(0).default(0),
   isSample: z.boolean().default(false),
+  /** 이 기기에서 내놓은 일정이면 원래 여행 id. 같은 여행을 다시 내놓으면 새 링크 대신 이 공유본을 고쳐요. 서버로는 보내지 않아요. */
+  tripId: zId.optional(),
   createdAt: zIso,
 });
 export type SharedItinerary = z.infer<typeof sharedItinerarySchema>;

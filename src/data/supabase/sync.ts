@@ -26,9 +26,10 @@
  *   로그아웃해도 기기 기록은 그대로 남아요(지우려면 설정의 "빈 여행장으로 시작").
  */
 import { useSyncExternalStore } from 'react';
-import { mergeTrips } from '@/domain/merge';
-import type { MergeConflict } from '@/domain/merge';
-import type { DayNote, Place, ScheduleItem, Trip, Visit } from '@/domain/types';
+import { keepSchedulePlaces, mergeTrips, topFieldsOf } from '@/domain/merge';
+import type { MergeConflict, TripTopFields } from '@/domain/merge';
+import { type TombstoneKind, applyTombstones, isBuried, isEmptyTombstones, mergeTombstones } from '@/domain/tombstones';
+import type { DayNote, Place, ScheduleItem, Tombstones, Trip, Visit } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import type { AppStore } from '../store';
 import { getAuthState, initAuth, subscribeAuth } from './auth';
@@ -93,13 +94,10 @@ function same(a: unknown, b: unknown): boolean {
   return stableStringify(a) === stableStringify(b);
 }
 
-type TopFields = Omit<Trip, 'places' | 'schedule' | 'visits' | 'notes' | 'rev' | 'updatedAt'>;
+type TopFields = TripTopFields;
 
-function topOf(trip: Trip): TopFields {
-  const { places: _p, schedule: _s, visits: _v, notes: _n, rev: _r, updatedAt: _u, ...top } = trip;
-  void [_p, _s, _v, _n, _r, _u];
-  return top;
-}
+/** 목록·삭제 표식·rev·updatedAt을 뺀 여행 필드 */
+const topOf = topFieldsOf;
 
 function conflictKey(tripId: string, kind: SyncConflictKind, id: string): string {
   return `${tripId}:${kind}:${id}`;
@@ -117,6 +115,8 @@ function threeWay<T extends { updatedAt: string }>(
   remote: readonly T[],
   mergedDefault: readonly T[],
   conflicts: SyncConflict[],
+  /** 양쪽 삭제 표식을 합친 것 (이 종류) */
+  marks: Tombstones[TombstoneKind] = {},
 ): T[] {
   const index = (items: readonly T[] | undefined) => new Map((items ?? []).map((item) => [keyOf(item), item] as const));
   const B = index(base);
@@ -137,8 +137,11 @@ function threeWay<T extends { updatedAt: string }>(
     else if (same(l, r)) pick = l;
     else {
       // 같은 항목이 양쪽에서 다르게 바뀌었어요 → 진짜 충돌.
-      // 둘 다 있으면 mergeTrips의 선택(더 나중에 고친 쪽), 한쪽이 지웠으면 고친 쪽을 남겨요.
-      pick = l && r ? (M.get(key) ?? (l.updatedAt >= r.updatedAt ? l : r)) : (l ?? r);
+      // 둘 다 있으면 mergeTrips의 선택(더 나중에 고친 쪽).
+      // 한쪽이 지웠으면 삭제 표식과 비교해요: 지운 뒤 고쳤으면 고친 쪽, 고친 뒤 지웠으면 지운 쪽.
+      // (표식이 없는 옛 기록은 고친 쪽을 남겨요 — 기록을 조용히 잃지 않아요.) 어느 쪽이든 충돌로 알려 고를 수 있어요.
+      const existing = l ?? r;
+      pick = l && r ? (M.get(key) ?? (l.updatedAt >= r.updatedAt ? l : r)) : existing && isBuried(existing, marks[key]) ? undefined : existing;
       conflicts.push({
         key: conflictKey(trip.id, kind, key),
         tripId: trip.id,
@@ -179,28 +182,25 @@ export function mergeWithBase(base: Trip | null | undefined, local: Trip, remote
     conflicts.push({ key: conflictKey(local.id, 'trip', local.id), tripId: local.id, tripName: local.name, kind: 'trip', id: local.id, local: localTop, remote: remoteTop, chosen: localNewer ? 'local' : 'remote' });
   }
 
-  const places = threeWay<Place>(meta, 'place', (item) => item.id, base?.places, local.places, remote.places, draft.places, conflicts);
-  const schedule = threeWay<ScheduleItem>(meta, 'schedule', (item) => item.id, base?.schedule, local.schedule, remote.schedule, draft.schedule, conflicts);
-  const visits = threeWay<Visit>(meta, 'visit', (item) => item.id, base?.visits, local.visits, remote.visits, draft.visits, conflicts);
-  const notes = threeWay<DayNote>(meta, 'note', (item) => item.date, base?.notes, local.notes, remote.notes, draft.notes, conflicts);
+  const marks = mergeTombstones(local.deleted, remote.deleted);
+  const places = threeWay<Place>(meta, 'place', (item) => item.id, base?.places, local.places, remote.places, draft.places, conflicts, marks.places);
+  const schedule = threeWay<ScheduleItem>(meta, 'schedule', (item) => item.id, base?.schedule, local.schedule, remote.schedule, draft.schedule, conflicts, marks.schedule);
+  const visits = threeWay<Visit>(meta, 'visit', (item) => item.id, base?.visits, local.visits, remote.visits, draft.visits, conflicts, marks.visits);
+  const notes = threeWay<DayNote>(meta, 'note', (item) => item.date, base?.notes, local.notes, remote.notes, draft.notes, conflicts, marks.notes);
 
+  // base가 없거나 낡았어도(처음 맞추는 계정·오래 꺼져 있던 기기) 표식보다 예전 항목은 되살리지 않아요.
+  const applied = applyTombstones({ places, schedule, visits, notes }, marks);
   // 일정이 가리키는 장소가 한쪽에서 지워졌으면 장소를 되살려요 (일정을 조용히 버리지 않아요).
-  const placeIds = new Set(places.map((place) => place.id));
-  for (const item of schedule) {
-    if (placeIds.has(item.placeId)) continue;
-    const restored = local.places.find((place) => place.id === item.placeId) ?? remote.places.find((place) => place.id === item.placeId);
-    if (restored) {
-      places.push(restored);
-      placeIds.add(restored.id);
-    }
-  }
+  // 단, 표식이 있으면 그 일정이 장소를 지운 뒤에 고쳐졌을 때만이에요.
+  const kept = keepSchedulePlaces(applied.lists.places, applied.lists.schedule, [local.places, remote.places], applied.tombstones);
 
   const trip: Trip = {
     ...top,
-    places,
-    schedule: schedule.filter((item) => placeIds.has(item.placeId)),
-    visits,
-    notes,
+    places: kept.places,
+    schedule: kept.schedule,
+    visits: applied.lists.visits,
+    notes: applied.lists.notes,
+    ...(isEmptyTombstones(kept.tombstones) ? {} : { deleted: kept.tombstones }),
     rev: Math.max(local.rev, remote.rev) + 1,
     updatedAt: local.updatedAt >= remote.updatedAt ? local.updatedAt : remote.updatedAt,
   } as Trip;
@@ -464,7 +464,7 @@ export function applyConflictChoice(trip: Trip, conflict: SyncConflict, choice: 
   };
   switch (conflict.kind) {
     case 'trip':
-      return value ? { ...trip, ...(value as Partial<Trip>), places: trip.places, schedule: trip.schedule, visits: trip.visits, notes: trip.notes } : trip;
+      return value ? { ...trip, ...(value as Partial<Trip>), places: trip.places, schedule: trip.schedule, visits: trip.visits, notes: trip.notes, deleted: trip.deleted } : trip;
     case 'place':
       return { ...trip, places: replace(trip.places, (item) => item.id) };
     case 'schedule':

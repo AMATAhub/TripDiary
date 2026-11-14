@@ -1,0 +1,526 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import type { BrowserContext, Locator, Page, TestInfo } from '@playwright/test';
+import { test as base, debugReady, expect, openWith, reset } from './fixtures';
+
+/**
+ * 핵심 흐름 한 바퀴 (PROMPT_FINAL "검증 (반드시)"의 자동 시나리오).
+ * 빈 여행장 → 여행 만들기(한글 이름·달력 드래그·Asia/Tokyo) → 장소 4곳 → 추천 일정 적용 → 고정·끌어서 순서 바꾸기 → 충돌 안내
+ * → 삭제·되돌리기 → 홈 캘린더 칩·다음 여행 → 가짜 시각으로 첫날 → 홈 오늘 일정 → 다이어리 사진 5장 → 감상
+ * → 여행 끝난 뒤 홈 지도(일본 분홍)·통계 → 새로고침 → 공유 미리보기 → 백업 → 초기화 → 가져오기 → 브라우저 재시작.
+ *
+ * 기기 시간대는 America/New_York(desktop 프로젝트)이고 여행지는 Asia/Tokyo예요. 날짜는 모두 여행지 날짜로 맞아야 해요.
+ * 브라우저 재시작을 확인하려고 이 파일의 테스트는 임시 프로필(launchPersistentContext)에서 돌아요.
+ * 공용 fixtures의 콘솔 감시(page)는 그대로 이 컨텍스트에 걸려요.
+ */
+const test = base.extend<{ profileDir: string }>({
+  // eslint-disable-next-line no-empty-pattern
+  profileDir: async ({}, provide, testInfo) => {
+    await provide(testInfo.outputPath('profile'));
+  },
+  context: async ({ playwright, profileDir, viewport, timezoneId, locale, baseURL, isMobile, hasTouch, deviceScaleFactor, userAgent }, provide) => {
+    const context = await playwright.chromium.launchPersistentContext(profileDir, {
+      viewport,
+      timezoneId,
+      locale,
+      baseURL,
+      isMobile,
+      hasTouch,
+      deviceScaleFactor,
+      userAgent,
+      acceptDownloads: true,
+    });
+    await provide(context);
+    await context.close();
+  },
+});
+
+const TRIP_NAME = '도쿄 단풍 여행';
+const NOTE = '아사쿠사 골목은 아침이라 조용했어요. 다음엔 단풍철 저녁에도 와 보고 싶어요.';
+/** 도쿄 장소 검색은 아직 준비 중이라(앱 안내 그대로) "직접 입력"으로 담아요. 좌표는 지도·이동 시간·사진 연결에 써요. */
+const PLACES = [
+  { name: '센소지', category: '문화', lat: '35.7148', lng: '139.7967' },
+  { name: '메이지 신궁', category: '자연', lat: '35.6764', lng: '139.6993' },
+  { name: '시부야 스카이', category: '기타', lat: '35.6585', lng: '139.7022' },
+  { name: '쓰키지 장외시장', category: '맛집', lat: '35.6654', lng: '139.7707' },
+] as const;
+const SENSOJI = { lat: 35.7148, lng: 139.7967 };
+
+// ───────────────────────── 도우미 ─────────────────────────
+
+const SHOT_DIR = path.join('test-results', 'core-flow');
+
+function shooter(page: Page, testInfo: TestInfo) {
+  let count = 0;
+  fs.mkdirSync(SHOT_DIR, { recursive: true });
+  return async (name: string, target: Page = page) => {
+    count += 1;
+    await target.screenshot({ path: path.join(SHOT_DIR, `${testInfo.project.name}-${String(count).padStart(2, '0')}-${name}.png`) });
+  };
+}
+
+interface TripDates {
+  year: number;
+  month: number;
+  /** 시작·끝 YYYY-MM-DD (여행지 날짜) */
+  start: string;
+  end: string;
+  /** 달력 버튼 이름 앞부분 (예: 2026년 12월 3일) */
+  startLabel: string;
+  endLabel: string;
+}
+
+/** 달력의 "오늘" 칸을 읽고, 다음 달 3일~6일을 여행 기간으로 정해요(두 달 달력에 항상 보여요). */
+async function pickDates(page: Page): Promise<TripDates> {
+  const todayName = (await page.getByRole('button', { name: /, 오늘$/ }).first().getAttribute('aria-label')) ?? (await page.getByRole('button', { name: /, 오늘$/ }).first().innerText());
+  const match = /(\d{4})년 (\d{1,2})월/.exec(todayName);
+  expect(match, `달력의 오늘 칸 이름: ${todayName}`).not.toBeNull();
+  let year = Number(match?.[1]);
+  let month = Number(match?.[2]) + 1;
+  if (month === 13) {
+    month = 1;
+    year += 1;
+  }
+  const mm = String(month).padStart(2, '0');
+  return { year, month, start: `${year}-${mm}-03`, end: `${year}-${mm}-06`, startLabel: `${year}년 ${month}월 3일`, endLabel: `${year}년 ${month}월 6일` };
+}
+
+/** 마우스를 눌러 끌기: down → move(steps 10) → up */
+async function mouseDrag(page: Page, from: Locator, to: Locator, toOffset: { x?: number; y?: number } = {}): Promise<void> {
+  const a = await from.boundingBox();
+  const b = await to.boundingBox();
+  if (!a || !b) throw new Error('끌 대상의 위치를 찾지 못했어요');
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(toOffset.x ?? b.x + b.width / 2, toOffset.y ?? b.y + b.height / 2, { steps: 10 });
+  await page.mouse.up();
+}
+
+const toast = (page: Page, text: string | RegExp) => page.locator('[role="status"] > div').filter({ hasText: text });
+const homeCard = (page: Page, id: 'home-calendar' | 'home-next' | 'home-past' | 'home-map' | 'home-account') => page.locator(`section[aria-labelledby="${id}"]`);
+const mapStat = (page: Page, label: string) => homeCard(page, 'home-map').locator('dl > div').filter({ has: page.locator('dt', { hasText: label }) }).locator('dd');
+
+async function goHome(page: Page): Promise<void> {
+  await page.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '홈', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '홈' })).toBeAttached();
+}
+
+async function debugJump(page: Page, button: '다음 여행 첫날로' | '다음 여행 끝난 다음 날로'): Promise<void> {
+  const toggle = page.getByRole('button', { name: '디버그' });
+  await toggle.click();
+  const panel = page.getByRole('region', { name: '디버그 패널' });
+  await panel.getByRole('button', { name: button }).click();
+  await expect(panel.getByText(/가짜 시각:/)).toBeVisible();
+  await toggle.click();
+  await expect(panel).toHaveCount(0);
+}
+
+type FileBytes = { name: string; mimeType: string; buffer: Buffer };
+/** 디버그 테스트 사진 5장(촬영 정보+GPS / GPS 없음 / 시간대 없음 / 기간 밖 / 중복)을 센소지 좌표로 받아요. */
+async function testPhotos(page: Page, options: { lat: number; lng: number }): Promise<FileBytes[]> {
+  const raw = await page.evaluate(async (opts) => {
+    const api = (window as unknown as { __ttotteona: { testPhotos: (o: { lat: number; lng: number }) => Promise<File[]> } }).__ttotteona;
+    const files = await api.testPhotos(opts);
+    return Promise.all(files.map(async (file) => ({ name: file.name, mimeType: file.type, bytes: [...new Uint8Array(await file.arrayBuffer())] })));
+  }, options);
+  return raw.map((file) => ({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.bytes) }));
+}
+
+/** 다이어리 "사진 가져오기" → (처음이면 안내) "사진 고르기" → 파일 선택 창에 파일 넣기 */
+async function pickPhotos(page: Page, files: FileBytes[]): Promise<Locator> {
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('main').getByRole('button', { name: '사진 가져오기' }).first().click();
+  const consent = page.getByRole('dialog').filter({ hasText: '여행 사진을 골라 볼까요?' });
+  if (await consent.isVisible().catch(() => false)) await consent.getByRole('button', { name: '사진 고르기' }).click();
+  await (await chooser).setFiles(files);
+  const dialog = page.getByRole('dialog', { name: '사진 가져오기' });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+/** 재시작한 브라우저의 콘솔 감시(fixtures.ts와 같은 규칙) */
+function watchConsole(context: BrowserContext): string[] {
+  const problems: string[] = [];
+  const watch = (target: Page) => {
+    target.on('console', (message) => {
+      if (message.type() === 'error' || message.type() === 'warning') problems.push(`[console.${message.type()}] ${message.text()}`);
+    });
+    target.on('pageerror', (error) => problems.push(`[pageerror] ${error.message}`));
+  };
+  context.pages().forEach(watch);
+  context.on('page', watch);
+  return problems;
+}
+
+/** 여행 만들기 화면에서 이름·도시·기간(드래그)·시간대를 정하고 만들어요. */
+async function createTrip(page: Page): Promise<TripDates> {
+  await page.getByRole('link', { name: '새 여행 계획' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '여행 만들기' })).toBeVisible();
+  await page.getByLabel('여행 이름').pressSequentially(TRIP_NAME);
+  const destination = page.getByRole('combobox', { name: '나라·도시' });
+  await destination.pressSequentially('도쿄');
+  await page.getByRole('listbox', { name: '도시 추천' }).getByRole('option', { name: /도쿄 · 일본/ }).click();
+  await expect(page.getByRole('list', { name: '고른 여행지' })).toContainText('도쿄');
+
+  const dates = await pickDates(page);
+  const startCell = page.getByRole('button', { name: new RegExp(`^${dates.startLabel} `) });
+  const endCell = page.getByRole('button', { name: new RegExp(`^${dates.endLabel} `) });
+  await mouseDrag(page, startCell, endCell);
+  const summary = page.locator('#tf-dates');
+  await expect(summary).toContainText(`${dates.startLabel}`);
+  await expect(summary).toContainText(`${dates.endLabel}`);
+  await expect(summary).toContainText('3박 4일');
+
+  // 시간대: 도시를 고르면 자동으로 정해져요. 사람처럼 펼쳐서 확인하고 Asia/Tokyo로 둬요.
+  await page.getByText('스타일·세부 설정').click();
+  const zone = page.getByLabel('여행지 시간대');
+  await expect(zone).toHaveValue('Asia/Tokyo');
+  await zone.selectOption('Asia/Tokyo');
+  await page.getByRole('button', { name: '여행 만들기' }).click();
+  await page.waitForURL(/\/plan\?trip=/);
+  return dates;
+}
+
+async function addPlacesByHand(page: Page): Promise<void> {
+  await expect(page.getByText('도쿄 장소 검색은 아직 준비 중이에요')).toBeVisible();
+  for (const place of PLACES) {
+    await page.getByRole('button', { name: '직접 입력' }).click();
+    const form = page.getByRole('form', { name: '직접 입력' });
+    await form.getByLabel('장소 이름').pressSequentially(place.name);
+    await form.getByLabel('분류').selectOption(place.category);
+    await form.getByLabel('위도 (선택)').pressSequentially(place.lat);
+    await form.getByLabel('경도 (선택)').pressSequentially(place.lng);
+    await form.getByRole('button', { name: '가고 싶은 곳에 담기' }).click();
+    await expect(form).toHaveCount(0);
+  }
+  await expect(page.getByRole('tab', { name: '가고 싶은 곳 4' })).toBeVisible();
+}
+
+const row = (page: Page, name: string) => page.locator('li[data-item-id]').filter({ has: page.getByRole('button', { name, exact: true }) });
+
+// ───────────────────────── 핵심 흐름 ─────────────────────────
+
+test.describe('핵심 흐름 한 바퀴', () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '달력 두 달 보기·마우스 드래그 기준 시나리오는 데스크톱에서 돌려요');
+  });
+
+  test('빈 여행장에서 여행을 만들고 다녀와서 기록·백업·복구·재시작까지 이어져요', async ({ page, context, playwright, profileDir, viewport, timezoneId, locale, baseURL }, testInfo) => {
+    test.setTimeout(300_000);
+    const shot = shooter(page, testInfo);
+
+    // ① 첫 실행: 빈 여행장
+    await openWith(page, 0);
+    await page.reload();
+    await debugReady(page);
+    await expect(homeCard(page, 'home-calendar').getByRole('link', { name: '첫 여행 놓기' })).toBeVisible();
+    await expect(mapStat(page, '여행한 날')).toHaveText('0');
+    await expect(mapStat(page, '다녀온 나라')).toHaveText('0');
+    await shot('empty-home');
+
+    // ② 여행 만들기 (한글 이름 한 글자씩, 달력 드래그, Asia/Tokyo)
+    const dates = await createTrip(page);
+    await expect(page.getByRole('heading', { level: 1, name: '여행 계획' })).toBeVisible();
+    const info = page.getByRole('list', { name: '여행 정보' });
+    await expect(info).toContainText(`${dates.month}월 3 – 6일 · 3박 4일`);
+    await expect(info).toContainText('Asia/Tokyo');
+    await shot('trip-created');
+
+    // ③ 장소 4곳 담기
+    await addPlacesByHand(page);
+    await shot('places-added');
+
+    // ④ 추천 일정 적용
+    await page.getByRole('button', { name: '추천 일정 적용' }).click();
+    const recommend = page.getByRole('dialog', { name: '추천 일정 만들기' });
+    await expect(recommend.getByRole('list', { name: '바뀌는 점 요약' })).toContainText('새로 넣음 4');
+    await shot('recommend-preview');
+    await recommend.getByRole('button', { name: '일정에 적용' }).click();
+    await expect(recommend).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: '날짜별 일정 4' })).toHaveAttribute('aria-selected', 'true');
+    for (const place of PLACES) await expect(row(page, place.name)).toHaveCount(1);
+    await expect(row(page, '센소지')).toContainText('09:00');
+
+    // ⑤ 하나 고정하고, 다른 하나는 끌어서 순서 바꾸기
+    // 쓰키지 장외시장을 메이지 신궁·시부야 스카이가 있는 날로 옮겨 세 곳으로 만든 뒤
+    await page.getByRole('button', { name: '쓰키지 장외시장 시간·날짜 수정' }).click();
+    const secondDay = `${dates.year}-${String(dates.month).padStart(2, '0')}-04`;
+    await row(page, '쓰키지 장외시장').getByLabel('날짜').selectOption(secondDay);
+    const day2 = page.getByRole('region', { name: /^2일 차/ });
+    await expect(day2.locator('li[data-item-id]')).toHaveCount(3);
+    await page.getByRole('button', { name: '메이지 신궁 고정' }).click();
+    await expect(page.getByRole('button', { name: '메이지 신궁 고정 풀기' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(row(page, '메이지 신궁')).toContainText('고정');
+    const before = await day2.locator('li[data-item-id]').allInnerTexts();
+    expect(before[before.length - 1]).toContain('쓰키지 장외시장');
+    // 맨 아래 쓰키지 장외시장의 손잡이를 맨 위 시부야 스카이 위로 끌어요
+    const firstRow = day2.locator('li[data-item-id]').first();
+    const firstBox = await firstRow.boundingBox();
+    await mouseDrag(page, page.getByRole('button', { name: /^쓰키지 장외시장 순서 바꾸기/ }), firstRow, { y: (firstBox?.y ?? 0) + 4 });
+    // 고정한 메이지 신궁(10:30)은 그대로이고, 쓰키지 장외시장이 시부야 스카이보다 앞으로 와요
+    await expect(row(page, '메이지 신궁')).toContainText('10:30');
+    await expect
+      .poll(async () => {
+        const texts = await day2.locator('li[data-item-id]').allInnerTexts();
+        return texts.findIndex((text) => text.includes('쓰키지 장외시장')) < texts.findIndex((text) => text.includes('시부야 스카이'));
+      })
+      .toBe(true);
+    await shot('pinned-and-reordered');
+
+    // ⑥ 충돌 안내: 고정한 일정 시간에 다른 일정을 끼워 넣으면 겹친다고 알려요(저장은 막지 않아요)
+    await page.getByRole('button', { name: '쓰키지 장외시장 시간·날짜 수정' }).click();
+    const start = row(page, '쓰키지 장외시장').getByLabel('시작');
+    await start.fill('10:00');
+    await start.press('Enter');
+    const checks = page.getByRole('region', { name: '확인할 점' });
+    await expect(checks).toContainText('충돌 1');
+    await expect(checks).toContainText('쓰키지 장외시장과 메이지 신궁 시간이 겹쳐요.');
+    await expect(page.getByRole('list', { name: '쓰키지 장외시장 확인할 점' })).toContainText('겹쳐요');
+    await shot('conflict');
+
+    // ⑦ 일정 삭제 → 되돌리기
+    await page.getByRole('button', { name: '센소지 일정 지우기' }).click();
+    await expect(row(page, '센소지')).toHaveCount(0);
+    const removed = toast(page, '센소지 일정을 지웠어요. 담은 장소는 그대로예요.');
+    await expect(removed).toBeVisible();
+    await shot('deleted');
+    await removed.getByRole('button', { name: '되돌리기' }).click();
+    await expect(row(page, '센소지')).toHaveCount(1);
+    await expect(row(page, '센소지')).toContainText('09:00');
+    await expect(page.getByRole('region', { name: /^1일 차/ })).toContainText('센소지');
+
+    // ⑧ 홈: 캘린더 칩과 다음 여행 카드 (여행지 날짜 기준 D-day)
+    await goHome(page);
+    const chip = homeCard(page, 'home-calendar').getByRole('link', { name: new RegExp(`${TRIP_NAME}.*${dates.month}\\.3 – 6`) });
+    await expect(chip).toBeVisible();
+    const next = homeCard(page, 'home-next');
+    await expect(next.getByRole('heading', { name: '도쿄, 일본' })).toBeVisible();
+    await expect(next).toContainText(/D-\d+/);
+    await expect(next).toContainText(`${dates.month}월 3 – 6일`);
+    await expect(next.getByRole('link', { name: '센소지' })).toBeVisible();
+    await expect(mapStat(page, '계획한 여행')).toHaveText('1');
+    await expect(homeCard(page, 'home-map').getByRole('listitem').filter({ hasText: '일본 · 계획' })).toHaveCount(1);
+    await shot('home-planned');
+
+    // ⑨ 가짜 시각: 여행 첫날 현지 09:00 (뉴욕 기기에서는 전날 저녁이에요) → 홈 "오늘 일정"
+    await debugJump(page, '다음 여행 첫날로');
+    await expect(next).toContainText('여행 1일 차');
+    const today = next.getByRole('list', { name: '오늘 일정' });
+    await expect(today).toContainText('09:00');
+    await expect(today).toContainText('센소지');
+    await expect(today).toContainText('지금');
+    await expect(next).toContainText('현지 오전 9:00');
+    await shot('home-today');
+
+    // ⑩ 다이어리: 오늘(DAY 1)로 열리고, 사진 5장을 가져와 연결을 확인해요
+    await next.getByRole('link', { name: '오늘 기록하기' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: '여행 다이어리' })).toBeVisible();
+    const dayNav = page.getByRole('navigation', { name: '여행 날짜 이동' });
+    await expect(dayNav).toContainText('DAY 1');
+    await expect(dayNav).toContainText(`${dates.month}월 3일`);
+    await expect(dayNav).toContainText('오늘');
+    const files = await testPhotos(page, SENSOJI);
+    expect(files).toHaveLength(5);
+    const importDialog = await pickPhotos(page, files);
+    await expect(importDialog.getByRole('region', { name: '연결됨 3' })).toBeVisible();
+    await expect(importDialog.getByRole('region', { name: '여행 기간 밖 1' })).toBeVisible();
+    await expect(importDialog.getByRole('region', { name: '중복 1' })).toBeVisible();
+    const linked = importDialog.getByRole('region', { name: '연결됨 3' }).getByRole('listitem').filter({ hasText: 'test-1-exif-gps.jpg' });
+    await expect(linked).toContainText(`${dates.month}월 3일`);
+    await expect(linked).toContainText('10:30');
+    await expect(linked).toContainText('센소지에서 150m 안이에요');
+    await expect(linked.getByLabel('연결한 곳')).toHaveValue(/.+/);
+    await expect(linked.getByLabel('연결한 곳').locator('option:checked')).toHaveText(/09:00 센소지/);
+    await shot('photo-review');
+    await importDialog.getByRole('button', { name: '3장 적용' }).click();
+    await expect(importDialog).toHaveCount(0, { timeout: 20_000 });
+    await expect(toast(page, '사진 3장을 정리했어요. 예정 시간은 바꾸지 않았어요.')).toBeVisible();
+    const timeline = page.getByRole('list', { name: '계획과 기록 타임라인' });
+    const sensojiRow = timeline.getByRole('listitem').filter({ hasText: '센소지' }).first();
+    await expect(sensojiRow).toContainText('계획: 09:00–10:00');
+    await expect(sensojiRow).toContainText('사진으로 남겼어요 · 센소지');
+    await expect(sensojiRow.getByRole('button', { name: '10:30 사진 크게 보기' })).toBeVisible();
+    await expect(page.getByRole('region', { name: '따로 남긴 사진 1장' })).toBeVisible();
+    await expect(page.getByRole('region', { name: TRIP_NAME })).toContainText(/3\s*사진/);
+    await shot('photos-linked');
+
+    // ⑪ 감상 쓰기
+    const note = page.getByRole('textbox', { name: `${dates.month}월 3일의 감상` });
+    await note.click();
+    await note.pressSequentially(NOTE);
+    await expect(note).toHaveValue(NOTE);
+    await shot('note');
+
+    // ⑫ 여행이 끝난 다음 날: 홈 지도에서 일본이 분홍(다녀옴), 통계가 늘어요
+    await goHome(page);
+    await debugJump(page, '다음 여행 끝난 다음 날로');
+    const japan = homeCard(page, 'home-map').locator('path[aria-label^="일본 · 다녀옴"]');
+    await expect(japan).toHaveCount(1);
+    const colors = await japan.evaluate((element) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--pink)';
+      document.body.append(probe);
+      const pink = getComputedStyle(probe).color;
+      probe.remove();
+      return { fill: getComputedStyle(element).fill, pink };
+    });
+    expect(colors.fill).toBe(colors.pink);
+    await expect(mapStat(page, '여행한 날')).toHaveText('4');
+    await expect(mapStat(page, '다녀온 나라')).toHaveText('1');
+    await expect(homeCard(page, 'home-past')).toContainText(TRIP_NAME);
+    await shot('home-after-trip');
+
+    // ⑬ 새로고침해도 그대로(가짜 시각도 이 탭에서는 유지돼요)
+    await page.reload();
+    await debugReady(page);
+    await expect(homeCard(page, 'home-map').locator('path[aria-label^="일본 · 다녀옴"]')).toHaveCount(1);
+    await expect(mapStat(page, '여행한 날')).toHaveText('4');
+    await expect(homeCard(page, 'home-past')).toContainText(TRIP_NAME);
+
+    // ⑭ 공유 미리보기 (내놓지는 않아요)
+    await page.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '공유 일정' }).click();
+    await page.getByRole('button', { name: '내 일정 내놓기' }).first().click();
+    const publish = page.getByRole('dialog', { name: '내 일정 내놓기' });
+    await publish.getByRole('list', { name: '내 여행' }).getByRole('button', { name: new RegExp(TRIP_NAME) }).click();
+    const preview = page.getByRole('dialog', { name: '이 내용을 내놓을까요?' });
+    await expect(preview).toContainText('4일 · 4곳');
+    const previewBody = preview.getByRole('region', { name: '공개될 일정 미리보기' });
+    for (const place of PLACES) await expect(previewBody).toContainText(place.name);
+    await expect(preview).toContainText(/공개되지 않아요\s*사진/);
+    await shot('share-preview');
+    await preview.getByRole('button', { name: '뒤로' }).click();
+    await page.getByRole('dialog', { name: '내 일정 내놓기' }).getByRole('button', { name: '닫기' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // ⑮ 기록 백업 내려받기
+    await page.getByRole('link', { name: '설정' }).click();
+    await page.getByRole('tab', { name: '계정·보안' }).click();
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('button', { name: '기록 내려받기' }).click();
+    const download = await downloading;
+    const backupPath = testInfo.outputPath('backup.json');
+    await download.saveAs(backupPath);
+    const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8')) as { trips: { name: string; places: unknown[]; schedule: unknown[]; notes: { text?: string }[] }[]; photos: unknown[] };
+    expect(backup.trips).toHaveLength(1);
+    expect(backup.trips[0]?.name).toBe(TRIP_NAME);
+    expect(backup.trips[0]?.places).toHaveLength(4);
+    expect(backup.trips[0]?.schedule).toHaveLength(4);
+    expect(JSON.stringify(backup.trips[0]?.notes)).toContain('아사쿠사 골목');
+    expect(backup.photos).toHaveLength(3);
+    await shot('backup');
+
+    // ⑯ 빈 여행장으로 초기화
+    await reset(page);
+    await goHome(page);
+    await expect(homeCard(page, 'home-calendar').getByRole('link', { name: '첫 여행 놓기' })).toBeVisible();
+    await expect(mapStat(page, '여행한 날')).toHaveText('0');
+    await shot('reset-empty');
+
+    // ⑰ 가져오기로 복구
+    await page.getByRole('link', { name: '설정' }).click();
+    await page.getByRole('tab', { name: '계정·보안' }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: /기록 파일을 끌어다 놓거나 눌러서 고르기/ }).click();
+    await (await chooser).setFiles(backupPath);
+    const backupCard = page.locator('section[aria-labelledby="set-backup"]');
+    await expect(backupCard.getByText('기존 여행은 덮어쓰지 않아요.')).toBeVisible();
+    await backupCard.getByRole('button', { name: '가져오기', exact: true }).click();
+    await expect(backupCard).toContainText('1개 여행을 새로 추가했어요.');
+    // 사진 파일은 JSON 백업에 들어 있지 않아요. 그 사실을 숨기지 않고 알려야 해요. (사진까지 돌아오는지는 아래 test.fail에서 따로 봐요)
+    await expect(backupCard).toContainText('사진 3장은 파일이 없어 옮기지 않았어요.');
+    await shot('restored');
+    await goHome(page);
+    await expect(homeCard(page, 'home-past')).toContainText(TRIP_NAME);
+    await expect(mapStat(page, '여행한 날')).toHaveText('4');
+    await expect(homeCard(page, 'home-map').locator('path[aria-label^="일본 · 다녀옴"]')).toHaveCount(1);
+    await page.goto(`/diary?date=${dates.start}`);
+    await expect(page.getByRole('textbox', { name: `${dates.month}월 3일의 감상` })).toHaveValue(NOTE);
+
+    // ⑱ 브라우저 재시작(같은 프로필) 뒤에도 그대로예요. 가짜 시각은 탭 세션과 함께 사라져서 실제 오늘 기준으로 보여요.
+    await page.evaluate(async () => {
+      await (window as unknown as { __ttotteona: { store: { flush: () => Promise<void> } } }).__ttotteona.store.flush();
+    });
+    await context.close();
+    const reopened = await playwright.chromium.launchPersistentContext(profileDir, { viewport, timezoneId, locale, baseURL });
+    const problems = watchConsole(reopened);
+    try {
+      const again = reopened.pages()[0] ?? (await reopened.newPage());
+      await again.goto('/');
+      await expect(homeCard(again, 'home-calendar').getByRole('link', { name: new RegExp(`${TRIP_NAME}.*${dates.month}\\.3 – 6`) })).toBeVisible();
+      await again.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '내 여행' }).click();
+      await expect(again.getByRole('main')).toContainText(TRIP_NAME);
+      await again.goto(`/plan?date=${dates.start}`);
+      await expect(again.getByRole('tab', { name: '날짜별 일정 4' })).toBeVisible();
+      await again.goto(`/diary?date=${dates.start}`);
+      await expect(again.getByRole('textbox', { name: `${dates.month}월 3일의 감상` })).toHaveValue(NOTE);
+      await shot('after-restart', again);
+    } finally {
+      await reopened.close();
+    }
+    expect(problems, '재시작한 브라우저에서도 콘솔 오류·경고가 없어야 해요').toEqual([]);
+  });
+});
+
+// ───────────────────────── 흐름에서 드러난 결함 (test.fail) ─────────────────────────
+
+/** 빠른 준비: 도쿄 여행 + 센소지 하나를 첫날 일정에 넣고, 첫날로 시각을 옮긴 뒤 사진 5장 적용 */
+async function tripWithPhotos(page: Page): Promise<TripDates> {
+  await openWith(page, 0);
+  const dates = await createTrip(page);
+  await page.getByRole('button', { name: '직접 입력' }).click();
+  const form = page.getByRole('form', { name: '직접 입력' });
+  await form.getByLabel('장소 이름').pressSequentially('센소지');
+  await form.getByLabel('위도 (선택)').pressSequentially(String(SENSOJI.lat));
+  await form.getByLabel('경도 (선택)').pressSequentially(String(SENSOJI.lng));
+  await form.getByRole('button', { name: '가고 싶은 곳에 담기' }).click();
+  await page.getByRole('button', { name: '일정에 넣기' }).first().click();
+  await expect(page.getByRole('tab', { name: '날짜별 일정 1' })).toBeVisible();
+  await goHome(page);
+  await debugJump(page, '다음 여행 첫날로');
+  await homeCard(page, 'home-next').getByRole('link', { name: '오늘 기록하기' }).click();
+  const dialog = await pickPhotos(page, await testPhotos(page, SENSOJI));
+  await dialog.getByRole('button', { name: '3장 적용' }).click();
+  await expect(dialog).toHaveCount(0, { timeout: 20_000 });
+  return dates;
+}
+
+test.describe('핵심 흐름에서 드러난 결함', () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '핵심 흐름과 같은 조건(데스크톱)에서 확인해요');
+  });
+
+  // 결함 P28 (AUDIT.md 재진단 1회차): 다이어리 "이 날 한눈에"가 "다녀옴 0"이라고 하면서 바로 아래에는 "계획한 1곳 중 1곳을 다녀왔어요"라고 해요.
+  // 사진으로 일정에 연결된 곳을 문장은 '다녀옴'으로 세고(dayCounts.visited), 숫자 칸은 방문 기록 수(dayCounts.visits)를 보여요.
+  // (src/features/diary/index.tsx "이 날 한눈에" 블록) 숫자와 문장이 같은 기준이어야 해요.
+  test('다이어리 "이 날 한눈에"의 다녀옴 숫자와 문장이 서로 맞아요', async ({ page }) => {
+    test.setTimeout(120_000);
+    test.fail(true, 'P28: 다녀옴 숫자(방문 기록 수)와 "n곳 중 m곳을 다녀왔어요"(사진 연결 포함)의 기준이 달라요');
+    await tripWithPhotos(page);
+    const summary = page.getByRole('region', { name: '이 날 한눈에' });
+    await expect(summary).toContainText('계획한 1곳 중 1곳을 다녀왔어요.');
+    await expect(summary.locator('dl > div').filter({ has: page.locator('dt', { hasText: '다녀옴' }) }).locator('dd')).toHaveText('1');
+  });
+
+  // 결함 P27(부분) / PRD P-10: 기록 백업(JSON)에는 사진 파일이 없고 "사진 원본 내보내기"도 없어서,
+  // 초기화 뒤 백업을 가져오면 다이어리 사진이 돌아오지 않아요("사진 3장은 파일이 없어 옮기지 않았어요").
+  // 핵심 흐름의 "기록 백업 → 초기화 → 가져오기로 복구"에서 사진까지 돌아와야 해요.
+  test('백업 → 초기화 → 가져오기 뒤에 다이어리 사진도 돌아와요', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    test.fail(true, 'P27/P-10: 사진 파일이 백업에 들어가지 않고 사진 원본 내보내기도 없어서 복구 뒤 사진이 사라져요');
+    const dates = await tripWithPhotos(page);
+    await expect(page.getByRole('region', { name: TRIP_NAME })).toContainText(/3\s*사진/);
+    await page.goto('/settings?tab=security');
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('button', { name: '기록 내려받기' }).click();
+    const backupPath = testInfo.outputPath('backup.json');
+    await (await downloading).saveAs(backupPath);
+    await reset(page);
+    await page.goto('/settings?tab=security');
+    await page.locator('input[aria-label="기록 파일 선택"]').setInputFiles(backupPath);
+    const card = page.locator('section[aria-labelledby="set-backup"]');
+    await card.getByRole('button', { name: '가져오기', exact: true }).click();
+    await expect(card).toContainText('1개 여행을 새로 추가했어요.');
+    await page.goto(`/diary?date=${dates.start}`);
+    await expect(page.getByRole('region', { name: TRIP_NAME })).toContainText(/3\s*사진/);
+  });
+});
