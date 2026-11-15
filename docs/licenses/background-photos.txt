@@ -7,11 +7,11 @@
 
 [추가 파일]
 - sea-blue-*.webp (sea-blue-1920.webp, sea-blue-1280.webp, sea-blue-768.webp)
-  사진 제목: Aerial View of Seashore (aerial shot of a tranquil beach with lush forest and clear blue sea)
-  Photographer: Pok Rie
-  Photo page URL: https://www.pexels.com/photo/aerial-view-of-seashore-2341925/
+  사진 제목: Aerial View of Green Trees Beside Blue Sea (aerial view of a white sand beach meeting crystal clear turquoise waters)
+  Photographer: Mikhail Nilov
+  Photo page URL: https://www.pexels.com/photo/aerial-view-of-green-trees-beside-blue-sea-6943278/
   Source site: Pexels (https://www.pexels.com)
   License: Pexels License (무료 상업적 이용 가능, 출처 표기 불필요)
   License URL: https://www.pexels.com/license/
-  Download date: 2026-11-14
-  Original size: 3600x2401 (JPEG), converted to WebP at 1920x1280, 1280x853, 768x512.
+  Download date: 2026-11-15
+  Original size: 5464x3640 (JPEG), cropped to 3:2 and converted to WebP at 1920x1280, 1280x853, 768x512.
