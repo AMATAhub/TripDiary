@@ -4,6 +4,7 @@ const backdrop = (page: import('@playwright/test').Page) => page.locator('[data-
 const nav = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: '주 메뉴' });
 
 test.describe('배경 사진 번갈아 보이기', () => {
+  test.use({ fakeTime: '' }); // 실제 로드 뒤 경과 시간(performance.now)을 재서 E2E_FAKE_TIME을 쓰지 않아요
   test('화면(경로)을 옮길 때마다 바뀌어요', async ({ page }) => {
     await page.goto('/');
     await expect(backdrop(page)).toHaveAttribute('data-bg', 'sunset');

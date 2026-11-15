@@ -81,11 +81,14 @@ interface TripDates {
   endLabel: string;
 }
 
-/** 달력의 "오늘" 칸을 읽고, 다음 달 3일~6일을 여행 기간으로 정해요(두 달 달력에 항상 보여요). */
+/** 기기의 오늘(앱이 쓰는 기준)을 읽고, 다음 달 3일~6일을 여행 기간으로 정해요. 달력은 "오늘+8일"이 든 달부터 보여서 월말에는 오늘 칸이 안 보일 수 있어요(createTrip이 "다음 달"로 찾아가요). */
 async function pickDates(page: Page): Promise<TripDates> {
-  const todayName = (await page.getByRole('button', { name: /, 오늘$/ }).first().getAttribute('aria-label')) ?? (await page.getByRole('button', { name: /, 오늘$/ }).first().innerText());
+  const todayName = await page.evaluate(() => {
+    const now = new Date();
+    return `${now.getFullYear()}년 ${now.getMonth() + 1}월`;
+  });
   const match = /(\d{4})년 (\d{1,2})월/.exec(todayName);
-  expect(match, `달력의 오늘 칸 이름: ${todayName}`).not.toBeNull();
+  expect(match, `기기의 오늘: ${todayName}`).not.toBeNull();
   let year = Number(match?.[1]);
   let month = Number(match?.[2]) + 1;
   if (month === 13) {
@@ -189,6 +192,7 @@ async function createTrip(page: Page): Promise<TripDates> {
   const dates = await pickDates(page);
   const startCell = page.getByRole('button', { name: new RegExp(`^3 [월화수목금토일]요일, ${dates.startLabel}`) });
   const endCell = page.getByRole('button', { name: new RegExp(`^6 [월화수목금토일]요일, ${dates.endLabel}`) });
+  for (let i = 0; i < 3 && (await startCell.count()) === 0; i += 1) await page.getByRole('button', { name: '다음 달' }).click();
   await mouseDrag(page, startCell, endCell);
   const summary = page.locator('#tf-dates');
   await expect(summary).toContainText(`${dates.startLabel}`);

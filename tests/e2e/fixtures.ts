@@ -14,9 +14,12 @@ const KNOWN_WARNINGS: RegExp[] = [];
 interface Fixtures {
   allowedConsole: RegExp[];
   allowConsole: (pattern: RegExp) => void;
+  /** E2E_FAKE_TIME 스위치를 이 테스트에서 끌 때 `test.use({ fakeTime: '' })`. 실제 로드 시간(performance.now)을 재는 테스트용이에요. */
+  fakeTime: string;
 }
 
 export const test = base.extend<Fixtures>({
+  fakeTime: [process.env.E2E_FAKE_TIME ?? '', { option: true }],
   // eslint-disable-next-line no-empty-pattern
   allowedConsole: async ({}, provide) => {
     await provide([]);
@@ -24,7 +27,7 @@ export const test = base.extend<Fixtures>({
   allowConsole: async ({ allowedConsole }, provide) => {
     await provide((pattern) => allowedConsole.push(pattern));
   },
-  page: async ({ page, context, allowedConsole }, provide) => {
+  page: async ({ page, context, allowedConsole, fakeTime }, provide) => {
     const problems: string[] = [];
     const allowed = (text: string) => [...KNOWN_WARNINGS, ...allowedConsole].some((pattern) => pattern.test(text));
     // 새 탭(context.newPage)도 같은 감시를 받아요.
@@ -43,7 +46,7 @@ export const test = base.extend<Fixtures>({
     watch(page);
     context.on('page', watch);
     // 위험한 시각(서울이 뉴욕보다 하루 앞선 때, 월말 등)에서 전체 suite를 돌려 보는 스위치. 예: E2E_FAKE_TIME=2026-11-15T16:00:00Z
-    if (process.env.E2E_FAKE_TIME) await page.clock.install({ time: new Date(process.env.E2E_FAKE_TIME) });
+    if (fakeTime) await page.clock.install({ time: new Date(fakeTime) });
     await context.addInitScript(() => {
       window.addEventListener('unhandledrejection', (event) => {
         console.error(`[unhandledrejection] ${String((event.reason as Error | undefined)?.message ?? event.reason)}`);

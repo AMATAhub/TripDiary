@@ -213,6 +213,7 @@ test.describe('주소로 바로 들어가기', () => {
 
 test.describe('배경 preload', () => {
   // 이번 로드에 쓰는 사진 한 장만 media 조건으로 preload해서, 쓰지 않은 preload 경고가 없어야 해요.
+  test.use({ fakeTime: '' }); // 실제 로드 뒤 경과 시간을 재서 E2E_FAKE_TIME을 쓰지 않아요
   test('모바일 배경 preload가 실제로 쓰여서 콘솔 경고가 없어요', async ({ page }, testInfo) => {
     test.skip(!isMobile(testInfo.project.name), '모바일 전용');
     const warnings: string[] = [];
