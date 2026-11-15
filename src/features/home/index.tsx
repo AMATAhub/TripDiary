@@ -228,7 +228,7 @@ export default function HomePage() {
     const neighbor = order[index + 1] ?? order[index - 1];
     change(setWidgetVisible(layout, breakpoint, id, false), `${nameOf(id)} 카드를 숨겼어요. 위의 숨긴 카드에서 다시 보이게 할 수 있어요.`, [`${id}:show`, ...(neighbor ? [`${neighbor}:earlier`, `${neighbor}:later`] : [])]);
   };
-  const show = (id: HomeWidgetId) => change(setWidgetVisible(layout, breakpoint, id, true), `${nameOf(id)} 카드를 다시 보여요. 맨 ${order.length === 0 ? '앞' : '자리'}에 그대로 있어요.`, [`${id}:earlier`, `${id}:later`]);
+  const show = (id: HomeWidgetId) => change(setWidgetVisible(layout, breakpoint, id, true), `${nameOf(id)} 카드를 다시 보여요.`, [`${id}:earlier`, `${id}:later`]);
 
   const sizeOf = (id: HomeWidgetId) => widgetSize(layout, id);
 

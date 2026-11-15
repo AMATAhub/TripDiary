@@ -42,6 +42,8 @@ export const test = base.extend<Fixtures>({
     };
     watch(page);
     context.on('page', watch);
+    // 위험한 시각(서울이 뉴욕보다 하루 앞선 때, 월말 등)에서 전체 suite를 돌려 보는 스위치. 예: E2E_FAKE_TIME=2026-11-15T16:00:00Z
+    if (process.env.E2E_FAKE_TIME) await page.clock.install({ time: new Date(process.env.E2E_FAKE_TIME) });
     await context.addInitScript(() => {
       window.addEventListener('unhandledrejection', (event) => {
         console.error(`[unhandledrejection] ${String((event.reason as Error | undefined)?.message ?? event.reason)}`);
