@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Page, TestInfo } from '@playwright/test';
 import { debugReady, expect, openWith, reset, test } from './fixtures';
+import { setFakeNow } from './prd-helpers';
 
 interface PhotoLite {
   id: string;
@@ -54,6 +55,8 @@ async function importThreePhotos(page: Page, tripId: string): Promise<void> {
     return Promise.all(all.slice(0, 3).map(async (file) => ({ name: file.name, mimeType: file.type, bytes: [...new Uint8Array(await file.arrayBuffer())] })));
   }, tripId);
   const startDate = await page.evaluate((id) => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getTrip(id)!.startDate, tripId);
+  // 아직 시작하지 않은 여행은 다이어리에서 사진을 가져올 수 없어요(내 여행에서 준비) → 시계를 여행 첫날로 맞춰요
+  await setFakeNow(page, `${startDate}T12:00:00+09:00`);
   await page.goto(`/diary?trip=${tripId}&date=${startDate}&debug=1`);
   await debugReady(page);
   const chooser = page.waitForEvent('filechooser');

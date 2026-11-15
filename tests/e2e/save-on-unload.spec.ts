@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { debugReady, expect, openDebug, openWith, test } from './fixtures';
+import { setFakeNow } from './prd-helpers';
 
 /**
  * 새로고침·탭 닫기 직전의 변경이 사라지지 않는지 (store의 "아직 저장 안 된 변경" 기록 — docs/DATA_MIGRATIONS.md "닫기 직전 변경 지키기").
@@ -114,6 +115,7 @@ test.describe('닫기 직전 변경 지키기', () => {
     await openWith(page, 4);
     const paris = await tripOf(page, 'demo-paris');
     if (!paris) throw new Error('demo-paris 없음');
+    await setFakeNow(page, `${paris.startDate}T12:00:00+01:00`); // 시작 전 여행은 다이어리에서 쓰지 않아요 → 첫날로
     await page.goto(`/diary?trip=demo-paris&date=${paris.startDate}&debug=1`);
     const note = page.getByRole('textbox', { name: /의 감상$/ });
     await note.fill('새로고침 직전에 쓴 감상');
@@ -127,6 +129,7 @@ test.describe('닫기 직전 변경 지키기', () => {
     const paris = await tripOf(page, 'demo-paris');
     if (!paris) throw new Error('demo-paris 없음');
     const photoId = await addPhoto(page, 'demo-paris', paris.startDate);
+    await setFakeNow(page, `${paris.startDate}T12:00:00+01:00`); // 시작 전 여행은 다이어리에서 쓰지 않아요 → 첫날로
     await page.goto(`/diary?trip=demo-paris&date=${paris.startDate}&debug=1`);
     await page.getByRole('button', { name: /크게 보기/ }).first().click();
     const dialog = page.getByRole('dialog', { name: '사진 크게 보기' });
@@ -147,6 +150,7 @@ test.describe('닫기 직전 변경 지키기', () => {
     await openWith(page, 4);
     const paris = await tripOf(page, 'demo-paris');
     if (!paris) throw new Error('demo-paris 없음');
+    await setFakeNow(page, `${paris.startDate}T12:00:00+01:00`); // 시작 전 여행은 다이어리에서 쓰지 않아요 → 첫날로
     await page.goto(`/diary?trip=demo-paris&date=${paris.startDate}&debug=1`);
     await debugReady(page);
     await page.evaluate(() => {

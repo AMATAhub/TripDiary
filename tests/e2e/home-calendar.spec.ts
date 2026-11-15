@@ -2,6 +2,12 @@ import type { Page } from '@playwright/test';
 import { lowContrastText } from './contrast';
 import { expect, nextFrames, openWith, settleLayout, showCalendar, test } from './fixtures';
 
+// 데모 여행 날짜는 '오늘' 기준이라, 서울(모바일)·뉴욕(데스크톱) 날짜가 다른 시각에 돌리면 하루 밀려요(예: 파리 11.27–30 → 11.28–12.1).
+// 두 시간대 모두 2026-11-15인 시각으로 시계를 맞춰 언제 돌려도 같은 결과가 나오게 해요(시간은 그 뒤로 그대로 흘러요).
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-15T12:00:00Z') });
+});
+
 const calendar = (page: Page) => page.locator('section[aria-labelledby="home-calendar"]');
 const lanes = (page: Page) => calendar(page).getByRole('list', { name: '이 기간의 여행' });
 

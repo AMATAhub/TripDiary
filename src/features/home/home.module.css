@@ -850,11 +850,17 @@
 }
 .regionText {
   position: absolute;
-  right: 12px;
-  bottom: 10px;
-  left: 12px;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
   display: grid;
   gap: 3px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  /* 생성 그림의 밝은 해가 글자 뒤에 와도 4.5:1이 나오게 글자 묶음 뒤에 진한 이름표를 깔아요 (다음 여행 카드의 숙소 이름표와 같은 방식) */
+  background: rgb(14 26 34 / 0.88);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   color: var(--on-photo);
 }
 .regionName {
