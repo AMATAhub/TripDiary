@@ -11,6 +11,7 @@
  *
  * 무엇이든 실패하면 조용히 넘어가요 — 앱은 지금까지처럼 스스로 받아요.
  */
+import { applyTheme, getSessionTheme } from '../features/profile/themeSession';
 import { FONT_STYLESHEETS, fontsSeenBefore } from './fonts';
 import { hintKey, hintsFor, preloadHints } from './lcpHint';
 import { ROUTE_FEATURES, featureForPath } from './routeTable';
@@ -49,6 +50,13 @@ function preloadStyle(href: string): void {
   link.setAttribute('fetchpriority', 'low');
   link.href = href;
   document.head.appendChild(link);
+}
+
+try {
+  // 화면 테마: 앱 코드가 오기 전에 이번 방문의 선택(없으면 기기 설정)을 <html>에 반영해요 — 틀린 색이 먼저 보이지 않게.
+  applyTheme(getSessionTheme());
+} catch {
+  /* 테마는 앱이 다시 정해요 */
 }
 
 try {

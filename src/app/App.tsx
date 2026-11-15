@@ -1,9 +1,11 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react';
 import { BrowserRouter } from 'react-router';
-import { StoreProvider, useAppState, useStore } from '@/data/hooks';
+import { StoreProvider, useStore } from '@/data/hooks';
 import type { AppStore, StoreNotice } from '@/data/store';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { getFaults, subscribeFaults } from '@/debug/faults';
+import { useThemeChoice } from '@/features/profile/theme';
+import { applyTheme, subscribeSystemDark } from '@/features/profile/themeSession';
 import { ToastProvider, useToast } from '@/ui';
 import { scheduleFontStylesheets } from './fonts';
 import { openPriorityGateWhenSettled } from './idle';
@@ -24,20 +26,13 @@ function debugEnabled(): boolean {
   }
 }
 
-/** 테마(라이트·다크·기기 설정)와 유리 효과 스위치를 <html>에 반영해요. */
+/** 테마(라이트·다크·기기 설정)와 유리 효과 스위치를 <html>에 반영해요. 손님은 방문마다 기기 설정에서 시작해요(profile/theme.ts). */
 function ThemeSync() {
-  const theme = useAppState().preferences.theme;
+  const theme = useThemeChoice();
   useEffect(() => {
-    const root = document.documentElement;
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => {
-      const dark = theme === 'dark' || (theme === 'system' && media.matches);
-      root.dataset.theme = dark ? 'dark' : 'light';
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#14262f' : '#cfe6f5');
-    };
-    apply();
-    media.addEventListener('change', apply);
-    return () => media.removeEventListener('change', apply);
+    applyTheme(theme);
+    if (theme !== 'system') return;
+    return subscribeSystemDark(() => applyTheme('system'));
   }, [theme]);
 
   useEffect(() => {

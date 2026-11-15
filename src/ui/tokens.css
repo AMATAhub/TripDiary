@@ -84,6 +84,11 @@
   --dur-slide: 250ms;
   --dur-page: 120ms;
   --ease: cubic-bezier(0.3, 0.7, 0.2, 1);
+
+  /* 스크롤바: 얇고 둥근 막대. 평소엔 은은하게, 올리거나 포커스하면 진하게 (바다빛 잉크 기반) */
+  --scroll-thumb: rgb(60 100 130 / 0.38);
+  --scroll-thumb-hover: rgb(40 80 110 / 0.7);
+  --scroll-track: transparent;
 }
 
 /* 다크 모드: 시안에 없어서 같은 토큰 이름으로 만들었어요 (NOTES.md 참고) */
@@ -119,6 +124,9 @@
   --map-border: #1d3a4a;
   --shadow-shell: 0 30px 80px rgb(0 0 0 / 0.4);
   --focus-ring: 0 0 0 2px #14262f, 0 0 0 4px #f1f6fa;
+  --scroll-thumb: rgb(170 205 225 / 0.34);
+  --scroll-thumb-hover: rgb(190 220 238 / 0.65);
+  --scroll-track: transparent;
 }
 
 @media (max-width: 1199px) {

@@ -53,6 +53,38 @@ img, svg {
   max-width: 100%;
 }
 
+/* 스크롤바: 앱 전체에 같은 얇은 막대. 일부러 숨긴 곳(scrollbar-width: none)은 클래스가 이겨서 그대로 숨겨져요 */
+:where(*) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+:where(*:not(html, body):hover, *:not(html, body):focus-within) {
+  scrollbar-color: var(--scroll-thumb-hover) var(--scroll-track);
+}
+/* scrollbar-color를 모르는 브라우저(오래된 Safari)용. 아는 브라우저에선 위 표준 속성만 써요 */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scroll-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
 :focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);

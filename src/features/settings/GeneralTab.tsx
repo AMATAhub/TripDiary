@@ -1,23 +1,23 @@
 import { useState } from 'react';
 import { Database, Monitor, Trash2 } from 'lucide-react';
-import { useAppState, usePreferences, useStore, useTrips } from '@/data/hooks';
-import { THEME_OPTIONS } from '@/features/profile/theme';
+import { useAppState, useStore, useTrips } from '@/data/hooks';
+import { THEME_OPTIONS, isSignedIn, persistThemeChoice, useThemeChoice } from '@/features/profile/theme';
 import { Button, Card, CardHead, Dialog, Note, useToast } from '@/ui';
 import { downloadBackupOf } from './backupBridge';
 import { PhotoWipeRow } from './PhotoWipeCard';
 import { Row, Segmented } from './parts';
 import styles from './settings.module.css';
 
-/** 화면 테마. 상단 바의 테마 버튼과 같은 설정(preferences.theme)이에요. */
+/** 화면 테마. 상단 바의 테마 버튼과 같은 값이에요(손님은 이번 방문에만 적용, profile/theme.ts). */
 function DisplayCard() {
-  const preferences = usePreferences();
+  const theme = useThemeChoice();
   const store = useStore();
   return (
     <Card labelledBy="set-display">
       <CardHead icon={Monitor} title="화면" id="set-display" />
       <div className={styles.stack}>
-        <Row wrap title="화면 테마" desc="고르면 바로 바뀌어요. 기기 설정 따르기는 휴대폰·컴퓨터의 라이트/다크를 따라가요. 위쪽 바의 테마 버튼으로도 바꿀 수 있어요.">
-          <Segmented label="화면 테마" items={THEME_OPTIONS} value={preferences.theme} onChange={(theme) => store.updatePreferences((p) => ({ ...p, theme }))} />
+        <Row wrap title="화면 테마" desc="고르면 바로 바뀌어요. 기기 설정 따르기는 휴대폰·컴퓨터의 라이트/다크를 따라가요. 위쪽 바의 테마 버튼으로도 바꿀 수 있어요. 로그인하지 않으면 다음 방문 때 기기 설정으로 돌아가요.">
+          <Segmented label="화면 테마" items={THEME_OPTIONS} value={theme} onChange={(next) => persistThemeChoice(isSignedIn(), next, store)} />
         </Row>
       </div>
     </Card>

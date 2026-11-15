@@ -1,9 +1,11 @@
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
-import { type LocalDate, formatMonthDayWeek, formatDayNumber } from '@/domain/date';
+import { ChevronDown } from 'lucide-react';
+import { type LocalDate, formatMonthDay, formatMonthDayWeek, formatDayNumber } from '@/domain/date';
 import { type Conflict } from '@/domain/schedule';
 import { placeById } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
-import { cx } from '@/ui';
+import { IconButton, cx } from '@/ui';
+import { daySummary } from './dayCollapse';
 import { ScheduleRow } from './ScheduleRow';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
@@ -32,6 +34,8 @@ export function DayTimeline({
   actions,
   selectedPlaceId,
   onSelect,
+  collapsed,
+  onToggle,
 }: {
   trip: Trip;
   date: LocalDate;
@@ -41,11 +45,15 @@ export function DayTimeline({
   actions: PlanActions;
   selectedPlaceId: string | undefined;
   onSelect: (placeId: string) => void;
+  /** 접힌 날은 한 줄 요약만 보여요 (일정은 그대로 있어요) */
+  collapsed: boolean;
+  onToggle: () => void;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const movable = items.filter((item) => !item.fixed);
   const headingId = `day-${date}`;
+  const bodyId = `day-body-${date}`;
 
   const onHandlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>, id: string) => {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
@@ -95,11 +103,16 @@ export function DayTimeline({
 
   return (
     <section className={styles.day} aria-labelledby={headingId}>
-      <h3 className={styles.dayTitle} id={headingId}>
-        {dayNumber ? <span className={styles.dayNumber}>{formatDayNumber(dayNumber)}</span> : <span className={styles.dayNumberOut}>기간 밖</span>}
-        {formatMonthDayWeek(date)}
-        <span className={styles.dayCount}>{items.length > 0 ? `${items.length}곳` : ''}</span>
-      </h3>
+      <div className={styles.dayHead}>
+        <h3 className={styles.dayTitle} id={headingId}>
+          {dayNumber ? <span className={styles.dayNumber}>{formatDayNumber(dayNumber)}</span> : <span className={styles.dayNumberOut}>기간 밖</span>}
+          {formatMonthDayWeek(date)}
+          <span className={styles.dayCount}>{items.length > 0 ? `${items.length}곳` : ''}</span>
+        </h3>
+        <IconButton icon={ChevronDown} size="sm" variant="bare" label={`${formatMonthDay(date)} 일정 ${collapsed ? '펴기' : '접기'}`} aria-expanded={!collapsed} aria-controls={bodyId} className={cx(styles.chevron, !collapsed && styles.chevronOpen)} onClick={onToggle} />
+      </div>
+      {collapsed ? <p className={styles.daySummary}>{daySummary(items)}</p> : null}
+      <div id={bodyId} hidden={collapsed}>
       {items.length === 0 ? (
         <p className={styles.dayEmpty}>이날은 아직 비어 있어요. 담은 장소에서 "일정에 넣기"를 눌러 보세요.</p>
       ) : (
@@ -128,6 +141,7 @@ export function DayTimeline({
           })}
         </ol>
       )}
+      </div>
     </section>
   );
 }
