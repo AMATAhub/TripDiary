@@ -314,14 +314,13 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
 
   // 4) 날짜별 일정 탭 → 키보드 대체 버튼(위로·아래로)으로 순서 바꾸기
   const scheduleTab = page.getByRole('tab', { name: /날짜별 일정/ });
-  // 탭 목록은 한 곳만 Tab 정류장이고 나머지는 방향키로 옮겨요(로빙 tabindex)
+  // 탭 목록은 선택된 탭만 Tab 정류장이고 나머지는 방향키로 옮겨요(로빙 tabindex). 추천을 적용하면 이미 이 탭이 선택돼 있어요.
   await fromTop(page);
   await tabTo(page, page.getByRole('tab', { selected: true }), { label: '선택된 탭', max: 120 });
-  await page.keyboard.press('ArrowRight');
-  await expect(scheduleTab).toBeFocused();
-  await expectVisibleFocus(page, '날짜별 일정 탭');
-  if ((await scheduleTab.getAttribute('aria-selected')) !== 'true') await page.keyboard.press('Enter');
-  await expect(scheduleTab).toHaveAttribute('aria-selected', 'true');
+  if ((await scheduleTab.getAttribute('aria-selected')) !== 'true') {
+    await page.keyboard.press('ArrowRight');
+    await expect(scheduleTab).toHaveAttribute('aria-selected', 'true');
+  }
   const rowNames = async () => page.locator('button[aria-label$="순서 바꾸기. 위아래 화살표 키로 옮겨요"]').evaluateAll((els) => els.map((el) => (el.getAttribute('aria-label') ?? '').replace(' 순서 바꾸기. 위아래 화살표 키로 옮겨요', '')));
   const before = await rowNames();
   expect(before.length).toBeGreaterThanOrEqual(2);
@@ -364,8 +363,8 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await expect(page).toHaveURL(/\/explore/);
   await expect(page.getByRole('heading', { level: 1, name: '탐색' })).toBeVisible();
   const sharedTab = page.getByRole('tab', { name: '공유 일정' });
-  await tabTo(page, sharedTab, { label: '공유 일정 탭', max: 30 });
-  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('tab', { selected: true }), { label: '선택된 탭(여행지)', max: 30 });
+  await page.keyboard.press('ArrowRight');
   await expect(sharedTab).toHaveAttribute('aria-selected', 'true');
   const share = page.getByRole('button', { name: '내 일정 공유하기' }).first();
   await tabTo(page, share, { label: '내 일정 공유하기', max: 60 });
@@ -509,3 +508,33 @@ test('키보드: 사진 가져오기 안내 대화상자도 열고 닫아도 포
   await fromTop(page);
   await expectDialogRoundTrip(page, page.getByRole('main').getByRole('button', { name: '사진 가져오기' }).first(), page.getByRole('dialog', { name: '여행 사진을 골라 볼까요?' }), '사진 가져오기 안내');
 });
+
+// ───────────── 탭 목록: 방향키로 옮기면 포커스가 선택된 탭을 따라가요 ─────────────
+for (const spec of [
+  { name: '계획', path: '/plan?trip=demo-paris', list: '계획 보기' },
+  { name: '다이어리', path: '/diary?trip=demo-kyoto', list: '다이어리 보기' },
+  { name: '탐색', path: '/explore', list: '탐색 메뉴' },
+  { name: '설정', path: '/settings?tab=profile', list: null },
+]) {
+  test(`키보드: ${spec.name} 탭 목록에서 방향키를 누르면 포커스가 새로 선택된 탭으로 옮겨가요`, async ({ page, allowConsole }) => {
+    // 결함 기록: 탐색의 PillTabs는 선택이 주소(쿼리)를 거쳐 늦게 바뀌어서 requestAnimationFrame 때 포커스가 아직 이전 탭(선택 해제됨, tabindex=-1)에 남아요.
+    //  재현: /explore → 선택된 탭 "여행지"에 Tab → ArrowRight → 포커스가 "여행지"에 남고 "공유 일정"이 선택돼요. 다시 ArrowRight를 누르면 선택된 값을 기준으로 돌아서 헷갈려요.
+    //  고침: src/ui/primitives.tsx PillTabs — rAF 대신 선택된 탭이 바뀐 뒤(useEffect) 포커스하거나, 방향키로 이동할 때는 대상 탭 요소에 바로 focus().
+    test.fail(spec.name === '탐색', '탐색 PillTabs: 방향키 뒤 포커스가 이전 탭에 남아요');
+    allowConsole(/Failed to load resource|ERR_/);
+    await openWith(page, 4, '/');
+    await page.goto(`${spec.path}${spec.path.includes('?') ? '&' : '?'}debug=1`);
+    await debugReady(page);
+    await page.waitForLoadState('networkidle');
+    await fromTop(page);
+    const selected = page.getByRole('tab', { selected: true }).first();
+    await tabTo(page, selected, { label: `${spec.name} 선택된 탭`, max: 60 });
+    const before = (await selected.textContent()) ?? '';
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(400);
+    const after = page.getByRole('tab', { selected: true }).first();
+    expect((await after.textContent()) ?? '', '방향키로 탭이 바뀌어야 해요').not.toBe(before);
+    expect(await isFocused(after), '포커스가 새로 선택된 탭에 있어야 해요').toBe(true);
+    await expectVisibleFocus(page, `${spec.name} 탭 이동 뒤`);
+  });
+}
