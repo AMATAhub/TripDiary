@@ -13,6 +13,13 @@ async function seriousViolations(page: Page) {
   return results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => ({ rule: v.id, nodes: v.nodes.map((n) => n.target.join(' ')) }));
 }
 
+/** 디버그 모드의 떠 있는 "디버그" 버튼이 모바일에서 푸터 링크를 가려서(실제 방문자에겐 없어요) 키보드로 눌러요. */
+async function openFooterLink(page: Page, name: string): Promise<void> {
+  const link = footerLinks(page).getByRole('link', { name });
+  await link.focus();
+  await page.keyboard.press('Enter');
+}
+
 const footerLinks = (page: Page) => page.getByRole('navigation', { name: '약관과 출처' });
 
 test.describe('저작권 푸터', () => {
@@ -30,13 +37,13 @@ test.describe('저작권 푸터', () => {
 
   test('링크가 이용약관·개인정보 처리방침·설정 도움말로 가요', async ({ page }) => {
     await openWith(page, 0, '/stats');
-    await footerLinks(page).getByRole('link', { name: '이용약관' }).click();
+    await openFooterLink(page, '이용약관');
     await expect(page).toHaveURL(/\/terms$/);
     await expect(page.getByRole('heading', { level: 1, name: '이용약관' })).toBeVisible();
-    await footerLinks(page).getByRole('link', { name: '개인정보 처리방침' }).click();
+    await openFooterLink(page, '개인정보 처리방침');
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.getByRole('heading', { level: 1, name: '개인정보 처리방침' })).toBeVisible();
-    await footerLinks(page).getByRole('link', { name: '출처·라이선스' }).click();
+    await openFooterLink(page, '출처·라이선스');
     await expect(page).toHaveURL(/\/settings\?tab=help$/);
     await expect(page.getByRole('heading', { name: '출처·라이선스' })).toBeVisible();
     for (const name of ['Pretendard', 'Gamja Flower', 'OpenStreetMap', 'Leaflet', '배경 사진']) await expect(page.getByRole('listitem').filter({ hasText: name }).first()).toBeVisible();
@@ -76,8 +83,8 @@ test.describe('이용약관·개인정보 처리방침 초안', () => {
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
         await settleLayout(page);
-        expect(await seriousViolations(page)).toEqual([]);
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/${path.slice(1)}-${scheme}-${testInfo.project.name}.png`, fullPage: true });
+        expect(await seriousViolations(page)).toEqual([]);
       });
     }
   }

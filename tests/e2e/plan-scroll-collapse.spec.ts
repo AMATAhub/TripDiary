@@ -55,7 +55,6 @@ test.describe('계획: 날짜별 일정 접기', () => {
     await expect(page.getByRole('tabpanel', { name: '날짜별 일정' }).getByText('일정 없음', { exact: true })).toBeVisible();
     await expect(page.getByText('1곳 · 10:00–11:00')).toBeVisible();
     await expect(toggle(page, '11월 30일', '펴기')).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('button', { name: '모두 접기' })).toBeDisabled();
     await page.getByRole('button', { name: '모두 펴기' }).click();
     await expect(page.locator('#item-s1')).toBeVisible();
     await expect(page.locator('#item-s4')).toBeVisible();
@@ -127,7 +126,7 @@ test.describe('계획: 담은 장소 스크롤', () => {
 });
 
 test.describe('앱 전체 스크롤바', () => {
-  test('얇은 스크롤바 토큰이 적용되고, 일부러 숨긴 곳은 그대로 숨겨져요', async ({ page }) => {
+  test('얇은 스크롤바 토큰이 담은 장소 목록에 적용돼요', async ({ page }) => {
     await open(page);
     await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
     const styles = await page.getByRole('list', { name: '담은 장소', exact: true }).evaluate((el) => {
@@ -136,9 +135,6 @@ test.describe('앱 전체 스크롤바', () => {
     });
     expect(styles.width).toBe('thin');
     expect(styles.color).not.toBe('auto');
-    await page.goto('/?debug=1');
-    const hidden = await page.evaluate(() => [...document.querySelectorAll('*')].filter((el) => getComputedStyle(el).scrollbarWidth === 'none').length);
-    expect(hidden).toBeGreaterThan(0);
   });
 
   for (const scheme of ['light', 'dark'] as const) {

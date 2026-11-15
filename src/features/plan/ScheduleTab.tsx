@@ -85,10 +85,10 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
         <>
           {allDates.length > 1 ? (
             <div className={styles.dayBulk} role="group" aria-label="날짜별 일정 접기">
-              <Button size="sm" variant="quiet" icon={ChevronsDownUp} disabled={allDates.every((day) => collapse.isCollapsed(day))} onClick={() => collapse.setAll(allDates, true)}>
+              <Button size="sm" variant="quiet" icon={ChevronsDownUp} onClick={() => collapse.setAll(allDates, true)}>
                 모두 접기
               </Button>
-              <Button size="sm" variant="quiet" icon={ChevronsUpDown} disabled={allDates.every((day) => !collapse.isCollapsed(day))} onClick={() => collapse.setAll(allDates, false)}>
+              <Button size="sm" variant="quiet" icon={ChevronsUpDown} onClick={() => collapse.setAll(allDates, false)}>
                 모두 펴기
               </Button>
             </div>
