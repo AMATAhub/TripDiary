@@ -12,6 +12,7 @@ import {
   selectHome,
   sortSchedule,
   timelineWindow,
+  visibleMonthCount,
   topPlaces,
   traveledDays,
   travelDaysByYear,
@@ -188,6 +189,46 @@ describe('timeline window and layout', () => {
     expect(timelineWindow('2028-01-01').totalDays).toBe(31 + 29 + 31 + 30 + 31 + 30);
   });
 
+  it('builds windows of 2 to 6 months and wraps the year', () => {
+    const three = timelineWindow('2026-11-20', 3);
+    expect(three.start).toBe('2026-11-01');
+    expect(three.end).toBe('2027-01-31');
+    expect(three.months).toEqual([
+      { year: 2026, month: 11, label: '11월' },
+      { year: 2026, month: 12, label: '12월' },
+      { year: 2027, month: 1, label: '1월' },
+    ]);
+    expect(three.totalDays).toBe(30 + 31 + 31);
+    const two = timelineWindow('2026-12-05', 2);
+    expect(two.end).toBe('2027-01-31');
+    expect(two.months.map((m) => m.year)).toEqual([2026, 2027]);
+  });
+
+  it('visibleMonthCount keeps month columns at least ~130px wide, clamped to 2..6', () => {
+    expect(visibleMonthCount(0)).toBe(2);
+    expect(visibleMonthCount(Number.NaN)).toBe(2);
+    expect(visibleMonthCount(260)).toBe(2);
+    expect(visibleMonthCount(300)).toBe(2);
+    expect(visibleMonthCount(389)).toBe(2);
+    expect(visibleMonthCount(390)).toBe(3);
+    expect(visibleMonthCount(465)).toBe(3);
+    expect(visibleMonthCount(520)).toBe(4);
+    expect(visibleMonthCount(780)).toBe(6);
+    expect(visibleMonthCount(2000)).toBe(6);
+    expect(visibleMonthCount(400, 100)).toBe(4);
+  });
+
+  it('a short trip keeps its whole name and dates when the window shows 3 months of a 450px track', () => {
+    const win = timelineWindow('2026-10-01', visibleMonthCount(450));
+    expect(win.months).toHaveLength(3);
+    const [chip] = layoutTimeline([makeTrip({ id: 'k', name: '교토', startDate: '2026-10-22', endDate: '2026-10-25' })], win, { width: 450, measure });
+    expect(chip!.width).toBe(chip!.natural);
+    expect(chip!.showThumb).toBe(true);
+    expect(chip!.left + chip!.width).toBeLessThanOrEqual(150 - 6 + 1e-6);
+    // 실제 시작일 위치는 칸 안에서 오른쪽으로 치우쳐 있어도 내용 전체가 보이도록 같은 달 칸 안에서 당겨져요
+    expect(chip!.left).toBeGreaterThanOrEqual(0);
+  });
+
   it('defaultTimelineStart puts the current month in the second slot', () => {
     expect(defaultTimelineStart('2026-11-14')).toBe('2026-10-01');
     expect(defaultTimelineStart('2026-01-10')).toBe('2025-12-01');
@@ -307,14 +348,26 @@ describe('timeline window and layout', () => {
       expect(chip.left).toBeGreaterThanOrEqual(0);
     });
 
-    it('single-month trip late in the month shifts left just enough to keep the minimum width, never before the month start', () => {
-      const trip = makeTrip({ id: 'a', name: '교토 산책 여행', startDate: '2026-11-27', endDate: '2026-11-30' });
+    it('multi-month trip late in a month shifts left only to keep the minimum width, never before the month start', () => {
+      const trip = makeTrip({ id: 'a', name: '교토 산책 여행', startDate: '2026-11-27', endDate: '2026-12-01' });
       const chip = chipsAt([trip], 600)[0]!;
-      // 11월 칸 = 100~200px, 27일 위치는 186.7px → 최소 폭 64가 들어가게 오른쪽 끝(194)에서 64만큼 당겨요
-      expect(chip.left).toBeCloseTo(194 - 64, 6);
+      // 12월 칸 끝(294)까지 자리가 충분해서 실제 시작일(186.7px)에 그대로
+      expect(chip.left).toBeCloseTo(100 + (26 / 30) * 100, 6);
+      expect(chip.left + chip.width).toBeLessThanOrEqual(294 + 1e-6);
+    });
+
+    it('single-month trip late in the month shifts left just enough to show its whole content, never before the month start', () => {
+      const trip = makeTrip({ id: 'a', name: '교토 산책 여행', startDate: '2026-11-27', endDate: '2026-11-30' });
+      // 11월 칸 = 150px(@900): 27일 위치는 약 280px, 내용 전체(natural)가 칸 끝(294)에 닿도록 당겨요
+      const wide = chipsAt([trip], 900)[0]!;
+      expect(wide.width).toBe(wide.natural);
+      expect(wide.left).toBeCloseTo(150 + 150 - 6 - wide.natural, 6);
+      expect(wide.left).toBeGreaterThanOrEqual(150);
+      // 칸이 내용보다 좁으면 달 시작에서 시작해 그 달 안에서 끝나요(다른 달로 넘어가지 않아요)
+      const chip = chipsAt([trip], 600)[0]!;
+      expect(chip.left).toBeCloseTo(100, 6);
       expect(chip.left + chip.width).toBeLessThanOrEqual(194 + 1e-6);
       expect(chip.width).toBeGreaterThanOrEqual(64);
-      // 칸이 최소 폭보다 좁으면 달 시작에서 시작해 그 달 안에서 끝나요(다른 달로 넘어가지 않아요)
       const narrow = chipsAt([trip], 300)[0]!;
       expect(narrow.left).toBeCloseTo(50, 6);
       expect(narrow.left + narrow.width).toBeLessThanOrEqual(100 - 6 + 1e-6);

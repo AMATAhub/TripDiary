@@ -84,16 +84,16 @@ async function addNeighbours(page: Page): Promise<void> {
     // 다른 여행은 보관해서 이 두 여행만 보이게 해요
     const trips = [
       ...all.map((trip) => ({ ...trip, archived: true })),
-      // 앞 여행은 1월까지 이어져서(달 경계 제한이 1월 칸 끝) 같은 줄 다음 칩(1월 31일)이 더 가까운 제한이에요
-      { ...paris, id: 'near-a', name: '교토 산책 여행 둘러보기', startDate: '2026-12-10', endDate: '2027-01-03', isSample: false },
-      { ...paris, id: 'near-b', name: '둘째 여행', startDate: '2027-01-31', endDate: '2027-02-02', isSample: false },
+      // 앞 여행은 11월까지 이어져서(달 경계 제한이 11월 칸 끝) 같은 줄 다음 칩(11월 20일)이 더 가까운 제한이에요. 보이는 달 수가 2개(10~11월)까지 줄어도 둘 다 보여요
+      { ...paris, id: 'near-a', name: '교토 산책 여행 둘러보기', startDate: '2026-10-10', endDate: '2026-11-03', isSample: false },
+      { ...paris, id: 'near-b', name: '둘째 여행', startDate: '2026-11-20', endDate: '2026-11-22', isSample: false },
     ];
     await api.store.importTrips(trips, [], { overwrite: true });
   });
 }
 
 for (const width of [360, 390, 768, 1024, 1280, 1440]) {
-  test(`6개월 칩은 시작일 위치에서 가로 길이만 공간에 맞춰요 (${width}px)`, async ({ page }) => {
+  test(`기간 칩은 시작일 위치에서 가로 길이만 공간에 맞춰요 (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await openWith(page, 4);
     await addNeighbours(page);
@@ -113,8 +113,8 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     // 같은 줄이면 앞 칩은 다음 칩 앞에서 끝나요
     if (Math.abs(boxA.y - boxB.y) < 4) expect(boxA.x + boxA.width).toBeLessThanOrEqual(boxB.x);
     // 이름 + 날짜 접근 가능한 이름·title 유지, 원래 칩 모양(둥근 유리 칩)
-    await expect(a).toHaveAccessibleName(/교토 산책 여행 둘러보기.*12\.10 – 1\.3/);
-    await expect(a).toHaveAttribute('title', /교토 산책 여행 둘러보기 · 12\.10 – 1\.3/);
+    await expect(a).toHaveAccessibleName(/교토 산책 여행 둘러보기.*10\.10 – 11\.3/);
+    await expect(a).toHaveAttribute('title', /교토 산책 여행 둘러보기 · 10\.10 – 11\.3/);
     expect(boxA.height).toBeGreaterThan(30);
     expect(boxA.height).toBeLessThan(40);
   });
@@ -130,35 +130,82 @@ async function onlyTrips(page: Page, list: { id: string; name: string; startDate
   }, list);
 }
 
-/** 6개월 머리줄에서 "N월" 칸의 상자 */
+/** 머리줄에서 "N월" 칸의 상자 */
 const monthColumn = (page: Page, label: string) => calendar(page).locator('div[aria-hidden="true"] > span').filter({ hasText: new RegExp(`^${label}$`) });
+const monthCount = (page: Page) => calendar(page).locator('div[aria-hidden="true"] > span').count();
+const monthBox = async (page: Page, label: string) => (await monthColumn(page, label).boundingBox())!;
+
+/** 폭에 따라 보이는 달 수(달 칸 최소 약 130px): 홈 캘린더 카드 폭은 1280에서 ~405px, 1440에서 ~465px */
+for (const [width, months] of [[390, 2], [1280, 3], [1440, 3], [1920, 4], [1024, 6]] as const) {
+  test(`기간 보기는 카드 폭에 맞춰 ${months}개월을 보여 줘요 (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openWith(page, 4);
+    await showCalendar(page);
+    await expect.poll(() => monthCount(page)).toBe(months);
+    await settleLayout(page);
+    // 달 칸은 모두 약 130px 이상
+    for (const label of await calendar(page).locator('div[aria-hidden="true"] > span').allInnerTexts()) expect((await monthBox(page, label.replace(/\s/g, ''))).width).toBeGreaterThanOrEqual(129);
+    // 오늘(11월)이 보이고, 머리줄 범위 글자가 보이는 달과 같아요
+    await expect(monthColumn(page, '11월')).toBeVisible();
+    const label = calendar(page).locator('p[aria-live="polite"]');
+    await expect(label).toHaveText(months === 3 ? '10월 – 12월' : months === 2 ? '10월 – 11월' : months === 4 ? '2026년 10월 – 2027년 1월' : '2026년 10월 – 2027년 3월');
+    // 한 달짜리 여행(교토 10.22–25, 파리 11.27–30)은 이름·날짜·썸네일이 다 보이고 끝나는 달 칸을 넘지 않아요
+    for (const [name, month] of [['교토 단풍 여행', '10월'], ['파리 가을 산책', '11월']] as const) {
+      const chip = lanes(page).getByRole('link', { name: new RegExp(name) });
+      await expect(chip).toBeVisible();
+      const box = (await chip.boundingBox())!;
+      const col = await monthBox(page, month);
+      expect(box.x).toBeGreaterThanOrEqual(col.x - 0.5);
+      expect(box.x + box.width).toBeLessThanOrEqual(col.x + col.width + 0.5);
+      await expect(chip.getByText(name, { exact: true })).toBeVisible();
+      expect(await chip.getByText(name, { exact: true }).evaluate((el) => el.scrollWidth <= el.clientWidth), `${name} 이름이 잘리지 않음`).toBe(true);
+      await expect(chip).toHaveAttribute('data-thumb', 'true');
+    }
+  });
+}
+
+test('기간 보기의 이전/다음 화살표는 보이는 달 수만큼 옮기고 연도가 바뀌어도 범위 글자가 맞아요', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openWith(page, 4);
+  await showCalendar(page);
+  const label = calendar(page).locator('p[aria-live="polite"]');
+  await expect(label).toHaveText('10월 – 12월');
+  await calendar(page).getByRole('button', { name: '다음 기간' }).click();
+  await expect(label).toHaveText('1월 – 3월');
+  await expect(calendar(page).getByRole('combobox', { name: '연도 선택' })).toHaveValue('2027');
+  // 남프랑스(2.19–23)는 이 기간에서 이름·날짜·썸네일이 다 보여요
+  const chip = lanes(page).getByRole('link', { name: /남프랑스/ });
+  await expect(chip).toBeVisible();
+  await expect(chip).toHaveAttribute('data-thumb', 'true');
+  await calendar(page).getByRole('button', { name: '이전 기간' }).click();
+  await expect(label).toHaveText('10월 – 12월');
+  // 연도를 바꾸면 그 해 같은 달부터 보이는 달 수만큼
+  await calendar(page).getByRole('combobox', { name: '연도 선택' }).selectOption('2027');
+  await expect(label).toHaveText('10월 – 12월');
+});
 
 for (const width of [1440, 1280, 1024, 390]) {
-  test(`6개월 칩은 여행이 끝나는 달 칸을 넘지 않아요: 11.29–12.2는 1월 칸에 걸치지 않아요 (${width}px)`, async ({ page }) => {
+  test(`기간 칩은 여행이 끝나는 달 칸을 넘지 않아요: 11.29–12.2는 1월 칸에 걸치지 않아요 (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await openWith(page, 4);
     await onlyTrips(page, [
       { id: 'edge-a', name: '겹치는 여행', startDate: '2026-11-29', endDate: '2026-12-02' },
-      { id: 'edge-b', name: '연말 연시 여행', startDate: '2026-12-30', endDate: '2027-01-02' },
       { id: 'edge-c', name: '11월 끝 여행', startDate: '2026-11-27', endDate: '2026-11-30' },
     ]);
     await showCalendar(page);
-    const box = async (label: string) => (await monthColumn(page, label).boundingBox())!;
-    const chipBox = async (name: string) => (await lanes(page).getByRole('link', { name: new RegExp(name) }).boundingBox())!;
-    await expect(lanes(page).getByRole('link')).toHaveCount(3);
+    await expect(lanes(page).getByRole('link')).toHaveCount(2);
     await settleLayout(page);
-    const nov = await box('11월');
-    const dec = await box('12월');
-    const jan = await box('1월');
-    // 11.29–12.2: 11월 칸 안에서 시작하고 12월 칸 끝을 넘지 않아요(1월 칸에 걸치지 않음)
+    const chipBox = async (name: string) => (await lanes(page).getByRole('link', { name: new RegExp(name) }).boundingBox())!;
+    const nov = await monthBox(page, '11월');
+    // 11.29–12.2: 11월 칸 안에서 시작해요. 12월 칸이 보이면 그 끝을 넘지 않아요(1월 칸에 걸치지 않음)
     const a = await chipBox('겹치는 여행');
     expect(a.x, '시작은 11월 칸 안').toBeGreaterThanOrEqual(nov.x - 0.5);
     expect(a.x).toBeLessThan(nov.x + nov.width);
-    expect(a.x + a.width, `오른쪽 끝 ${a.x + a.width} ≤ 12월 칸 끝 ${dec.x + dec.width}`).toBeLessThanOrEqual(dec.x + dec.width + 0.5);
-    // 연도를 넘는 12.30–1.2는 1월 칸 끝까지만
-    const b = await chipBox('연말 연시 여행');
-    expect(b.x).toBeGreaterThanOrEqual(dec.x - 0.5);
-    expect(b.x + b.width).toBeLessThanOrEqual(jan.x + jan.width + 0.5);
+    if ((await monthColumn(page, '12월').count()) > 0) {
+      const dec = await monthBox(page, '12월');
+      expect(a.x + a.width, `오른쪽 끝 ${a.x + a.width} ≤ 12월 칸 끝 ${dec.x + dec.width}`).toBeLessThanOrEqual(dec.x + dec.width + 0.5);
+      if ((await monthColumn(page, '1월').count()) > 0) expect(a.x + a.width).toBeLessThanOrEqual((await monthBox(page, '1월')).x);
+    }
     // 11월에 끝나는 여행은 11월 칸 안
     const c = await chipBox('11월 끝 여행');
     expect(c.x).toBeGreaterThanOrEqual(nov.x - 0.5);
@@ -168,6 +215,20 @@ for (const width of [1440, 1280, 1024, 390]) {
     expect(a.height).toBeLessThan(40);
   });
 }
+
+test(`연말 연시 여행 12.30–1.2는 1월 칸 끝까지만 (1024px, 6개월)`, async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await openWith(page, 4);
+  await onlyTrips(page, [{ id: 'edge-b', name: '연말 연시 여행', startDate: '2026-12-30', endDate: '2027-01-02' }]);
+  await showCalendar(page);
+  await expect(lanes(page).getByRole('link')).toHaveCount(1);
+  await settleLayout(page);
+  const dec = await monthBox(page, '12월');
+  const jan = await monthBox(page, '1월');
+  const b = (await lanes(page).getByRole('link', { name: /연말 연시 여행/ }).boundingBox())!;
+  expect(b.x).toBeGreaterThanOrEqual(dec.x - 0.5);
+  expect(b.x + b.width).toBeLessThanOrEqual(jan.x + jan.width + 0.5);
+});
 
 test('카드 폭을 줄였다 늘리면 칩의 가로 길이도 부드럽게 줄었다 늘어요', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
@@ -192,27 +253,24 @@ test('카드 폭을 줄였다 늘리면 칩의 가로 길이도 부드럽게 줄
   // 다시 넓히면 원래 길이로 돌아와요
   await page.setViewportSize({ width: 1440, height: 800 });
   await expect.poll(widthOf).toBe(samples[0]);
-  // 카드가 넓은 폭(1024 단일 열)에서는 다음 칩과 멀어져 내용 길이 그대로예요
-  await page.setViewportSize({ width: 1024, height: 800 });
-  await expect.poll(widthOf).toBeGreaterThan(samples[0]!);
 });
 
-test('고른 보기(6개월/날짜별)를 기억해서 새로고침해도 그대로예요', async ({ page }) => {
+test('고른 보기(기간/날짜별)를 기억해서 새로고침해도 그대로예요', async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 900 });
   await openWith(page, 4);
   await showCalendar(page);
-  await expect(calendar(page).getByRole('tab', { name: '6개월 보기' })).toHaveAttribute('aria-selected', 'true');
+  await expect(calendar(page).getByRole('tab', { name: '기간 보기' })).toHaveAttribute('aria-selected', 'true');
   await calendar(page).getByRole('tab', { name: '날짜별 보기' }).click();
   await expect(calendar(page).getByRole('group', { name: /^\d+년 \d+월 날짜$/ })).toBeVisible();
   await page.reload();
   await showCalendar(page);
   await expect(calendar(page).getByRole('tab', { name: '날짜별 보기' })).toHaveAttribute('aria-selected', 'true');
   await expect(calendar(page).getByRole('group', { name: /^\d+년 \d+월 날짜$/ })).toBeVisible();
-  // 잘못된 값이면 6개월 보기로 돌아가요
+  // 잘못된 값이면 기간 보기로 돌아가요
   await page.evaluate(() => localStorage.setItem('ttotteona:home-calendar-view', 'weird'));
   await page.reload();
   await showCalendar(page);
-  await expect(calendar(page).getByRole('tab', { name: '6개월 보기' })).toHaveAttribute('aria-selected', 'true');
+  await expect(calendar(page).getByRole('tab', { name: '기간 보기' })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('날짜별 보기에서 여행은 날짜를 가로지르는 띠로 보여요', async ({ page }) => {
@@ -272,7 +330,7 @@ test('날짜별 달력은 그 자리에서 달 격자로 바뀌고 이동하지 
   await calendar(page).getByRole('button', { name: '다음 달' }).click();
   await expect(label).not.toHaveText(before);
   const moved = await label.innerText();
-  await calendar(page).getByRole('tab', { name: '6개월 보기' }).click();
+  await calendar(page).getByRole('tab', { name: '기간 보기' }).click();
   await expect(lanes(page)).toBeVisible();
   await calendar(page).getByRole('tab', { name: '날짜별 보기' }).click();
   await expect(calendar(page).locator('p[aria-live="polite"]')).toHaveText(moved);

@@ -25,7 +25,7 @@ test.describe('내 여행 (F04·F05·F06)', () => {
     await chip(/^전체 \d/);
     await page.getByRole('searchbox').fill('니스');
     await expect(list).toContainText('남프랑스 바다');
-    await expect(list).not.toContainText('파리 가을 산책 ·');
+    await expect(list.getByRole('article')).toHaveCount(1);
     // 지난 여행(로마)은 검색해도 내 여행에 없고, 다이어리 링크가 남아요
     await page.getByRole('searchbox').fill('로마');
     await expect(list).toContainText('찾는 여행이 보이지 않아요');

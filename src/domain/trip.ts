@@ -160,7 +160,7 @@ export function planVsActualLabel(value: PlanVsActual): string | null {
   return `계획 ${value.planned}곳 · 다녀옴 ${value.visited}곳`;
 }
 
-// ───────────────────────── 홈 캘린더 (6개월 타임라인) ─────────────────────────
+// ───────────────────────── 홈 캘린더 (기간 타임라인: 2~6개월) ─────────────────────────
 
 export interface TimelineWindow {
   start: LocalDate; // 첫 달 1일
@@ -179,7 +179,13 @@ export function timelineWindow(firstMonth: LocalDate, monthCount = 6): TimelineW
   return { start, end, months, totalDays: countDays(start, end) };
 }
 
-/** 오늘이 들어 있는 반기(1~6월 / 7~12월)가 아니라, 오늘 달을 둘째 칸에 두는 창 */
+/** 타임라인 폭(px)에 맞는 보이는 달 수: 달 칸이 최소 `minColumn`px 이상이 되게 2~6개월 (폭을 모르면 2) */
+export function visibleMonthCount(trackWidth: number, minColumn = 130): number {
+  if (!Number.isFinite(trackWidth) || trackWidth <= 0) return 2;
+  return Math.min(6, Math.max(2, Math.floor(trackWidth / minColumn)));
+}
+
+/** 오늘 달을 둘째 칸에 두는 창의 첫 달(보이는 달 수와 상관없이 같아요) */
 export function defaultTimelineStart(today: LocalDate): LocalDate {
   return startOfMonth(addMonths(today, -1));
 }
@@ -244,7 +250,7 @@ function datePosition(window: TimelineWindow, date: LocalDate, total: number): n
 /**
  * 창과 겹치는 여행을 실제 시작일 위치에 놓고, 가로 길이만 공간에 맞춰요.
  * 자연 폭 = 썸네일+이름+날짜 내용, 실제 폭 = min(자연 폭, 같은 줄 다음 칩까지 − 간격, 끝나는 달 칸의 끝 − 간격).
- * 칩은 여행이 닿지 않는 달 칸으로 넘어가지 않아요(12.2에 끝나는 여행이 1월 칸에 걸치지 않게). 끝나는 달 칸 안에 최소 폭이 안 남으면
+ * 칩은 여행이 닿지 않는 달 칸으로 넘어가지 않아요(12.2에 끝나는 여행이 1월 칸에 걸치지 않게). 끝나는 달 칸 안에 최소 폭이 안 남으면(한 달짜리 여행은 내용 전체가 안 들어가면)
  * 오른쪽 끝이 그 경계에 닿을 만큼만 왼쪽으로 당기고, 시작하는 달 칸보다 앞으로는 당기지 않아요.
  * 같은 줄 앞 칩을 `comfortWidth`까지 줄여서 들어가면 같은 줄에 두고, 아니면 아래 줄로 내려요.
  */
@@ -266,8 +272,8 @@ export function layoutTimeline(trips: readonly Trip[], window: TimelineWindow, o
     // 창 오른쪽 끝(마지막 달 칸이나 창 밖)에서 끝나면 카드 끝까지, 아니면 끝나는 달 칸의 경계 − 간격까지
     const atEdge = endColumn >= columns - 1;
     const limit = atEdge ? total : (endColumn + 1) * columnWidth - gap;
-    // 오른쪽 끝에서는 예전처럼 편한 폭(comfortWidth)까지, 달 경계에서는 최소 폭까지 보이게 당겨요 — 시작 달 칸 앞으로는 가지 않아요
-    const pull = Math.min(natural, atEdge ? comfortWidth : minWidth);
+    // 한 달 안에 끝나는 여행(교토 10.22–25)은 내용 전체가 보이도록 그 달 칸 안에서 당겨요(창 오른쪽 끝 칸이어도). 창 밖으로 이어지거나 오른쪽 끝에서 끝나는 여러 달 여행은 예전처럼 편한 폭(comfortWidth)까지, 달 경계에서 끝나는 여러 달 여행은 최소 폭까지 당겨요 — 시작 달 칸 앞으로는 가지 않아요
+    const pull = Math.min(natural, endColumn > columns - 1 ? comfortWidth : startColumn === endColumn ? natural : atEdge ? comfortWidth : minWidth);
     const left = Math.max(startColumn * columnWidth, Math.min(datePosition(window, anchor, total), limit - pull));
     // 앞 칩을 comfortWidth(자연 폭이나 그 칩의 달 경계가 더 작으면 그만큼)까지 줄여 들어가는 첫 줄
     let lane = lastInLane.findIndex((prev) => prev.left + Math.min(prev.natural, comfortWidth, prev.limit - prev.left) + gap <= left);

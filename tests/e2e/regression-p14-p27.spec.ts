@@ -330,7 +330,8 @@ test.describe('P16 샘플·실제 기록 분리', () => {
     await page.goto('/?debug=1');
     await debugReady(page);
     expect(await accountLine(page), '샘플은 내 여행 일수에 세지 않아요').toBe(accountBefore);
-    await page.goto('/trips?debug=1');
+    // 다녀온 샘플은 다이어리 책장에 "샘플 여행" 표시와 함께 있어요 (내 여행은 예정·여행 중만)
+    await page.goto('/diary?debug=1');
     await expect(page.getByText('샘플', { exact: false }).first()).toBeVisible();
   });
 });

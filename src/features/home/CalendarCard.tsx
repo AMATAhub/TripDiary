@@ -1,9 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, X } from 'lucide-react';
 import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { addMonths, dateInTimeZone, deviceTimeZone, formatDate, formatRangeShort, parseDate, startOfMonth } from '@/domain/date';
-import { defaultTimelineStart, estimateTextWidth, layoutTimeline, timelineWindow, tripCoverRef, tripStatus } from '@/domain/trip';
+import { defaultTimelineStart, estimateTextWidth, layoutTimeline, timelineWindow, tripCoverRef, tripStatus, visibleMonthCount } from '@/domain/trip';
 import { Button, Card, CardHead, Cover, IconButton, PillTabs, SelectField, cx } from '@/ui';
 import { CalendarMonth } from './CalendarMonth';
 import styles from './home.module.css';
@@ -15,6 +15,7 @@ const LANES_TOP = 22;
 /** 타임라인 아래 줄("+n 더 보기"·"크게 보기")이 차지하는 높이 */
 const FOOT_HEIGHT = 24;
 
+/** 'six'는 예전 "6개월 보기"의 저장값이에요 — 지금은 "기간 보기"(폭에 맞춰 2~6개월)지만 값은 그대로 둬서 기기에 저장된 선택이 유지돼요 */
 type CalendarView = 'six' | 'month';
 
 const VIEW_KEY = 'ttotteona:home-calendar-view';
@@ -53,7 +54,7 @@ function useLaneCapacity() {
   return { ref, lanes, width };
 }
 
-/** ② 캘린더: 6개월 가로 타임라인. 여행 칩은 실제 시작일 위치에, 겹치면 계단식으로. */
+/** ② 캘린더: 기간 가로 타임라인(폭에 맞춰 2~6개월). 여행 칩은 실제 시작일 위치에, 겹치면 계단식으로. */
 export function CalendarCard() {
   const trips = useTrips();
   const photos = usePhotos();
@@ -61,7 +62,6 @@ export function CalendarCard() {
   const today = dateInTimeZone(now, deviceTimeZone());
   const [start, setStart] = useState(() => defaultTimelineStart(today));
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
-  const window = useMemo(() => timelineWindow(start), [start]);
   const [narrow, setNarrow] = useState(() => globalThis.matchMedia?.('(max-width: 767px)').matches ?? false);
   useEffect(() => {
     const media = globalThis.matchMedia('(max-width: 767px)');
@@ -81,6 +81,7 @@ export function CalendarCard() {
   const nextStart = nextTrip ? parseDate(nextTrip.startDate) : null;
   const summary = nextTrip && nextStart ? `다가오는 여행 ${upcoming.length}개 · 다음: ${nextTrip.name} ${nextStart.m}/${nextStart.d}` : '다가오는 여행이 없어요';
   const capacity = useLaneCapacity();
+  const window = useMemo(() => timelineWindow(start, visibleMonthCount(capacity.width)), [start, capacity.width]);
   // 칩은 실제 시작일 위치에 놓고, 가로 길이만 남는 공간(다음 칩·오른쪽 끝까지)에 맞춰요 — 카드 폭이 바뀌면 다시 계산
   const stacked = useMemo(
     () => layoutTimeline(trips, window, { width: capacity.width, measure: (trip) => ({ name: estimateTextWidth(trip.name, 12, true), date: estimateTextWidth(formatRangeShort(trip.startDate, trip.endDate), 11) }) }),
@@ -115,11 +116,11 @@ export function CalendarCard() {
   const changeView = (next: CalendarView) => {
     if (next === view) return;
     if (next === 'month') {
-      // 보던 6개월 안의 달에서 시작해요(오늘이 창 안이면 오늘)
+      // 보던 기간 안의 달에서 시작해요(오늘이 창 안이면 오늘)
       const inWindow = window.months.some((month) => month.year === parseDate(cursor).y && month.month === parseDate(cursor).m);
       if (!inWindow) setCursor(window.start);
     } else {
-      // 달 보기에서 옮겨 간 달이 6개월 창 밖이면 창을 그 달에 맞춰요
+      // 달 보기에서 옮겨 간 달이 기간 밖이면 창을 그 달에 맞춰요
       const ym = parseDate(cursor);
       if (!window.months.some((month) => month.year === ym.y && month.month === ym.m)) setStart(startOfMonth(cursor));
     }
@@ -130,7 +131,7 @@ export function CalendarCard() {
   const cursorYm = parseDate(cursor);
   const moveMonth = (months: number) => setCursor((current) => addMonths(current, months));
   const todayIndex = window.months.findIndex((month) => month.year === todayYm.y && month.month === todayYm.m);
-  const emptyOffset = todayIndex >= 0 ? (todayIndex + 0.1) / 6 : 0.38;
+  const emptyOffset = todayIndex >= 0 ? (todayIndex + 0.1) / window.months.length : 0.38;
 
   return (
     <Card labelledBy="home-calendar" className={styles.calendarCard}>
@@ -146,7 +147,7 @@ export function CalendarCard() {
               value={view}
               onChange={changeView}
               items={[
-                { value: 'six', label: '6개월 보기' },
+                { value: 'six', label: '기간 보기' },
                 { value: 'month', label: '날짜별 보기' },
               ]}
             />
@@ -165,11 +166,11 @@ export function CalendarCard() {
         {view === 'six' ? (
           <>
             <div className={styles.period}>
-              <IconButton icon={ChevronLeft} label="이전 6개월" variant="bare" size="sm" onClick={() => move(-6)} />
+              <IconButton icon={ChevronLeft} label="이전 기간" variant="bare" size="sm" onClick={() => move(-window.months.length)} />
               <p className={styles.periodLabel} aria-live="polite">
                 {first && last ? `${first.year !== last.year ? `${first.year}년 ` : ''}${first.month}월 – ${last.year !== first.year ? `${last.year}년 ` : ''}${last.month}월` : ''}
               </p>
-              <IconButton icon={ChevronRight} label="다음 6개월" variant="bare" size="sm" onClick={() => move(6)} />
+              <IconButton icon={ChevronRight} label="다음 기간" variant="bare" size="sm" onClick={() => move(window.months.length)} />
               <SelectField
                 label="연도 선택"
                 hideLabel
@@ -185,7 +186,7 @@ export function CalendarCard() {
               />
             </div>
             <div className={styles.timeline} ref={capacity.ref}>
-              <div className={styles.months} aria-hidden="true">
+              <div className={styles.months} style={{ '--months': window.months.length } as CSSProperties} aria-hidden="true">
                 {window.months.map((month) => (
                   <span key={`${month.year}-${month.month}`} className={cx(styles.month, month.year === todayYm.y && month.month === todayYm.m && styles.monthNow)}>
                     {month.label}

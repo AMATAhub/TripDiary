@@ -167,13 +167,19 @@ test.describe('다이어리 책장: 지난 여행 관리', () => {
     await menu(page, '가을 삿포로').getByRole('menuitem', { name: '보관' }).click();
     await expect(page.getByText('“가을 삿포로” 여행을 보관함으로 옮겼어요.')).toBeVisible();
     await expect(main(page).getByRole('heading', { level: 2, name: /^정리할 여행/ })).toHaveCount(0);
-    const archived = main(page).getByRole('button', { name: /^보관한 여행 2/ });
-    await archived.click();
-    await expect(book(page, '가을 삿포로')).toBeVisible();
-    // 되돌리기
+    await expect(main(page).getByRole('button', { name: /^보관한 여행 2/ })).toBeVisible();
+    // 되돌리기 (토스트는 6초 뒤 사라져요 → 바로 눌러요)
     await page.getByRole('button', { name: '되돌리기' }).click();
     await expect(main(page).getByRole('heading', { level: 2, name: /^정리할 여행\s*1/ })).toBeVisible();
     await expect.poll(() => tripIds(page)).toContain('tidy');
+    // 다시 보관하면 접힌 "보관한 여행" 칸 안에 있어요
+    await menuButton(page, '가을 삿포로').click();
+    await menu(page, '가을 삿포로').getByRole('menuitem', { name: '보관' }).click();
+    await main(page).getByRole('button', { name: /^보관한 여행 2/ }).click();
+    await expect(book(page, '가을 삿포로')).toBeVisible();
+    await menuButton(page, '가을 삿포로').click();
+    await menu(page, '가을 삿포로').getByRole('menuitem', { name: '보관 해제' }).click();
+    await expect(main(page).getByRole('heading', { level: 2, name: /^정리할 여행\s*1/ })).toBeVisible();
     // 보관한 부산은 메뉴에서 보관 해제 → 정리할 여행으로
     await menuButton(page, '보관한 부산').click();
     await expect(menu(page, '보관한 부산').getByRole('menuitem')).toHaveText(['수정', '보관 해제', '삭제']);
@@ -220,7 +226,7 @@ test.describe('다이어리 책장: 지난 여행 관리', () => {
     await expect(main(page).getByRole('status')).toHaveText('“bangkok” 검색 결과 1개');
     await search.fill('없는곳zzz');
     await expect(main(page)).toContainText('찾는 다이어리가 보이지 않아요');
-    await main(page).getByRole('button', { name: '검색 지우기' }).click();
+    await main(page).getByRole('button', { name: '검색 지우기', exact: true }).click();
     await expect(search).toHaveValue('');
     await expect(book(page, '여름 방콕')).toBeVisible();
     await expect(main(page).getByRole('region', { name: /^여행 중/ })).toBeVisible();
