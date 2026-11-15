@@ -39,7 +39,7 @@ export const FIRST_RUN_HINTS: Readonly<Record<string, readonly ImageHint[]>> = {
 /** 힌트를 나누는 주소 키: 경로 + 여행 선택(?trip=). 다른 쿼리(debug 등)는 무시해요. */
 export function hintKey(pathname: string, search: string): string {
   const path = pathname.replace(/\/+$/, '') || '/';
-  let trip: string | null = null;
+  let trip: string | null;
   try {
     trip = new URLSearchParams(search).get('trip');
   } catch {
@@ -97,7 +97,7 @@ function readTable(storage: StorageLike | null): HintTable {
 export function hintsFor(key: string, storage: StorageLike | null = defaultStorage()): readonly ImageHint[] {
   const row = readTable(storage).find(([page]) => page === key);
   if (row) return row[1];
-  let firstVisit = false;
+  let firstVisit: boolean;
   try {
     firstVisit = !!storage && storage.getItem(SEEN_KEY) === null && storage.getItem(LCP_HINT_KEY) === null;
   } catch {

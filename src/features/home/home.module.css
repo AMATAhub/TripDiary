@@ -435,15 +435,15 @@
   border-radius: 18px;
   overflow: hidden;
   transform-origin: left center;
-  transition: transform var(--dur-stack) var(--ease), width var(--dur-stack) var(--ease), left var(--dur-stack) var(--ease), opacity var(--dur-stack) var(--ease), filter var(--dur-stack) var(--ease);
+  transition: transform var(--dur-stack) var(--ease), width var(--dur-stack) var(--ease), left var(--dur-stack) var(--ease), opacity var(--dur-stack) var(--ease);
   backface-visibility: hidden;
 }
 /* 뒤 카드 3장: 크게 돌려 세워 좁은 띠로 보이게 하고, 띠 사이에 틈이 보이게 간격을 둬요(시안 대조 H-2).
    돌린 카드의 보이는 폭 ≈ 폭 22% × cos(62°) ≈ 10%라 12% 간격이면 띠 사이에 틈이 남아요. */
 .stackCard[data-pos='0'] { z-index: 5; transform: none; }
-.stackCard[data-pos='1'] { z-index: 4; left: 65%; width: 22%; transform: scale(0.94) rotateY(-62deg); filter: brightness(0.97); cursor: pointer; }
-.stackCard[data-pos='2'] { z-index: 3; left: 77%; width: 22%; transform: scale(0.88) rotateY(-62deg); filter: brightness(0.92); cursor: pointer; }
-.stackCard[data-pos='3'] { z-index: 2; left: 89%; width: 22%; transform: scale(0.82) rotateY(-62deg); filter: brightness(0.87); cursor: pointer; }
+.stackCard[data-pos='1'] { z-index: 4; left: 65%; width: 22%; transform: scale(0.94) rotateY(-62deg); cursor: pointer; }
+.stackCard[data-pos='2'] { z-index: 3; left: 77%; width: 22%; transform: scale(0.88) rotateY(-62deg); cursor: pointer; }
+.stackCard[data-pos='3'] { z-index: 2; left: 89%; width: 22%; transform: scale(0.82) rotateY(-62deg); cursor: pointer; }
 .stackCard[data-pos='hidden'] { z-index: 1; left: 95%; width: 22%; transform: scale(0.76) rotateY(-62deg); opacity: 0; pointer-events: none; }
 .stackGhost {
   border: 1.5px dashed var(--hairline-strong);

@@ -671,6 +671,8 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     await expect(banner).toContainText(/2개 일정을 배치했어요 · 추정 이동 \d+곳 · 영업시간 확인 안 됨 2곳 · 배치 못 한 곳 0곳/, FAST);
     await expect(banner).toContainText('새로 넣음 2');
     await expect(banner).toContainText('그대로 1');
+    // 나타난 직후(0.6초 안)의 "되돌리기" 눌림은 더블탭의 두 번째 탭으로 보고 무시해요
+    await page.waitForTimeout(700);
     await banner.getByRole('button', { name: '되돌리기' }).click();
     await expect(banner).toContainText('추천 전 일정으로 되돌렸어요', FAST);
     await apiOf(page).flush();

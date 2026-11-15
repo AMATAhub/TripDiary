@@ -1,3 +1,4 @@
+/* global PerformanceObserver */
 // 대표 조작의 반응 시간(이벤트 → 다음 화면 칠하기, Event Timing duration)을 한 번씩 재요.
 // 모바일 에뮬레이션(390×844) + CPU 4배 감속, 데모 여행 4개. preview가 떠 있어야 해요.
 //   PERF_NEW=http://localhost:4920 node tests/perf/interactions.mjs
