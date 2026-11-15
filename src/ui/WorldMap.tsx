@@ -1,8 +1,6 @@
-import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { geoMercator, geoPath } from 'd3-geo';
-import { feature } from 'topojson-client';
-import type { Topology, GeometryCollection } from 'topojson-specification';
-import type { Feature, FeatureCollection, Geometry } from 'geojson';
+import { type KeyboardEvent, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type GeoProjection, geoMercator } from 'd3-geo';
+import type { Feature, Geometry } from 'geojson';
 import { Minus, Plus } from 'lucide-react';
 import { countryByCode } from '@/domain/countries';
 import type { CountryInfo } from '@/domain/trip';
@@ -10,28 +8,79 @@ import { whenPageSettled } from '@/app/idle';
 import { getFaults } from '@/debug/faults';
 import { MAP_HINT_TEXT, svgToView, useMapGestures } from './mapGestures';
 import { IconButton, cx } from './primitives';
+import { type ProjectedCountry, WORLD_SCALE, WORLD_W, projectWorldBytes } from './worldGeo';
 import styles from './ui.module.css';
-
-type CountryFeature = Feature<Geometry, { name: string }>;
 
 /** 지도 데이터 두 단계: 1:110m(약 38KB gzip, 처음엔 이것) · 1:50m(약 230KB gzip, 확대하거나 작은 나라가 필요할 때만) */
 export type GeoDetail = '110m' | '50m';
 
-const geoCache = new Map<GeoDetail, Promise<CountryFeature[]>>();
+const geoCache = new Map<GeoDetail, Promise<ProjectedCountry[]>>();
 
-/** 세계지도 데이터(Natural Earth, self-host)를 필요할 때 단계별로 한 번만 불러와요. */
-export function loadWorld(detail: GeoDetail = '110m'): Promise<CountryFeature[]> {
+// 나라 모양 미리 그리기는 Web Worker에서 해요(1:50m는 CPU 4배 감속에서 1초 넘게 화면을 막았어요). 받기(fetch)는 여기서 해요.
+let geoWorker: Worker | null | undefined;
+let nextJob = 0;
+const jobs = new Map<number, { bytes: ArrayBuffer; resolve: (value: ProjectedCountry[]) => void; reject: (error: unknown) => void }>();
+
+/** worker를 못 쓰면(없음·불러오기 실패) 이 스레드에서 그려요. */
+function projectHere(job: { bytes: ArrayBuffer; resolve: (value: ProjectedCountry[]) => void; reject: (error: unknown) => void }) {
+  try {
+    job.resolve(projectWorldBytes(job.bytes));
+  } catch (error) {
+    job.reject(error);
+  }
+}
+
+function startWorker(): Worker | null {
+  if (geoWorker !== undefined) return geoWorker;
+  try {
+    geoWorker = typeof Worker === 'function' ? new Worker(new URL('./worldGeo.worker.ts', import.meta.url), { type: 'module' }) : null;
+  } catch {
+    geoWorker = null;
+  }
+  if (geoWorker) {
+    geoWorker.onmessage = (event: MessageEvent<{ id: number; countries?: ProjectedCountry[]; error?: string }>) => {
+      const job = jobs.get(event.data.id);
+      if (!job) return;
+      jobs.delete(event.data.id);
+      if (event.data.countries) job.resolve(event.data.countries);
+      else job.reject(new Error(event.data.error ?? 'geo worker'));
+    };
+    geoWorker.onerror = (event) => {
+      event.preventDefault();
+      geoWorker?.terminate();
+      geoWorker = null;
+      const pending = [...jobs.values()];
+      jobs.clear();
+      pending.forEach(projectHere);
+    };
+  }
+  return geoWorker;
+}
+
+function projectWorld(bytes: ArrayBuffer): Promise<ProjectedCountry[]> {
+  return new Promise((resolve, reject) => {
+    const job = { bytes, resolve, reject };
+    const worker = startWorker();
+    if (!worker) {
+      projectHere(job);
+      return;
+    }
+    const id = (nextJob += 1);
+    jobs.set(id, job);
+    worker.postMessage({ id, bytes }); // 복사해서 보내요(worker가 실패하면 여기서 다시 그려야 해서)
+  });
+}
+
+/** 세계지도 데이터(Natural Earth, self-host)를 필요할 때 단계별로 한 번만 불러와 기준 투영으로 그려 둬요. */
+export function loadWorld(detail: GeoDetail = '110m'): Promise<ProjectedCountry[]> {
   let cached = geoCache.get(detail);
   if (!cached) {
     cached = fetch(`/geo/countries-${detail}.json`)
       .then((response) => {
         if (!response.ok) throw new Error(`geo ${response.status}`);
-        return response.json() as Promise<Topology<{ countries: GeometryCollection<{ name: string }> }>>;
+        return response.arrayBuffer();
       })
-      .then((topology) => {
-        const collection = feature(topology, topology.objects.countries) as FeatureCollection<Geometry, { name: string }>;
-        return collection.features.filter((item) => item.id !== '010'); // 남극 제외
-      })
+      .then(projectWorld)
       .catch((error: unknown) => {
         geoCache.delete(detail);
         throw error;
@@ -39,6 +88,18 @@ export function loadWorld(detail: GeoDetail = '110m'): Promise<CountryFeature[]>
     geoCache.set(detail, cached);
   }
   return cached;
+}
+
+/** 기준 투영 상자들을 extent에 맞춰요 (d3 fitExtent와 같은 계산, 나라 모양을 다시 투영하지 않아요) */
+function fitBoxes(projection: GeoProjection, boxes: readonly (readonly [number, number, number, number])[], [[ax, ay], [bx, by]]: [[number, number], [number, number]]) {
+  const x0 = Math.min(...boxes.map((box) => box[0]));
+  const y0 = Math.min(...boxes.map((box) => box[1]));
+  const x1 = Math.max(...boxes.map((box) => box[2]));
+  const y1 = Math.max(...boxes.map((box) => box[3]));
+  const w = bx - ax;
+  const h = by - ay;
+  const k = Math.min(w / Math.max(x1 - x0, 1e-6), h / Math.max(y1 - y0, 1e-6));
+  projection.scale(WORLD_SCALE * k).translate([ax + (w - k * (x1 + x0)) / 2, ay + (h - k * (y1 + y0)) / 2]);
 }
 
 /** 세계 전체가 화면에서 1200px(= 800px × 1.5)보다 넓게 그려질 만큼 확대되면 1:50m로 바꿔요. 그보다 작으면 1:110m와 구분이 거의 안 돼요. */
@@ -192,12 +253,10 @@ export function mainClusterPoints<T extends GeoPoint>(points: readonly T[]): T[]
   return best;
 }
 
-const W = 800;
+const W = WORLD_W;
 const H = 440;
 /** 확대 한계 */
 const MAX_K = 8;
-/** 세계 전체를 W 폭에 맞췄을 때의 메르카토르 배율(경도 350°) — 확대 정도의 기준 */
-const WORLD_SCALE = W / ((350 * Math.PI) / 180);
 
 interface WorldMapProps {
   countries: readonly CountryInfo[];
@@ -225,7 +284,7 @@ function describe(info: CountryInfo): string {
  * 키보드: 나라에 Tab으로 이동, +/−로 확대·축소, 화살표로 이동.
  */
 export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, showCities = true, className, label = '내 여행 지도' }: WorldMapProps) {
-  const [world, setWorld] = useState<{ detail: GeoDetail; features: CountryFeature[] } | null>(null);
+  const [world, setWorld] = useState<{ detail: GeoDetail; features: ProjectedCountry[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
@@ -271,10 +330,11 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
 
   const byCode = useMemo(() => new Map(countries.filter((item) => item.code).map((item) => [item.code, item])), [countries]);
 
-  const { paths, cityDots, fitZoom } = useMemo(() => {
-    if (!features) return { paths: [] as { key: string; id: string; d: string; name: string }[], cityDots: [] as { name: string; x: number; y: number }[], fitZoom: 1 };
+  // 나라 모양은 기준 투영으로 미리 그려 둔 것(worker)을 그대로 쓰고, 맞춘 범위는 transform으로만 씌워요.
+  const { cityDots, fitZoom, shapeTransform } = useMemo(() => {
+    if (!features) return { cityDots: [] as { name: string; x: number; y: number }[], fitZoom: 1, shapeTransform: undefined };
     const codes = focusCode ? [focusCode] : scope === 'auto' ? [...byCode.keys()] : [];
-    const targets = features.filter((item) => codes.includes(String(item.id)));
+    const targets = features.filter((item) => codes.includes(item.id));
     const projection = geoMercator();
     if (targets.length > 0) {
       // 여행한 도시 좌표 기준으로 맞추면 해외 영토(프랑스령 기아나 등) 때문에 축소되는 일을 막을 수 있어요.
@@ -301,7 +361,7 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
         };
         projection.fitExtent([[0, 0], [W, H]], box);
       } else {
-        projection.fitExtent([[40, 30], [W - 40, H - 30]], { type: 'FeatureCollection', features: targets } as FeatureCollection);
+        fitBoxes(projection, targets.map((item) => item.box), [[40, 30], [W - 40, H - 30]]);
       }
     } else {
       projection.fitExtent([[0, 10], [W, H - 10]], {
@@ -310,8 +370,6 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
         geometry: { type: 'MultiPoint', coordinates: [[-170, -55], [180, 74]] },
       } as Feature<Geometry>);
     }
-    const path = geoPath(projection);
-    const drawn = features.map((item, index) => ({ key: `${String(item.id)}-${index}`, id: String(item.id), d: path(item) ?? '', name: item.properties.name })).filter((item) => item.d);
     const dots = countries
       .flatMap((item) => item.cities)
       .flatMap((city) => {
@@ -319,13 +377,15 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
         const point = projection([city.lng, city.lat]);
         return point ? [{ name: city.name, x: point[0], y: point[1] }] : [];
       });
-    return { paths: drawn, cityDots: dots, fitZoom: projection.scale() / WORLD_SCALE };
+    const ratio = projection.scale() / WORLD_SCALE;
+    const [tx, ty] = projection.translate();
+    return { cityDots: dots, fitZoom: ratio, shapeTransform: `translate(${tx} ${ty}) scale(${ratio})` };
   }, [features, countries, byCode, scope, focusCode, fit]);
   // 처음 맞춘 범위보다 더 줄여서 세계 전체까지 볼 수 있어요(무리 밖 나라를 보려면). 세계 전체 배율 = 1 / fitZoom.
   const minK = Math.min(1, 1 / Math.max(fitZoom, 1e-6));
 
   // 확대해서 보거나(지역 자동 맞춤 포함) 1:110m에 없는 작은 나라가 있으면 한가할 때 1:50m로 바꿔요.
-  const available = useMemo(() => new Set(features?.map((item) => String(item.id)) ?? []), [features]);
+  const available = useMemo(() => new Set(features?.map((item) => item.id) ?? []), [features]);
   const wantDetail =
     world?.detail === '110m' && needsDetailedMap({ zoom: fitZoom * view.k * renderScale, codes: [...byCode.keys()], available });
   useEffect(() => {
@@ -334,7 +394,8 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
     const cancelWait = whenPageSettled(() => {
       loadWorld('50m').then(
         (loaded) => {
-          if (!cancelled) setWorld({ detail: '50m', features: loaded });
+          // 나라 240여 개를 다시 그리는 일이라 끊어서 그려요(그사이 누른 단추가 먼저 반응해요).
+          if (!cancelled) startTransition(() => setWorld({ detail: '50m', features: loaded }));
         },
         () => undefined, // 1:110m 그대로 둬요
       );
@@ -393,12 +454,13 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
   // 나라 모양은 확대·이동(view)이 바뀌어도 다시 만들지 않아요.
   const countryNodes = useMemo(
     () =>
-      paths.map((item) => {
+      (features ?? []).map((item, index) => {
         const info = byCode.get(item.id);
-        if (!info) return <path key={item.key} d={item.d} className={styles.mapCountry} />;
+        const key = `${item.id}-${index}`;
+        if (!info) return <path key={key} d={item.d} className={styles.mapCountry} />;
         return (
           <path
-            key={item.key}
+            key={key}
             d={item.d}
             className={cx(styles.mapCountry, styles.mapCountryActive, info.status === 'visited' ? styles.mapVisited : styles.mapPlanned)}
             tabIndex={0}
@@ -411,7 +473,7 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
           />
         );
       }),
-    [paths, byCode, showTip],
+    [features, byCode, showTip],
   );
 
   // 화면에 그려지는 배율을 되돌려서 도시 라벨이 항상 11px로 보이게 해요.
@@ -446,13 +508,14 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
         ref={svgRef}
       >
         <defs>
-          <pattern id="ttn-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          {/* 나라 모양 칸(shapeTransform)의 배율을 되돌려서 빗금 굵기가 맞춘 범위와 상관없이 같아요 */}
+          <pattern id="ttn-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform={`scale(${1 / fitZoom}) rotate(45)`}>
             <rect width="7" height="7" fill="var(--lime-soft)" />
             <rect width="3.5" height="7" fill="var(--lime)" />
           </pattern>
         </defs>
         <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-          {countryNodes}
+          <g transform={shapeTransform}>{countryNodes}</g>
           {showCities
             ? labels.map((city) => {
                 const attrs = city.side ? labelAttrs(city.side) : null;

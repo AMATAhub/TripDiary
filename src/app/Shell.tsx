@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { BookOpen, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings, UserRound } from 'lucide-react';
 import { type BgVariant, getLoadVariant, nextVariant, warmOtherVariant, writeStoredVariant } from './background';
@@ -7,7 +7,7 @@ import { SaveIndicator } from './SaveIndicator';
 import { useAppState } from '@/data/hooks';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { ThemeMenu } from '@/features/profile/ThemeMenu';
-import { Icon, IconLink, LinkButton, Note, cx } from '@/ui';
+import { Icon, IconLink, LinkButton, Note, cx, useSlidingThumb } from '@/ui';
 import { Logo } from '@/ui/Logo';
 import styles from './Shell.module.css';
 
@@ -35,21 +35,8 @@ function NavTrack() {
   const location = useLocation();
   const active = activeNav(location.pathname);
   const ref = useRef<HTMLElement>(null);
-  const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
-
-  useLayoutEffect(() => {
-    const nav = ref.current;
-    if (!nav) return;
-    const measure = () => {
-      const current = nav.querySelector<HTMLElement>('[aria-current="page"]');
-      setThumb(current ? { x: current.offsetLeft, w: current.offsetWidth } : null);
-    };
-    measure();
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    observer?.observe(nav);
-    void document.fonts?.ready.then(measure);
-    return () => observer?.disconnect();
-  }, [active]);
+  // 처음·메뉴가 바뀔 때 재는 시점은 useSlidingThumb 참고(커밋 중에 화면 전체 배치를 억지로 하지 않아요).
+  const thumb = useSlidingThumb(ref, '[aria-current="page"]', active ?? '');
 
   return (
     <div className={styles.navHolder}>

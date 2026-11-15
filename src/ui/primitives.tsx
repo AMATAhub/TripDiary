@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, type To } from 'react-router';
 import { CircleAlert, Info, type LucideIcon, TriangleAlert } from 'lucide-react';
 import styles from './ui.module.css';
@@ -203,23 +204,48 @@ export interface TabItem<T extends string> {
   icon?: LucideIcon;
 }
 
+/**
+ * 트랙 안에서 선택된 항목(selector) 아래로 미끄러지는 알약의 자리. key가 바뀔 때(선택·이름이 바뀔 때)만 다시 재요.
+ * 재기는 ResizeObserver의 첫 알림(브라우저가 배치를 마친 뒤, 칠하기 전)에서 해요. 커밋 중에 offsetLeft를 읽으면
+ * 화면 전체 배치를 그 자리에서 억지로 해서, 계획 화면의 일정 옮기기·지우기 한 번에 CPU 4배 감속 기준 100ms 넘게 걸렸어요.
+ * 칠하기 전에 반영되게 flushSync로 그려요. document.fonts.ready도 읽는 순간 배치를 억지로 해서 첫 알림 뒤에 읽어요.
+ */
+export function useSlidingThumb(ref: { current: HTMLElement | null }, selector: string, key: string): { x: number; w: number } | null {
+  const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const track = ref.current;
+    if (!track) return;
+    const measure = () => {
+      const active = track.querySelector<HTMLElement>(selector);
+      const next = active ? { x: active.offsetLeft, w: active.offsetWidth } : null;
+      setThumb((previous) => (previous && next && previous.x === next.x && previous.w === next.w ? previous : next));
+    };
+    let fontsWatched = false;
+    const watchFonts = () => {
+      if (fontsWatched) return;
+      fontsWatched = true;
+      void document.fonts?.ready.then(measure);
+    };
+    if (typeof ResizeObserver === 'undefined') {
+      measure();
+      watchFonts();
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      flushSync(measure);
+      watchFonts();
+    });
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [ref, selector, key]);
+  return thumb;
+}
+
 /** 하나의 트랙 안에서 흰 알약이 미끄러지는 탭. 화살표 키로 이동해요. */
 export function PillTabs<T extends string>({ items, value, onChange, label, className }: { items: readonly TabItem<T>[]; value: T; onChange: (value: T) => void; label: string; className?: string }) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
-
-  useLayoutEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    const measure = () => {
-      const active = track.querySelector<HTMLElement>('[aria-selected="true"]');
-      setThumb(active ? { x: active.offsetLeft, w: active.offsetWidth } : null);
-    };
-    measure();
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    observer?.observe(track);
-    return () => observer?.disconnect();
-  }, [value, items]);
+  // items는 부르는 쪽에서 매번 새 배열로 오는 일이 많아서(계획 화면) 내용으로 비교해요.
+  const thumb = useSlidingThumb(trackRef, '[aria-selected="true"]', `${value}\u0000${items.map((item) => `${item.value}\u0001${item.label}`).join('\u0000')}`);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = items.findIndex((item) => item.value === value);
