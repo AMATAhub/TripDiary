@@ -59,6 +59,7 @@ const ROUTES: RouteCase[] = [
   { name: '알림', path: '/notifications', tiles: false },
   { name: '설정 (권한)', path: '/settings?tab=permissions', tiles: false },
   { name: '설정 (알림)', path: '/settings?tab=notifications', tiles: false },
+  { name: '설정 (화면·데이터)', path: '/settings?tab=general', tiles: false },
   { name: '설정 (계정·보안)', path: '/settings?tab=security', tiles: false },
   { name: '설정 (도움말)', path: '/settings?tab=help', tiles: false },
   { name: '로그인', path: '/auth', tiles: false },

@@ -297,7 +297,7 @@ test.describe('P16 샘플·실제 기록 분리', () => {
     await page.goto('/?debug=1');
     await debugReady(page);
     expect(await accountLine(page)).toBe(lineBefore);
-    await page.goto('/settings?tab=profile&debug=1');
+    await page.goto('/settings?tab=general&debug=1');
     await expect(page.getByText('체험용 샘플 여행이 없어요. 내가 만든 여행만 남아 있어요.')).toBeVisible();
   });
 
@@ -505,7 +505,7 @@ test.describe('P23 공유 일정 출처', () => {
 
     await page.goto('/trips?debug=1');
     await debugReady(page);
-    await expect(page.getByText('또떠나 샘플님의 “단풍 따라 걷는 교토 사흘” 일정에서 가져왔어요')).toBeVisible();
+    await expect(page.getByText('TripDiary 샘플님의 “단풍 따라 걷는 교토 사흘” 일정에서 가져왔어요')).toBeVisible();
 
     // 백업에 출처가 들어가고, 지운 뒤 가져와도 남아요
     const { json, path } = await downloadBackup(page);

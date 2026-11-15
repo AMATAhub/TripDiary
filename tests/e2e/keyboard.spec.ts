@@ -500,7 +500,7 @@ for (const screen of SCAN_PAGES) {
 
 test('키보드: 초기화 확인·내 여행으로 복사 대화상자는 닫으면 열었던 버튼으로 돌아와요', async ({ page, allowConsole }) => {
   allowConsole(/Failed to load resource|ERR_/);
-  await openWith(page, 4, '/profile');
+  await openWith(page, 4, '/settings?tab=general');
   await expect(page.getByRole('button', { name: '빈 여행장으로 초기화' })).toBeVisible();
   await fromTop(page);
   await expectDialogRoundTrip(page, page.getByRole('button', { name: '빈 여행장으로 초기화' }), page.getByRole('dialog', { name: '빈 여행장으로 초기화할까요?' }), '초기화 확인');

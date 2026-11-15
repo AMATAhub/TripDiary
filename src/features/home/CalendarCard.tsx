@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, X } from 'lucide-react';
 import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { addMonths, dateInTimeZone, deviceTimeZone, formatDate, formatRangeShort, parseDate, startOfMonth } from '@/domain/date';
-import { defaultTimelineStart, estimateTextWidth, layoutTimelineBars, timelineWindow, tripCoverRef, tripStatus } from '@/domain/trip';
+import { defaultTimelineStart, estimateTextWidth, layoutTimeline, timelineWindow, tripCoverRef, tripStatus } from '@/domain/trip';
 import { Button, Card, CardHead, Cover, IconButton, PillTabs, SelectField, cx } from '@/ui';
 import { CalendarMonth } from './CalendarMonth';
 import styles from './home.module.css';
@@ -16,6 +16,23 @@ const LANES_TOP = 22;
 const FOOT_HEIGHT = 24;
 
 type CalendarView = 'six' | 'month';
+
+const VIEW_KEY = 'ttotteona:home-calendar-view';
+function readView(): CalendarView {
+  try {
+    const saved = globalThis.localStorage?.getItem(VIEW_KEY);
+    return saved === 'month' ? 'month' : 'six';
+  } catch {
+    return 'six';
+  }
+}
+function saveView(view: CalendarView) {
+  try {
+    globalThis.localStorage?.setItem(VIEW_KEY, view);
+  } catch {
+    /* 저장할 수 없어도 보기는 그대로 동작해요 */
+  }
+}
 
 /** 타임라인 높이에 들어가는 줄 수(1~3). 넘치는 여행은 "+n 더 보기"에 모아요(칸 밖으로 잘리거나 겹치지 않게). */
 function useLaneCapacity() {
@@ -64,16 +81,16 @@ export function CalendarCard() {
   const nextStart = nextTrip ? parseDate(nextTrip.startDate) : null;
   const summary = nextTrip && nextStart ? `다가오는 여행 ${upcoming.length}개 · 다음: ${nextTrip.name} ${nextStart.m}/${nextStart.d}` : '다가오는 여행이 없어요';
   const capacity = useLaneCapacity();
-  // 막대 위치·길이는 실제 날짜에서, 라벨은 막대에 들어가면 안에 아니면 옆에(카드 폭이 바뀌면 다시 계산)
+  // 칩은 실제 시작일 위치에 놓고, 가로 길이만 남는 공간(다음 칩·오른쪽 끝까지)에 맞춰요 — 카드 폭이 바뀌면 다시 계산
   const stacked = useMemo(
-    () => layoutTimelineBars(trips, window, { width: capacity.width, measure: (trip) => ({ name: estimateTextWidth(trip.name, 12, true), date: estimateTextWidth(formatRangeShort(trip.startDate, trip.endDate), 11) }) }),
+    () => layoutTimeline(trips, window, { width: capacity.width, measure: (trip) => ({ name: estimateTextWidth(trip.name, 12, true), date: estimateTextWidth(formatRangeShort(trip.startDate, trip.endDate), 11) }) }),
     [trips, window, capacity.width],
   );
   const chips = stacked.filter((chip) => chip.lane < capacity.lanes);
   const hiddenTrips = stacked.filter((chip) => chip.lane >= capacity.lanes);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
-  const [view, setView] = useState<CalendarView>('six');
+  const [view, setView] = useState<CalendarView>(readView);
   const [cursor, setCursor] = useState<string>(today);
   const [selected, setSelected] = useState<string | null>(null);
   const first = window.months[0];
@@ -108,6 +125,7 @@ export function CalendarCard() {
     }
     setMoreOpen(false);
     setView(next);
+    saveView(next);
   };
   const cursorYm = parseDate(cursor);
   const moveMonth = (months: number) => setCursor((current) => addMonths(current, months));
@@ -175,32 +193,24 @@ export function CalendarCard() {
                 ))}
               </div>
               <ul className={cx(styles.lanes, direction === 'prev' && styles.lanesBack)} key={start} aria-label="이 기간의 여행">
-                {chips.map(({ trip, lane, barWidth, mode, labelSide, labelWidth, left, width }) => {
+                {chips.map(({ trip, lane, left, maxWidth, showThumb }) => {
                   const status = tripStatus(trip, now);
                   const range = formatRangeShort(trip.startDate, trip.endDate);
-                  const label = (
-                    <span className={styles.tripChipText} style={labelSide === 'inside' ? undefined : { width: labelWidth }}>
-                      <span className={styles.tripChipName}>{trip.name}</span>{' '}
-                      <span className={cx(styles.tripChipDate, mode === 'name' && 'sr-only')}>{range}</span>
-                      {trip.isSample ? <span className="sr-only"> 샘플 여행</span> : null}
-                    </span>
-                  );
                   return (
                     <li key={trip.id}>
                       <Link
                         to={status === 'past' ? `/diary?trip=${trip.id}` : `/plan?trip=${trip.id}`}
-                        className={cx(styles.tripChip, status === 'past' ? styles.tripChipPast : styles.tripChipPlan, labelSide === 'left' && styles.tripChipLabelLeft)}
-                        style={{ left, top: lane * LANE_HEIGHT, width }}
-                        data-mode={mode}
-                        data-side={labelSide}
+                        className={cx(styles.tripChip, status === 'past' && styles.tripChipPast)}
+                        style={{ left, top: lane * LANE_HEIGHT, maxWidth }}
+                        data-thumb={showThumb}
                         title={`${trip.name} · ${range}`}
                       >
-                        <span className={styles.tripBar} style={{ width: barWidth }}>
-                          {labelSide === 'inside' ? label : null}
-                          {mode === 'full' ? <Cover src={tripCoverRef(trip, photos)} seed={trip.name} variant="thumb" className={styles.tripChipThumb} /> : null}
-                          {mode === 'mark' ? <span className={styles.tripBarMark} aria-hidden="true" /> : null}
+                        <span className={styles.tripChipText}>
+                          <span className={styles.tripChipName}>{trip.name}</span>{' '}
+                          <span className={styles.tripChipDate}>{range}</span>
+                          {trip.isSample ? <span className="sr-only"> 샘플 여행</span> : null}
                         </span>
-                        {labelSide !== 'inside' ? label : null}
+                        <Cover src={tripCoverRef(trip, photos)} seed={trip.name} variant="thumb" className={styles.tripChipThumb} />
                       </Link>
                     </li>
                   );

@@ -144,8 +144,8 @@ export function Shell({ children }: { children?: ReactNode }) {
       </a>
       <div className={cx(styles.shell, fit && styles.shellFit)}>
         <header className={styles.topbar}>
-          <Link to="/" className={styles.logo} aria-label="또떠나 홈">
-            또<span className={styles.logoAccent}>떠</span>나
+          <Link to="/" className={styles.logo} aria-label="TripDiary 홈">
+            <span className={styles.logoMark} aria-hidden="true" />
           </Link>
           <NavTrack />
           <div className={styles.actions}>

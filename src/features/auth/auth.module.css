@@ -45,8 +45,10 @@
   padding: 24px 28px;
 }
 .brand {
-  font-size: var(--fs-display-1);
-  line-height: 1.1;
+  display: block;
+  width: 190px;
+  height: auto;
+  margin-bottom: 4px;
 }
 .tagline {
   font-size: 13px;

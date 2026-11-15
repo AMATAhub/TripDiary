@@ -23,7 +23,12 @@ function StorageCard() {
     if (state.save === 'saving') wasSaving.current = true;
     if (state.save === 'idle' && wasSaving.current) {
       wasSaving.current = false;
-      setSavedAt(getNow().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }));
+      setSavedAt(
+        getNow().toLocaleTimeString('ko-KR', {
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
+      );
     }
   }, [state.save]);
 
@@ -42,14 +47,7 @@ function StorageCard() {
     }
   };
 
-  const saveLine =
-    state.failedWrites > 0
-      ? `저장하지 못한 변경이 ${state.failedWrites}건 있어요. 기록 내려받기로 먼저 보관해 두세요.`
-      : state.save === 'saving'
-        ? '저장하고 있어요…'
-        : savedAt
-          ? `모두 저장됐어요 · ${savedAt}`
-          : '모두 저장됐어요';
+  const saveLine = state.failedWrites > 0 ? `저장하지 못한 변경이 ${state.failedWrites}건 있어요. 기록 내려받기로 먼저 보관해 두세요.` : state.save === 'saving' ? '저장하고 있어요…' : savedAt ? `모두 저장됐어요 · ${savedAt}` : '모두 저장됐어요';
 
   return (
     <Card labelledBy="set-storage">
@@ -59,7 +57,15 @@ function StorageCard() {
         <hr className={styles.divider} />
         <Row
           title="오래 보관"
-          desc={persisted === true ? '브라우저가 이 기록을 오래 보관하도록 설정됐어요.' : refused ? '브라우저가 지금은 요청을 받아들이지 않았어요. 사이트를 자주 쓰면 나중에 허용될 수 있어요. 그동안 기록 내려받기로 보관해 두세요.' : persisted === false ? '저장 공간이 부족하면 브라우저가 이 기록을 정리할 수 있어요. 오래 보관해 달라고 요청해 볼게요.' : '브라우저가 이 기록을 오래 보관하도록 요청해 볼게요.'}
+          desc={
+            persisted === true
+              ? '브라우저가 이 기록을 오래 보관하도록 설정됐어요.'
+              : refused
+                ? '브라우저가 지금은 요청을 받아들이지 않았어요. 사이트를 자주 쓰면 나중에 허용될 수 있어요. 그동안 기록 내려받기로 보관해 두세요.'
+                : persisted === false
+                  ? '저장 공간이 부족하면 브라우저가 이 기록을 정리할 수 있어요. 오래 보관해 달라고 요청해 볼게요.'
+                  : '브라우저가 이 기록을 오래 보관하도록 요청해 볼게요.'
+          }
         >
           {persisted === true || !durable ? null : (
             <Button size="sm" onClick={() => void requestPersist()} disabled={asking}>
@@ -99,7 +105,12 @@ function formatSynced(iso: string | null): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return date.toLocaleString('ko-KR', {
+    month: 'long',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }
 
 function SyncStatusLine({ status }: { status: CloudStatus }) {
@@ -125,8 +136,7 @@ function AccountCard() {
   const [deleteError, setDeleteError] = useState('');
   const [deletedMessage, setDeletedMessage] = useState('');
 
-  const chip =
-    auth.status === 'disabled' ? '이 기기만 사용' : auth.status === 'loading' ? '확인 중' : signedIn ? '로그인됨' : '로그인 전';
+  const chip = auth.status === 'disabled' ? '이 기기만 사용' : auth.status === 'loading' ? '확인 중' : signedIn ? '로그인됨' : '로그인 전';
 
   const doSignOut = async () => {
     if (signingOut) return;
@@ -202,12 +212,7 @@ function AccountCard() {
         {deletedMessage ? <Note>{deletedMessage}</Note> : null}
         <hr className={styles.divider} />
         <Row title="클라우드 동기화" desc={syncReason}>
-          <Switch
-            label="클라우드 동기화"
-            checked={preferences.cloudSync && configured && signedIn}
-            disabled={!configured || !signedIn}
-            onChange={(cloudSync) => store.updatePreferences((p) => ({ ...p, cloudSync }))}
-          />
+          <Switch label="클라우드 동기화" checked={preferences.cloudSync && configured && signedIn} disabled={!configured || !signedIn} onChange={(cloudSync) => store.updatePreferences((p) => ({ ...p, cloudSync }))} />
         </Row>
         {cloud.enabled ? (
           <>
@@ -345,7 +350,10 @@ function BlockedCard() {
 
   const unblock = (id: string, name: string) => {
     const before = store.getState().preferences.blockedAuthors;
-    store.updatePreferences((p) => ({ ...p, blockedAuthors: p.blockedAuthors.filter((author) => author.id !== id) }));
+    store.updatePreferences((p) => ({
+      ...p,
+      blockedAuthors: p.blockedAuthors.filter((author) => author.id !== id),
+    }));
     toast.undo(`${name}님 차단을 풀었어요.`, () => store.updatePreferences((p) => ({ ...p, blockedAuthors: before })));
   };
 

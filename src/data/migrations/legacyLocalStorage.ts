@@ -396,7 +396,7 @@ export async function migrateLegacyData(store: AppStore, deps: LegacyMigrationDe
   if (status === 'partial') {
     message = `이전 기록 중 사진 ${photosFailed}장을 옮기지 못했어요. 원래 기록은 그대로 남아 있고, 다음에 다시 시도할게요.`;
   } else if (tripsImported > 0 || photoTotal > 0) {
-    message = `이전 또떠나 기록에서 여행 ${tripsImported}개${photoTotal > 0 ? `와 사진 ${photoTotal}장` : ''}을 옮겼어요. 원래 기록도 이 브라우저에 그대로 남아 있어요.`;
+    message = `이전 버전(또떠나) 기록에서 여행 ${tripsImported}개${photoTotal > 0 ? `와 사진 ${photoTotal}장` : ''}을 옮겼어요. 원래 기록도 이 브라우저에 그대로 남아 있어요.`;
   }
 
   return result(status, {

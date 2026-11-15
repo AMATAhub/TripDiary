@@ -212,63 +212,23 @@
   position: absolute;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 36px;
+  /* 가로 길이만 반응형: 내용 폭(fit-content)이되, 인라인 max-width(같은 줄 다음 칩/오른쪽 끝까지)를 넘지 않아요 */
+  width: fit-content;
   min-width: 0;
+  box-sizing: border-box;
+  padding: 0 6px 0 10px;
+  border-radius: 12px;
+  background: var(--glass-chip);
   transition: transform 140ms var(--ease);
 }
 .tripChip:hover {
   transform: translateY(-2px);
 }
-.tripChipLabelLeft {
-  flex-direction: row-reverse;
-  text-align: right;
-}
-/* 막대: 길이는 실제 여행 기간에 비례(인라인 width). 분홍 = 다녀온 여행, 라임 = 예정·진행 중 */
-.tripBar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-  box-sizing: border-box;
-  height: 36px;
-  min-width: 0;
-  padding: 0 6px 0 10px;
-  overflow: hidden;
-  border-radius: 12px;
-}
-.tripChipPast .tripBar {
-  background: var(--pink);
-  color: var(--pink-btn-text);
-}
-.tripChipPlan .tripBar {
-  background: var(--lime);
-  color: var(--on-lime);
-}
-.tripChip[data-mode='mark'] .tripBar {
-  padding: 0;
-  justify-content: center;
-  border-radius: 12px;
-}
-.tripBarMark {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentcolor;
-  opacity: 0.55;
-}
-.tripChipPlan .tripBarMark {
-  border-radius: 2px;
-}
 .tripChipText {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-}
-.tripChip[data-side='left'] .tripChipText,
-.tripChip[data-side='right'] .tripChipText {
-  flex: none;
 }
 .tripChipName {
   display: block;
@@ -289,22 +249,25 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tripBar .tripChipName,
-.tripBar .tripChipDate {
-  color: inherit;
-}
-.tripBar .tripChipDate {
-  opacity: 0.8;
-}
 .tripChipThumb {
   width: 28px;
   height: 28px;
   border-radius: 8px;
   flex: none;
 }
+/* 칩이 좁아지면 썸네일부터 숨기고 이름에 자리를 줘요 */
+.tripChip[data-thumb='false'] .tripChipThumb {
+  display: none;
+}
+.tripChip[data-thumb='false'] {
+  padding-right: 10px;
+}
+.tripChipPast .tripChipName {
+  color: var(--ink-2);
+}
 .tripChipDashed {
   width: 30%;
-  border-radius: 12px;
+  max-width: 210px;
   background: transparent;
   border: 1.5px dashed var(--hairline-strong);
   justify-content: center;

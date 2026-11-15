@@ -138,8 +138,15 @@
   color: var(--ink);
   border-radius: 8px;
 }
-.logoAccent {
-  color: var(--pink-ink);
+/* 워드마크(docs/brand): 테마에 맞는 한 장만 내려받도록 배경 이미지로 그려요 */
+.logoMark {
+  display: block;
+  width: 106px;
+  height: 31px;
+  background: url('/img/brand/tripdiary-logo.svg') left center / contain no-repeat;
+}
+:root[data-theme='dark'] .logoMark {
+  background-image: url('/img/brand/tripdiary-logo-dark.svg');
 }
 .actions {
   justify-self: end;
@@ -340,6 +347,10 @@
   }
   .logo {
     font-size: 19px;
+  }
+  .logoMark {
+    width: 92px;
+    height: 27px;
   }
   .navHolder {
     position: fixed;

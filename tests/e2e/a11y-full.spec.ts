@@ -125,6 +125,7 @@ const SCREENS: Screen[] = [
   { name: '알림', path: '/notifications' },
   { name: '설정 (권한)', path: '/settings?tab=permissions' },
   { name: '설정 (알림 설정)', path: '/settings?tab=notifications' },
+  { name: '설정 (화면·데이터)', path: '/settings?tab=general' },
   { name: '설정 (계정·보안)', path: '/settings?tab=security' },
   { name: '설정 (도움말)', path: '/settings?tab=help' },
   { name: '로그인', path: '/auth' },
@@ -324,7 +325,7 @@ const DIALOGS: DialogCase[] = [
   },
   {
     name: '초기화 확인',
-    path: '/profile',
+    path: '/settings?tab=general',
     open: async (page) => {
       await page.getByRole('button', { name: '빈 여행장으로 초기화' }).click();
       return dialogNamed(page, '빈 여행장으로 초기화할까요?');

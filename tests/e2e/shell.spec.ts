@@ -5,7 +5,7 @@ const isMobile = (name: string) => name === 'mobile';
 test.describe('앱 셸', () => {
   test('상단 바에 로고·메뉴 5개·화면 테마·알림·프로필·설정·새 여행 CTA가 보여요', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('link', { name: '또떠나 홈' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'TripDiary 홈' })).toBeVisible();
     const nav = page.getByRole('navigation', { name: '주 메뉴' });
     await expect(nav.getByRole('link')).toHaveText(['홈', '내 여행', '다이어리', '탐색', '통계']);
     await expect(page.getByRole('button', { name: /^화면 테마: / })).toBeVisible();

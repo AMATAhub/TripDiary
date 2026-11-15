@@ -153,7 +153,7 @@ describe('P22: 기간을 줄여도 기록은 지우지 않고 알려요', () => 
 
 describe('P23: 공유 일정 출처는 백업에도 남아요', () => {
   it('origin(token·제목·작성자)이 내보내기→읽기에서 그대로예요', async () => {
-    const origin = { token: 'sample-kyoto', title: '단풍 따라 걷는 교토 사흘', author: '또떠나 샘플' };
+    const origin = { token: 'sample-kyoto', title: '단풍 따라 걷는 교토 사흘', author: 'TripDiary 샘플' };
     const store = await storeWith([makeTrip({ id: 'copy', origin, destinations: [KYOTO] })]);
     const { blob } = exportBackup(store.getState());
     const parsed = parseBackupText(await blob.text());

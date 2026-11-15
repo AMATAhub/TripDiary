@@ -162,10 +162,10 @@ export default function AuthPage() {
     <div className={styles.wrap}>
       <div className={styles.panel}>
         <div className={styles.photo}>
-          <Cover src="asset:/bg/sea-1280.webp" seed="또떠나 바다" className={styles.photoImg} eager />
+          <Cover src="asset:/bg/sea-1280.webp" seed="TripDiary 바다" className={styles.photoImg} eager />
           <div className={styles.photoScrim} aria-hidden="true" />
           <div className={styles.photoCaption}>
-            <p className={`display ${styles.brand}`}>또떠나</p>
+            <img className={styles.brand} src="/img/brand/tripdiary-logo-dark.svg" alt="TripDiary" width={190} height={56} />
             <p className={styles.tagline}>계획은 가볍게, 추억은 오래.</p>
           </div>
         </div>

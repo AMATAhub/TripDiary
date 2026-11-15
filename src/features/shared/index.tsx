@@ -194,7 +194,7 @@ function Detail({ shared, mode, saved, actions, previewTripId }: { shared: Share
     <div className={styles.page}>
       <BackLink />
       {mode === 'preview' ? <Note tone="warn">공유 미리보기예요. 아직 아무에게도 공개되지 않았어요. 사진, 동행자, 예산, 숙소, 방문 기록은 들어 있지 않아요.</Note> : null}
-      {shared.isSample ? <Note>또떠나가 예시로 만든 샘플 일정이에요. 실제 여행자의 기록은 아니에요.</Note> : null}
+      {shared.isSample ? <Note>TripDiary가 예시로 만든 샘플 일정이에요. 실제 여행자의 기록은 아니에요.</Note> : null}
       <Card variant="strong" flush className={styles.hero} label="일정 요약">
         <div className={styles.heroCover}>
           <Cover src={shared.cover} seed={shared.title} eager alt="" />

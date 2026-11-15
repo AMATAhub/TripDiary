@@ -71,62 +71,89 @@ for (const width of [360, 390, 768, 1280]) {
   });
 }
 
-/** 막대(칩 안의 첫 span)의 위치·길이 */
-const barBox = (link: import('@playwright/test').Locator) => link.locator('> span').first().boundingBox();
+type Api = { __ttotteona: { store: { getState: () => { trips: Record<string, unknown>[] }; importTrips: (t: unknown[], p: unknown[], o: { overwrite: boolean }) => Promise<unknown> } } };
 
-for (const width of [390, 1280, 1440]) {
-  test(`6개월 막대의 위치와 길이는 실제 여행 날짜를 따라요 (${width}px)`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await openWith(page, 4);
-    await page.evaluate(async () => {
-      const api = (window as unknown as { __ttotteona: { store: { getState: () => { trips: Record<string, unknown>[] }; importTrips: (t: unknown[], p: unknown[], o: { overwrite: boolean }) => Promise<unknown> } } }).__ttotteona;
-      const paris = api.store.getState().trips.find((trip) => trip.id === 'demo-paris')!;
-      const trips = [
-        { ...paris, id: 'long', name: '긴 여행', startDate: '2026-11-20', endDate: '2026-12-31', isSample: false },
-        { ...paris, id: 'short', name: '짧은 여행', startDate: '2027-02-10', endDate: '2027-02-11', isSample: false },
-      ];
-      await api.store.importTrips(trips, [], { overwrite: false });
-    });
-    await showCalendar(page);
-    await expect(lanes(page).getByRole('link', { name: /긴 여행/ })).toBeVisible();
-    const longLink = lanes(page).getByRole('link', { name: /긴 여행/ });
-    const shortLink = lanes(page).getByRole('link', { name: /짧은 여행/ });
-    const listBox = (await lanes(page).boundingBox())!;
-    const longBar = (await barBox(longLink))!;
-    const shortBar = (await barBox(shortLink))!;
-    // 42일 여행은 2일 여행보다 훨씬 길고, 최소 폭(28px)은 지켜요
-    expect(longBar.width).toBeGreaterThan(shortBar.width * 2);
-    expect(shortBar.width).toBeGreaterThanOrEqual(27);
-    // 길이는 창(6개월 ≈ 182일) 대비 기간에 비례: 42/182 ≈ 23%
-    expect(longBar.width / listBox.width).toBeGreaterThan(0.2);
-    expect(longBar.width / listBox.width).toBeLessThan(0.26);
-    // 늦게 시작할수록 오른쪽에 있어요
-    expect(shortBar.x).toBeGreaterThan(longBar.x);
-    // 어떤 막대도 목록 오른쪽 끝을 넘지 않아요
-    expect(shortBar.x + shortBar.width).toBeLessThanOrEqual(listBox.x + listBox.width + 1);
-    // 접근 가능한 이름(이름 + 날짜)·title 유지
-    await expect(longLink).toHaveAccessibleName(/긴 여행.*11\.20 – 12\.31/);
-    await expect(longLink).toHaveAttribute('title', /긴 여행/);
-    // 넓은 막대는 이름을 막대 안에, 좁은 막대는 이름을 막대 옆에 써요
-    await expect(longLink).toHaveAttribute('data-side', 'inside');
-    await expect(shortLink).not.toHaveAttribute('data-side', 'inside');
+/** 파리 샘플을 바탕으로 같은 줄에서 가깝게 이어지는 두 여행(교토 산책 여행 → 둘째 여행)을 넣어요 */
+async function addNeighbours(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const api = (window as unknown as Api).__ttotteona;
+    const paris = api.store.getState().trips.find((trip) => trip.id === 'demo-paris')!;
+    const trips = [
+      { ...paris, id: 'near-a', name: '교토 산책 여행 둘러보기', startDate: '2026-12-10', endDate: '2026-12-13', isSample: false },
+      { ...paris, id: 'near-b', name: '둘째 여행', startDate: '2027-01-25', endDate: '2027-01-27', isSample: false },
+    ];
+    await api.store.importTrips(trips, [], { overwrite: true });
   });
 }
 
-test('카드 폭이 바뀌면 같은 여행의 막대 길이도 따라 바뀌어요', async ({ page }) => {
+for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+  test(`6개월 칩은 시작일 위치에서 가로 길이만 공간에 맞춰요 (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openWith(page, 4);
+    await addNeighbours(page);
+    await showCalendar(page);
+    const a = lanes(page).getByRole('link', { name: /교토 산책 여행 둘러보기/ });
+    const b = lanes(page).getByRole('link', { name: /둘째 여행/ });
+    await expect(a).toBeVisible();
+    await expect(b).toBeVisible();
+    const listBox = (await lanes(page).boundingBox())!;
+    const boxA = (await a.boundingBox())!;
+    const boxB = (await b.boundingBox())!;
+    // 시작일이 늦을수록 오른쪽, 최소 폭 이상, 목록 오른쪽 끝을 넘지 않음
+    expect(boxB.x).toBeGreaterThan(boxA.x);
+    expect(boxA.width).toBeGreaterThanOrEqual(63);
+    expect(boxB.x + boxB.width).toBeLessThanOrEqual(listBox.x + listBox.width + 1);
+    // 같은 줄이면 앞 칩은 다음 칩 앞에서 끝나요
+    if (Math.abs(boxA.y - boxB.y) < 4) expect(boxA.x + boxA.width).toBeLessThanOrEqual(boxB.x);
+    // 이름 + 날짜 접근 가능한 이름·title 유지, 원래 칩 모양(둥근 유리 칩)
+    await expect(a).toHaveAccessibleName(/교토 산책 여행 둘러보기.*12\.10 – 13/);
+    await expect(a).toHaveAttribute('title', /교토 산책 여행 둘러보기 · 12\.10 – 13/);
+    expect(boxA.height).toBeGreaterThan(30);
+    expect(boxA.height).toBeLessThan(40);
+  });
+}
+
+test('카드 폭을 줄였다 늘리면 칩의 가로 길이도 부드럽게 줄었다 늘어요', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
   await openWith(page, 4);
-  await page.evaluate(async () => {
-    const api = (window as unknown as { __ttotteona: { store: { getState: () => { trips: Record<string, unknown>[] }; importTrips: (t: unknown[], p: unknown[], o: { overwrite: boolean }) => Promise<unknown> } } }).__ttotteona;
-    const paris = api.store.getState().trips.find((trip) => trip.id === 'demo-paris')!;
-    await api.store.importTrips([{ ...paris, id: 'long', name: '긴 여행', startDate: '2026-11-20', endDate: '2026-12-31', isSample: false }], [], { overwrite: false });
-  });
+  await addNeighbours(page);
   await showCalendar(page);
-  const link = lanes(page).getByRole('link', { name: /긴 여행/ });
-  await expect(link).toBeVisible();
-  const wide = (await barBox(link))!.width;
-  await page.setViewportSize({ width: 1210, height: 800 });
-  await expect.poll(async () => (await barBox(link))!.width).toBeLessThan(wide);
+  const a = lanes(page).getByRole('link', { name: /교토 산책 여행 둘러보기/ });
+  const b = lanes(page).getByRole('link', { name: /둘째 여행/ });
+  await expect(a).toBeVisible();
+  const widthOf = async () => Math.round((await a.boundingBox())!.width);
+  const sameLane = async () => Math.abs((await a.boundingBox())!.y - (await b.boundingBox())!.y) < 4;
+  const samples: number[] = [];
+  for (const width of [1440, 1360, 1280, 1200]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(sameLane).toBe(true);
+    await nextFrames(page);
+    samples.push(await widthOf());
+  }
+  // 줄어드는 동안 한 번도 늘지 않고, 전체적으로 눈에 띄게 짧아져요
+  for (let i = 1; i < samples.length; i += 1) expect(samples[i]!).toBeLessThanOrEqual(samples[i - 1]!);
+  expect(samples[samples.length - 1]!).toBeLessThan(samples[0]!);
+  // 다시 넓히면 원래 길이로 돌아와요
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await expect.poll(widthOf).toBe(samples[0]);
+});
+
+test('고른 보기(6개월/날짜별)를 기억해서 새로고침해도 그대로예요', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await openWith(page, 4);
+  await showCalendar(page);
+  await expect(calendar(page).getByRole('tab', { name: '6개월 보기' })).toHaveAttribute('aria-selected', 'true');
+  await calendar(page).getByRole('tab', { name: '날짜별 보기' }).click();
+  await expect(calendar(page).getByRole('group', { name: /^\d+년 \d+월 날짜$/ })).toBeVisible();
+  await page.reload();
+  await showCalendar(page);
+  await expect(calendar(page).getByRole('tab', { name: '날짜별 보기' })).toHaveAttribute('aria-selected', 'true');
+  await expect(calendar(page).getByRole('group', { name: /^\d+년 \d+월 날짜$/ })).toBeVisible();
+  // 잘못된 값이면 6개월 보기로 돌아가요
+  await page.evaluate(() => localStorage.setItem('ttotteona:home-calendar-view', 'weird'));
+  await page.reload();
+  await showCalendar(page);
+  await expect(calendar(page).getByRole('tab', { name: '6개월 보기' })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('날짜별 보기에서 여행은 날짜를 가로지르는 띠로 보여요', async ({ page }) => {

@@ -607,7 +607,7 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
 
   test('AC-ID3-3: 공유 일정 목록의 샘플 카드에는 "샘플" 칩이 모두 달려요', async ({ page }) => {
     await openWith(page, 0, '/explore?tab=shared');
-    const cards = page.locator('main article, main li').filter({ hasText: '또떠나 샘플' });
+    const cards = page.locator('main article, main li').filter({ hasText: 'TripDiary 샘플' });
     const count = await cards.count();
     expect(count).toBeGreaterThanOrEqual(7);
     for (let i = 0; i < count; i += 1) await expect(cards.nth(i).getByText('샘플', { exact: true }).first()).toBeVisible();

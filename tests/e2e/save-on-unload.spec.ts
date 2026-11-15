@@ -136,7 +136,7 @@ test.describe('닫기 직전 변경 지키기', () => {
   });
 
   test('(c) 프로필 이름을 쓰고 600ms 안에 새로고침해도 남아요', async ({ page }) => {
-    await openWith(page, 0, '/settings?tab=profile');
+    await openWith(page, 0, '/settings?tab=general');
     await page.getByRole('textbox', { name: '이름' }).fill('바로닫기');
     await reloadNow(page);
     expect(await page.evaluate(() => (window as unknown as Win).__ttotteona.store.getState().preferences.name)).toBe('바로닫기');

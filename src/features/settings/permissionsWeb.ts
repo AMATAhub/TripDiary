@@ -39,11 +39,19 @@ export function watchPermission(kind: PermissionKind, onChange: () => void): () 
 
 /** 사용자가 버튼을 눌렀을 때만 불러요. 이유(reason)를 함께 넘겨 브라우저에 물어요. */
 export async function requestPermission(kind: PermissionKind): Promise<PermissionResult> {
-  if (kind === 'photos') return { state: 'unknown', message: '사진은 고를 때마다 선택창이 열려요. 따로 허용할 필요가 없어요.' };
+  if (kind === 'photos')
+    return {
+      state: 'unknown',
+      message: '사진은 고를 때마다 선택창이 열려요. 따로 허용할 필요가 없어요.',
+    };
   const result = kind === 'location' ? await requestLocation(REASONS.location) : await requestNotifications(REASONS.notifications);
   // 창을 그냥 닫았다면 허용도 거절도 아니에요. 실제 상태를 다시 읽어 확인해요.
   const state = await queryPermission(kind);
-  if (result === 'unsupported') return { state: 'unsupported', message: kind === 'location' ? '이 기기의 브라우저는 위치를 지원하지 않아요.' : '이 기기의 브라우저는 알림을 지원하지 않아요. 앱 안 알림 화면에서 확인할 수 있어요.' };
+  if (result === 'unsupported')
+    return {
+      state: 'unsupported',
+      message: kind === 'location' ? '이 기기의 브라우저는 위치를 지원하지 않아요.' : '이 기기의 브라우저는 알림을 지원하지 않아요. 앱 안 알림 화면에서 확인할 수 있어요.',
+    };
   if (state === 'unknown' && result === 'denied') return { state: 'denied' };
   if (state === 'unknown') return { state, message: '선택하지 않아서 아직 정하지 않았어요.' };
   return { state };

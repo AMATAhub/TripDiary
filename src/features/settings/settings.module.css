@@ -128,18 +128,18 @@
   justify-content: center;
 }
 .switch::before {
-  content: '';
+  content: "";
   width: 46px;
   height: 26px;
   border-radius: var(--radius-pill);
   background: var(--hairline-strong);
   transition: background-color 150ms var(--ease);
 }
-.switch[aria-checked='true']::before {
+.switch[aria-checked="true"]::before {
   background: var(--pink);
 }
 .switch::after {
-  content: '';
+  content: "";
   position: absolute;
   top: 50%;
   left: 5px;
@@ -151,7 +151,7 @@
   box-shadow: 0 0 0 1px var(--hairline);
   transition: transform 150ms var(--ease);
 }
-.switch[aria-checked='true']::after {
+.switch[aria-checked="true"]::after {
   transform: translateX(20px);
 }
 .switch:disabled {
@@ -177,7 +177,7 @@
   font-weight: 500;
   color: var(--ink-2);
 }
-.segment[aria-checked='true'] {
+.segment[aria-checked="true"] {
   background: var(--glass-chip);
   color: var(--ink);
   font-weight: 700;
@@ -199,7 +199,7 @@
   align-items: center;
   gap: 6px;
 }
-.toggleChip[aria-pressed='true'] {
+.toggleChip[aria-pressed="true"] {
   background: var(--pink-soft);
   color: var(--pink-ink);
   font-weight: 700;
@@ -298,6 +298,6 @@
 }
 
 /* 탭 터치 영역 44px */
-.tabs [role='tab'] {
+.tabs [role="tab"] {
   min-height: 44px;
 }

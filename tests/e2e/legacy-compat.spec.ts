@@ -378,7 +378,7 @@ test.describe('원본 백업 JSON 가져오기 (설정 > 계정·보안)', () =>
       await debugReady(page);
       const card = page.locator('section[aria-labelledby="set-backup"]');
       await page.getByLabel('기록 파일 선택').setInputFiles(file);
-      await expect(card).toContainText('이전 또떠나에서 만든 백업이에요.');
+      await expect(card).toContainText('이전 버전(또떠나)에서 만든 백업이에요.');
       await expect(card.locator('[class*="summaryCell"]').filter({ hasText: '여행' }).first()).toContainText('2');
       await card.getByRole('button', { name: '가져오기' }).click();
       await expect(card).toContainText('2개 여행을 새로 추가했어요.');

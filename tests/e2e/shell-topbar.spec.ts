@@ -76,7 +76,7 @@ test.describe('상단 바', () => {
 });
 
 test.describe('화면 테마 버튼', () => {
-  test('메뉴에서 라이트·다크·기기 설정 따르기를 고르고, 프로필의 화면 테마와 같은 값을 써요', async ({ page }) => {
+  test('메뉴에서 라이트·다크·기기 설정 따르기를 고르고, 설정의 화면 테마와 같은 값을 써요', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await openWith(page, 0, '/');
     const button = themeButton(page);
@@ -93,8 +93,9 @@ test.describe('화면 테마 버튼', () => {
     await expect(button).toHaveAccessibleName('화면 테마: 다크 (바꾸기)');
     await expect(button).toBeFocused();
 
-    // 프로필의 화면 테마도 같은 값이에요. 거기서 바꾸면 상단 버튼도 따라와요.
-    await page.getByRole('link', { name: '프로필', exact: true }).click();
+    // 설정의 화면 테마도 같은 값이에요. 거기서 바꾸면 상단 버튼도 따라와요.
+    await page.getByRole('link', { name: '설정', exact: true }).click();
+    await page.getByRole('tab', { name: '화면·데이터' }).click();
     const radios = page.getByRole('radiogroup', { name: '화면 테마' });
     await expect(radios.getByRole('radio', { name: '다크' })).toHaveAttribute('aria-checked', 'true');
     await radios.getByRole('radio', { name: '라이트' }).click();
@@ -136,12 +137,23 @@ test.describe('독립 프로필 화면', () => {
     await openWith(page, 4, '/settings?tab=profile');
     await expect(page).toHaveURL(/\/profile(\?|$)/);
     await expect(page.getByRole('heading', { level: 1, name: '프로필' })).toBeVisible();
-    await expect(page.getByRole('button', { name: '빈 여행장으로 초기화' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: '이름' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '사진 바꾸기' })).toBeVisible();
+    // 테마·데이터 관리는 프로필에 없고 설정에 있어요
+    await expect(page.getByRole('radiogroup', { name: '화면 테마' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '빈 여행장으로 초기화' })).toHaveCount(0);
 
     await page.getByRole('link', { name: '설정', exact: true }).click();
     await expect(page).toHaveURL(/\/settings$/);
+    await page.getByRole('tab', { name: '화면·데이터' }).click();
+    await expect(page.getByRole('button', { name: '빈 여행장으로 초기화' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '앱에 저장한 사진 모두 지우기' })).toBeVisible();
+    await page.goto('/settings?tab=nope');
+    await expect(page.getByRole('tab', { selected: true })).toHaveText('권한');
+    await page.getByRole('link', { name: '설정', exact: true }).click();
+    await expect(page).toHaveURL(/\/settings$/);
     const tabs = page.getByRole('tablist', { name: '설정 메뉴' }).getByRole('tab');
-    await expect(tabs).toHaveText(['권한', '알림 설정', '계정·보안', '도움말']);
+    await expect(tabs).toHaveText(['권한', '알림 설정', '화면·데이터', '계정·보안', '도움말']);
     await expect(page.getByRole('tab', { selected: true })).toHaveText('권한');
   });
 });
@@ -153,6 +165,9 @@ test.describe('알림 설정과 받은 알림', () => {
     const main = page.getByRole('main');
     const toggle = main.getByRole('switch', { name: '여행 알림 받기' });
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAttribute('aria-controls', 'set-notif-details');
+    await expect(page.locator('#set-notif-details')).toBeHidden();
     // "켜짐/꺼짐" 표시가 따로 있지 않아요 (스위치 하나)
     await expect(main.getByText(/^(켜짐|꺼짐)$/)).toHaveCount(0);
     await expect(main.getByRole('button', { name: '14일 전' })).toHaveCount(0);

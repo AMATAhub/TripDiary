@@ -365,8 +365,8 @@ test('P7: 기기가 다크 모드면 화면이 어두운 테마로 바뀌어요'
 
 test('P7: 설정에서 테마를 다크로 고르면 기기 설정과 상관없이 어두워지고 새로고침해도 유지돼요', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await openWith(page, 0, '/profile');
-  await expect(page.getByRole('heading', { name: '프로필', level: 1 })).toBeVisible();
+  await openWith(page, 0, '/settings?tab=general');
+  await expect(page.getByRole('heading', { name: '설정', level: 1 })).toBeVisible();
   const dark = page.getByRole('radio', { name: '다크' });
   await dark.click();
   await expect(dark).toHaveAttribute('aria-checked', 'true');
@@ -519,7 +519,7 @@ test('P11: 프로필 사진 올리기는 이름이 있는 다듬어진 컨트롤
   const box = await input.boundingBox();
   const visible = box !== null && box.width > 2 && box.height > 2 && (await input.evaluate((el) => getComputedStyle(el).opacity !== '0' && getComputedStyle(el).visibility !== 'hidden'));
   expect(visible, `기본 파일 입력 UI가 보여요 ${JSON.stringify(box)}`).toBe(false);
-  const upload = page.getByRole('button', { name: '사진 올리기' });
+  const upload = page.getByRole('button', { name: '사진 바꾸기' });
   await expect(upload).toBeVisible();
   const uploadBox = await upload.boundingBox();
   expect(uploadBox!.height).toBeGreaterThanOrEqual(36);
@@ -571,7 +571,7 @@ test('P13: 샘플 모드에서 만든 내 여행은 "샘플 여행 지우기"로
   await page.goto('/?debug=1');
   await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
   await createOwnTrip(page);
-  await page.goto('/settings?tab=profile&debug=1');
+  await page.goto('/settings?tab=general&debug=1');
   await debugReady(page);
   await expect(page.getByText(/체험용 여행 ‘교토 산책 여행’/)).toBeVisible();
   await page.getByRole('button', { name: '샘플 여행 지우기' }).click();
@@ -587,7 +587,7 @@ test('P13: "빈 여행장으로 초기화" 확인창이 지워질 내 여행 수
   await page.goto('/?debug=1');
   await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
   await createOwnTrip(page);
-  await page.goto('/settings?tab=profile');
+  await page.goto('/settings?tab=general');
   await page.getByRole('button', { name: '빈 여행장으로 초기화' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -607,7 +607,7 @@ test('P13: 초기화 전에 기록 내려받기를 누르면 내 여행이 들�
   await page.goto('/?debug=1');
   await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
   await createOwnTrip(page);
-  await page.goto('/settings?tab=profile');
+  await page.goto('/settings?tab=general');
   await page.getByRole('button', { name: '빈 여행장으로 초기화' }).click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: '기록 내려받기' }).click()]);
   const path = await download.path();

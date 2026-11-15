@@ -323,7 +323,7 @@ test.describe('P-10·P-11 데이터 소유 (화면)', () => {
 
 test.describe('P-13 로컬 초기화', () => {
   test('P-13: "빈 여행장으로 초기화"는 확인창을 거치고 취소하면 그대로, 확인하면 비어요', async ({ page }) => {
-    await openWith(page, 4, '/settings?tab=profile');
+    await openWith(page, 4, '/settings?tab=general');
     await page.getByRole('button', { name: '빈 여행장으로 초기화' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(/여행 \d+개/);
@@ -335,7 +335,7 @@ test.describe('P-13 로컬 초기화', () => {
   });
 
   test('P-13: "앱에 저장한 사진 모두 지우기"는 개수와 ZIP 백업 안내가 있는 확인창을 거치고, 여행은 그대로 두고 사진 커버만 비워요', async ({ page }) => {
-    await openWithTrips(page, [tokyoDay()], '/settings?tab=profile');
+    await openWithTrips(page, [tokyoDay()], '/settings?tab=general');
     await addPhoto(page, { id: 'ph1', tripId: 'prd-tokyo', date: '2026-11-03' });
     await addPhoto(page, { id: 'ph2', tripId: 'prd-tokyo', date: '2026-11-03' });
     await page.evaluate(async () => {

@@ -55,10 +55,10 @@ export const MAX_BACKUP_ZIP_BYTES = ARCHIVE_LIMITS.maxArchiveBytes;
 export const BACKUP_MESSAGES = {
   tooLarge: '기록 파일은 8MB 이하로 선택해 주세요. 사진 원본은 따로 보관해 주세요.',
   readFailed: '파일을 읽지 못했어요. 지금 기록은 그대로예요.',
-  invalidJson: 'JSON 기록 파일을 읽지 못했어요. 또떠나에서 내려받은 백업 파일을 선택해 주세요.',
-  otherApp: '다른 앱 형식의 파일이에요. 또떠나 설정에서 내려받은 백업 파일을 선택해 주세요.',
-  newerVersion: '더 새로운 버전의 또떠나에서 만든 파일이에요. 앱을 새로고침한 뒤 다시 시도해 주세요.',
-  unsupportedLegacy: '지원하지 않는 기록 파일이에요. 또떠나의 ‘여행 기록 백업’에서 내려받은 파일을 선택해 주세요.',
+  invalidJson: 'JSON 기록 파일을 읽지 못했어요. TripDiary에서 내려받은 백업 파일을 선택해 주세요.',
+  otherApp: '다른 앱 형식의 파일이에요. TripDiary 설정에서 내려받은 백업 파일을 선택해 주세요.',
+  newerVersion: '더 새로운 버전의 TripDiary에서 만든 파일이에요. 앱을 새로고침한 뒤 다시 시도해 주세요.',
+  unsupportedLegacy: '지원하지 않는 기록 파일이에요. 이전 버전(또떠나)의 ‘여행 기록 백업’에서 내려받은 파일을 선택해 주세요.',
   empty: '이 파일에는 가져올 여행 기록이 없어요.',
   noValidTrips: '파일 안의 여행을 하나도 읽지 못했어요. 지금 기록은 그대로예요.',
   applyFailed: '가져오는 중에 기기에 저장하지 못했어요. 기존 기록은 그대로예요.',
@@ -66,7 +66,7 @@ export const BACKUP_MESSAGES = {
   zipTooLarge: '사진 백업(ZIP)은 2GB 이하만 가져올 수 있어요. 지금 기록은 그대로예요.',
   zipInvalid: 'ZIP 파일을 읽지 못했어요. 파일이 손상됐을 수 있어요. 지금 기록은 그대로예요.',
   zipUnsafe: '안전하지 않은 파일 이름(상위 폴더·절대 경로·중복)이 들어 있어서 열지 않았어요. 지금 기록은 그대로예요.',
-  zipNotBackup: '또떠나 백업 ZIP이 아니에요. ‘사진까지 함께 내려받기’로 만든 파일을 선택해 주세요.',
+  zipNotBackup: 'TripDiary 백업 ZIP이 아니에요. ‘사진까지 함께 내려받기’로 만든 파일을 선택해 주세요.',
   zipJsonTooLarge: 'ZIP 안의 기록 파일(backup.json)이 8MB를 넘어서 가져올 수 없어요. 지금 기록은 그대로예요.',
   zipExportTooLarge: '사진이 많아서 백업 파일이 2GB를 넘어요. 기록은 그대로예요. 오래된 사진을 정리한 뒤 다시 시도해 주세요.',
   zipExportFailed: '사진 백업 파일을 만들지 못했어요. 기록은 그대로예요.',
@@ -501,7 +501,7 @@ function done(
     photoFiles: archive?.files.size ?? 0,
   };
   const parts: string[] = [];
-  if (format === 'ttotteona-legacy-v1') parts.push('이전 또떠나에서 만든 백업이에요.');
+  if (format === 'ttotteona-legacy-v1') parts.push('이전 버전(또떠나)에서 만든 백업이에요.');
   parts.push(`여행 ${counts.trips}개 · 일정 ${counts.schedule}개 · 방문 기록 ${counts.visits}개 · 하루 메모 ${counts.notes}개를 가져올 수 있어요.`);
   if (skipped.length > 0) parts.push(`읽지 못한 항목 ${skipped.length}개는 빼고 가져와요.`);
   if (archive) {

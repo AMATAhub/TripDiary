@@ -5,7 +5,7 @@
 import { resolveDestination } from '@/domain/countries';
 import { type PlaceCategory, type SharedItinerary, sharedItinerarySchema } from '@/domain/types';
 
-export const SAMPLE_AUTHOR = { id: 'sample', name: '또떠나 샘플' } as const;
+export const SAMPLE_AUTHOR = { id: 'sample', name: 'TripDiary 샘플' } as const;
 
 /** [시작, 이름, 분류, 머무는 분, 위도, 경도, 한 줄 메모] */
 type Row = readonly [string, string, PlaceCategory, number, number, number, string?];
