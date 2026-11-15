@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { coverSources } from '@/ui/Cover';
-import { DETAIL_ZOOM, estimateLabelWidth, labelAttrs, needsDetailedMap, placeLabels } from '@/ui/WorldMap';
+import { DETAIL_ZOOM, estimateLabelWidth, labelAttrs, mainClusterPoints, needsDetailedMap, placeLabels } from '@/ui/WorldMap';
 
 describe('Cover 크기별 후보', () => {
   it('크기 변형이 있는 정적 사진은 srcset을 붙이고, lazy면 sizes="auto"로 브라우저가 재게 해요', () => {
     expect(coverSources('/img/kyoto-a.webp', 'full', true)).toEqual({
       src: '/img/kyoto-a.webp',
-      srcSet: '/img/kyoto-a-480.webp 480w, /img/kyoto-a.webp 900w',
+      srcSet: '/img/kyoto-a-480.webp 480w, /img/kyoto-a-720.webp 720w, /img/kyoto-a.webp 900w',
       sizes: 'auto, 100vw',
     });
-    expect(coverSources('/img/kyoto-b.webp', 'thumb', true).srcSet).toBe('/img/kyoto-b-thumb.webp 160w, /img/kyoto-b-480.webp 480w, /img/kyoto-b.webp 900w');
+    expect(coverSources('/img/kyoto-b.webp', 'thumb', true).srcSet).toBe('/img/kyoto-b-thumb.webp 160w, /img/kyoto-b-480.webp 480w, /img/kyoto-b-720.webp 720w, /img/kyoto-b.webp 900w');
   });
   it('eager는 부르는 쪽 sizes를 그대로 써요 (없으면 100vw)', () => {
     expect(coverSources('/img/kyoto-a.webp', 'full', false, '270px').sizes).toBe('270px');
@@ -87,5 +87,29 @@ describe('도시 이름 놓기 (P30)', () => {
 
   it('같은 입력이면 같은 결과', () => {
     expect(placeLabels(europe)).toEqual(placeLabels(europe));
+  });
+});
+
+describe('홈 지도 처음 범위 (H-3)', () => {
+  const paris = { code: '250', lat: 48.86, lng: 2.35 };
+  const nice = { code: '250', lat: 43.7, lng: 7.27 };
+  const rome = { code: '380', lat: 41.9, lng: 12.5 };
+  const milan = { code: '380', lat: 45.46, lng: 9.19 };
+  const barcelona = { code: '724', lat: 41.39, lng: 2.17 };
+  const kyoto = { code: '392', lat: 35.01, lng: 135.77 };
+  it('한데 모여 있으면 전부', () => {
+    expect(mainClusterPoints([paris, rome, barcelona])).toEqual([paris, rome, barcelona]);
+  });
+  it('한 나라만 멀리 있으면 나라가 많은 무리(유럽)에 맞춰요', () => {
+    expect(mainClusterPoints([kyoto, paris, nice, rome, milan, barcelona])).toEqual([paris, nice, rome, milan, barcelona]);
+  });
+  it('나라 수가 같으면 도시가 많은 무리, 그것도 같으면 먼저 나온 무리', () => {
+    const tokyo = { code: '392', lat: 35.68, lng: 139.69 };
+    expect(mainClusterPoints([paris, kyoto, tokyo])).toEqual([kyoto, tokyo]);
+    expect(mainClusterPoints([paris, kyoto])).toEqual([paris]);
+  });
+  it('점이 없거나 하나면 그대로', () => {
+    expect(mainClusterPoints([])).toEqual([]);
+    expect(mainClusterPoints([kyoto])).toEqual([kyoto]);
   });
 });

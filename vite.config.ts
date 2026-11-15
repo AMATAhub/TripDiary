@@ -101,6 +101,17 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: false,
     chunkSizeWarningLimit: 600,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'app', tags: ['$initial'], priority: 30 },
+            { name: 'app', test: /src[\\/]domain[\\/](trip|destinations)\.ts$/, priority: 25 },
+            { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/, priority: 20 },
+          ],
+        },
+      },
+    },
   },
   test: {
     environment: 'jsdom',

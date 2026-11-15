@@ -67,7 +67,8 @@
 .accountScrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(rgb(16 32 40 / 0.28), transparent 32%), var(--photo-scrim);
+  /* 위: "내 계정" 제목(흰 글자) 뒤 사진이 밝아도 4.5:1 넘게(0.28 → 0.42, 4.48:1이었어요) */
+  background: linear-gradient(rgb(16 32 40 / 0.42), transparent 34%), var(--photo-scrim);
 }
 .accountBody {
   position: relative;
@@ -92,18 +93,24 @@
 }
 
 /* ───── ② 캘린더 ───── */
-.yearSelect {
-  height: 28px;
-  padding: 0 26px 0 12px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--glass-chip) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235f707a' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center;
-  appearance: none;
-  -webkit-appearance: none;
+/* 카드 머리의 드롭다운(연도·나라): 공용 알약 선택(SelectField, ui.module.css .select)을 카드 머리 높이에 맞게 낮춰요. */
+.headSelect {
+  flex: none;
+  min-width: 0;
+}
+.headSelect select {
+  min-height: 34px;
+  max-width: 150px;
+  padding: 4px 30px 4px 12px;
   font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-2);
-  cursor: pointer;
+  background-position: right 10px center;
+  background-size: 14px;
+}
+@media (max-width: 767px) {
+  .headSelect select {
+    min-height: 40px;
+    font-size: 16px;
+  }
 }
 .period {
   display: flex;
@@ -122,6 +129,7 @@
   min-height: 0;
   margin-top: 4px;
   overflow: hidden;
+  container-type: inline-size;
 }
 .months {
   position: absolute;
@@ -165,9 +173,9 @@
   align-items: center;
   gap: 8px;
   height: 40px;
-  width: 26%;
+  width: 30%;
   min-width: 0;
-  max-width: 180px;
+  max-width: 210px;
   padding: 0 6px 0 10px;
   border-radius: 12px;
   background: var(--glass-chip);
@@ -202,6 +210,15 @@
   height: 28px;
   border-radius: 8px;
   flex: none;
+}
+/* 칩이 좁으면(타임라인 450px 미만 — 1280 데스크톱·모바일) 썸네일을 숨기고 이름에 자리를 줘요(시안 대조 H-4). */
+@container (max-width: 449px) {
+  .tripChipThumb {
+    display: none;
+  }
+  .tripChip {
+    padding-right: 10px;
+  }
 }
 .tripChipPast .tripChipName {
   color: var(--ink-2);
@@ -421,11 +438,13 @@
   transition: transform var(--dur-stack) var(--ease), width var(--dur-stack) var(--ease), left var(--dur-stack) var(--ease), opacity var(--dur-stack) var(--ease), filter var(--dur-stack) var(--ease);
   backface-visibility: hidden;
 }
+/* 뒤 카드 3장: 크게 돌려 세워 좁은 띠로 보이게 하고, 띠 사이에 틈이 보이게 간격을 둬요(시안 대조 H-2).
+   돌린 카드의 보이는 폭 ≈ 폭 22% × cos(62°) ≈ 10%라 12% 간격이면 띠 사이에 틈이 남아요. */
 .stackCard[data-pos='0'] { z-index: 5; transform: none; }
-.stackCard[data-pos='1'] { z-index: 4; left: 64%; width: 34%; transform: scale(0.9) rotateY(-38deg); filter: brightness(0.94); cursor: pointer; }
-.stackCard[data-pos='2'] { z-index: 3; left: 73%; width: 34%; transform: scale(0.82) rotateY(-38deg); filter: brightness(0.88); cursor: pointer; }
-.stackCard[data-pos='3'] { z-index: 2; left: 81%; width: 34%; transform: scale(0.74) rotateY(-38deg); filter: brightness(0.82); cursor: pointer; }
-.stackCard[data-pos='hidden'] { z-index: 1; left: 86%; width: 34%; transform: scale(0.7) rotateY(-38deg); opacity: 0; pointer-events: none; }
+.stackCard[data-pos='1'] { z-index: 4; left: 65%; width: 22%; transform: scale(0.94) rotateY(-62deg); filter: brightness(0.97); cursor: pointer; }
+.stackCard[data-pos='2'] { z-index: 3; left: 77%; width: 22%; transform: scale(0.88) rotateY(-62deg); filter: brightness(0.92); cursor: pointer; }
+.stackCard[data-pos='3'] { z-index: 2; left: 89%; width: 22%; transform: scale(0.82) rotateY(-62deg); filter: brightness(0.87); cursor: pointer; }
+.stackCard[data-pos='hidden'] { z-index: 1; left: 95%; width: 22%; transform: scale(0.76) rotateY(-62deg); opacity: 0; pointer-events: none; }
 .stackGhost {
   border: 1.5px dashed var(--hairline-strong);
   background: var(--glass-card);
@@ -435,6 +454,11 @@
   inset: 0;
   background: linear-gradient(rgb(16 32 40 / 0.62), transparent 55%), var(--photo-scrim);
   pointer-events: none;
+  transition: opacity var(--dur-stack) var(--ease);
+}
+/* 뒤 카드는 글자가 없어서 어두운 막을 걷어요 — 사진·그림이 밝게 보여요 */
+.stackCard:not([data-pos='0']) .stackScrim {
+  opacity: 0;
 }
 .stackTop {
   position: absolute;

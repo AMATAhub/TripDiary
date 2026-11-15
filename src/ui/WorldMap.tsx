@@ -137,6 +137,60 @@ export function placeLabels(points: readonly LabelPoint[], bounds?: Box, measure
   });
 }
 
+// ───────────── 처음 보일 범위 ─────────────
+
+export interface GeoPoint {
+  /** 나라 코드 (ISO 숫자) */
+  code: string;
+  lat: number;
+  lng: number;
+}
+
+/** 한데 모였다고 볼 범위: 경도 70°·위도 45° 안이면 모두 보여 줘요(유럽 전체, 동아시아 전체 정도). */
+const CLUSTER_SPAN = { lng: 70, lat: 45 };
+/** 같은 무리로 묶는 거리(°, 경도는 위도에 맞춰 줄여요). 유럽 안 도시들은 묶이고 유럽–일본은 떨어져요. */
+const CLUSTER_LINK_DEG = 30;
+
+/**
+ * 홈 지도를 처음 열 때 맞출 점들.
+ * 규칙: 다녀온·계획한 도시가 경도 70°·위도 45° 안에 모여 있으면 전부. 그보다 넓게 흩어져 있으면 30° 안쪽끼리 무리를 짓고
+ * **나라 수가 가장 많은 무리**(같으면 도시 수, 그래도 같으면 목록에서 먼저 나온 무리)에 맞춰요.
+ * 예: 프랑스·이탈리아·스페인 + 일본 → 유럽에 맞추고 일본은 축소(−)하면 보여요. 한 나라만 멀리 있다고 세계 전체로 줄이지 않아요.
+ * 같은 입력이면 항상 같은 결과예요.
+ */
+export function mainClusterPoints<T extends GeoPoint>(points: readonly T[]): T[] {
+  if (points.length <= 1) return [...points];
+  const lats = points.map((point) => point.lat);
+  const lngs = points.map((point) => point.lng);
+  if (Math.max(...lngs) - Math.min(...lngs) <= CLUSTER_SPAN.lng && Math.max(...lats) - Math.min(...lats) <= CLUSTER_SPAN.lat) return [...points];
+  const near = (a: T, b: T) => {
+    const cos = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
+    return Math.hypot(a.lat - b.lat, (a.lng - b.lng) * cos) <= CLUSTER_LINK_DEG;
+  };
+  // 단일 연결 묶음(점이 많지 않아 O(n²)로 충분해요)
+  const group = points.map((_, index) => index);
+  const root = (index: number): number => (group[index] === index ? index : (group[index] = root(group[index] ?? index)));
+  for (let i = 0; i < points.length; i += 1) {
+    for (let j = i + 1; j < points.length; j += 1) {
+      const a = points[i];
+      const b = points[j];
+      if (a && b && near(a, b)) group[root(j)] = root(i);
+    }
+  }
+  const clusters = new Map<number, T[]>();
+  points.forEach((point, index) => {
+    const key = root(index);
+    clusters.set(key, [...(clusters.get(key) ?? []), point]);
+  });
+  let best: T[] = [];
+  for (const cluster of clusters.values()) {
+    const countries = new Set(cluster.map((point) => point.code)).size;
+    const bestCountries = new Set(best.map((point) => point.code)).size;
+    if (countries > bestCountries || (countries === bestCountries && cluster.length > best.length)) best = cluster;
+  }
+  return best;
+}
+
 const W = 800;
 const H = 440;
 /** 세계 전체를 W 폭에 맞췄을 때의 메르카토르 배율(경도 350°) — 확대 정도의 기준 */
@@ -146,6 +200,8 @@ interface WorldMapProps {
   countries: readonly CountryInfo[];
   /** 'auto' = 여행한 지역으로 자동 확대, 'world' = 전체 */
   scope?: 'auto' | 'world';
+  /** auto일 때 맞출 범위: 'all' = 여행한 나라 전부, 'main' = 가장 큰 무리(mainClusterPoints, 홈 지도) */
+  fit?: 'all' | 'main';
   /** 특정 나라만 보기 (ISO 숫자 코드) */
   focusCode?: string;
   showCities?: boolean;
@@ -165,7 +221,7 @@ function describe(info: CountryInfo): string {
  * 색만으로 구분하지 않아요: 해칭 패턴 + 범례 + 툴팁 + 화면 낭독기용 목록.
  * 키보드: 나라에 Tab으로 이동, +/−로 확대·축소, 화살표로 이동.
  */
-export function WorldMap({ countries, scope = 'auto', focusCode, showCities = true, className, label = '내 여행 지도' }: WorldMapProps) {
+export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, showCities = true, className, label = '내 여행 지도' }: WorldMapProps) {
   const [world, setWorld] = useState<{ detail: GeoDetail; features: CountryFeature[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
@@ -219,10 +275,11 @@ export function WorldMap({ countries, scope = 'auto', focusCode, showCities = tr
     const projection = geoMercator();
     if (targets.length > 0) {
       // 여행한 도시 좌표 기준으로 맞추면 해외 영토(프랑스령 기아나 등) 때문에 축소되는 일을 막을 수 있어요.
-      const cityPoints = countries
+      const allPoints = countries
         .filter((item) => codes.includes(item.code))
-        .flatMap((item) => item.cities)
-        .filter((city): city is { name: string; lat: number; lng: number } => city.lat !== undefined && city.lng !== undefined);
+        .flatMap((item) => item.cities.map((city) => ({ ...city, code: item.code })))
+        .filter((city): city is { name: string; lat: number; lng: number; code: string } => city.lat !== undefined && city.lng !== undefined);
+      const cityPoints = fit === 'main' && !focusCode ? mainClusterPoints(allPoints) : allPoints;
       if (cityPoints.length > 0) {
         const lats = cityPoints.map((city) => city.lat);
         const lngs = cityPoints.map((city) => city.lng);
@@ -260,7 +317,9 @@ export function WorldMap({ countries, scope = 'auto', focusCode, showCities = tr
         return point ? [{ name: city.name, x: point[0], y: point[1] }] : [];
       });
     return { paths: drawn, cityDots: dots, fitZoom: projection.scale() / WORLD_SCALE };
-  }, [features, countries, byCode, scope, focusCode]);
+  }, [features, countries, byCode, scope, focusCode, fit]);
+  // 처음 맞춘 범위보다 더 줄여서 세계 전체까지 볼 수 있어요(무리 밖 나라를 보려면). 세계 전체 배율 = 1 / fitZoom.
+  const minK = Math.min(1, 1 / Math.max(fitZoom, 1e-6));
 
   // 확대해서 보거나(지역 자동 맞춤 포함) 1:110m에 없는 작은 나라가 있으면 한가할 때 1:50m로 바꿔요.
   const available = useMemo(() => new Set(features?.map((item) => String(item.id)) ?? []), [features]);
@@ -289,7 +348,7 @@ export function WorldMap({ countries, scope = 'auto', focusCode, showCities = tr
 
   const zoom = (factor: number) => {
     setView((current) => {
-      const k = Math.min(8, Math.max(1, current.k * factor));
+      const k = Math.min(8, Math.max(minK, current.k * factor));
       const ratio = k / current.k;
       // 화면 가운데를 기준으로 확대
       const x = W / 2 - (W / 2 - current.x) * ratio;
@@ -442,7 +501,7 @@ export function WorldMap({ countries, scope = 'auto', focusCode, showCities = tr
 
       <div className={styles.mapZoom}>
         <IconButton icon={Plus} label="지도 확대" size="sm" onClick={() => zoom(1.5)} disabled={view.k >= 8} />
-        <IconButton icon={Minus} label="지도 축소" size="sm" onClick={() => zoom(1 / 1.5)} disabled={view.k <= 1} />
+        <IconButton icon={Minus} label="지도 축소" size="sm" onClick={() => zoom(1 / 1.5)} disabled={view.k <= minK + 1e-6} />
       </div>
 
       {/* 지도 대신 읽을 수 있는 목록 */}

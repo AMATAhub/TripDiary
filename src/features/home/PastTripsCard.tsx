@@ -13,6 +13,11 @@ import styles from './home.module.css';
  */
 const PAST_FRONT_SIZES = '(max-width: 767px) 384px, 480px';
 
+/** 스택 카드 사진: 여행 표지 → 첫 사진 → 사진이 있는 첫 장소 → (없으면 이름으로 만든 그림) */
+function stackCoverRef(trip: Trip, photos: Parameters<typeof tripCoverRef>[1]): string | undefined {
+  return tripCoverRef(trip, photos) ?? trip.places.find((place) => place.image)?.image;
+}
+
 function tripTags(trip: Trip, photoCount: number, progress: string | null): string[] {
   const tags: string[] = [];
   if (trip.isSample) tags.push('샘플 여행');
@@ -84,7 +89,7 @@ export function PastTripsCard() {
             const photoCount = photos.filter((photo) => photo.tripId === trip.id).length;
             return (
               <article key={trip.id} className={styles.stackCard} data-pos={pos <= 3 ? pos : 'hidden'} aria-hidden={!front} onClick={front ? undefined : () => setIndex((value) => value + pos)}>
-                <Cover src={tripCoverRef(trip, photos)} seed={trip.name} priority={front} sizes={front ? PAST_FRONT_SIZES : undefined} />
+                <Cover src={stackCoverRef(trip, photos)} seed={trip.name} priority={front} sizes={front ? PAST_FRONT_SIZES : undefined} />
                 <div className={styles.stackScrim} />
                 {front ? (
                   <>

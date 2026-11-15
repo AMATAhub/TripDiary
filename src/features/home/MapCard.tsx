@@ -4,7 +4,7 @@ import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { whenNearViewportAndSettled } from '@/app/idle';
 import { useNow, useTrips } from '@/data/hooks';
 import { countryStatuses, travelStats } from '@/domain/trip';
-import { Card, CardHead, Skeleton } from '@/ui';
+import { Card, CardHead, SelectField, Skeleton } from '@/ui';
 import styles from './home.module.css';
 
 // 세계지도(d3-geo + 지도 데이터)는 홈이 그려진 뒤에 따로 불러와요.
@@ -35,6 +35,10 @@ export function MapCard() {
   const countries = useMemo(() => countryStatuses(trips, now), [trips, now]);
   const [focus, setFocus] = useState('');
   const focusCode = countries.some((country) => country.code === focus) ? focus : '';
+  const focusOptions = useMemo(
+    () => [{ value: '', label: '모든 나라' }, ...countries.filter((country) => country.code).map((country) => ({ value: country.code, label: country.name }))],
+    [countries],
+  );
   const deferred = useDeferredMap();
 
   return (
@@ -44,16 +48,7 @@ export function MapCard() {
         title="지도"
         id="home-map"
         right={
-          <select className={styles.yearSelect} aria-label="지도에 보일 나라" value={focusCode} onChange={(event) => setFocus(event.target.value)}>
-            <option value="">모든 나라</option>
-            {countries
-              .filter((country) => country.code)
-              .map((country) => (
-                <option key={country.code} value={country.code}>
-                  {country.name}
-                </option>
-              ))}
-          </select>
+          <SelectField label="지도에 보일 나라" hideLabel className={styles.headSelect} value={focusCode} onChange={setFocus} options={focusOptions} />
         }
       />
       <div className={styles.mapBody}>
@@ -75,7 +70,7 @@ export function MapCard() {
           {deferred.ready ? (
             <ErrorBoundary label="지도를">
               <Suspense fallback={mapPlaceholder}>
-                <WorldMap countries={countries} focusCode={focusCode || undefined} />
+                <WorldMap countries={countries} fit="main" focusCode={focusCode || undefined} />
               </Suspense>
             </ErrorBoundary>
           ) : (
