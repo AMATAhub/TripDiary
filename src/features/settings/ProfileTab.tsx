@@ -1,7 +1,8 @@
 import { PROFILE_PHOTO_TRIP_ID } from '@/domain/types';
-import { type ChangeEvent, type DragEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type DragEvent, useRef, useState } from 'react';
 import { ImagePlus, Trash2, Upload } from 'lucide-react';
 import { useAppState, usePreferences, useStore, useTrips } from '@/data/hooks';
+import { useSaveOnLeave } from '@/data/useSaveOnLeave';
 import { getNow } from '@/platform/clock';
 import { type PhotoMeta, newId } from '@/domain/types';
 import { Button, Card, CardHead, Chip, Cover, Dialog, Icon, Note, TextField, useToast } from '@/ui';
@@ -33,8 +34,8 @@ function NameCard() {
     if (next === store.getState().preferences.name) return;
     store.updatePreferences((p) => ({ ...p, name: next }));
   };
-  // 화면을 떠날 때 마지막 입력을 저장해요
-  useEffect(() => () => commit(latest.current), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 화면을 떠날 때, 탭을 숨기거나 닫을 때 마지막 입력을 저장해요 (600ms를 기다리지 않아요)
+  useSaveOnLeave(() => commit(latest.current));
 
   return (
     <Card labelledBy="set-name">

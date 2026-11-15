@@ -85,12 +85,13 @@ test.describe('닫기 직전 변경 지키기', () => {
       api.setFaults({ delayMs: 1500 });
       api.store.updateTrip('demo-paris', (t) => ({ ...t, name: '지연 중 바꾼 이름' }));
       api.store.updatePreferences((p) => ({ ...p, theme: 'dark' }));
+      // 지연은 지금 문서의 쓰기에만 걸어 둬요(새로 연 문서까지 느려지면 첫 화면이 늦어 글꼴 preload 경고가 떠요).
+      sessionStorage.removeItem('ttotteona:debug:faults');
     });
     await reloadNow(page);
-    expect((await tripOf(page, 'demo-paris'))?.name).toBe('지연 중 바꾼 이름');
-    expect(await page.evaluate(() => (window as unknown as Win).__ttotteona.store.getState().preferences.theme)).toBe('dark');
-    // 지연을 끄고 한 번 더 새로고침해도(= 저장소에 실제로 들어갔어요) 그대로예요
-    await page.evaluate(() => (window as unknown as Win).__ttotteona.setFaults({ delayMs: 0 }));
+    expect.soft((await tripOf(page, 'demo-paris'))?.name).toBe('지연 중 바꾼 이름');
+    expect.soft(await page.evaluate(() => (window as unknown as Win).__ttotteona.store.getState().preferences.theme)).toBe('dark');
+    // 남은 기록이 없고, 한 번 더 새로고침해도(= 저장소에 실제로 들어갔어요) 그대로예요
     expect(await journalKeys(page)).toEqual([]);
     await reloadNow(page);
     expect((await tripOf(page, 'demo-paris'))?.name).toBe('지연 중 바꾼 이름');
@@ -158,8 +159,8 @@ test.describe('닫기 직전 변경 지키기', () => {
 
     const again = await context.newPage();
     await openDebug(again);
-    expect((await tripOf(again, 'demo-kyoto'))?.name).toBe('닫기 전에 바꾼 이름');
-    expect((await tripOf(again, 'demo-paris'))?.notes.find((item) => item.date === paris.startDate)?.text).toBe('탭을 닫기 직전에 쓴 감상');
+    expect.soft((await tripOf(again, 'demo-kyoto'))?.name).toBe('닫기 전에 바꾼 이름');
+    expect.soft((await tripOf(again, 'demo-paris'))?.notes.find((item) => item.date === paris.startDate)?.text).toBe('탭을 닫기 직전에 쓴 감상');
     expect(await journalKeys(again)).toEqual([]);
   });
 
@@ -206,10 +207,10 @@ test.describe('닫기 직전 변경 지키기', () => {
     const third = await context.newPage();
     await openDebug(third);
     const merged = await tripOf(third, 'demo-paris');
-    expect(merged?.name).toBe('B 탭 이름');
-    expect(merged?.notes.find((n) => n.date === paris.startDate)?.text).toBe('A 탭 메모');
-    expect(merged?.places.some((p) => p.id === doomed)).toBe(false);
-    expect(await tripOf(third, 'demo-rome')).toBeUndefined();
+    expect.soft(merged?.name).toBe('B 탭 이름');
+    expect.soft(merged?.notes.find((n) => n.date === paris.startDate)?.text).toBe('A 탭 메모');
+    expect.soft(merged?.places.some((p) => p.id === doomed)).toBe(false);
+    expect.soft(await tripOf(third, 'demo-rome')).toBeUndefined();
     expect(await journalKeys(third)).toEqual([]);
     // 열려 있던 탭 B도 합친 결과를 받아요
     await expect.poll(async () => (await tripOf(other, 'demo-paris'))?.notes.find((n) => n.date === paris.startDate)?.text).toBe('A 탭 메모');

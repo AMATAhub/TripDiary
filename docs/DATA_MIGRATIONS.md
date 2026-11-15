@@ -48,6 +48,22 @@
 - 정리: 저장할 때 90일 지난 표식과 종류별 2000개를 넘는 오래된 표식을 지워요. 90일보다 오래 꺼져 있던 기기의 낡은 사본과 합치면 그때 지운 항목이 돌아올 수 있어요(알려진 한계).
 - 한계: 여행 필드(이름·날짜 등)는 항목 단위가 아니라 탭 동기화에서는 더 나중에 저장한 쪽을 따라요(클라우드는 base로 3방향 비교).
 
+## 닫기 직전 변경 지키기 (write journal, 3회차)
+
+store는 화면을 먼저 바꾸고 IndexedDB 쓰기를 항목별 큐에서 뒤에 해요. 쓰기가 끝나기 전에 새로고침·탭 닫기·다른 주소로 이동하면 그 쓰기는 끝나지 못해요. 그래서:
+
+- **기록**(`src/data/journal.ts`, `WriteJournal`): 여행 저장·삭제(`putTrip`/`updateTrip`/`removeTrip`, 탭 동기화 합치기 포함), 설정(`updatePreferences`), 사진 정보 수정(`updatePhoto`, 사진 메모)을 큐에 넣는 순간 그 항목의 **마지막 모습**을 localStorage `ttotteona:journal:v1:<탭 id>:<trip|preferences|photo>:<id>`에 동기로 남겨요. IndexedDB 저장이 끝나면 지워요. 저장이 실패해 되돌린 변경은 기록도 지워요(되돌렸다고 알린 변경이 다음 실행 때 되살아나지 않게). 같은 항목은 탭마다 마지막 하나만 남아요.
+- **크기 제한**: 기록 하나 ≤ 750k자, 탭 하나의 기록 합계 ≤ 1.5M자. 넘거나 localStorage가 차서 못 남기면 같은 항목의 예전 기록도 지우고, 그 쓰기가 끝날 때까지만 `beforeunload` 경고를 띄워요(기록으로 지킬 수 있으면 경고 없이 조용히).
+- **다시 넣기**(`store.init()` → `replayJournal`, `createAppStore`가 첫 화면을 그리기 전): 닫힌 탭의 기록만(살아 있는 탭은 Web Locks `ttotteona:journal-tab:<탭 id>`를 쥐고 있어서 건너뛰어요. Web Locks가 없으면 전부 — 규칙이 멱등이에요) 기록 시각 순서로, 봉투와 값을 zod(`tripSchema`·`preferencesSchema`·`photoMetaSchema`)로 검증한 뒤 `src/domain/journal.ts` 규칙으로 넣어요. 넣은 항목은 BroadcastChannel로 열린 탭에 알려요. 형식이 틀린 기록, 키와 내용이 맞지 않는 기록, 90일(삭제 표식 보관 기간)보다 오래된 기록, 전체 초기화(`clearAll`, 시각을 `ttotteona:journal-reset:v1`에 남겨요) 전에 남은 기록은 버려요. 넣다가 쓰기가 실패하면 기록을 남겨 두고 다음 실행 때 다시 시도해요.
+- **충돌 규칙**(더 새로운 저장본을 덮지 않아요):
+  - 여행: 저장본이 있으면 탭 동기화와 같은 `mergeTrips`로 항목 단위로 합쳐요(항목마다 더 나중 `updatedAt`, 여행 필드는 더 나중에 저장한 쪽, 삭제 표식은 합집합 → 다른 탭이 지운 항목은 되살아나지 않고, 내가 지운 항목은 지워져요). 합친 결과가 저장본과 같으면 쓰지 않아요. 저장본이 없으면: 기록 당시에도 없던 새 여행만 넣고(base rev = null), 있던 여행이면 그 사이 다른 탭이 지운 것으로 보고 넣지 않아요. 여행 삭제 기록은 저장본이 지운 시각보다 나중에 고쳐졌으면 지우지 않아요.
+  - 설정: 통째로 바꾸는 값이라 `updatedAt`이 저장본보다 나중일 때만.
+  - 사진 정보: 시각이 없어서 compare-and-set — 저장본이 기록 당시 모습(base)과 같을 때만 넣어요. 사진이 저장소에 없으면 넣지 않아요(파일 없는 사진 정보를 만들지 않아요).
+- **디바운스 입력**: 감상 노트·사진 메모(600ms)·프로필 이름(600ms)과 계획의 장소 메모(칸을 벗어날 때 저장)는 `useSaveOnLeave`(`src/data/useSaveOnLeave.ts`)로 `pagehide`·`visibilitychange: hidden`·언마운트 때 남은 입력을 바로 store에 넘겨요 → 그 순간 기록이 남아요. 감상 노트의 예전 임시본(`ttotteona:diary-note-draft:*`)은 그대로 두었어요(그 날짜를 다시 열 때만 되살아나는 보조 수단).
+- **기록하지 않는 것**: 사진 파일(Blob)과 사진 추가(`addPhoto`는 화면이 저장 끝까지 기다리는 흐름 — 다이어리 가져오기·백업 적용·프로필 사진 모두 `await`), 되돌리기 시간(6초) 안의 사진 삭제(닫으면 사진이 남아요 — 안전한 쪽), 공유 일정 저장(`putShared`/`removeShared`), `importTrips`(끝까지 기다리는 흐름). 메모리 저장소(IndexedDB를 못 쓸 때)에서는 기록하지도 넣지도 않아요(기록은 다음에 IndexedDB를 열 때를 위해 그대로 둬요).
+- 한계: 살아 있는 다른 탭은 닫힌 탭의 기록을 다음 실행 때까지 받지 않아요(새 탭·새로고침에서 넣고 알려요). 계획 화면의 숫자·시각·날짜 칸은 칸을 벗어나거나 Enter를 눌러야 저장돼요(전과 같아요).
+- 테스트: `tests/unit/domain/journal.test.ts`(규칙, 두 시간대), `tests/unit/data/writeJournal.test.ts`(fake-indexeddb, 기록·지우기·다시 넣기·충돌·크기·초기화), E2E `tests/e2e/save-on-unload.spec.ts`.
+
 ## 백업 형식 (`src/features/backup/`)
 
 설정 > 계정·보안 > 기록 백업에서 두 가지로 내려받아요. 가져오기는 둘 다 같은 칸에서 받고, **확장자가 아니라 앞 4바이트**로 구분해요(`PK\x03\x04`/`PK\x05\x06` → ZIP, 나머지 → JSON).

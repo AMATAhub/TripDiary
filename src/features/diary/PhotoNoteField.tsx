@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useStore } from '@/data/hooks';
+import { useSaveOnLeave } from '@/data/useSaveOnLeave';
 import { LIMITS, type PhotoMeta } from '@/domain/types';
 import { TextAreaField } from '@/ui';
 import styles from './diary.module.css';
@@ -36,22 +37,8 @@ export function PhotoNoteField({ photo }: { photo: PhotoMeta }) {
     store.updatePhoto(photoId, { note: note.trim() ? note : undefined });
   }, [store, photoId]);
 
-  const flushRef = useRef(flush);
-  useEffect(() => {
-    flushRef.current = flush;
-  }, [flush]);
-
-  // 사진을 넘기거나 닫거나 탭을 숨길 때 바로 저장
-  useEffect(() => {
-    const onHide = () => flushRef.current();
-    window.addEventListener('pagehide', onHide);
-    document.addEventListener('visibilitychange', onHide);
-    return () => {
-      window.removeEventListener('pagehide', onHide);
-      document.removeEventListener('visibilitychange', onHide);
-      flushRef.current();
-    };
-  }, []);
+  // 사진을 넘기거나 닫거나, 탭을 숨기거나 닫을 때 바로 저장 (store가 그 순간 닫기 직전 변경 기록을 남겨요)
+  useSaveOnLeave(flush);
 
   const onChange = (value: string) => {
     setDraft(value);

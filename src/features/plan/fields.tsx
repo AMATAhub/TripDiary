@@ -1,5 +1,6 @@
 /** 계획 화면 전용 입력 도우미: 입력 중에는 화면에만 두고, 다 쓰면(blur·Enter) 저장해요. */
 import { useState } from 'react';
+import { useSaveOnLeave } from '@/data/useSaveOnLeave';
 import { TextAreaField, TextField } from '@/ui';
 
 /** 바깥 값이 바뀌면 초안도 따라가요(렌더 중 비교 방식). */
@@ -90,6 +91,10 @@ export function DateField({ label, value, min, max, onCommit, className }: { lab
 
 export function MemoField({ label, value, onCommit }: { label: string; value: string; onCommit: (value: string) => void }) {
   const [draft, setDraft] = useDraft(value);
+  // 칸을 벗어나지 않은 채 탭을 닫거나 새로고침해도 쓰던 메모를 저장해요
+  useSaveOnLeave(() => {
+    if (draft !== value) onCommit(draft);
+  });
   return (
     <TextAreaField
       label={label}

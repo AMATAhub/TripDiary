@@ -4,6 +4,8 @@
  * - 낙관적 업데이트: 화면 상태를 먼저 바꾸고 뒤에서 저장해요. 저장이 실패하면 그 항목만 되돌리고 알려요.
  * - 탭 동기화: 저장이 끝나면 BroadcastChannel로 알리고, 다른 탭은 그 항목만 다시 읽어요.
  * - 어떤 실패에서도 저장소의 기존 기록을 덮어쓰지 않아요.
+ * - 닫기 직전 변경 지키기: 여행·설정·사진 정보 쓰기는 큐에 넣는 순간 마지막 모습을 작은 기록(journal, ./journal.ts)으로 남기고,
+ *   저장이 끝나면 지워요. 새로고침·탭 닫기로 쓰기가 끝나지 못했으면 다음 실행 때 첫 화면 전에 넣어요(init → replayJournal).
  */
 import {
   type PhotoMeta,
@@ -17,8 +19,10 @@ import {
   tripSchema,
 } from '@/domain/types';
 import { mergeTrips, sameTripContent } from '@/domain/merge';
+import { decidePhotoReplay, decidePreferencesReplay, decideTripReplay, isJournalExpired } from '@/domain/journal';
 import { recordDeletions } from '@/domain/tombstones';
 import { getNow } from '@/platform/clock';
+import { type JournalEntry, type JournalKind, type StoredJournalEntry, WriteJournal } from './journal';
 import { type PhotoBlobs, type PhotoVariant, type Repository, isQuotaError } from './repository';
 
 export type SaveStatus = 'idle' | 'saving' | 'error';
@@ -58,6 +62,22 @@ export const FIRST_RUN_KEY = 'first-run-done';
 /** 원본 앱 기록 옮기기를 마쳤는지 표시하는 meta 키 (migrations/legacyLocalStorage와 같은 값) */
 export const LEGACY_MIGRATED_KEY = 'legacy-migrated';
 
+export interface AppStoreOptions {
+  /**
+   * 닫기 직전 변경 기록. 앱(createAppStore)은 localStorage 기록을 넘기고, 단위 테스트는 보통 넘기지 않아요(기록 없음).
+   * 넘기면 기록으로 지킬 수 없는 쓰기(기록 실패)가 남아 있는 동안 beforeunload 경고도 켜요.
+   */
+  journal?: WriteJournal | null;
+}
+
+/** 기록할 쓰기 하나 (enqueue에 같이 넘겨요) */
+interface JournalWrite {
+  kind: JournalKind;
+  id: string;
+  op: 'put' | 'delete';
+  value?: unknown;
+}
+
 export class AppStore {
   private state: AppState;
   private listeners = new Set<Listener>();
@@ -69,8 +89,19 @@ export class AppStore {
   private channel: BroadcastChannel | undefined;
   /** 저장소에 실제로 들어 있는 것으로 확인된 마지막 여행 (저장 실패 때 여기로 되돌려요) */
   private savedTrips = new Map<string, Trip>();
+  /** 저장소에 실제로 들어 있는 것으로 확인된 사진 정보 (기록의 base — 다음 실행 때 compare-and-set) */
+  private savedPhotos = new Map<string, PhotoMeta>();
+  private journal: WriteJournal | null;
+  private readonly unloadGuard: boolean;
+  /** 큐 key → 이 탭이 마지막으로 기록한 쓰기 (entry가 null이면 기록하지 못한 쓰기 → 닫기 경고) */
+  private journaled = new Map<string, { seq: number; entry: JournalEntry | null }>();
 
-  constructor(private repo: Repository) {
+  constructor(
+    private repo: Repository,
+    options: AppStoreOptions = {},
+  ) {
+    this.journal = options.journal ?? null;
+    this.unloadGuard = options.journal !== undefined && options.journal !== null;
     this.state = {
       status: 'loading',
       trips: [],
@@ -115,8 +146,11 @@ export class AppStore {
   async init(): Promise<void> {
     try {
       await this.repo.init();
+      const replayed = await this.replayJournal();
       await this.reloadAll();
       this.openChannel();
+      replayed.forEach((message) => this.broadcast(message));
+      this.watchUnload();
       void this.requestPersistence();
     } catch (error) {
       console.warn('[store] init failed', error);
@@ -128,6 +162,8 @@ export class AppStore {
   /** 저장소 구현을 바꿔 끼워요 (IndexedDB 사용 불가 → 메모리). */
   async swapRepository(repo: Repository): Promise<void> {
     this.repo = repo;
+    // 메모리 저장소는 탭을 닫으면 사라져요. 남은 기록은 다음에 IndexedDB를 열 수 있을 때를 위해 그대로 두고, 새로 남기지 않아요.
+    if (repo.kind === 'memory') this.journal = null;
     this.set({ storage: { kind: repo.kind, persisted: false } });
     await this.repo.init();
     await this.reloadAll();
@@ -155,6 +191,7 @@ export class AppStore {
     const shared = keep<SharedItinerary>(rawShared, (item) => sharedItinerarySchema.safeParse(item));
     const prefs = preferencesSchema.safeParse(rawPrefs ?? {});
     this.savedTrips = new Map(trips.map((trip) => [trip.id, trip]));
+    this.savedPhotos = new Map(photos.map((photo) => [photo.id, photo]));
     this.set({
       status: 'ready',
       trips,
@@ -238,6 +275,7 @@ export class AppStore {
             const parsed = photoMetaSchema.safeParse(item);
             return parsed.success ? [parsed.data] : [];
           });
+          this.savedPhotos = new Map(photos.map((photo) => [photo.id, photo]));
           this.set({ photos });
           return;
         }
@@ -268,7 +306,8 @@ export class AppStore {
   /**
    * 같은 key의 쓰기는 순서대로 실행해요. 실패하면 rollback을 부르고 알려요.
    */
-  private enqueue(key: string, write: () => Promise<void>, rollback: () => void, done?: () => void): Promise<void> {
+  private enqueue(key: string, write: () => Promise<void>, rollback: () => void, done?: () => void, journal?: JournalWrite): Promise<void> {
+    const seq = journal ? this.recordJournal(key, journal) : undefined;
     this.pending.set(key, (this.pending.get(key) ?? 0) + 1);
     this.set({ save: 'saving' });
     const previous = this.queues.get(key) ?? Promise.resolve();
@@ -278,11 +317,14 @@ export class AppStore {
       .then(
         () => {
           done?.();
+          this.settleJournal(key, seq, true);
           this.finish(key, true);
         },
         (error: unknown) => {
           console.warn('[store] write failed', key, error);
           rollback();
+          // 되돌린 변경은 다음 실행 때 되살아나면 안 돼요 (뒤에 대기 중인 쓰기가 있으면 그 기록이 남아요).
+          this.settleJournal(key, seq, false);
           this.finish(key, false);
           this.notice(
             isQuotaError(error)
@@ -304,6 +346,158 @@ export class AppStore {
       save: ok ? (busy ? 'saving' : 'idle') : 'error',
       failedWrites: ok ? this.state.failedWrites : this.state.failedWrites + 1,
     });
+  }
+
+  // ───────────── 닫기 직전 변경 기록 ─────────────
+
+  /** 기록의 base: 여행은 저장소에 있던 rev(없으면 null), 사진은 저장소에 있던 사진 정보(없으면 null) */
+  private journalBase(kind: JournalKind, id: string): unknown {
+    if (kind === 'trip') return this.savedTrips.get(id)?.rev ?? null;
+    if (kind === 'photo') return this.savedPhotos.get(id) ?? null;
+    return null;
+  }
+
+  private recordJournal(key: string, write: JournalWrite): number | undefined {
+    const journal = this.journal;
+    if (!journal) return undefined;
+    const seq = journal.nextSeq();
+    const entry: JournalEntry = {
+      v: 1,
+      tab: journal.tabId,
+      seq,
+      at: getNow().toISOString(),
+      kind: write.kind,
+      id: write.id,
+      op: write.op,
+      ...(write.value === undefined ? {} : { value: write.value }),
+      base: this.journalBase(write.kind, write.id),
+    };
+    const ok = journal.write(entry);
+    this.journaled.set(key, { seq, entry: ok ? entry : null });
+    return seq;
+  }
+
+  private settleJournal(key: string, seq: number | undefined, ok: boolean): void {
+    const journal = this.journal;
+    const latest = this.journaled.get(key);
+    if (seq === undefined || !latest) return;
+    if (latest.seq === seq) {
+      this.journaled.delete(key);
+      if (journal && latest.entry) journal.remove(latest.entry.kind, latest.entry.id);
+      return;
+    }
+    // 더 나중 쓰기가 아직 대기 중: 방금 저장된 모습이 새 base예요 (다른 탭 삭제·변경 판단이 정확해져요).
+    if (ok && journal && latest.entry) {
+      const entry = { ...latest.entry, base: this.journalBase(latest.entry.kind, latest.entry.id) };
+      const written = journal.write(entry);
+      this.journaled.set(key, { seq: latest.seq, entry: written ? entry : null });
+    }
+  }
+
+  /** 기록으로 지키지 못한 쓰기가 대기 중인지 (그때만 닫기 경고) */
+  hasUnjournaledWrites(): boolean {
+    if (this.journal === null) return this.repo.kind === 'indexeddb' && this.pending.size > 0;
+    return [...this.journaled.values()].some((item) => item.entry === null);
+  }
+
+  private watchUnload(): void {
+    if (!this.unloadGuard || typeof window === 'undefined') return;
+    window.addEventListener('beforeunload', (event) => {
+      if (!this.hasUnjournaledWrites()) return;
+      event.preventDefault();
+      // 오래된 브라우저용 (문구는 브라우저가 정해요)
+      event.returnValue = '';
+    });
+  }
+
+  /**
+   * 지난 실행(닫힌 탭)에서 저장하지 못하고 남은 기록을 저장소에 넣어요. 첫 화면 전에 불러요.
+   * 다른 탭이 이미 더 새로운 모습을 저장했으면 덮지 않고 합치거나 건너뛰어요(src/domain/journal.ts).
+   * 넣지 못한 기록(쓰기 실패)은 남겨 두고 다음 실행 때 다시 시도해요.
+   */
+  private async replayJournal(): Promise<SyncMessage[]> {
+    const journal = this.journal;
+    if (!journal || this.repo.kind !== 'indexeddb') return [];
+    let entries: StoredJournalEntry[];
+    try {
+      entries = await journal.orphans();
+    } catch {
+      return [];
+    }
+    const messages: SyncMessage[] = [];
+    const nowIso = getNow().toISOString();
+    // 같은 항목(여러 탭이 남긴 기록)은 기록 시각 순서대로, 다른 항목끼리는 동시에 넣어요 (첫 화면을 덜 기다리게).
+    const groups = new Map<string, StoredJournalEntry[]>();
+    for (const item of entries) {
+      const key = `${item.entry.kind}:${item.entry.id}`;
+      groups.set(key, [...(groups.get(key) ?? []), item]);
+    }
+    await Promise.all(
+      [...groups.values()].map(async (group) => {
+        for (const { storageKey, entry } of group) {
+          if (isJournalExpired(entry.at, nowIso)) {
+            journal.removeKey(storageKey);
+            continue;
+          }
+          try {
+            const message = await this.replayEntry(entry);
+            if (message) messages.push(message);
+            journal.removeKey(storageKey);
+          } catch (error) {
+            console.warn('[store] journal replay failed', entry.kind, error);
+          }
+        }
+      }),
+    );
+    return messages;
+  }
+
+  /** 기록 하나를 넣어요. 검증에 실패한 기록은 넣지 않고 버려요(undefined). */
+  private async replayEntry(entry: JournalEntry): Promise<SyncMessage | undefined> {
+    switch (entry.kind) {
+      case 'trip': {
+        const storedRaw = await this.repo.getTrip(entry.id);
+        const storedParsed = storedRaw === undefined ? undefined : tripSchema.safeParse(storedRaw);
+        if (storedParsed && !storedParsed.success) return undefined; // 읽지 못하는 저장본은 건드리지 않아요
+        const stored = storedParsed?.data;
+        if (entry.op === 'delete') {
+          const decision = decideTripReplay({ op: 'delete', at: entry.at }, stored);
+          if (decision.action !== 'delete') return undefined;
+          await this.repo.deleteTrip(entry.id);
+          return { type: 'trip-deleted', id: entry.id };
+        }
+        const value = tripSchema.safeParse(entry.value);
+        if (!value.success || value.data.id !== entry.id) return undefined;
+        const baseRev = typeof entry.base === 'number' ? entry.base : null;
+        const decision = decideTripReplay({ op: 'put', value: value.data, baseRev }, stored);
+        if (decision.action !== 'put') return undefined;
+        await this.repo.putTrip(decision.value);
+        return { type: 'trip', id: entry.id };
+      }
+      case 'preferences': {
+        const value = preferencesSchema.safeParse(entry.value);
+        if (entry.op !== 'put' || !value.success) return undefined;
+        const storedRaw = await this.repo.getPreferences();
+        const stored = storedRaw === undefined ? undefined : preferencesSchema.safeParse(storedRaw);
+        const decision = decidePreferencesReplay(value.data, stored?.success ? stored.data : undefined);
+        if (decision.action !== 'put') return undefined;
+        await this.repo.putPreferences(decision.value);
+        return { type: 'preferences' };
+      }
+      case 'photo': {
+        const value = photoMetaSchema.safeParse(entry.value);
+        if (entry.op !== 'put' || !value.success || value.data.id !== entry.id) return undefined;
+        const base = entry.base === null || entry.base === undefined ? null : photoMetaSchema.safeParse(entry.base);
+        if (base && !base.success) return undefined;
+        const storedRaw = (await this.repo.listPhotos()).find((photo) => (photo as { id?: unknown }).id === entry.id);
+        const stored = storedRaw === undefined ? undefined : photoMetaSchema.safeParse(storedRaw);
+        if (stored && !stored.success) return undefined;
+        const decision = decidePhotoReplay(value.data, base?.data ?? null, stored?.data);
+        if (decision.action !== 'put') return undefined;
+        await this.repo.putPhoto(decision.value);
+        return { type: 'photos' };
+      }
+    }
   }
 
   /** 진행 중인 저장이 모두 끝날 때까지 기다려요 (테스트·내보내기 전) */
@@ -335,6 +529,7 @@ export class AppStore {
         this.savedTrips.set(trip.id, trip);
         this.broadcast({ type: 'trip', id: trip.id });
       },
+      { kind: 'trip', id: trip.id, op: 'put', value: trip },
     );
   }
 
@@ -380,6 +575,7 @@ export class AppStore {
         this.savedTrips.delete(id);
         this.broadcast({ type: 'trip-deleted', id });
       },
+      { kind: 'trip', id, op: 'delete' },
     );
     return () => {
       if (!this.getTrip(id)) {
@@ -398,7 +594,10 @@ export class AppStore {
       `photo:${photo.id}`,
       () => this.repo.putPhoto(photo, blobs),
       () => this.set({ photos: this.state.photos.filter((item) => item.id !== photo.id) }),
-      () => this.broadcast({ type: 'photos' }),
+      () => {
+        this.savedPhotos.set(photo.id, photo);
+        this.broadcast({ type: 'photos' });
+      },
     );
   }
 
@@ -411,7 +610,11 @@ export class AppStore {
       `photo:${id}`,
       () => this.repo.putPhoto(photo),
       () => this.set({ photos: this.state.photos.map((item) => (item.id === id ? before : item)) }),
-      () => this.broadcast({ type: 'photos' }),
+      () => {
+        this.savedPhotos.set(id, photo);
+        this.broadcast({ type: 'photos' });
+      },
+      { kind: 'photo', id, op: 'put', value: photo },
     );
   }
 
@@ -431,7 +634,10 @@ export class AppStore {
           `photo:${photo.id}`,
           () => this.repo.deletePhoto(photo.id),
           () => this.set({ photos: [...this.state.photos, photo] }),
-          () => this.broadcast({ type: 'photos' }),
+          () => {
+            this.savedPhotos.delete(photo.id);
+            this.broadcast({ type: 'photos' });
+          },
         );
       }
     }, graceMs);
@@ -458,6 +664,7 @@ export class AppStore {
       () => this.repo.putPreferences(preferences),
       () => this.set({ preferences: before }),
       () => this.broadcast({ type: 'preferences' }),
+      { kind: 'preferences', id: 'preferences', op: 'put', value: preferences },
     );
   }
 
@@ -497,6 +704,9 @@ export class AppStore {
   async clearAll(): Promise<void> {
     await this.flush();
     await this.repo.clearAll();
+    // 모든 탭의 남은 기록도 버려요 → 초기화한 여행이 다음 실행 때 되살아나지 않아요.
+    this.journal?.clearAll(getNow().toISOString());
+    this.journaled.clear();
     // 초기화한 뒤에는 체험용 샘플을 다시 넣지 않아요.
     await this.repo.setMeta(FIRST_RUN_KEY, true);
     // 원본 기록도 다시 옮겨 오지 않게 표시를 남겨요 (원본 자체는 그대로 있어요).

@@ -1,6 +1,7 @@
 import { type RefObject, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Check, NotebookPen } from 'lucide-react';
 import { useAppState, useStore } from '@/data/hooks';
+import { useSaveOnLeave } from '@/data/useSaveOnLeave';
 import { type LocalDate, formatMonthDay } from '@/domain/date';
 import { LIMITS, type Trip } from '@/domain/types';
 import { getNow } from '@/platform/clock';
@@ -100,17 +101,8 @@ export function NotesCard({ trip, date, textareaRef, notStarted }: { trip: Trip;
     flushRef.current();
   }, [restored]);
 
-  // 날짜를 옮기거나 화면을 떠날 때 바로 저장
-  useEffect(() => {
-    const onHide = () => flushRef.current();
-    window.addEventListener('pagehide', onHide);
-    document.addEventListener('visibilitychange', onHide);
-    return () => {
-      window.removeEventListener('pagehide', onHide);
-      document.removeEventListener('visibilitychange', onHide);
-      flushRef.current();
-    };
-  }, []);
+  // 날짜를 옮기거나 화면을 떠날 때, 탭을 숨기거나 닫을 때 바로 저장 (store가 그 순간 닫기 직전 변경 기록을 남겨요)
+  useSaveOnLeave(flush);
 
   const onChange = (value: string) => {
     setDraft(value);

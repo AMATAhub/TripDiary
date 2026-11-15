@@ -82,8 +82,25 @@ async function visit(page: Page, path: string, scheme: Scheme): Promise<void> {
 
 // ───────────── 알려진 결함 ─────────────
 // 키: `${화면 이름}|${상태}` (모든 스킴·프로젝트에 적용). 값: 이유. 실제 결함을 찾으면 여기에 적고 test.fail로 둬요.
-// (첫 실행에서 찾은 결함이 없으면 비어 있어요.)
-const KNOWN: Record<string, string> = {};
+//
+// 결함 A (serious, label-content-name-mismatch): 날짜 버튼의 접근 가능한 이름이 보이는 글자(날짜 숫자)로 시작하지 않아요.
+//  - 새 여행/여행 수정: src/features/trip-editor/RangeCalendar.tsx  button[data-date] — 보이는 글자 "1", aria-label "2026년 11월 1일 일요일".
+//  - 캘린더: src/features/calendar/MonthGrid.tsx  div[role=gridcell][aria-label="11월 1일 일요일"] — 보이는 숫자 span은 aria-hidden.
+//  - 다이어리 날짜 칩: src/features/diary/DayNav.tsx  button[aria-label="1일 차, 2026년 10월 22일, 기록 있음"] — 보이는 글자 "1일10.22"(span 사이 공백 없음).
+//  고침: 이름을 보이는 숫자 + 공백으로 시작하게 하거나("1 일요일, 2026년 11월"; 브라우저에서 확인함), aria-label을 지우고 span 사이에 공백을 둬요.
+const DATE_LABEL = '날짜 버튼의 이름이 보이는 글자로 시작하지 않아요 (label-content-name-mismatch, serious)';
+const KNOWN: Record<string, string> = {
+  '새 여행|빈 여행장': DATE_LABEL,
+  '새 여행|데모 데이터': DATE_LABEL,
+  '여행 수정|데모 데이터': DATE_LABEL,
+  '캘린더|빈 여행장': DATE_LABEL,
+  '캘린더|데모 데이터': DATE_LABEL,
+  '다이어리 (하루 기록)|데모 데이터': DATE_LABEL,
+  '다이어리 (사진 앨범)|데모 데이터': DATE_LABEL,
+  '다이어리 (지도)|데모 데이터': DATE_LABEL,
+  '다이어리 지도|지도 타일 차단': DATE_LABEL,
+  '다이어리 (하루 기록)|저장 실패': DATE_LABEL,
+};
 
 // ───────────── 화면 목록 ─────────────
 interface Screen {
@@ -223,10 +240,11 @@ async function foreignSharedToken(page: Page): Promise<string> {
   await publish.getByRole('button', { name: /공유하기$/ }).click();
   await expect(page.getByRole('dialog', { name: '공유했어요' })).toBeVisible();
   return page.evaluate(async () => {
-    const api = (window as unknown as { __ttotteona: { store: { getState: () => { shared: { token: string; author: { id: string; name: string } }[] }; putShared: (s: unknown) => Promise<unknown> } } }).__ttotteona;
+    const api = (window as unknown as { __ttotteona: { store: { getState: () => { shared: { token: string; author: { id: string; name: string } }[] }; putShared: (s: unknown) => Promise<unknown>; flush: () => Promise<unknown> } } }).__ttotteona;
     const mine = api.store.getState().shared[0];
     if (!mine) throw new Error('공유본이 없어요');
     await api.store.putShared({ ...mine, author: { id: 'someone-else', name: '다른 여행자' } });
+    await api.store.flush();
     return mine.token;
   });
 }
@@ -253,8 +271,8 @@ const DIALOGS: DialogCase[] = [
     path: '/diary?trip=demo-kyoto',
     open: async (page) => {
       const files = await page.evaluate(async () => {
-        const api = (window as unknown as { __ttotteona: { testPhotos: () => Promise<File[]> } }).__ttotteona;
-        const all = await api.testPhotos();
+        const api = (window as unknown as { __ttotteona: { testPhotos: (o: { startDate: string }) => Promise<File[]>; store: { getTrip: (id: string) => { startDate: string } | undefined } } }).__ttotteona;
+        const all = await api.testPhotos({ startDate: api.store.getTrip('demo-kyoto')?.startDate ?? '2026-10-22' });
         return Promise.all(all.slice(0, 3).map(async (file) => ({ name: file.name, mimeType: file.type, bytes: [...new Uint8Array(await file.arrayBuffer())] })));
       });
       const chooser = page.waitForEvent('filechooser');
