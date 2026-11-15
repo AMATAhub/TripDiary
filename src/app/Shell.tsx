@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
-import { Bell, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings, Share2 } from 'lucide-react';
+import { Bell, BookOpen, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings } from 'lucide-react';
 import { type BgVariant, getLoadVariant, nextVariant, warmOtherVariant, writeStoredVariant } from './background';
 import { afterPriorityImages } from './idle';
 import { useAppState } from '@/data/hooks';
@@ -10,26 +10,26 @@ import styles from './Shell.module.css';
 const NAV = [
   { key: 'home', to: '/', label: '홈', icon: House },
   { key: 'trips', to: '/trips', label: '내 여행', icon: Luggage },
+  { key: 'diary', to: '/diary', label: '다이어리', icon: BookOpen },
   { key: 'explore', to: '/explore', label: '탐색', icon: Compass },
-  { key: 'shared', to: '/explore?tab=shared', label: '공유 일정', icon: Share2 },
   { key: 'stats', to: '/stats', label: '통계', icon: ChartNoAxesColumn },
 ] as const;
 
 type NavKey = (typeof NAV)[number]['key'] | null;
 
-/** 지금 주소가 어느 메뉴에 속하는지. 계획·다이어리·캘린더·여행 편집은 "내 여행"에 속해요. */
-export function activeNav(pathname: string, search: string): NavKey {
+/** 지금 주소가 어느 메뉴에 속하는지. 계획·캘린더·여행 편집은 "내 여행", 공유 일정은 "탐색"에 속해요. */
+export function activeNav(pathname: string): NavKey {
   if (pathname === '/') return 'home';
-  if (pathname.startsWith('/trips') || pathname === '/plan' || pathname === '/diary' || pathname === '/calendar') return 'trips';
-  if (pathname.startsWith('/shared')) return 'shared';
-  if (pathname === '/explore') return new URLSearchParams(search).get('tab') === 'shared' ? 'shared' : 'explore';
+  if (pathname === '/diary') return 'diary';
+  if (pathname.startsWith('/trips') || pathname === '/plan' || pathname === '/calendar') return 'trips';
+  if (pathname === '/explore' || pathname.startsWith('/shared')) return 'explore';
   if (pathname === '/stats') return 'stats';
   return null;
 }
 
 function NavTrack() {
   const location = useLocation();
-  const active = activeNav(location.pathname, location.search);
+  const active = activeNav(location.pathname);
   const ref = useRef<HTMLElement>(null);
   const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
 

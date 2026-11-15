@@ -128,10 +128,10 @@
 
 | 영역 | 구성 |
 |---|---|
-| 상단 바(셸 안, 88px) | 왼쪽 로고 "또**떠**나"(가운데 글자만 `--pink`) · 가운데 메뉴 트랙 5개: **홈 · 내 여행 · 탐색 · 공유 일정 · 통계** · 오른쪽 원형 버튼 2개(알림함, 설정) + 분홍 알약 "새 여행 계획" · 저장 상태 점(알림 버튼 왼쪽, 텍스트는 툴팁·스크린리더) |
+| 상단 바(셸 안, 88px) | 왼쪽 로고 "또**떠**나"(가운데 글자만 `--pink`) · 가운데 메뉴 트랙 5개: **홈 · 내 여행 · 다이어리 · 탐색 · 통계** (공유 일정은 탐색 안의 탭 `/explore?tab=shared`) · 오른쪽 원형 버튼 2개(알림함, 설정) + 분홍 알약 "새 여행 계획" · 저장 상태 점(알림 버튼 왼쪽, 텍스트는 툴팁·스크린리더) |
 | 모바일 ≤767px | 상단: 로고·저장 상태·알림·"새 여행 계획"(아이콘+짧은 글자). 하단 고정 유리 메뉴 5개, safe-area 대응. 토스트는 하단 메뉴 위에 뜬다 |
 | 경로 | `/` 홈 · `/trips` 내 여행 · `/trips/new`, `/trips/:id/edit` 여행 만들기·수정 · `/plan?trip=` 계획 · `/calendar` 캘린더 · `/diary?trip=&date=` 다이어리 · `/explore`(`?tab=shared` = 공유 일정, `?month=`) · `/shared/:token` 공유 일정 보기 · `/stats` 통계 · `/settings?tab=profile|permissions|notifications|security|help` · `/auth?mode=login|signup|reset|update`. BrowserRouter, 원본 형식 `/#/plan` 진입 시 같은 경로로 교체 |
-| 메뉴 활성 | 공유 일정 = `/explore?tab=shared`·`/shared/:token`, 내 여행 = `/trips*`·`/plan`·`/diary`·`/calendar` |
+| 메뉴 활성 | 다이어리 = `/diary`, 탐색 = `/explore`(모든 탭, 공유 일정 포함)·`/shared/:token`, 내 여행 = `/trips*`·`/plan`·`/calendar`, 통계 = `/stats`. 설정·로그인은 활성 없음. `/diary`에 `?trip=`이 없으면 여행 중 → 가장 최근에 다녀온 여행 → 다음 여행 순으로 열고, 여행이 없으면 빈 상태 안내 |
 
 ## 7. 화면 표
 

@@ -8,10 +8,10 @@ import { photoLocalMoment } from '@/domain/photoMatch';
 import { selectHome, tripToday } from '@/domain/trip';
 import type { PhotoMeta, Place, ScheduleItem, Trip, Visit } from '@/domain/types';
 
-/** ?trip 이 없을 때: 여행 중 → 다음 여행 → 최근 여행 (보관 제외, 없으면 아무 여행) */
+/** ?trip 이 없을 때: 여행 중 → 가장 최근에 다녀온 여행 → 다음 여행 (보관 제외, 없으면 아무 여행) */
 export function defaultDiaryTrip(trips: readonly Trip[], now: Date): Trip | undefined {
   const { ongoing, next, past } = selectHome(trips, now);
-  return ongoing ?? next ?? past[0] ?? trips[0];
+  return ongoing ?? past[0] ?? next ?? trips[0];
 }
 
 export function resolveDiaryDate(trip: Trip, now: Date, requested: string | null, remembered: string | null): LocalDate {

@@ -400,7 +400,8 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await expect(homeCard(page, 'home-past')).toContainText(`도쿄, 일본${dates.month}월 3 – 6일`);
 
     // ⑭ 공유 미리보기 (공유하지는 않아요)
-    await page.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '공유 일정' }).click();
+    await page.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '탐색' }).click();
+    await page.getByRole('tab', { name: '공유 일정' }).click();
     await page.getByRole('button', { name: '내 일정 공유하기' }).first().click();
     const publish = page.getByRole('dialog', { name: '내 일정 공유하기' });
     await publish.getByRole('list', { name: '내 여행' }).getByRole('button', { name: new RegExp(TRIP_NAME) }).click();

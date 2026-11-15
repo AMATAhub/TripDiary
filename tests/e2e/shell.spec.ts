@@ -7,7 +7,7 @@ test.describe('앱 셸', () => {
     await page.goto('/');
     await expect(page.getByRole('link', { name: '또떠나 홈' })).toBeVisible();
     const nav = page.getByRole('navigation', { name: '주 메뉴' });
-    await expect(nav.getByRole('link')).toHaveText(['홈', '내 여행', '탐색', '공유 일정', '통계']);
+    await expect(nav.getByRole('link')).toHaveText(['홈', '내 여행', '다이어리', '탐색', '통계']);
     await expect(page.getByRole('link', { name: '알림함' })).toBeVisible();
     await expect(page.getByRole('link', { name: '설정', exact: true })).toBeVisible();
     const cta = page.getByRole('link', { name: '새 여행 계획' });
@@ -51,12 +51,12 @@ test.describe('메뉴 이동', () => {
     { path: '/', label: '홈' },
     { path: '/trips', label: '내 여행' },
     { path: '/plan', label: '내 여행' },
-    { path: '/diary', label: '내 여행' },
+    { path: '/diary', label: '다이어리' },
     { path: '/calendar', label: '내 여행' },
     { path: '/trips/new', label: '내 여행' },
     { path: '/explore', label: '탐색' },
-    { path: '/explore?tab=shared', label: '공유 일정' },
-    { path: '/shared/abc', label: '공유 일정' },
+    { path: '/explore?tab=shared', label: '탐색' },
+    { path: '/shared/abc', label: '탐색' },
     { path: '/stats', label: '통계' },
   ];
 
@@ -74,7 +74,7 @@ test.describe('메뉴 이동', () => {
     await expect(page.getByRole('navigation', { name: '주 메뉴' }).locator('[aria-current]')).toHaveCount(0);
   });
 
-  test('메뉴를 누르면 aria-current와 트랙이 따라 움직여요 (공유 일정 = /explore?tab=shared)', async ({ page }) => {
+  test('메뉴를 누르면 aria-current와 트랙이 따라 움직여요 (다이어리 = /diary)', async ({ page }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: '주 메뉴' });
     const thumb = nav.locator('[class*="navThumb"]');
@@ -93,10 +93,10 @@ test.describe('메뉴 이동', () => {
     await expectThumbUnder('홈');
     const home = await thumb.boundingBox();
 
-    await nav.getByRole('link', { name: '공유 일정' }).click();
-    await expect(page).toHaveURL(/\/explore\?tab=shared$/);
-    await expect(nav.locator('[aria-current="page"]')).toHaveText('공유 일정');
-    await expectThumbUnder('공유 일정');
+    await nav.getByRole('link', { name: '다이어리' }).click();
+    await expect(page).toHaveURL(/\/diary/);
+    await expect(nav.locator('[aria-current="page"]')).toHaveText('다이어리');
+    await expectThumbUnder('다이어리');
     expect((await thumb.boundingBox())?.x ?? 0).toBeGreaterThan((home?.x ?? 0) + 20);
 
     await nav.getByRole('link', { name: '탐색' }).click();
@@ -107,6 +107,25 @@ test.describe('메뉴 이동', () => {
     await nav.getByRole('link', { name: '홈' }).click();
     await expect(page).toHaveURL(/\/$/);
     await expectThumbUnder('홈');
+  });
+
+  test('메뉴의 다이어리는 다이어리를 열고 현재 메뉴로 표시돼요', async ({ page }) => {
+    await page.goto('/trips');
+    const nav = page.getByRole('navigation', { name: '주 메뉴' });
+    await nav.getByRole('link', { name: '다이어리' }).click();
+    await expect(page).toHaveURL(/\/diary/);
+    await expect(page.locator('main#main')).toBeVisible();
+    await expect(nav.locator('[aria-current="page"]')).toHaveText('다이어리');
+    await expect(nav.getByRole('link', { name: '내 여행' })).not.toHaveAttribute('aria-current', 'page');
+  });
+
+  test('공유 일정은 탐색 안의 탭으로 열리고 메뉴는 탐색이 현재예요', async ({ page }) => {
+    await page.goto('/explore');
+    const nav = page.getByRole('navigation', { name: '주 메뉴' });
+    await expect(nav.getByRole('link', { name: '공유 일정' })).toHaveCount(0);
+    await page.getByRole('tablist', { name: '탐색 메뉴' }).getByRole('tab', { name: '공유 일정' }).click();
+    await expect(page).toHaveURL(/\/explore\?tab=shared$/);
+    await expect(nav.locator('[aria-current="page"]')).toHaveText('탐색');
   });
 
   test('화면을 옮기면 포커스가 본문으로 가요', async ({ page }) => {
@@ -130,7 +149,7 @@ test.describe('모바일 하단 메뉴', () => {
     const nav = page.getByRole('navigation', { name: '주 메뉴' });
     const holder = nav.locator('xpath=..');
     expect(await holder.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
-    for (const label of ['홈', '내 여행', '탐색', '공유 일정', '통계']) {
+    for (const label of ['홈', '내 여행', '다이어리', '탐색', '통계']) {
       const box = await nav.getByRole('link', { name: label }).boundingBox();
       expect(box?.height ?? 0, `${label} 터치 영역`).toBeGreaterThanOrEqual(44);
     }

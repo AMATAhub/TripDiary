@@ -18,7 +18,7 @@ test.describe('배경 사진 번갈아 보이기', () => {
   test('쿼리만 바뀌면(탭 전환) 그대로예요', async ({ page }) => {
     await page.goto('/explore');
     const before = await backdrop(page).getAttribute('data-bg');
-    await nav(page).getByRole('link', { name: '공유 일정' }).click();
+    await page.getByRole('tab', { name: '공유 일정' }).click();
     await expect(page).toHaveURL(/\/explore\?tab=shared$/);
     await expect(backdrop(page)).toHaveAttribute('data-bg', before ?? '');
     await page.waitForTimeout(300);
