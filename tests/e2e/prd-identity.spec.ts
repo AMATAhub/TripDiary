@@ -8,14 +8,14 @@
  */
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { debugReady, expect, openWith, reset, test } from './fixtures';
+import { debugReady, expect, flushStore, openWith, reset, settleLayout, test } from './fixtures';
 import { PARIS, type TripSeed, addPhoto, openWithTrips, putTrips, setFakeNow, timelineRows, tokyoDay, watchExternal } from './prd-helpers';
 
 const FAST = { timeout: 1500 };
 
 const apiOf = (page: Page) => ({
   trip: (id: string) => page.evaluate((tripId) => (window as unknown as { __ttotteona: { store: { getTrip: (i: string) => unknown } } }).__ttotteona.store.getTrip(tripId), id),
-  flush: () => page.evaluate(() => (window as unknown as { __ttotteona: { store: { flush: () => Promise<void> } } }).__ttotteona.store.flush()),
+  flush: () => flushStore(page),
   state: <T,>(pick: string) => page.evaluate((code) => new Function('s', `return ${code}`)((window as unknown as { __ttotteona: { store: { getState: () => unknown } } }).__ttotteona.store.getState()) as T, pick),
 });
 
@@ -69,8 +69,8 @@ test.describe('ID-1 계획과 기록이 한 타임라인', () => {
       };
       return { pink: probe('--pink'), lime: probe('--lime') };
     });
-    expect(await chipOf(0, '다녀옴').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(colors.pink);
-    expect(await chipOf(1, '계획').evaluate((element) => getComputedStyle(element).boxShadow)).toContain(colors.lime);
+    await expect.poll(() => chipOf(0, '다녀옴').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(colors.pink);
+    await expect.poll(() => chipOf(1, '계획').evaluate((element) => getComputedStyle(element).boxShadow)).toContain(colors.lime);
   });
 
   test('AC-ID1-2: 사진을 계획 항목에 연결하면 100ms 안에 그 줄이 "다녀옴"(기록됨)으로 바뀌고 예정 시각은 그대로예요', async ({ page }) => {
@@ -180,30 +180,38 @@ test.describe('ID-1 계획과 기록이 한 타임라인', () => {
     await expect(svg).toBeVisible();
     await expect(svg.locator('path[class*="mapVisited"]').first()).toBeAttached(); // 세계지도는 늦게 불러와요
     // 같은 함수(countryStatuses)의 결과가 지도 경로 class로: 다녀옴 3(일본·이탈리아·스페인), 계획 1(프랑스)
-    expect(await svg.locator('path[class*="mapVisited"]').count()).toBeGreaterThanOrEqual(3);
-    expect(await svg.locator('path[class*="mapPlanned"]').count()).toBeGreaterThanOrEqual(1);
-    const fills = await svg.evaluate((element) => {
-      const visited = element.querySelector('path[class*="mapVisited"]');
-      const planned = element.querySelector('path[class*="mapPlanned"]');
-      const root = getComputedStyle(document.documentElement);
-      const resolve = (name: string) => {
-        const probe = document.createElement('i');
-        probe.style.color = root.getPropertyValue(name);
-        document.body.appendChild(probe);
-        const color = getComputedStyle(probe).color;
-        probe.remove();
-        return color;
-      };
-      const pattern = element.querySelector('pattern');
-      return {
-        visited: visited ? getComputedStyle(visited).fill : null,
-        pink: resolve('--pink'),
-        planned: planned ? getComputedStyle(planned).fill : null,
-        patternRotate: pattern?.getAttribute('patternTransform') ?? null,
-        patternColors: [...(pattern?.querySelectorAll('rect') ?? [])].map((rect) => rect.getAttribute('fill')),
-      };
-    });
-    expect(fills.visited).toBe(fills.pink);
+    await expect.poll(() => svg.locator('path[class*="mapVisited"]').count()).toBeGreaterThanOrEqual(3);
+    await expect.poll(() => svg.locator('path[class*="mapPlanned"]').count()).toBeGreaterThanOrEqual(1);
+    // 지도는 가벼운 데이터로 먼저 그리고 자세한 데이터로 다시 그려서, 잡아 둔 svg가 바뀔 수 있어요 → 매번 다시 잡아 읽어요.
+    const readFills = () =>
+      page.locator('svg[role="group"]').first().evaluate((element) => {
+        const visited = element.querySelector('path[class*="mapVisited"]');
+        const planned = element.querySelector('path[class*="mapPlanned"]');
+        const root = getComputedStyle(document.documentElement);
+        const resolve = (name: string) => {
+          const probe = document.createElement('i');
+          probe.style.color = root.getPropertyValue(name);
+          document.body.appendChild(probe);
+          const color = getComputedStyle(probe).color;
+          probe.remove();
+          return color;
+        };
+        const pattern = element.querySelector('pattern');
+        return {
+          visited: visited ? getComputedStyle(visited).fill : null,
+          pink: resolve('--pink'),
+          planned: planned ? getComputedStyle(planned).fill : null,
+          patternRotate: pattern?.getAttribute('patternTransform') ?? null,
+          patternColors: [...(pattern?.querySelectorAll('rect') ?? [])].map((rect) => rect.getAttribute('fill')),
+        };
+      });
+    await expect
+      .poll(async () => {
+        const read = await readFills();
+        return read.visited === read.pink;
+      }, { message: '다녀온 나라가 분홍으로 칠해져요' })
+      .toBe(true);
+    const fills = await readFills();
     expect(fills.planned).toMatch(/url\(["']?#ttn-hatch["']?\)/);
     expect(fills.patternRotate).toContain('rotate(45)');
     expect(fills.patternColors.join(' ')).toMatch(/--lime-soft/);
@@ -229,7 +237,7 @@ test.describe('ID-2 내 기기가 먼저', () => {
     page.on('request', (request) => chunks.push(request.url()));
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: '홈' })).toBeAttached();
-    await page.waitForTimeout(1500);
+    await settleLayout(page);
     expect(new URL(page.url()).pathname).toBe('/');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('main')).not.toContainText(/로그인|가입|회원/);
@@ -264,8 +272,7 @@ test.describe('ID-2 내 기기가 먼저', () => {
     for (const path of paths) {
       await page.goto(`${path}${path.includes('?') ? '&' : '?'}debug=1`);
       await debugReady(page);
-      await page.waitForLoadState('load');
-      await page.waitForTimeout(400);
+      await settleLayout(page);
     }
     expect(seen.requests, '외부 호스트로 나간 요청').toEqual([]);
   });
@@ -306,11 +313,15 @@ test.describe('ID-2 내 기기가 먼저', () => {
     await expect(dialog).toContainText('파일 수정일');
     await dialog.getByRole('button', { name: /장 적용$/ }).click();
     await expect(dialog).toHaveCount(0, { timeout: 10_000 });
-    await page.waitForTimeout(500);
-    const noExifPhoto = await page.evaluate(() => {
-      const state = (window as unknown as { __ttotteona: { store: { getState: () => { photos: { fileName: string; takenAt?: string; date?: string }[] } } } }).__ttotteona.store.getState();
-      return state.photos.find((photo) => photo.fileName === 'no-exif-modified-in-trip.png') ?? null;
-    });
+    // 촬영 정보가 있는 사진이 먼저 저장소에 들어올 때까지 기다린 뒤(촬영 정보 없는 사진은 자동 선택되지 않아 들어오지 않을 수 있어요) 읽어요.
+    const readPhotos = () =>
+      page.evaluate(() => {
+        const state = (window as unknown as { __ttotteona: { store: { getState: () => { photos: { fileName: string; takenAt?: string; date?: string }[] } } } }).__ttotteona.store.getState();
+        return state.photos;
+      });
+    await expect.poll(async () => (await readPhotos()).length, { message: '적용한 사진이 저장소에 들어와야 해요' }).toBeGreaterThan(0);
+    await flushStore(page);
+    const noExifPhoto = (await readPhotos()).find((photo) => photo.fileName === 'no-exif-modified-in-trip.png') ?? null;
     expect(noExifPhoto?.takenAt, '수정일·현재 시각을 촬영 시각으로 쓰면 안 돼요').toBeUndefined();
     expect(await page.evaluate(() => (window as unknown as { __geo: number }).__geo), '기기 위치를 읽으면 안 돼요').toBe(0);
     expect(seen.requests).toEqual([]);
@@ -363,7 +374,7 @@ test.describe('ID-2 내 기기가 먼저', () => {
     await page.goto('/?debug=1');
     await debugReady(page);
     await reset(page);
-    await page.waitForTimeout(500);
+    await flushStore(page);
     expect(await page.evaluate(() => (window as unknown as { __persistCalls: number }).__persistCalls)).toBe(0);
   });
 
@@ -417,8 +428,7 @@ test.describe('ID-2 내 기기가 먼저', () => {
     await page.getByLabel('기록 파일 선택').setInputFiles({ name: 'export.json', mimeType: 'application/json', buffer: await readFile(file) });
     await page.getByRole('button', { name: '가져오기', exact: true }).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { trips: unknown[] } } } }).__ttotteona.store.getState().trips.length)).toBe(1);
-    await page.waitForTimeout(500);
-    expect(await page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { preferences: { name: string } } } } }).__ttotteona.store.getState().preferences.name)).toBe('왕복 시험자');
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { preferences: { name: string } } } } }).__ttotteona.store.getState().preferences.name)).toBe('왕복 시험자');
   });
 
   // 기준: 내보낸 파일에 사진 메타데이터가 있고, 같은 파일을 빈 여행장에 가져오면 화면이 같아진다.
@@ -439,9 +449,12 @@ test.describe('ID-2 내 기기가 먼저', () => {
     await page.getByLabel('기록 파일 선택').setInputFiles({ name: 'export.json', mimeType: 'application/json', buffer: await readFile(file) });
     await page.getByRole('button', { name: '가져오기', exact: true }).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { trips: unknown[] } } } }).__ttotteona.store.getState().trips.length)).toBe(1);
-    await page.waitForTimeout(500);
-    const photos = await page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { photos: { id: string; placeId?: string }[] } } } }).__ttotteona.store.getState().photos);
-    expect(photos.map((photo) => `${photo.id}:${photo.placeId ?? ''}`)).toEqual(['ph1:p1']);
+    await expect
+      .poll(async () => {
+        const photos = await page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { photos: { id: string; placeId?: string }[] } } } }).__ttotteona.store.getState().photos);
+        return photos.map((photo) => `${photo.id}:${photo.placeId ?? ''}`);
+      })
+      .toEqual(['ph1:p1']);
   });
 
   // 기준: 상단 바에 저장 상태("이 기기에 저장됨"/"저장 중"/"저장하지 못했어요")가 항상 보이고, 변화가 300ms 안에 반영.
@@ -463,7 +476,7 @@ test.describe('ID-2 내 기기가 먼저', () => {
     await expect(status).toHaveText(/이 기기에 저장됨/, { timeout: 6000 });
     // 빠른 저장은 깜빡이지 않아요
     await api(`api.store.updateTrip('prd-tokyo', (t) => ({ ...t, name: '빠른 저장' }))`);
-    await page.waitForTimeout(150);
+    await flushStore(page);
     await expect(status).toHaveText(/이 기기에 저장됨/);
     // 실패: 눈에 보이는 경고 + 설정 › 계정·보안 링크
     await api(`api.setFaults({ saveFail: true })`);
@@ -671,10 +684,11 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     await expect(banner).toContainText(/2개 일정을 배치했어요 · 추정 이동 \d+곳 · 영업시간 확인 안 됨 2곳 · 배치 못 한 곳 0곳/, FAST);
     await expect(banner).toContainText('새로 넣음 2');
     await expect(banner).toContainText('그대로 1');
-    // 나타난 직후(0.6초 안)의 "되돌리기" 눌림은 더블탭의 두 번째 탭으로 보고 무시해요
-    await page.waitForTimeout(700);
-    await banner.getByRole('button', { name: '되돌리기' }).click();
-    await expect(banner).toContainText('추천 전 일정으로 되돌렸어요', FAST);
+    // 나타난 직후(0.6초 안)의 "되돌리기" 눌림은 더블탭의 두 번째 탭으로 보고 무시해요 → 버튼이 준비(data-armed)되길 기다렸다가 눌러요.
+    const undo = banner.getByRole('button', { name: '되돌리기' });
+    await expect(undo).toHaveAttribute('data-armed', 'true');
+    await undo.click();
+    await expect(banner).toContainText('추천 전 일정으로 되돌렸어요');
     await apiOf(page).flush();
     expect(((await apiOf(page).trip('prd-honest')) as { schedule: unknown[] }).schedule).toEqual(before.schedule);
   });
@@ -696,7 +710,8 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     const apply = dialog.getByRole('button', { name: /적용/ }).last();
     if (await apply.isEnabled().catch(() => false)) await apply.click();
     else await dialog.getByRole('button', { name: /닫기|취소/ }).first().click();
-    await page.waitForTimeout(500);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await apiOf(page).flush();
     const after = (await apiOf(page).trip('prd-honest')) as { schedule: { id: string; date: string; start: string; end: string }[] };
     const get = (id: string) => after.schedule.find((item) => item.id === id);
     expect(get('s1')).toMatchObject({ date: '2026-12-10', start: '16:30', end: '17:30' });

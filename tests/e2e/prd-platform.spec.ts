@@ -18,7 +18,7 @@
  */
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { debugReady, expect, openWith, reset, test } from './fixtures';
+import { debugReady, expect, flushStore, openWith, reset, test } from './fixtures';
 import { addPhoto, openWithTrips, tokyoDay } from './prd-helpers';
 
 const FAST = { timeout: 1500 };
@@ -44,8 +44,6 @@ async function putShared(page: Page, shared: Record<string, unknown>): Promise<v
   }, shared);
 }
 
-/** 저장이 끝날 때까지 기다려요(바로 다시 불러오면 아직 저장되지 않은 변경이 사라져 보일 수 있어요) */
-const flushStore = (page: Page) => page.evaluate(() => (window as unknown as { __ttotteona: { store: { flush: () => Promise<void> } } }).__ttotteona.store.flush());
 const sharedList = (page: Page) => page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { shared: { token: string; copies: number; visibility: string; title: string }[] } } } }).__ttotteona.store.getState().shared);
 const blockedCount = (page: Page) => page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { preferences: { blockedAuthors: unknown[] } } } } }).__ttotteona.store.getState().preferences.blockedAuthors.length);
 

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { appendFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { debugReady, expect, openWith, test } from './fixtures';
+import { debugReady, expect, openWith, settleLayout, test } from './fixtures';
 
 /**
  * 전체 접근성 훑기 (axe 전 규칙, WCAG 2.2 AA).
@@ -62,9 +62,8 @@ async function scan(page: Page, entry: Entry): Promise<void> {
 }
 
 async function settle(page: Page): Promise<void> {
-  await page.waitForLoadState('networkidle');
   // 페이지 전환·카드 애니메이션이 끝난 뒤에 훑어요.
-  await page.waitForTimeout(700);
+  await settleLayout(page);
 }
 
 async function prepare(page: Page, scheme: Scheme, count: 0 | 4): Promise<void> {
@@ -351,7 +350,7 @@ test.describe('axe 전체 훑기: 대화상자 열린 상태', () => {
         await visit(page, dialog.path, scheme);
         const opened = await dialog.open(page);
         await expect(opened).toBeVisible();
-        await page.waitForTimeout(500);
+        await settleLayout(page);
         await scan(page, { route: `대화상자: ${dialog.name}`, state: '열림', scheme });
       });
     }

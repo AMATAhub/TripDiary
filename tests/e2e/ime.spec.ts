@@ -1,5 +1,5 @@
 import type { CDPSession, Locator, Page } from '@playwright/test';
-import { expect, openWith, test } from './fixtures';
+import { expect, flushStore, nextFrames, openWith, test } from './fixtures';
 
 /**
  * 한글 IME(조합) 입력 E2E — Chromium 전용.
@@ -313,9 +313,10 @@ async function tripOf(page: Page, id: string): Promise<TripLite> {
   return found;
 }
 
-async function settle(page: Page, ms = 250): Promise<void> {
-  // 낙관적 저장·디바운스가 한 번 돌 시간
-  await page.waitForTimeout(ms);
+async function settle(page: Page): Promise<void> {
+  // 낙관적 저장이 끝나고 화면이 한 번 다시 그려질 때까지
+  await flushStore(page);
+  await nextFrames(page);
 }
 
 const WORD = '교토 단풍 여행';
@@ -525,7 +526,7 @@ test.describe('여행 계획 (/plan)', () => {
     const results = page.getByRole('list', { name: '검색 결과' }).getByRole('listitem');
     await expect(results).toHaveCount(1);
     await expect(results.first()).toContainText('아라시야마 대나무숲');
-    await settle(page, 400);
+    await settle(page);
     await expect(results).toHaveCount(1);
     expect((await tripOf(page, 'demo-kyoto')).places).toHaveLength(before);
     await expect(page).toHaveURL(/\/plan/);
@@ -551,7 +552,7 @@ test.describe('여행 계획 (/plan)', () => {
 
       await ime.enter();
       await expect(form).toBeHidden();
-      await settle(page, 400);
+      await settle(page);
       const after = await tripOf(page, 'demo-paris');
       expect(after.places).toHaveLength(before + 1);
       expect(after.places.filter((place) => place.name === '에펠탑 근처 빵집')).toHaveLength(1);
@@ -568,7 +569,7 @@ test.describe('여행 계획 (/plan)', () => {
     await ime.typeFocused('몽수리 공원');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
-    await settle(page, 400);
+    await settle(page);
     const after = await tripOf(page, 'demo-paris');
     expect(after.places.filter((place) => place.name === '몽수리 공원')).toHaveLength(1);
     expect(after.places).toHaveLength(before + 1);
@@ -610,7 +611,7 @@ test.describe('다이어리 (/diary)', () => {
 
       await ime.enter();
       await expect(dialog).toBeHidden();
-      await settle(page, 400);
+      await settle(page);
       const after = await tripOf(page, 'demo-kyoto');
       expect(after.visits).toHaveLength(kyoto.visits.length + 1);
       const saved = after.visits.filter((visit) => visit.title === '청수사 단풍길');
@@ -626,7 +627,7 @@ test.describe('다이어리 (/diary)', () => {
     await ime.typeFocused('니조성');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
-    await settle(page, 400);
+    await settle(page);
     const after = await tripOf(page, 'demo-kyoto');
     expect(after.visits.filter((visit) => visit.title === '니조성')).toHaveLength(1);
     expect(after.visits).toHaveLength(kyoto.visits.length + 1);
@@ -647,7 +648,7 @@ test.describe('다이어리 (/diary)', () => {
 
       // 감상 노트의 저장 표시 (상단 바의 "이 기기에 저장됨"과 구분해 본문에서 찾아요)
       await expect(page.getByRole('main').getByText('저장됨', { exact: true })).toBeVisible();
-      await settle(page, 400);
+      await settle(page);
       const saved = (await tripOf(page, 'demo-kyoto')).notes.filter((item) => item.date === kyoto.endDate);
       expect(saved).toHaveLength(1);
       expect(saved[0]?.text).toBe('오늘은 단풍이 정말 예뻤어요\n내일도 걸어요');
@@ -743,8 +744,8 @@ test.describe('설정과 로그인', () => {
       await expect(page.locator('p.display').filter({ hasText: '김지우' })).toHaveCount(1);
       await ime.enter();
       await expect(name).toHaveValue('김지우');
-      await page.waitForTimeout(900); // 자동 저장 시간(600ms)을 넘겨요
-      expect((await snapshot(page)).profileName).toBe('김지우');
+      await expect.poll(async () => (await snapshot(page)).profileName, { message: '자동 저장(600ms 뒤)이 돌아 완성된 이름이 저장돼요' }).toBe('김지우');
+      await flushStore(page);
       const saved = await page.evaluate(() => (window as unknown as { __imeSaved: string[] }).__imeSaved);
       expect(saved, '저장 호출은 완성된 이름으로 한 번만').toEqual(['김지우']);
     });
@@ -774,20 +775,22 @@ test.describe('조합 중 자동 저장', () => {
   // 재현: 설정 > 프로필 > 이름 칸에서 "김"을 치고 ㅈ만 누른 채 0.6초 이상 멈춘다. 저장된 이름이 "김ㅈ"이 되고
   // 홈 계정 카드에도 그렇게 보였다가 다음 글자를 치면 바뀐다. 조합이 끝나기 전에는 저장하지 않아야 한다.
   test('프로필 이름 — 조합 중 멈춰도 낱자는 저장하지 않아요', async ({ page }) => {
+    await page.clock.install(); // 자동 저장 디바운스(600ms)를 실제로 기다리지 않고 시계를 앞으로 돌려요
     await openWith(page, 4, '/settings?tab=profile');
     const ime = await newIme(page);
     await ime.type(page.getByPlaceholder('여행자'), '김ㅈ', { leaveComposing: true });
-    await page.waitForTimeout(900);
+    await page.clock.runFor(900);
     expect((await snapshot(page)).profileName).not.toMatch(/[ㄱ-ㅣ]/);
   });
 
   // 결함(낮음): 하루 감상 노트도 같아요. 600ms 멈추면 조합 중인 낱자가 포함된 글이 저장돼요.
   // 재현: 다이어리 > 감상 노트에 "오늘은 ㄷ"처럼 치다가 ㄷ을 누른 채 0.6초 이상 멈춘다.
   test('감상 노트 — 조합 중 멈춰도 낱자는 저장하지 않아요', async ({ page }) => {
+    await page.clock.install(); // 자동 저장 디바운스(600ms)를 실제로 기다리지 않고 시계를 앞으로 돌려요
     const kyoto = await openDiary(page);
     const ime = await newIme(page);
     await ime.type(page.getByRole('textbox', { name: /의 감상$/ }), '오늘은 ㄷ', { leaveComposing: true });
-    await page.waitForTimeout(900);
+    await page.clock.runFor(900);
     const saved = (await tripOf(page, 'demo-kyoto')).notes.find((item) => item.date === kyoto.endDate);
     expect(saved?.text ?? '').not.toMatch(/[ㄱ-ㅣ]/);
   });

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { debugReady, expect, openWith, test } from './fixtures';
+import { debugReady, expect, nextFrames, openWith, settleLayout, test } from './fixtures';
 
 /**
  * 키보드만으로 핵심 흐름 (데스크톱).
@@ -238,7 +238,7 @@ test('키보드: 건너뛰기 링크와 상단 메뉴 항목에 모두 닿고 En
     if (item.name !== '홈' || before !== page.url()) await expect(page).toHaveURL(item.url);
     // 새 화면의 제목이 나올 때까지 기다려요 (지연 불러오기)
     await expect(page.getByRole('heading', { level: 1, name: item.heading })).toBeVisible();
-    await page.waitForTimeout(300);
+    await settleLayout(page);
     // 이동한 뒤에도 포커스가 갇히지 않고 계속 움직여야 해요
     await assertNoTrap(page, 6, `"${item.name}" 이동 뒤`);
   }
@@ -299,6 +299,8 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
     await expect(page.getByRole('list', { name: '담은 장소' }).getByRole('button', { name: / 지우기$/ })).toHaveCount(n + 1);
   }
 
+  // 지도 타일·서체가 와서 화면이 다시 그려지는 동안 Tab을 누르면 포커스가 body로 빠질 수 있어요 → 가만해진 뒤에 시작해요.
+  await settleLayout(page);
   // 3) 추천 일정: 열기 → Escape로 닫으면 열었던 버튼으로 → 다시 열어 적용
   const recommend = page.getByRole('button', { name: /추천 일정 (만들기|적용)|다시 추천/ }).first();
     const dialog = page.getByRole('dialog', { name: /추천/ });
@@ -391,7 +393,7 @@ test('키보드: 홈의 지난 여행 스택과 세계지도(+/−, 방향키)',
   allowConsole(/Failed to load resource|ERR_/);
   await openWith(page, 4, '/');
   await expect(page.locator('section[aria-labelledby="home-past"] article').first()).toBeVisible();
-  await page.waitForTimeout(500);
+  await settleLayout(page);
   await fromTop(page);
 
   const stack = page.getByRole('group', { name: /지난 여행 \d+개 중/ });
@@ -532,8 +534,9 @@ for (const spec of [
     await tabTo(page, selected, { label: `${spec.name} 선택된 탭`, max: 60 });
     const before = (await selected.textContent()) ?? '';
     await page.keyboard.press('ArrowRight');
-    await page.waitForTimeout(400);
     const after = page.getByRole('tab', { selected: true }).first();
+    await expect.poll(async () => (await after.textContent()) ?? '', '방향키로 탭이 바뀌어야 해요').not.toBe(before);
+    await nextFrames(page); // rAF로 미룬 포커스 이동까지
     expect((await after.textContent()) ?? '', '방향키로 탭이 바뀌어야 해요').not.toBe(before);
     expect(await isFocused(after), '포커스가 새로 선택된 탭에 있어야 해요').toBe(true);
     await expectVisibleFocus(page, `${spec.name} 탭 이동 뒤`);

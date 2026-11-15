@@ -1,13 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { lowContrastText } from './contrast';
-import { expect, openWith, test } from './fixtures';
+import { expect, openWith, settleLayout, test } from './fixtures';
 
 async function settle(page: Page, filled: boolean): Promise<void> {
   await expect(page.locator('section[aria-labelledby="home-map"] svg path').first()).toBeVisible();
   if (filled) await expect(page.locator('section[aria-labelledby="home-past"] article').first()).toBeVisible();
   // 페이지 전환·카드 애니메이션이 끝난 뒤에 재야 대비가 정확해요.
-  await page.waitForTimeout(600);
+  await settleLayout(page);
 }
 
 async function seriousViolations(page: Page) {
@@ -70,7 +70,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.goto(`${screen.path}${screen.path.includes('?') ? '&' : '?'}debug=1`);
         await page.waitForLoadState('networkidle');
         await expect(page.locator('[data-bg]')).toHaveAttribute('data-bg', bg);
-        await page.waitForTimeout(800);
+        await settleLayout(page);
         const axe = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'] }).withRules(['color-contrast']).exclude('[data-debug-root]').analyze();
         for (const violation of axe.violations) for (const node of violation.nodes) problems.push(`[${screen.name}] axe ${node.target.join(' ')}`);
         for (const item of await lowContrastText(page)) problems.push(`[${screen.name}] ${item}`);
@@ -93,8 +93,11 @@ test('접근성: 계획 날짜 칩의 이름이 보이는 글자로 시작하고
 test('접근성: 지도 마커의 눌리는 칸이 24px 이상이에요 (axe target-size)', async ({ page, allowConsole }) => {
   allowConsole(/Failed to load resource|ERR_/);
   await openWith(page, 4, '/diary?trip=demo-kyoto');
-  await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(800);
+  // 지도는 "지도" 탭에 있어요(기본 탭은 하루 기록).
+  await page.getByRole('tab', { name: '지도' }).click();
+  // 타일이 오면 Leaflet 마커, 못 오면 벡터 지도 대체 화면이 떠요 — 어느 쪽이든 지도가 자리 잡을 때까지 기다려요.
+  await expect(page.locator('.leaflet-marker-icon, [role="region"][aria-label*="지도"] svg[role="img"]').first()).toBeVisible();
+  await settleLayout(page);
   const sizes = await page.evaluate(() => Array.from(document.querySelectorAll('.leaflet-marker-icon')).map((el) => el.getBoundingClientRect().width));
   for (const size of sizes) expect(size).toBeGreaterThanOrEqual(24);
   const results = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'] }).withRules(['target-size']).exclude('[data-debug-root]').analyze();

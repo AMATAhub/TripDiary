@@ -77,8 +77,8 @@ test.describe('홈 (여행 4개)', () => {
     const map = card(page, 'home-map');
     await waitForMap(page);
     await expect(map.locator('path[class*="mapVisited"]').first()).toBeAttached();
-    expect(await map.locator('path[class*="mapVisited"]').count()).toBeGreaterThanOrEqual(3); // 일본·이탈리아·스페인
-    expect(await map.locator('path[class*="mapPlanned"]').count()).toBeGreaterThanOrEqual(1); // 프랑스
+    await expect.poll(() => map.locator('path[class*="mapVisited"]').count()).toBeGreaterThanOrEqual(3); // 일본·이탈리아·스페인
+    await expect.poll(() => map.locator('path[class*="mapPlanned"]').count()).toBeGreaterThanOrEqual(1); // 프랑스
     const legend = map.locator('div[class*="mapLegend_"]');
     await expect(legend).toBeVisible();
     await expect(legend).toContainText('다녀옴');

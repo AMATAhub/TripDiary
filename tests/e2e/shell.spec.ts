@@ -1,4 +1,4 @@
-import { expect, openDebug, test } from './fixtures';
+import { expect, openDebug, test, waitPastLoad } from './fixtures';
 
 const isMobile = (name: string) => name === 'mobile';
 
@@ -214,7 +214,7 @@ test.describe('배경 preload', () => {
     page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text()));
     await page.goto('/');
     await expect(page.getByRole('navigation', { name: '주 메뉴' })).toBeVisible();
-    await page.waitForTimeout(4500);
+    await waitPastLoad(page, 4500);
     expect(warnings).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserContext, Locator, Page, TestInfo } from '@playwright/test';
-import { test as base, debugReady, expect, openWith, reset } from './fixtures';
+import { test as base, debugReady, expect, flushStore, openWith, reset } from './fixtures';
 
 /**
  * 핵심 흐름 한 바퀴 (PROMPT_FINAL "검증 (반드시)"의 자동 시나리오).
@@ -112,7 +112,9 @@ async function mouseDrag(page: Page, from: Locator, to: Locator, toOffset: { x?:
  */
 async function settle(page: Page): Promise<void> {
   await page.waitForLoadState('load');
-  await page.waitForTimeout(1500);
+  // 셸이 첫 화면 사진(LCP)을 칠하고 배경 사진을 달기 시작하면(data-ready) 화면을 옮겨도 preload가 버려지지 않아요.
+  await expect(page.locator('[data-bg][data-ready]')).toBeAttached();
+  await page.waitForLoadState('networkidle');
 }
 
 const toast = (page: Page, text: string | RegExp) => page.locator('[role="status"] > div').filter({ hasText: text });
@@ -469,9 +471,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await expect(page.getByRole('textbox', { name: `${dates.month}월 3일의 감상` })).toHaveValue(NOTE);
 
     // ⑱ 브라우저 재시작(같은 프로필) 뒤에도 그대로예요. 가짜 시각은 탭 세션과 함께 사라져서 실제 오늘 기준으로 보여요.
-    await page.evaluate(async () => {
-      await (window as unknown as { __ttotteona: { store: { flush: () => Promise<void> } } }).__ttotteona.store.flush();
-    });
+    await flushStore(page);
     await context.close();
     const reopened = await playwright.chromium.launchPersistentContext(profileDir, { viewport, timezoneId, locale, baseURL });
     const problems = watchConsole(reopened);

@@ -33,7 +33,7 @@ export default tseslint.config(
     files: ['tests/e2e/**/*.ts'],
     rules: {
       'no-restricted-syntax': [
-        'warn',
+        'error',
         { selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']", message: 'dangerouslySetInnerHTML 금지 (PRD 보안 기본)' },
         { selector: "AssignmentExpression[left.property.name='innerHTML']", message: 'innerHTML 금지 (PRD 보안 기본)' },
         { selector: "CallExpression[callee.property.name='waitForTimeout']", message: '고정 시간 기다리기 금지: expect(...)/expect.poll/page.waitForFunction으로 조건을 기다려요 (docs/PROCESS.md 테스트 규칙)' },

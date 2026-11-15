@@ -104,3 +104,47 @@ export async function openWith(page: Page, count: 0 | 1 | 4 | 50, path = '/'): P
   await reset(page);
   if (count !== 0) await seed(page, count);
 }
+
+/** 저장이 끝나길 기다려요(새로고침·내려받기 전에). 페이지는 `?debug=1`로 열려 있어야 해요. */
+export async function flushStore(page: Page): Promise<void> {
+  await page.evaluate(() => (window as unknown as { __ttotteona: { store: { flush: () => Promise<void> } } }).__ttotteona.store.flush());
+}
+
+/** 달력에서 12월 20일 → 22일을 골라요. 모바일은 한 달씩 보여서 "다음 달"을 눌러 찾아가요. */
+export async function pickDecemberRange(page: Page): Promise<void> {
+  const start = page.getByRole('button', { name: /^20 [월화수목금토일]요일, 2026년 12월 20일/ });
+  for (let i = 0; i < 3 && (await start.count()) === 0; i += 1) await page.getByRole('button', { name: '다음 달' }).click();
+  await start.click();
+  await page.getByRole('button', { name: /^22 [월화수목금토일]요일, 2026년 12월 22일/ }).click();
+}
+
+/** 화면이 두 프레임 그려질 때까지(rAF로 미뤄 둔 포커스·배치가 끝나도록). 시간이 아니라 프레임을 기다려요. */
+export async function nextFrames(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+}
+
+/**
+ * 화면이 가만해질 때까지 기다려요: 네트워크 조용 + 서체 준비 + 즉시 불러오는 이미지 로드(lazy는 제외) + 끝나는 애니메이션 종료 + 두 프레임.
+ * (대비·글자 크기를 재기 전, "페이지가 자리 잡을 때까지"를 시간이 아니라 상태로 기다려요.)
+ */
+export async function settleLayout(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle');
+  await page.waitForFunction(
+    () =>
+      document.fonts.status === 'loaded' &&
+      Array.from(document.images).every((image) => image.complete || image.loading === 'lazy') &&
+      document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity),
+  );
+  await nextFrames(page);
+}
+
+/**
+ * "경고·변화가 없어야 해요" 확인용: 페이지 load 이벤트로부터 ms가 지날 때까지 기다려요(페이지 시계 기준 조건).
+ * 브라우저의 미사용 preload 경고는 load 약 3초 뒤에 나와서, 그 뒤까지 지켜본 다음에 콘솔을 확인해요.
+ */
+export async function waitPastLoad(page: Page, ms: number): Promise<void> {
+  await page.waitForFunction((limit) => {
+    const [nav] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    return !!nav && nav.loadEventEnd > 0 && performance.now() - nav.loadEventEnd >= limit;
+  }, ms);
+}

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CircleCheck, Undo2, X } from 'lucide-react';
 import type { RecommendationReport } from '@/domain/schedule';
 import { Button, Chip, Icon, IconButton } from '@/ui';
@@ -27,6 +27,12 @@ interface Props {
 export function RecommendBanner({ report, undone, canUndo, onUndo, onClose }: Props) {
   // "일정에 적용"을 더블탭하면 두 번째 탭이 막 나타난 이 자리의 "되돌리기"에 닿아 방금 적용을 지워 버려요. 나타난 직후의 눌림은 무시해요.
   const shownAt = useRef(performance.now());
+  // 막혀 있는 동안은 aria-disabled로 알려요(테스트도 이 값을 기다려요).
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setArmed(true), UNDO_GUARD_MS);
+    return () => clearTimeout(timer);
+  }, []);
   const undoOnce = () => {
     if (performance.now() - shownAt.current < UNDO_GUARD_MS) return;
     onUndo();
@@ -59,7 +65,7 @@ export function RecommendBanner({ report, undone, canUndo, onUndo, onClose }: Pr
       </div>
       <div className={styles.resultActions}>
         {!undone && canUndo ? (
-          <Button size="sm" icon={Undo2} onClick={undoOnce}>
+          <Button size="sm" icon={Undo2} onClick={undoOnce} aria-disabled={!armed} data-armed={armed ? 'true' : 'false'}>
             되돌리기
           </Button>
         ) : null}

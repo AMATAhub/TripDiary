@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, test, waitPastLoad } from './fixtures';
 
 const backdrop = (page: import('@playwright/test').Page) => page.locator('[data-bg]');
 const nav = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: '주 메뉴' });
@@ -21,7 +21,7 @@ test.describe('배경 사진 번갈아 보이기', () => {
     await page.getByRole('tab', { name: '공유 일정' }).click();
     await expect(page).toHaveURL(/\/explore\?tab=shared$/);
     await expect(backdrop(page)).toHaveAttribute('data-bg', before ?? '');
-    await page.waitForTimeout(300);
+    await page.waitForLoadState('networkidle');
     await expect(backdrop(page)).toHaveAttribute('data-bg', before ?? '');
   });
 
@@ -57,7 +57,7 @@ test.describe('배경 사진 번갈아 보이기', () => {
     await expect(page.locator('link[rel="preload"][as="image"]')).toHaveCount(0);
     // 배경 사진은 첫 화면 사진(LCP)을 칠한 뒤에 받아요(Shell의 data-ready) — 처음 받는 배경이 이번 사진이어야 해요.
     await expect.poll(() => requested[0]).toMatch(/\/bg\/sea-\d+\.webp$/);
-    await page.waitForTimeout(4500);
+    await waitPastLoad(page, 4500);
     expect(warnings).toEqual([]);
   });
 
@@ -72,7 +72,7 @@ test.describe('배경 사진 번갈아 보이기', () => {
     const kept = page.locator('[data-bg] > [data-keep]');
     await expect(kept).toHaveCount(1);
     expect(await kept.evaluate((el) => getComputedStyle(el).backgroundImage)).toMatch(/\/bg\/sea-\d+\.webp/);
-    await page.waitForTimeout(4500);
+    await waitPastLoad(page, 4500);
     expect(warnings).toEqual([]);
   });
 

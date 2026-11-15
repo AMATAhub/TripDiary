@@ -53,7 +53,8 @@ test.describe('여행 만들기 (F09·F11)', () => {
   test('F09: 쓰던 여행 만들기 폼은 새로고침해도 이 탭에 임시 저장돼 있어요', async ({ page }) => {
     await openWith(page, 0, '/trips/new');
     await page.getByLabel('여행 이름').fill('임시 저장 시험');
-    await page.waitForTimeout(700);
+    // 임시 저장은 이 탭의 sessionStorage에 써요 — 써진 걸 확인한 뒤 새로고침해요.
+    await expect.poll(() => page.evaluate(() => Object.values(sessionStorage).some((value) => value.includes('임시 저장 시험')))).toBe(true);
     await page.reload();
     await expect(page.getByLabel('여행 이름')).toHaveValue('임시 저장 시험');
   });

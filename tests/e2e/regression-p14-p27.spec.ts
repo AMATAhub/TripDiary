@@ -5,7 +5,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
-import { debugReady, expect, openWith, reset, seed, test } from './fixtures';
+import { debugReady, expect, flushStore, openWith, pickDecemberRange, reset, seed, test } from './fixtures';
 
 // ───────────────────────── 공통 도우미 ─────────────────────────
 
@@ -45,18 +45,9 @@ interface Api {
 
 const tripsOf = (page: Page) => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips);
 const tripById = (page: Page, id: string) => page.evaluate((tripId) => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getTrip(tripId), id);
-const flush = (page: Page) => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.flush());
 
 /** 새로 만든 여행의 id 하나를 URL(?trip=)에서 읽어요 */
 const tripIdFromUrl = (page: Page) => new URL(page.url()).searchParams.get('trip') ?? '';
-
-/** 달력에서 12월 20일 → 22일을 골라요(여행 만들기는 날짜를 고르지 않으면 저장되지 않아요). 모바일은 한 달씩 보여서 "다음 달"을 눌러 찾아가요. */
-async function pickDecemberRange(page: Page): Promise<void> {
-  const start = page.getByRole('button', { name: /^20 [월화수목금토일]요일, 2026년 12월 20일/ });
-  for (let i = 0; i < 3 && (await start.count()) === 0; i += 1) await page.getByRole('button', { name: '다음 달' }).click();
-  await start.click();
-  await page.getByRole('button', { name: /^22 [월화수목금토일]요일, 2026년 12월 22일/ }).click();
-}
 
 /** 여행 만들기 화면에서 이름·도시·날짜를 넣고 만들어요. 계획 화면(/plan?trip=…)으로 넘어가요. */
 async function createTripViaForm(page: Page, name: string, destination: string): Promise<string> {
@@ -124,7 +115,7 @@ test.describe('P14 다른 탭 변경', () => {
     // A에서 감상 입력 → 저장
     await noteBox(page).fill('A 탭에서 쓴 첫째 날 감상');
     await waitNoteSaved(page, 'demo-paris', parisStart, 'A 탭에서 쓴 첫째 날 감상');
-    await flush(page);
+    await flushStore(page);
 
     // B에는 A의 글이 들어와요 (쓰는 중이 아니므로)
     await expect(noteBox(tabB)).toHaveValue('A 탭에서 쓴 첫째 날 감상');
@@ -132,14 +123,14 @@ test.describe('P14 다른 탭 변경', () => {
     // B에서 이어 쓰기 + 다른 날 쓰기
     await noteBox(tabB).fill('A 탭에서 쓴 첫째 날 감상 / B 탭에서 이어 쓴 말');
     await waitNoteSaved(tabB, 'demo-paris', parisStart, 'A 탭에서 쓴 첫째 날 감상 / B 탭에서 이어 쓴 말');
-    await flush(tabB);
+    await flushStore(tabB);
     const day1Name = await noteBox(tabB).evaluate((el) => (el as HTMLTextAreaElement).labels?.[0]?.textContent ?? '');
     await tabB.getByRole('button', { name: '다음 날', exact: true }).click();
     // 날짜가 실제로 넘어간 뒤(둘째 날 입력칸이 새로 그려진 뒤)에 써요 — 넘어가기 전에 쓰면 첫째 날에 들어가요
     await expect(noteBox(tabB)).not.toHaveAccessibleName(day1Name);
     await noteBox(tabB).fill('B 탭에서 쓴 둘째 날 감상');
     await waitNoteSaved(tabB, 'demo-paris', day2, 'B 탭에서 쓴 둘째 날 감상');
-    await flush(tabB);
+    await flushStore(tabB);
 
     // B 새로고침 → B가 쓴 내용이 남아 있어야 해요
     await tabB.reload();
@@ -179,8 +170,8 @@ test.describe('P14 다른 탭 변경', () => {
     await waitNoteSaved(tabB, 'demo-paris', day2, 'B: 둘째 날');
     await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.setFaults({ delayMs: 0 }));
     await tabB.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.setFaults({ delayMs: 0 }));
-    await flush(page);
-    await flush(tabB);
+    await flushStore(page);
+    await flushStore(tabB);
 
     await tabB.reload();
     await debugReady(tabB);
@@ -205,9 +196,9 @@ test.describe('P15 저장 용량', () => {
       await expect(page.getByRole('tab', { name: new RegExp(`가고 싶은 곳 ${SAMPLE_PLACES.length}`) })).toBeVisible();
       // 다음 바퀴는 page.goto(새로고침)로 시작해요. 화면은 낙관적으로 먼저 바뀌니, 저장이 끝나기 전에
       // 새로고침하면 마지막 IndexedDB 쓰기가 끊길 수 있어요(이 테스트가 보려는 용량 문제가 아니에요).
-      await flush(page);
+      await flushStore(page);
     }
-    await flush(page);
+    await flushStore(page);
 
     const trips = await tripsOf(page);
     const mine = trips.filter((t) => !t.isSample);
@@ -297,7 +288,7 @@ test.describe('P16 샘플·실제 기록 분리', () => {
     const apply = await importBackupFile(page, path);
     await apply.click();
     await expect(page.getByText(/5개 여행을 새로 추가했어요/)).toBeVisible();
-    await flush(page);
+    await flushStore(page);
 
     // ④ 가져온 여행은 내 기록으로 정확히 세어져요 (샘플 표시도, 부풀려진 숫자도 없어요)
     const after = await tripsOf(page);
@@ -326,7 +317,7 @@ test.describe('P16 샘플·실제 기록 분리', () => {
     const apply = await importBackupFile(page, { name: 'with-sample.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
     await apply.click();
     await expect(page.getByText(/새로 추가했어요/)).toBeVisible();
-    await flush(page);
+    await flushStore(page);
     const trips = await tripsOf(page);
     expect(trips.length).toBe(1);
     expect(trips[0]!.isSample, '샘플 표시가 사라지지 않아요').toBe(true);
@@ -349,7 +340,7 @@ async function putPlainTrip(page: Page, over: Record<string, unknown>): Promise<
     const base = api.demoTrips(1)[0]!;
     api.store.putTrip({ ...base, schedule: [], places: [], visits: [], notes: [], isSample: false, ...patch });
   }, over);
-  await flush(page);
+  await flushStore(page);
 }
 
 test.describe('P17 다른 도시의 샘플 장소', () => {
@@ -408,7 +399,7 @@ test.describe('P19 일정에 적용 연타', () => {
       const api = (window as unknown as { __ttotteona: Api }).__ttotteona;
       api.store.updateTrip('demo-paris', (t) => ({ ...t, schedule: [] }));
     });
-    await flush(page);
+    await flushStore(page);
     const placeCount = (await tripById(page, 'demo-paris'))!.places.length;
     await page.goto('/plan?trip=demo-paris&debug=1');
     await debugReady(page);
@@ -416,9 +407,9 @@ test.describe('P19 일정에 적용 연타', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: '일정에 적용' }).dblclick();
-    await page.waitForTimeout(600);
+    await expect(page.getByRole('region', { name: '추천 결과' }), '적용이 끝나면 결과 배너가 떠요').toBeVisible();
     await expect(page.getByRole('dialog'), '적용 뒤 같은 자리에서 새 초안 창이 다시 열리면 안 돼요').toHaveCount(0);
-    await flush(page);
+    await flushStore(page);
     const schedule = (await tripById(page, 'demo-paris'))!.schedule;
     expect(schedule.length).toBeGreaterThan(0);
     expect(schedule.length).toBeLessThanOrEqual(placeCount);
@@ -430,7 +421,7 @@ test.describe('P20 목적지 데이터', () => {
   test('P20: 국가·도시가 자유 글이 아니라 국가 코드·좌표가 있는 목적지로 저장돼요', async ({ page }) => {
     await openWith(page, 0);
     await createTripViaForm(page, '도쿄 데이터', '일본 도쿄');
-    await flush(page);
+    await flushStore(page);
     const trip = (await tripsOf(page)).find((t) => !t.isSample)!;
     const dest = trip.destinations[0]!;
     expect(dest.city).toBe('도쿄');
@@ -476,7 +467,7 @@ test.describe('P22 여행 기간 줄이기', () => {
     await expect(page.getByText(/새 기간 밖에 있어요\. 지우지는 않고 그대로 둬요/)).toBeVisible();
     await page.getByRole('button', { name: '변경 저장' }).click();
     await page.waitForURL(/\/trips$/);
-    await flush(page);
+    await flushStore(page);
     const after = (await tripById(page, 'demo-paris'))!;
     expect(after.startDate).toBe(before.startDate);
     expect(after.endDate).toBe(before.startDate);
@@ -506,7 +497,7 @@ test.describe('P23 공유 일정 출처', () => {
   test('P23: 공유 일정을 복사한 여행에 작성자·원본 제목이 보이고, 백업 왕복 뒤에도 출처(token)가 남아요', async ({ page }) => {
     await openWith(page, 0);
     const id = await copySharedSample(page, 'sample-kyoto');
-    await flush(page);
+    await flushStore(page);
     const copied = (await tripsOf(page)).find((t) => t.id === id)!;
     expect(copied.origin?.token).toBe('sample-kyoto');
 
@@ -522,7 +513,7 @@ test.describe('P23 공유 일정 출처', () => {
     const apply = await importBackupFile(page, path);
     await apply.click();
     await expect(page.getByText(/새로 추가했어요/)).toBeVisible();
-    await flush(page);
+    await flushStore(page);
     const restored = (await tripsOf(page)).find((t) => t.id === id)!;
     expect(restored.origin).toEqual(copied.origin);
   });
@@ -531,7 +522,7 @@ test.describe('P23 공유 일정 출처', () => {
     await openWith(page, 0);
     await copySharedSample(page, 'sample-kyoto');
     // 새로고침 전에 저장이 끝나기를 기다려요(낙관적 저장 — P15와 같은 이유).
-    await flush(page);
+    await flushStore(page);
     await page.goto('/trips?debug=1');
     await debugReady(page);
     await expect(page.locator('a[href="/shared/sample-kyoto"]').first()).toBeVisible();
@@ -556,7 +547,7 @@ test.describe('P24 작성자 차단', () => {
         createdAt: '2026-01-01T00:00:00.000Z',
       });
     });
-    await flush(page);
+    await flushStore(page);
     await page.goto('/explore?tab=shared&debug=1');
     await expect(page.getByText('차단 실험 일정')).toBeVisible();
     await page.goto('/shared/p24-shared-1?debug=1');
@@ -573,7 +564,7 @@ test.describe('P24 작성자 차단', () => {
     // 다시 차단하면 탐색에서 사라지고, 차단했다는 안내와 해제 버튼이 보여요
     await page.getByRole('button', { name: '작성자 차단' }).click();
     await expect.poll(blocked).toBe(1);
-    await flush(page);
+    await flushStore(page);
     await page.goto('/explore?tab=shared&debug=1');
     await expect(page.getByText('차단 실험 일정')).toHaveCount(0);
     await expect(page.getByText('차단한 작성자의 일정은 숨겼어요 (1명)')).toBeVisible();
@@ -594,7 +585,7 @@ test.describe('P25 플랫폼 순환', () => {
     await dialog.getByRole('radio', { name: /^공개/ }).check();
     await dialog.getByRole('button', { name: /공유하기$/ }).last().click();
     await expect.poll(async () => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().shared.length)).toBe(1);
-    await flush(page);
+    await flushStore(page);
     const token = await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().shared[0]!.token);
 
     // 내가 공유한 일정에 나타나고, 링크로 열려요
@@ -675,7 +666,7 @@ async function importOnePhotoViaDiary(page: Page, tripId: string): Promise<void>
   (await chooser).setFiles([{ name: 'test-1-exif-gps.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(bytes) }]);
   await page.getByRole('button', { name: /^1장 적용$/ }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().photos.length)).toBe(1);
-  await flush(page);
+  await flushStore(page);
 }
 
 /** 설정 > 보안 탭의 "사진까지 함께 내려받기"(ZIP). 내려받은 파일 경로는 Playwright 임시 폴더(ASCII)예요. */
@@ -710,7 +701,7 @@ test.describe('P27 사진은 백업에 들어가요', () => {
     await apply.click();
     await expect(page.getByText(/새로 추가했어요/)).toBeVisible();
     await expect(page.getByText(/사진 1장을 파일까지 되살렸어요/)).toBeVisible();
-    await flush(page);
+    await flushStore(page);
 
     const restored = await page.evaluate(async (id) => {
       const api = (window as unknown as { __ttotteona: Api }).__ttotteona;

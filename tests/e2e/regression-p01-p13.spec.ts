@@ -12,7 +12,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { debugReady, expect, openDebug, openWith, reset, test } from './fixtures';
+import { debugReady, expect, flushStore, openDebug, openWith, pickDecemberRange, reset, settleLayout, test } from './fixtures';
 
 const PORT = Number(process.env.E2E_PORT ?? 4173);
 const DIST = join(process.cwd(), PORT === 4173 ? 'dist' : `.e2e/${PORT}`);
@@ -116,7 +116,9 @@ async function measureThrottledHome(page: Page, context: import('@playwright/tes
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.goto('/');
   await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible({ timeout: 20_000 });
-  await page.waitForTimeout(6000);
+  // 첫 화면 그림(LCP)·서체·이미지가 다 오고 화면이 가만해질 때까지 기다려요.
+  await settleLayout(page);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __lcp: number }).__lcp)).toBeGreaterThan(0);
   return page.evaluate(() => {
     const w = window as unknown as { __lcp: number; __cls: number };
     return { lcp: w.__lcp, cls: w.__cls };
@@ -236,8 +238,7 @@ test('P4: 어느 화면에도 보이는 글자 중 11px 미만이 없어요', as
   const tooSmall: string[] = [];
   for (const screen of SCREENS) {
     await page.goto(`${screen.path}${screen.path.includes('?') ? '&' : '?'}debug=1`);
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(400);
+    await settleLayout(page);
     const found = await page.evaluate(() => {
       const out: string[] = [];
       const walker = document.createTreeWalker(document.querySelector('#root') ?? document.body, NodeFilter.SHOW_TEXT);
@@ -267,8 +268,7 @@ for (const scheme of ['light', 'dark'] as const) {
       allowConsole(/Failed to load resource|ERR_/);
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await openWith(page, 4, `${screen.path}${screen.path.includes('?') ? '&' : '?'}debug=1`);
-      await page.waitForLoadState('networkidle');
-      await page.waitForTimeout(700);
+      await settleLayout(page);
       const results = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'] })
         .withRules(['color-contrast'])
         .exclude('[data-debug-root]')
@@ -324,7 +324,7 @@ test('P6: 홈 첫 화면에서 내려받는 서체 파일 합계가 400KB 이하
   await page.goto('/');
   await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.waitForTimeout(500);
+  await page.waitForLoadState('networkidle');
   await Promise.all(pending);
   expect(bytes, `woff2 ${(bytes / 1024).toFixed(0)}KB`).toBeLessThanOrEqual(400 * 1024);
 });
@@ -367,7 +367,7 @@ test('P7: 설정에서 테마를 다크로 고르면 기기 설정과 상관없�
     await page.getByText('다크', { exact: true }).click();
   });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.flush());
+  await flushStore(page);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
@@ -399,9 +399,9 @@ test('P8: 영구 저장을 요청하고(navigator.storage.persist), 상태는 In
     const api = (window as unknown as { __ttotteona: Api }).__ttotteona;
     api.store.updateTrip(api.store.getState().trips[0]!.id, (t) => ({ ...t, updatedAt: '2026-11-15T00:01:00.000Z' }));
   });
-  await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.flush());
+  await flushStore(page);
   expect(await persistCalls(), '세션당 한 번만 요청해요').toBe(1);
-  await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.flush());
+  await flushStore(page);
   const info = await page.evaluate(async () => {
     const entries = Object.keys(localStorage).map((key) => ({ key, size: (localStorage.getItem(key) ?? '').length }));
     return { storage: (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().storage, entries, total: entries.reduce((sum, e) => sum + e.size, 0), idb: (await (indexedDB.databases ? indexedDB.databases() : Promise.resolve([]))).length };
@@ -417,14 +417,6 @@ test('P8: 설정 > 저장 상태에서 "오래 보관"을 다시 요청할 수 �
   await expect(page.getByText('저장 상태')).toBeVisible();
   await expect(page.getByText('오래 보관', { exact: true })).toBeVisible();
 });
-
-/** 달력에서 12월 20일 → 22일을 골라요. 모바일은 한 달씩 보여서 "다음 달"을 눌러 찾아가요. */
-async function pickDecemberRange(page: Page): Promise<void> {
-  const start = page.getByRole('button', { name: /^20 [월화수목금토일]요일, 2026년 12월 20일/ });
-  for (let i = 0; i < 3 && (await start.count()) === 0; i += 1) await page.getByRole('button', { name: '다음 달' }).click();
-  await start.click();
-  await page.getByRole('button', { name: /^22 [월화수목금토일]요일, 2026년 12월 22일/ }).click();
-}
 
 // ───────────────────────── P9 한글 IME Enter ─────────────────────────
 
@@ -445,7 +437,8 @@ async function enterWhileComposing(page: Page, field: ReturnType<Page['locator']
   await cdp.send('Input.imeSetComposition', { text: 'ㅎ', selectionStart: 1, selectionEnd: 1 });
   await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 229 });
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 229 });
-  await page.waitForTimeout(300);
+  // keydown 한 번이 기록될 때까지 기다려요(안 오면 아래 단언이 "환경 문제"로 알려 줘요).
+  await page.waitForFunction(() => (window as unknown as { __composingEnter: boolean | null }).__composingEnter !== null, undefined, { timeout: 3000 }).catch(() => undefined);
   const composing = await page.evaluate(() => (window as unknown as { __composingEnter: boolean | null }).__composingEnter);
   await cdp.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 });
   await cdp.detach();
@@ -480,7 +473,7 @@ test('P9: 여행 만들기에서 이름 입력 중 조합 Enter는 제출하지 
   await nameField.fill('조합 테스트 여행');
   await page.locator('button[type="submit"]').click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips.length)).toBe(1);
-  await page.waitForTimeout(500);
+  await flushStore(page);
   expect(await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips.length)).toBe(1);
 });
 
@@ -539,8 +532,7 @@ test('P12: 어느 화면에도 영문 eyebrow·옛 로그인 카피가 보이지
   const found: string[] = [];
   for (const path of paths) {
     await page.goto(`${path}${path.includes('?') ? '&' : '?'}debug=1`);
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(300);
+    await settleLayout(page);
     const text = await page.evaluate(() => (document.querySelector('#root') as HTMLElement | null)?.innerText ?? '');
     for (const phrase of ['MY LITTLE TRAVEL JOURNAL', 'MAKE YOUR OWN WAY', 'Collect moments, not things', 'Dear, my journey']) {
       if (text.toLowerCase().includes(phrase.toLowerCase())) found.push(`[${path}] ${phrase}`);

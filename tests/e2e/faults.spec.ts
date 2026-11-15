@@ -8,7 +8,7 @@
  * 그래서 오프라인은 "열어 둔 화면 + 오프라인 전환" 기준으로 확인해요.
  */
 import type { Page } from '@playwright/test';
-import { debugReady, expect, openWith, test } from './fixtures';
+import { debugReady, expect, flushStore, openWith, settleLayout, test } from './fixtures';
 
 // 1×1 투명 PNG (타일 대용)
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -248,7 +248,7 @@ test.describe('느린 4G', () => {
     test.setTimeout(90_000);
     await openWith(page, 4, '/');
     await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
-    await page.evaluate(() => (window as unknown as { __ttotteona: { store: { flush: () => Promise<void> } } }).__ttotteona.store.flush());
+    await flushStore(page);
 
     await context.addInitScript(() => {
       const w = window as unknown as { __cls: number; __sawSkeleton: boolean; __firstContentAt: number; __skeletonAt: number };
@@ -277,7 +277,7 @@ test.describe('느린 4G', () => {
     await page.goto('/?debug=1');
     await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('section[aria-labelledby="home-next"]')).toBeVisible();
-    await page.waitForTimeout(4000);
+    await settleLayout(page); // 서체·이미지가 다 오고 화면이 가만해진 뒤의 CLS를 재요
     const metrics = await page.evaluate(() => {
       const w = window as unknown as { __cls: number; __sawSkeleton: boolean; __skeletonAt: number; __firstContentAt: number };
       return { cls: w.__cls, sawSkeleton: w.__sawSkeleton, skeletonAt: w.__skeletonAt, contentAt: w.__firstContentAt };
