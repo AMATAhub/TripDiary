@@ -82,8 +82,9 @@ async function addNeighbours(page: Page): Promise<void> {
     // 다른 여행은 보관해서 이 두 여행만 보이게 해요
     const trips = [
       ...all.map((trip) => ({ ...trip, archived: true })),
-      { ...paris, id: 'near-a', name: '교토 산책 여행 둘러보기', startDate: '2026-12-10', endDate: '2026-12-13', isSample: false },
-      { ...paris, id: 'near-b', name: '둘째 여행', startDate: '2027-01-25', endDate: '2027-01-27', isSample: false },
+      // 앞 여행은 1월까지 이어져서(달 경계 제한이 1월 칸 끝) 같은 줄 다음 칩(1월 31일)이 더 가까운 제한이에요
+      { ...paris, id: 'near-a', name: '교토 산책 여행 둘러보기', startDate: '2026-12-10', endDate: '2027-01-03', isSample: false },
+      { ...paris, id: 'near-b', name: '둘째 여행', startDate: '2027-01-31', endDate: '2027-02-02', isSample: false },
     ];
     await api.store.importTrips(trips, [], { overwrite: true });
   });
@@ -109,10 +110,59 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     // 같은 줄이면 앞 칩은 다음 칩 앞에서 끝나요
     if (Math.abs(boxA.y - boxB.y) < 4) expect(boxA.x + boxA.width).toBeLessThanOrEqual(boxB.x);
     // 이름 + 날짜 접근 가능한 이름·title 유지, 원래 칩 모양(둥근 유리 칩)
-    await expect(a).toHaveAccessibleName(/교토 산책 여행 둘러보기.*12\.10 – 13/);
-    await expect(a).toHaveAttribute('title', /교토 산책 여행 둘러보기 · 12\.10 – 13/);
+    await expect(a).toHaveAccessibleName(/교토 산책 여행 둘러보기.*12\.10 – 1\.3/);
+    await expect(a).toHaveAttribute('title', /교토 산책 여행 둘러보기 · 12\.10 – 1\.3/);
     expect(boxA.height).toBeGreaterThan(30);
     expect(boxA.height).toBeLessThan(40);
+  });
+}
+
+/** 다른 여행은 보관하고, 끝나는 달 경계를 시험할 여행만 남겨요 */
+async function onlyTrips(page: Page, list: { id: string; name: string; startDate: string; endDate: string }[]): Promise<void> {
+  await page.evaluate(async (items) => {
+    const api = (window as unknown as Api).__ttotteona;
+    const all = api.store.getState().trips;
+    const paris = all.find((trip) => trip.id === 'demo-paris')!;
+    await api.store.importTrips([...all.map((trip) => ({ ...trip, archived: true })), ...items.map((item) => ({ ...paris, ...item, isSample: false }))], [], { overwrite: true });
+  }, list);
+}
+
+/** 6개월 머리줄에서 "N월" 칸의 상자 */
+const monthColumn = (page: Page, label: string) => calendar(page).locator('div[aria-hidden="true"] > span').filter({ hasText: new RegExp(`^${label}$`) });
+
+for (const width of [1440, 1280, 1024, 390]) {
+  test(`6개월 칩은 여행이 끝나는 달 칸을 넘지 않아요: 11.29–12.2는 1월 칸에 걸치지 않아요 (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openWith(page, 4);
+    await onlyTrips(page, [
+      { id: 'edge-a', name: '겹치는 여행', startDate: '2026-11-29', endDate: '2026-12-02' },
+      { id: 'edge-b', name: '연말 연시 여행', startDate: '2026-12-30', endDate: '2027-01-02' },
+      { id: 'edge-c', name: '11월 끝 여행', startDate: '2026-11-27', endDate: '2026-11-30' },
+    ]);
+    await showCalendar(page);
+    const box = async (label: string) => (await monthColumn(page, label).boundingBox())!;
+    const chipBox = async (name: string) => (await lanes(page).getByRole('link', { name: new RegExp(name) }).boundingBox())!;
+    await expect(lanes(page).getByRole('link')).toHaveCount(3);
+    await settleLayout(page);
+    const nov = await box('11월');
+    const dec = await box('12월');
+    const jan = await box('1월');
+    // 11.29–12.2: 11월 칸 안에서 시작하고 12월 칸 끝을 넘지 않아요(1월 칸에 걸치지 않음)
+    const a = await chipBox('겹치는 여행');
+    expect(a.x, '시작은 11월 칸 안').toBeGreaterThanOrEqual(nov.x - 0.5);
+    expect(a.x).toBeLessThan(nov.x + nov.width);
+    expect(a.x + a.width, `오른쪽 끝 ${a.x + a.width} ≤ 12월 칸 끝 ${dec.x + dec.width}`).toBeLessThanOrEqual(dec.x + dec.width + 0.5);
+    // 연도를 넘는 12.30–1.2는 1월 칸 끝까지만
+    const b = await chipBox('연말 연시 여행');
+    expect(b.x).toBeGreaterThanOrEqual(dec.x - 0.5);
+    expect(b.x + b.width).toBeLessThanOrEqual(jan.x + jan.width + 0.5);
+    // 11월에 끝나는 여행은 11월 칸 안
+    const c = await chipBox('11월 끝 여행');
+    expect(c.x).toBeGreaterThanOrEqual(nov.x - 0.5);
+    expect(c.x + c.width).toBeLessThanOrEqual(nov.x + nov.width + 0.5);
+    // 칩 모양은 그대로(둥근 유리 칩, 높이 36)
+    expect(a.height).toBeGreaterThan(30);
+    expect(a.height).toBeLessThan(40);
   });
 }
 

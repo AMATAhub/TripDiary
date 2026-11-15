@@ -1,4 +1,4 @@
-/* 내 다이어리 (책장) — 여행마다 책 표지 한 장. 분홍 = 기록한 날, 연두 = 떠나기 전 */
+/* 내 다이어리 (책장) — 여행마다 책 표지 한 장. 분홍 = 기록한 날 */
 
 .page {
   display: flex;
@@ -32,11 +32,6 @@
   font-size: var(--fs-label);
   font-weight: 700;
   color: var(--ink-2);
-}
-.hint {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--lime-ink);
 }
 .toggle {
   display: inline-flex;
@@ -186,9 +181,6 @@
   font-weight: 700;
   color: var(--pink-ink);
 }
-.tone_upcoming .cta {
-  color: var(--lime-ink);
-}
 .tone_archived .bookCover {
   filter: grayscale(0.5);
 }
@@ -206,9 +198,6 @@
   inset: 0 auto 0 0;
   border-radius: inherit;
   background: var(--pink);
-}
-.tone_upcoming .progressFill {
-  background: var(--lime);
 }
 
 /* ───── 여행 중 (큰 카드) ───── */

@@ -6,6 +6,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import { debugReady, expect, flushStore, openWith, pickDecemberRange, reset, seed, test } from './fixtures';
+import { setFakeNow } from './prd-helpers';
 
 // ───────────────────────── 공통 도우미 ─────────────────────────
 
@@ -106,11 +107,14 @@ test.describe('P14 다른 탭 변경', () => {
     const urlFor = (date: string) => `/diary?trip=demo-paris&date=${date}&debug=1`;
 
     // 같은 프로필의 탭 A·B가 같은 다이어리를 열어 둬요
+    // 다이어리는 여행이 시작된 뒤에 쓰므로 시각을 여행 첫날로 맞춰요
     await page.goto(urlFor(parisStart));
     await debugReady(page);
+    await setFakeNow(page, `${parisStart}T12:00:00Z`);
     const tabB = await context.newPage();
     await tabB.goto(urlFor(parisStart));
     await debugReady(tabB);
+    await setFakeNow(tabB, `${parisStart}T12:00:00Z`);
 
     // A에서 감상 입력 → 저장
     await noteBox(page).fill('A 탭에서 쓴 첫째 날 감상');
@@ -157,9 +161,11 @@ test.describe('P14 다른 탭 변경', () => {
     }, start);
     await page.goto(`/diary?trip=demo-paris&date=${start}&debug=1`);
     await debugReady(page);
+    await setFakeNow(page, `${start}T12:00:00Z`);
     const tabB = await context.newPage();
     await tabB.goto(`/diary?trip=demo-paris&date=${day2}&debug=1`);
     await debugReady(tabB);
+    await setFakeNow(tabB, `${start}T12:00:00Z`);
 
     // 저장 지연으로 두 쓰기가 겹치게 해요
     await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.setFaults({ delayMs: 400 }));
@@ -660,8 +666,11 @@ async function importOnePhotoViaDiary(page: Page, tripId: string): Promise<void>
     const [file] = await api.testPhotos();
     return [...new Uint8Array(await file!.arrayBuffer())];
   });
+  // 다이어리는 여행이 시작된 뒤에 쓰므로 시각을 여행 첫날로 맞춰요
+  const startDate = await page.evaluate((id) => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getTrip(id)!.startDate, tripId);
   await page.goto(`/diary?trip=${tripId}&debug=1`);
   await debugReady(page);
+  await setFakeNow(page, `${startDate}T12:00:00Z`);
   await page.getByRole('button', { name: '사진 가져오기' }).first().click();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: '사진 고르기' }).click();

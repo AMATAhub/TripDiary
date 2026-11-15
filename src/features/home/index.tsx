@@ -6,7 +6,7 @@ import { AccountCard } from './AccountCard';
 import { CalendarCard } from './CalendarCard';
 import { MapCard } from './MapCard';
 import { NextTripCard } from './NextTripCard';
-import { PastTripsCard } from './PastTripsCard';
+import { RegionGuideCard } from './RegionGuideCard';
 import styles from './home.module.css';
 
 interface HomeCard {
@@ -26,7 +26,8 @@ export const HOME_CARDS: readonly HomeCard[] = [
   { id: 'account', label: '내 계정을', row: 1, slotClass: styles.slotAccount, Component: AccountCard },
   { id: 'calendar', label: '캘린더를', row: 1, slotClass: styles.slotCalendar, Component: CalendarCard },
   { id: 'next', label: '다음 여행을', row: 1, slotClass: styles.slotNext, Component: NextTripCard },
-  { id: 'past', label: '지난 여행을', row: 2, slotClass: styles.slotPast, Component: PastTripsCard },
+  // 지난 여행은 다이어리 책장(/diary)에서 봐요. 이 자리는 나라·지역별 명소·축제 둘러보기예요.
+  { id: 'region', label: '지역 둘러보기를', row: 2, slotClass: styles.slotRegion, Component: RegionGuideCard },
   { id: 'map', label: '지도를', row: 2, slotClass: styles.slotMap, Component: MapCard },
 ];
 

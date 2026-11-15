@@ -7,6 +7,7 @@ import {
   addMonths,
   countDays,
   dateInTimeZone,
+  daysInMonth,
   diffDays,
   endOfMonth,
   maxDate,
@@ -187,10 +188,12 @@ export interface TimelineChip {
   trip: Trip;
   /** 겹침을 피하는 계단 줄 번호 (0부터) */
   lane: number;
-  /** 칩의 왼쪽 위치(px) — 실제 시작일 기준 (오른쪽 끝에서는 최소 폭이 보이게만 당겨요) */
+  /** 칩의 왼쪽 위치(px) — 실제 시작일 기준 (끝나는 달 칸 안에 최소 폭이 들어가게만 당기고, 시작하는 달 칸보다 앞으로는 가지 않아요) */
   left: number;
-  /** 이 칩이 쓸 수 있는 최대 가로(px): 같은 줄의 다음 칩(또는 오른쪽 끝)까지 − 간격. 실제 폭은 `min(내용 폭, maxWidth)`예요. */
+  /** 이 칩이 쓸 수 있는 최대 가로(px): min(같은 줄의 다음 칩, 끝나는 달 칸의 오른쪽 경계) − 간격. 실제 폭은 `min(내용 폭, maxWidth)`예요. */
   maxWidth: number;
+  /** 칩 오른쪽 끝이 넘으면 안 되는 위치(px): 여행이 끝나는 달 칸의 끝 − 간격 (창 밖에서 끝나면 오른쪽 끝) */
+  limit: number;
   /** 내용(썸네일+이름+날짜)의 자연 폭 추정(px) */
   natural: number;
   /** 예상 실제 폭(px) = min(natural, maxWidth) */
@@ -225,13 +228,30 @@ export function estimateTextWidth(text: string, size: number, bold = false): num
   return Math.ceil(total * (bold ? 1.06 : 1));
 }
 
+/** 창의 몇째 달 칸인지 (창 앞이면 음수, 뒤면 달 수 이상) */
+function monthColumn(window: TimelineWindow, date: LocalDate): number {
+  const first = window.months[0];
+  const { y, m } = parseDate(date);
+  return first ? y * 12 + m - (first.year * 12 + first.month) : 0;
+}
+
+/** 날짜의 가로 위치(px). 달 칸은 모두 같은 폭(home.module.css .months)이라, 그 달 칸 안에서 며칠째인지로 정해요. */
+function datePosition(window: TimelineWindow, date: LocalDate, total: number): number {
+  const { y, m, d } = parseDate(date);
+  return ((monthColumn(window, date) + (d - 1) / daysInMonth(y, m)) / Math.max(1, window.months.length)) * total;
+}
+
 /**
  * 창과 겹치는 여행을 실제 시작일 위치에 놓고, 가로 길이만 공간에 맞춰요.
- * 자연 폭 = 썸네일+이름+날짜 내용, 실제 폭 = min(자연 폭, 같은 줄 다음 칩/오른쪽 끝까지 − 간격).
+ * 자연 폭 = 썸네일+이름+날짜 내용, 실제 폭 = min(자연 폭, 같은 줄 다음 칩까지 − 간격, 끝나는 달 칸의 끝 − 간격).
+ * 칩은 여행이 닿지 않는 달 칸으로 넘어가지 않아요(12.2에 끝나는 여행이 1월 칸에 걸치지 않게). 끝나는 달 칸 안에 최소 폭이 안 남으면
+ * 오른쪽 끝이 그 경계에 닿을 만큼만 왼쪽으로 당기고, 시작하는 달 칸보다 앞으로는 당기지 않아요.
  * 같은 줄 앞 칩을 `comfortWidth`까지 줄여서 들어가면 같은 줄에 두고, 아니면 아래 줄로 내려요.
  */
 export function layoutTimeline(trips: readonly Trip[], window: TimelineWindow, options: TimelineOptions): TimelineChip[] {
   const { width: total, measure, gap = 6, minWidth = 64, comfortWidth = 96, maxNatural = 240, padding = 16, thumb = 36, thumbMinWidth = 120 } = options;
+  const columns = Math.max(1, window.months.length);
+  const columnWidth = total / columns;
   const visible = trips
     .filter((trip) => !trip.archived && rangesOverlap(trip.startDate, trip.endDate, window.start, window.end))
     .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.endDate.localeCompare(b.endDate));
@@ -241,20 +261,26 @@ export function layoutTimeline(trips: readonly Trip[], window: TimelineWindow, o
     const text = measure(trip);
     const natural = Math.min(maxNatural, padding + thumb + Math.max(text.name, text.date));
     const anchor = maxDate(trip.startDate, window.start);
-    const raw = (diffDays(window.start, anchor) / window.totalDays) * total;
-    const left = Math.max(0, Math.min(raw, total - Math.min(natural, comfortWidth)));
-    // 앞 칩을 comfortWidth(자연 폭이 더 작으면 그만큼)까지 줄여 들어가는 첫 줄
-    let lane = lastInLane.findIndex((prev) => prev.left + Math.min(prev.natural, comfortWidth) + gap <= left);
+    const startColumn = Math.max(0, monthColumn(window, anchor));
+    const endColumn = monthColumn(window, trip.endDate);
+    // 창 오른쪽 끝(마지막 달 칸이나 창 밖)에서 끝나면 카드 끝까지, 아니면 끝나는 달 칸의 경계 − 간격까지
+    const atEdge = endColumn >= columns - 1;
+    const limit = atEdge ? total : (endColumn + 1) * columnWidth - gap;
+    // 오른쪽 끝에서는 예전처럼 편한 폭(comfortWidth)까지, 달 경계에서는 최소 폭까지 보이게 당겨요 — 시작 달 칸 앞으로는 가지 않아요
+    const pull = Math.min(natural, atEdge ? comfortWidth : minWidth);
+    const left = Math.max(startColumn * columnWidth, Math.min(datePosition(window, anchor, total), limit - pull));
+    // 앞 칩을 comfortWidth(자연 폭이나 그 칩의 달 경계가 더 작으면 그만큼)까지 줄여 들어가는 첫 줄
+    let lane = lastInLane.findIndex((prev) => prev.left + Math.min(prev.natural, comfortWidth, prev.limit - prev.left) + gap <= left);
     if (lane === -1) lane = lastInLane.length;
     const prev = lastInLane[lane];
     if (prev) {
-      prev.maxWidth = Math.max(0, left - prev.left - gap);
+      prev.maxWidth = Math.max(0, Math.min(prev.limit, left - gap) - prev.left);
       prev.width = Math.min(prev.natural, prev.maxWidth);
       prev.showThumb = prev.width >= thumbMinWidth;
     }
-    const maxWidth = Math.max(Math.min(minWidth, total), total - left);
+    const maxWidth = Math.max(0, limit - left);
     const width = Math.min(natural, maxWidth);
-    const chip: TimelineChip = { trip, lane, left, maxWidth, natural, width, showThumb: width >= thumbMinWidth };
+    const chip: TimelineChip = { trip, lane, left, maxWidth, limit, natural, width, showThumb: width >= thumbMinWidth };
     lastInLane[lane] = chip;
     chips.push(chip);
   }

@@ -42,7 +42,7 @@
   .slotNext { order: 2; height: 300px; }
   .slotCalendar { order: 3; grid-column: 1 / -1; height: 250px; }
   .slotCalendar:has([data-view='month']) { height: auto; min-height: 250px; }
-  .slotPast { order: 4; height: 360px; }
+  .slotRegion { order: 4; height: 360px; }
   .slotMap { order: 5; height: 360px; }
 }
 @media (max-width: 767px) {
@@ -54,7 +54,7 @@
   /* 접힌 달력은 요약 한 줄만큼만 */
   .slotCalendar:has([data-collapsed='true']) { height: auto; min-height: 0; }
   .slotCalendar:has([data-view='month']:not([hidden])) { height: auto; min-height: 0; }
-  .slotPast { order: 3; height: 330px; }
+  .slotRegion { order: 3; height: 372px; }
   .slotMap { order: 4; height: 330px; }
   .slotAccount { order: 5; height: 200px; }
 }
@@ -758,101 +758,172 @@
   flex: none;
 }
 
-/* ───── ④ 지난 여행 ───── */
-.stack {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  perspective: 900px;
-  touch-action: pan-y;
-}
-.stackCard {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 62%;
-  border-radius: 18px;
-  overflow: hidden;
-  transform-origin: left center;
-  transition: transform var(--dur-stack) var(--ease), width var(--dur-stack) var(--ease), left var(--dur-stack) var(--ease), opacity var(--dur-stack) var(--ease);
-  backface-visibility: hidden;
-}
-/* 뒤 카드 3장: 크게 돌려 세워 좁은 띠로 보이게 하고, 띠 사이에 틈이 보이게 간격을 둬요(시안 대조 H-2).
-   돌린 카드의 보이는 폭 ≈ 폭 22% × cos(62°) ≈ 10%라 12% 간격이면 띠 사이에 틈이 남아요. */
-.stackCard[data-pos='0'] { z-index: 5; transform: none; }
-.stackCard[data-pos='1'] { z-index: 4; left: 65%; width: 22%; transform: scale(0.94) rotateY(-62deg); cursor: pointer; }
-.stackCard[data-pos='2'] { z-index: 3; left: 77%; width: 22%; transform: scale(0.88) rotateY(-62deg); cursor: pointer; }
-.stackCard[data-pos='3'] { z-index: 2; left: 89%; width: 22%; transform: scale(0.82) rotateY(-62deg); cursor: pointer; }
-.stackCard[data-pos='hidden'] { z-index: 1; left: 95%; width: 22%; transform: scale(0.76) rotateY(-62deg); opacity: 0; pointer-events: none; }
-.stackGhost {
-  border: 1.5px dashed var(--hairline-strong);
-  background: var(--glass-card);
-}
-.stackScrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(rgb(16 32 40 / 0.62), transparent 55%), var(--photo-scrim);
-  pointer-events: none;
-  transition: opacity var(--dur-stack) var(--ease);
-}
-/* 뒤 카드는 글자가 없어서 어두운 막을 걷어요 — 사진·그림이 밝게 보여요 */
-.stackCard:not([data-pos='0']) .stackScrim {
-  opacity: 0;
-}
-.stackTop {
-  position: absolute;
-  top: 12px;
-  left: 14px;
-  right: 12px;
+/* ───── ④ 지역 둘러보기 ───── */
+.regionNav {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
 }
-.stackTitleBox {
+.regionNav [aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+.regionPos {
+  margin: 0 2px 0 0;
+  min-width: 40px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.regionPickers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  flex: none;
+  margin-bottom: 10px;
+}
+.regionSelect {
   min-width: 0;
 }
-.stackPlace {
-  font-size: var(--fs-display-2);
-  color: var(--pink);
+.regionSelect select {
+  min-height: 34px;
+  padding: 4px 30px 4px 12px;
+  font-size: 12px;
+  background-position: right 10px center;
+  background-size: 14px;
+}
+@media (max-width: 767px) {
+  .regionSelect select {
+    min-height: 40px;
+    font-size: 16px;
+  }
+}
+/* 가로로 넘기는 카드 줄: 스와이프·스크롤 스냅, 스크롤 막대는 숨기고 버튼·방향키로도 넘겨요 */
+.regionTrack {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--radius-media);
+}
+.regionTrack::-webkit-scrollbar {
+  display: none;
+}
+.regionTrack:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.regionSlide {
+  position: relative;
+  flex: 0 0 82%;
+  min-width: 0;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+.regionCover {
+  position: absolute;
+  inset: 0;
+}
+.regionScrim {
+  position: absolute;
+  inset: 0;
+  /* 아래쪽 글자(흰색) 뒤를 어둡게: 밝은 생성 그림 위에서도 4.5:1 넘게 */
+  background: linear-gradient(transparent 18%, rgb(16 32 40 / 0.62) 50%, rgb(16 32 40 / 0.86));
+  pointer-events: none;
+}
+.regionKind {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+.regionText {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  left: 12px;
+  display: grid;
+  gap: 3px;
+  color: var(--on-photo);
+}
+.regionName {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-shadow: 0 1px 8px rgb(16 32 40 / 0.35);
 }
-.stackDate {
+.regionSummary {
+  margin: 0;
   font-size: 12px;
-  color: #fff;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
-.stackTags {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  left: 10px;
+.regionMeta {
   display: flex;
-  flex-wrap: wrap-reverse;
-  justify-content: flex-end;
-  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 3px 0 0;
+  font-size: 12px;
 }
-.stackNav {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  z-index: 6;
-  display: flex;
-  gap: 6px;
+.regionWhen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
 }
-.stackEmptyText {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 14px;
-  text-align: center;
-  font-size: 13px;
+.regionLink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  background: var(--glass-on-photo);
+  color: var(--on-photo);
   font-weight: 600;
-  color: var(--ink-2);
+  text-decoration: none;
+}
+/* 눌림 영역은 보이는 높이보다 넉넉하게 */
+.regionLink::after {
+  content: '';
+  position: absolute;
+  inset: -8px -2px;
+}
+.regionLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.regionLink:focus-visible {
+  outline: 2px solid var(--on-photo);
+  outline-offset: 2px;
+}
+.regionNote {
+  flex: none;
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
 }
 
 /* ───── ⑤ 지도 ───── */

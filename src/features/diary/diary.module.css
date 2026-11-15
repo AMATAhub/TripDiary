@@ -1138,3 +1138,8 @@
   line-height: 1.2;
   text-align: center;
 }
+
+/* 아직 시작하지 않은 여행 */
+.notStarted {
+  padding: 4px 0;
+}

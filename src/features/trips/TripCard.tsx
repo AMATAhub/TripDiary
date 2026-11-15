@@ -1,9 +1,10 @@
-import { memo } from 'react';
-import { Archive, ArchiveRestore, BookOpen, MapPinned, Pencil, Share2, Trash2 } from 'lucide-react';
+import { memo, useEffect, useId, useState } from 'react';
+import { Archive, ArchiveRestore, BookOpen, ChevronDown, MapPinned, Pencil, Share2, Trash2 } from 'lucide-react';
 import { formatNights, formatRange } from '@/domain/date';
 import { tripTitlePlace } from '@/domain/trip';
 import { TRIP_STATUS_LABEL, type Trip, type TripStatus } from '@/domain/types';
-import { Card, Chip, Cover, IconButton, IconLink, LinkButton, cx } from '@/ui';
+import { Button, Card, Chip, Cover, Icon, IconButton, IconLink, LinkButton, cx } from '@/ui';
+import { PreTripPanel } from './PreTripPanel';
 import styles from './trips.module.css';
 import { OriginLink } from '@/features/shared/OriginLink';
 
@@ -16,6 +17,10 @@ interface Props {
   photoCover?: string;
   /** "계획 N곳 · 다녀옴 M곳" (PRD AC-ID1-3). 계획도 기록도 없으면 없음 */
   progress?: string | null;
+  /** 예정 여행의 D-day ("D-12") */
+  dday?: string | null;
+  /** 다이어리 등에서 `?trip=`으로 찾아온 여행: 떠나기 전 준비를 펼쳐 보여요 */
+  focused?: boolean;
 }
 
 /** 상태 칩: 예정·여행 중은 연두(앞으로·나), 지난 여행은 분홍(다녀온 곳). 글자로도 구분해요. */
@@ -24,7 +29,7 @@ function StatusChip({ status }: { status: TripStatus }) {
   return <Chip variant={variant}>{TRIP_STATUS_LABEL[status]}</Chip>;
 }
 
-export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemove, photoCover, progress }: Props) {
+export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemove, photoCover, progress, dday, focused }: Props) {
   const place = tripTitlePlace(trip) || '목적지 미정';
   const archived = status === 'archived';
   const past = status === 'past';
@@ -32,9 +37,18 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
   const titleId = `trip-${trip.id}`;
   const planTo = `/plan?trip=${trip.id}`;
   const diaryTo = `/diary?trip=${trip.id}`;
+  const upcoming = status === 'upcoming';
+  const [open, setOpen] = useState(!!focused);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!focused) return;
+    setOpen(true);
+    document.getElementById(titleId)?.closest('article')?.scrollIntoView({ block: 'center' });
+  }, [focused, titleId]);
 
   return (
-    <Card as="article" flush labelledBy={titleId} className={cx(styles.card, archived && styles.cardArchived)}>
+    <Card as="article" flush labelledBy={titleId} className={cx(styles.card, archived && styles.cardArchived, focused && styles.cardFocused)}>
       <div className={styles.photo}>
         <Cover src={cover} seed={trip.name} variant="thumb" />
         <div className={styles.scrim} aria-hidden="true" />
@@ -52,6 +66,7 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
           {formatRange(trip.startDate, trip.endDate)}
           <span aria-hidden="true"> · </span>
           <span>{formatNights(trip.startDate, trip.endDate)}</span>
+          {upcoming && dday ? <span className={styles.ddayChip}>{dday}</span> : null}
         </p>
         {progress ? (
           <p className={styles.progress}>
@@ -71,10 +86,17 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
             </Chip>
           ) : (
             <div className={styles.mainActions}>
-              <LinkButton to={diaryTo} size="sm" variant={past ? 'primary' : 'ghost'} icon={BookOpen} ariaLabel={`${trip.name} 다이어리`}>
-                다이어리
-              </LinkButton>
-              <LinkButton to={planTo} size="sm" variant={past ? 'ghost' : 'primary'} icon={MapPinned} ariaLabel={`${trip.name} 일정 계획`}>
+              {upcoming ? (
+                <Button size="sm" variant="primary" aria-expanded={open} aria-controls={panelId} aria-label={`${trip.name} 떠나기 전 준비`} onClick={() => setOpen((value) => !value)}>
+                  떠나기 전 준비
+                  <Icon icon={ChevronDown} size={14} className={cx(styles.chevron, open && styles.chevronOpen)} />
+                </Button>
+              ) : (
+                <LinkButton to={diaryTo} size="sm" variant={past ? 'primary' : 'ghost'} icon={BookOpen} ariaLabel={`${trip.name} 다이어리`}>
+                  다이어리
+                </LinkButton>
+              )}
+              <LinkButton to={planTo} size="sm" variant={past || upcoming ? 'ghost' : 'primary'} icon={MapPinned} ariaLabel={`${trip.name} 일정 계획`}>
                 일정 계획
               </LinkButton>
             </div>
@@ -86,6 +108,7 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
             <IconButton icon={Trash2} label={`${trip.name} 삭제`} size="sm" onClick={() => onRemove(trip)} />
           </div>
         </div>
+        {upcoming && open && !archived ? <PreTripPanel trip={trip} panelId={panelId} /> : null}
       </div>
     </Card>
   );

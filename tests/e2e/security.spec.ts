@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Page, Request, TestInfo } from '@playwright/test';
 import { debugReady, expect, openWith, test } from './fixtures';
+import { setFakeNow } from './prd-helpers';
 
 type Rec = Record<string, unknown> & { places: Rec[]; startDate: string };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -171,6 +172,8 @@ test.describe('CSP (vercel.json)', () => {
     const startDate = await page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { trips: { id: string; startDate: string }[] } } } }).__ttotteona.store.getState().trips.find((item) => item.id === 'demo-paris')!.startDate);
     await page.goto(`/diary?trip=demo-paris&date=${startDate}&debug=1`);
     await debugReady(page);
+    // 다이어리는 여행이 시작된 뒤에 쓰므로 시각을 여행 첫날로 맞춰요
+    await setFakeNow(page, `${startDate}T12:00:00Z`);
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('main').getByRole('button', { name: '사진 가져오기' }).first().click();
     const consent = page.getByRole('dialog').filter({ hasText: '여행 사진을 골라 볼까요?' });

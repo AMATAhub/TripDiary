@@ -29,7 +29,7 @@ test.describe('저장과 새로고침', () => {
     expect(state.ids).toEqual(['demo-barcelona', 'demo-kyoto', 'demo-nice', 'demo-paris', 'demo-rome']);
     expect(state.theme).toBe('dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.locator('section[aria-labelledby="home-past"] article')).toHaveCount(3);
+    await expect(page.locator('section[aria-labelledby="home-next"]').getByRole('heading', { name: '파리, 프랑스' })).toBeVisible();
   });
 
   test('초기화 도우미로 비운 여행장은 새로고침해도 비어 있어요', async ({ page }) => {

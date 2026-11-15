@@ -12,6 +12,7 @@ import { DayNav } from './DayNav';
 import { DayStory } from './DayStory';
 import { DiaryShelf } from './DiaryShelf';
 import { DiaryMap } from './DiaryMap';
+import { NotStartedCard } from './NotStartedCard';
 import { ImportDialog } from './import/ImportDialog';
 import { PhotoConsentDialog } from './import/PhotoConsentDialog';
 import { PhotoAlbum } from './PhotoAlbum';
@@ -256,13 +257,39 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
   const closeLightbox = useCallback(() => setLightbox(null), []);
   const setLightboxIndex = useCallback((index: number) => setLightbox((current) => (current ? { ...current, index } : current)), []);
 
+  // 고르는 목록에는 이미 시작한 여행(여행 중·지난·보관)만, 그리고 딥링크로 연 지금 여행이 있어요
   const tripOptions = useMemo(
     () =>
-      [...trips]
+      trips
+        .filter((item) => item.id === trip.id || tripToday(item, now) >= item.startDate)
         .sort((a, b) => Number(a.archived) - Number(b.archived) || b.startDate.localeCompare(a.startDate))
         .map((item) => ({ value: item.id, label: tripOptionLabel(item) })),
-    [trips],
+    [trips, trip.id, now],
   );
+  const picker = tripOptions.length > 1 ? <SelectField label="다이어리 여행 선택" hideLabel value={trip.id} options={tripOptions} onChange={chooseTrip} className={styles.tripPicker} /> : null;
+  // 아직 시작하지 않았고 남긴 기록도 없는 여행: 계획은 내 여행에서 다뤄요
+  const waiting = notStarted && tripPhotos.length === 0 && trip.visits.length === 0;
+
+  if (waiting) {
+    return (
+      <div className={styles.page}>
+        <PageHeader
+          title="여행 다이어리"
+          actions={
+            <>
+              <LinkButton to="/diary" icon={ChevronLeft} variant="quiet" className={styles.shelfLink}>
+                내 다이어리
+              </LinkButton>
+              {picker}
+            </>
+          }
+        />
+        {missing ? <Note tone="warn">찾는 여행이 없어서 &lsquo;{trip.name}&rsquo; 다이어리를 열었어요.</Note> : null}
+        <TripBanner trip={trip} status={status} photoCount={0} visitCount={0} photos={tripPhotos} />
+        <NotStartedCard trip={trip} today={today} />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page} onDragEnter={onDragEnter} onDragOver={(event) => isFileDrag(event.dataTransfer) && event.preventDefault()} onDragLeave={onDragLeave} onDrop={onDrop}>
@@ -273,7 +300,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
             <LinkButton to="/diary" icon={ChevronLeft} variant="quiet" className={styles.shelfLink}>
               내 다이어리
             </LinkButton>
-            {trips.length > 1 ? <SelectField label="다이어리 여행 선택" hideLabel value={trip.id} options={tripOptions} onChange={chooseTrip} className={styles.tripPicker} /> : null}
+            {picker}
             <Button icon={NotebookPen} onClick={focusNotes}>
               감상 쓰기
             </Button>

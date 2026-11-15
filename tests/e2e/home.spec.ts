@@ -1,6 +1,6 @@
-import { expect, openWith, test } from './fixtures';
+import { expect, openWith, test, waitPastLoad } from './fixtures';
 
-const CARDS = ['home-account', 'home-calendar', 'home-next', 'home-past', 'home-map'] as const;
+const CARDS = ['home-account', 'home-calendar', 'home-next', 'home-region', 'home-map'] as const;
 const card = (page: import('@playwright/test').Page, id: (typeof CARDS)[number]) => page.locator(`section[aria-labelledby="${id}"]`);
 
 async function waitForMap(page: import('@playwright/test').Page): Promise<void> {
@@ -17,7 +17,7 @@ test.describe('홈 (여행 4개)', () => {
       await page.setViewportSize(size);
       await openWith(page, 4);
       for (const id of CARDS) await expect(card(page, id), `${id} @${size.width}`).toBeVisible();
-      await expect(card(page, 'home-past').locator('article')).toHaveCount(3);
+      await expect(card(page, 'home-region').getByRole('list', { name: '파리의 명소와 축제' }).getByRole('listitem')).toHaveCount(7);
       await waitForMap(page);
       const metrics = await page.evaluate(() => ({ scrollHeight: document.documentElement.scrollHeight, innerHeight: window.innerHeight, scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
       expect(metrics.scrollHeight, `세로 스크롤 @${size.width}×${size.height}`).toBeLessThanOrEqual(metrics.innerHeight);
@@ -52,25 +52,97 @@ test.describe('홈 (여행 4개)', () => {
     await expect(card(page, 'home-calendar').getByRole('link', { name: /파리 가을 산책/ })).toBeVisible();
   });
 
-  test('지난 여행 카드: 오른쪽 화살표 키와 › 버튼으로 다음 카드가 앞으로 와요', async ({ page }) => {
+  test('지난 여행 카드는 홈에 없어요 (지난 여행은 다이어리 책장에서)', async ({ page }) => {
     await openWith(page, 4);
-    const past = card(page, 'home-past');
-    const stack = past.getByRole('group', { name: /지난 여행 3개 중 1번째/ });
-    await expect(stack.getByRole('heading', { level: 3 })).toHaveText('교토, 일본');
+    await expect(card(page, 'home-region')).toBeVisible();
+    await expect(page.locator('section[aria-labelledby="home-past"]')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: '지난 여행', exact: true })).toHaveCount(0);
+  });
 
-    await stack.focus();
+  test('지역 둘러보기: 다음 여행(파리)이 기본이고 ‹ ›·방향키·Home/End로 넘겨요', async ({ page }) => {
+    await openWith(page, 4);
+    const region = card(page, 'home-region');
+    await expect(region.getByRole('heading', { level: 2, name: '지역 둘러보기' })).toBeVisible();
+    await expect(region.getByRole('combobox', { name: '나라 선택' })).toHaveValue('250');
+    await expect(region.getByRole('combobox', { name: '지역 선택' })).toHaveValue('paris');
+    const list = region.getByRole('list', { name: '파리의 명소와 축제' });
+    const position = region.locator('p[aria-live="polite"]');
+    await expect(position).toContainText('1 / 7');
+    await expect(position).toHaveText(/1 \/ 7.*파리 7곳 중 1번째, 루브르 박물관/);
+    const prev = region.getByRole('button', { name: '이전 장소' });
+    const next = region.getByRole('button', { name: '다음 장소' });
+    await expect(prev).toHaveAttribute('aria-disabled', 'true');
+    await expect(next).toHaveAttribute('aria-disabled', 'false');
+
+    await next.click();
+    await expect(position).toContainText('2 / 7');
+    await expect(prev).toHaveAttribute('aria-disabled', 'false');
+    await list.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(past.getByRole('group', { name: /2번째/ }).getByRole('heading', { level: 3 })).toHaveText('로마, 이탈리아');
-
-    await past.getByRole('button', { name: '다음 여행' }).click();
-    await expect(past.getByRole('group', { name: /3번째/ }).getByRole('heading', { level: 3 })).toHaveText('바르셀로나, 스페인');
-
-    await past.getByRole('button', { name: '이전 여행' }).click();
-    await expect(past.getByRole('group', { name: /2번째/ })).toBeVisible();
-
-    await past.getByRole('group').focus();
+    await expect(position).toContainText('3 / 7');
     await page.keyboard.press('ArrowLeft');
-    await expect(past.getByRole('group', { name: /1번째/ }).getByRole('heading', { level: 3 })).toHaveText('교토, 일본');
+    await expect(position).toContainText('2 / 7');
+    await page.keyboard.press('End');
+    await expect(position).toContainText('7 / 7');
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
+    // 마지막 카드가 실제로 보이는 자리까지 넘어가요
+    const last = list.getByRole('listitem').last();
+    await expect.poll(async () => { const a = (await last.boundingBox())!; const b = (await list.boundingBox())!; return a.x + a.width <= b.x + b.width + 1; }).toBe(true);
+    // 끝에서는 더 넘어가지 않아요(되돌아 감기 없음)
+    await page.keyboard.press('ArrowRight');
+    await expect(position).toContainText('7 / 7');
+    await page.keyboard.press('Home');
+    await expect(position).toContainText('1 / 7');
+  });
+
+  test('지역 둘러보기: 손으로 밀어 넘겨도(스크롤) 위치 표시가 따라와요', async ({ page }) => {
+    await openWith(page, 4);
+    const region = card(page, 'home-region');
+    const list = region.getByRole('list', { name: '파리의 명소와 축제' });
+    await expect(list).toBeVisible();
+    await list.evaluate((el) => el.scrollTo({ left: (el.children[3] as HTMLElement).offsetLeft, behavior: 'instant' }));
+    await expect(region.locator('p[aria-live="polite"]')).toContainText('4 / 7');
+    // 스크롤 스냅: 카드가 줄 왼쪽 끝에 맞춰 멈춰요
+    expect(await list.evaluate((el) => getComputedStyle(el).scrollSnapType)).toContain('mandatory');
+  });
+
+  test('지역 둘러보기: 나라·지역을 바꾸면 그 지역의 명소·축제를 처음부터 보여 줘요', async ({ page }) => {
+    await openWith(page, 4);
+    const region = card(page, 'home-region');
+    const position = region.locator('p[aria-live="polite"]');
+    await region.getByRole('button', { name: '다음 장소' }).click();
+    await expect(position).toContainText('2 / 7');
+    await region.getByRole('combobox', { name: '나라 선택' }).selectOption({ label: '일본' });
+    await expect(region.getByRole('combobox', { name: '지역 선택' })).toHaveValue('kyoto');
+    await expect(position).toContainText('1 / 8');
+    await region.getByRole('combobox', { name: '지역 선택' }).selectOption({ label: '삿포로' });
+    const list = region.getByRole('list', { name: '삿포로의 명소와 축제' });
+    await expect(position).toContainText('1 / 7');
+    const festival = list.getByRole('listitem').filter({ hasText: '삿포로 눈 축제' });
+    await expect(festival).toContainText('축제·행사');
+    await expect(festival).toContainText('매년 2월');
+    const official = festival.getByRole('link', { name: '삿포로 눈 축제 공식 사이트 (새 창)' });
+    await expect(official).toHaveAttribute('href', /^https:\/\//);
+    await expect(official).toHaveAttribute('target', '_blank');
+    await expect(official).toHaveAttribute('rel', /noopener/);
+    // 공식 주소를 모르는 곳은 링크를 두지 않아요
+    await expect(list.getByRole('listitem').filter({ hasText: '모이와산 전망대' }).getByRole('link')).toHaveCount(0);
+    await expect(region.getByText('참고 정보 · 일정은 공식 사이트에서 확인하세요 · 확인 2026-11')).toBeVisible();
+  });
+
+  test('지역 둘러보기: 움직임 줄이기에서는 바로 넘어가고, 저절로 넘어가지 않아요', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openWith(page, 4);
+    const region = card(page, 'home-region');
+    const list = region.getByRole('list', { name: '파리의 명소와 축제' });
+    await expect(list).toBeVisible();
+    await waitPastLoad(page, 3000);
+    await expect(region.locator('p[aria-live="polite"]')).toContainText('1 / 7');
+    expect(await list.evaluate((el) => el.scrollLeft)).toBe(0);
+    await region.getByRole('button', { name: '다음 장소' }).click();
+    // 부드러운 스크롤 없이 바로 그 카드 자리
+    expect(await list.evaluate((el) => Math.abs(el.scrollLeft - (el.children[1] as HTMLElement).offsetLeft) <= 1)).toBe(true);
+    await expect(region.locator('p[aria-live="polite"]')).toContainText('2 / 7');
   });
 
   test('지도 카드: 다녀온/계획 나라 경로와 범례가 있어요', async ({ page }) => {
@@ -142,7 +214,7 @@ test.describe('홈 (4회차: 도식·달력 접기)', () => {
 });
 
 test.describe('홈 (여행 0개)', () => {
-  test('디자인된 빈 상태: 점선 칩, 이곳으로 계획, 겹친 빈 카드, 0 통계', async ({ page }, testInfo) => {
+  test('디자인된 빈 상태: 점선 칩, 이곳으로 계획, 첫 지역 둘러보기, 0 통계', async ({ page }, testInfo) => {
     await openWith(page, 0);
     for (const id of CARDS) await expect(card(page, id)).toBeVisible();
 
@@ -155,9 +227,11 @@ test.describe('홈 (여행 0개)', () => {
 
     await expect(card(page, 'home-next').getByText('이곳으로 계획')).toBeVisible();
 
-    const past = card(page, 'home-past');
-    await expect(past.locator('[class*="stackGhost"]')).toHaveCount(4);
-    await expect(past.getByText('다녀온 여행을 사진으로 남겨요')).toBeVisible();
+    // 여행이 없으면 지역 둘러보기는 사전의 첫 나라(일본·교토)이고, 교토는 보유 사진을 써요
+    const region = card(page, 'home-region');
+    await expect(region.getByRole('combobox', { name: '지역 선택' })).toHaveValue('kyoto');
+    await expect(region.locator('p[aria-live="polite"]')).toContainText('1 / 8');
+    await expect(region.getByRole('listitem').first().locator('img')).toHaveAttribute('src', /\/img\/kyoto-a\.webp$/);
 
     const map = card(page, 'home-map');
     await expect(map.locator('dl dd')).toHaveText(['0', '0', '0']);

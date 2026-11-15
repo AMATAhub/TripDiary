@@ -53,7 +53,7 @@ export interface DiaryShelf {
   tidy: ShelfEntry[];
   /** 모든 날을 기록한 여행 (최근 것부터) */
   complete: ShelfEntry[];
-  /** 떠나기 전 (가까운 것부터) */
+  /** 떠나기 전 (가까운 것부터). 책장에는 칸이 없고, 예정 여행만 있을 때 안내 문구에만 써요 */
   upcoming: ShelfEntry[];
   /** 보관한 여행 (최근 것부터) */
   archived: ShelfEntry[];
@@ -74,7 +74,7 @@ export function shelfEntry(trip: Trip, photos: readonly PhotoMeta[], now: Date):
   };
 }
 
-/** 여행마다 표지 한 장: 여행 중 → 정리할 여행 → 완성한 다이어리 → 떠나기 전 → 보관한 여행 */
+/** 여행마다 표지 한 장: 여행 중 → 정리할 여행 → 완성한 다이어리 → 보관한 여행 (떠나기 전은 따로 모아 둬요) */
 export function buildDiaryShelf(trips: readonly Trip[], photos: readonly PhotoMeta[], now: Date): DiaryShelf {
   const shelf: DiaryShelf = { ongoing: [], tidy: [], complete: [], upcoming: [], archived: [] };
   for (const trip of trips) {
@@ -100,7 +100,7 @@ export function shelfProgressText(entry: Pick<ShelfEntry, 'days' | 'recordedDays
   return `${entry.days}일 중 ${entry.recordedDays}일 기록`;
 }
 
-/** 그날 계획한 곳 수 (떠나기 전 카드 "일정 n곳") */
+/** 그날 계획한 곳 수 */
 export function plannedCount(trip: Trip, date: LocalDate): number {
   return trip.schedule.filter((item) => item.date === date).length;
 }

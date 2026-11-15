@@ -198,17 +198,22 @@ describe('timeline window and layout', () => {
   const measure = (trip: { name: string }) => ({ name: estimateTextWidth(trip.name, 12, true), date: estimateTextWidth('10.1 – 10.3', 11) });
   const chipsAt = (trips: Parameters<typeof layoutTimeline>[0], width = 600) => layoutTimeline(trips, window, { width, measure });
 
-  it('puts the chip at the real start date', () => {
-    const [chip] = chipsAt([makeTrip({ id: 'a', startDate: '2026-11-01', endDate: '2026-11-03' })]);
-    expect(chip?.left).toBeCloseTo((31 / window.totalDays) * 600, 6);
+  it('puts the chip at the real start date inside its month column (columns are equal width)', () => {
+    const [first] = chipsAt([makeTrip({ id: 'a', startDate: '2026-11-01', endDate: '2026-11-03' })]);
+    expect(first?.left).toBeCloseTo((1 / 6) * 600, 6);
+    // 11월 16일 = 11월 칸(100~200px)의 15/30 지점
+    const [mid] = chipsAt([makeTrip({ id: 'b', startDate: '2026-11-16', endDate: '2026-12-03' })]);
+    expect(mid?.left).toBeCloseTo(100 + (15 / 30) * 100, 6);
   });
 
-  it('a lone chip keeps its natural width and only shrinks at the right edge', () => {
+  it('a lone chip keeps its natural width while its month columns have room, and shrinks at the right edge', () => {
     const trip = makeTrip({ id: 'a', name: '교토 산책 여행', startDate: '2026-10-01', endDate: '2026-10-03' });
     const wide = chipsAt([trip], 1200)[0]!;
     const narrow = chipsAt([trip], 300)[0]!;
     expect(wide.width).toBe(wide.natural);
-    expect(narrow.width).toBe(narrow.natural);
+    // 300px이면 10월 칸이 50px → 칩은 10월 칸 안(경계 − 간격)에서 끝나요
+    expect(narrow.left).toBe(0);
+    expect(narrow.left + narrow.width).toBeLessThanOrEqual(50 - 6 + 1e-6);
     const late = makeTrip({ id: 'late', name: '교토 산책 여행', startDate: '2027-03-20', endDate: '2027-03-22' });
     const [edge] = chipsAt([late], 600);
     expect(edge!.left + edge!.width).toBeLessThanOrEqual(600 + 1e-6);
@@ -264,6 +269,88 @@ describe('timeline window and layout', () => {
         for (let i = 1; i < sorted.length; i += 1) expect(sorted[i]!.left).toBeGreaterThanOrEqual(sorted[i - 1]!.left + sorted[i - 1]!.width);
       }
     }
+  });
+
+  describe('never runs past the month column where the trip ends', () => {
+    const columnEnd = (index: number, width: number) => ((index + 1) / 6) * width;
+    const sizes = [340, 520, 600, 900];
+
+    it('11.29–12.2: starts at 11.29 and ends inside the December column, not January', () => {
+      const trip = makeTrip({ id: 'a', name: '겹치는 여행', startDate: '2026-11-29', endDate: '2026-12-02' });
+      for (const width of sizes) {
+        const chip = chipsAt([trip], width)[0]!;
+        expect(chip.left + chip.width, `@${width}`).toBeLessThanOrEqual(columnEnd(2, width) - 6 + 1e-6);
+        expect(chip.left + chip.maxWidth, `@${width}`).toBeLessThanOrEqual(columnEnd(2, width) - 6 + 1e-6);
+        expect(chip.limit).toBeCloseTo(columnEnd(2, width) - 6, 6);
+        // 11월 칸(시작하는 달) 앞으로는 가지 않아요
+        expect(chip.left, `@${width}`).toBeGreaterThanOrEqual(columnEnd(0, width) - 1e-6);
+      }
+      // 12월 칸에 최소 폭이 남으면 실제 시작일(11.29) 그대로, 폭만 12월 칸 끝까지 줄여요
+      const chip = chipsAt([trip], 600)[0]!;
+      expect(chip.left).toBeCloseTo(100 + (28 / 30) * 100, 6);
+      expect(chip.width).toBeLessThan(chip.natural);
+      expect(chip.width).toBeCloseTo(294 - chip.left, 6);
+    });
+
+    it('trip ending early in a month may still use that whole month column', () => {
+      const trip = makeTrip({ id: 'a', name: '교토 산책 여행', startDate: '2026-11-20', endDate: '2026-12-01' });
+      const chip = chipsAt([trip], 600)[0]!;
+      expect(chip.left).toBeCloseTo(100 + (19 / 30) * 100, 6);
+      expect(chip.limit).toBeCloseTo(300 - 6, 6);
+      expect(chip.left + chip.width).toBeLessThanOrEqual(294 + 1e-6);
+    });
+
+    it('trip ending late in a month is limited by that month, even if the next column is empty', () => {
+      const trip = makeTrip({ id: 'a', name: '아주 긴 이름의 가을 여행', startDate: '2026-10-10', endDate: '2026-10-31' });
+      const chip = chipsAt([trip], 600)[0]!;
+      expect(chip.left + chip.width).toBeLessThanOrEqual(100 - 6 + 1e-6);
+      expect(chip.left).toBeGreaterThanOrEqual(0);
+    });
+
+    it('single-month trip late in the month shifts left just enough to keep the minimum width, never before the month start', () => {
+      const trip = makeTrip({ id: 'a', name: '교토 산책 여행', startDate: '2026-11-27', endDate: '2026-11-30' });
+      const chip = chipsAt([trip], 600)[0]!;
+      // 11월 칸 = 100~200px, 27일 위치는 186.7px → 최소 폭 64가 들어가게 오른쪽 끝(194)에서 64만큼 당겨요
+      expect(chip.left).toBeCloseTo(194 - 64, 6);
+      expect(chip.left + chip.width).toBeLessThanOrEqual(194 + 1e-6);
+      expect(chip.width).toBeGreaterThanOrEqual(64);
+      // 칸이 최소 폭보다 좁으면 달 시작에서 시작해 그 달 안에서 끝나요(다른 달로 넘어가지 않아요)
+      const narrow = chipsAt([trip], 300)[0]!;
+      expect(narrow.left).toBeCloseTo(50, 6);
+      expect(narrow.left + narrow.width).toBeLessThanOrEqual(100 - 6 + 1e-6);
+    });
+
+    it('year wrap: 12.30–1.2 ends inside the January column of the next year', () => {
+      const trip = makeTrip({ id: 'a', name: '새해 여행', startDate: '2026-12-30', endDate: '2027-01-02' });
+      for (const width of sizes) {
+        const chip = chipsAt([trip], width)[0]!;
+        expect(chip.left, `@${width}`).toBeGreaterThanOrEqual(columnEnd(1, width) - 1e-6);
+        expect(chip.left + chip.width, `@${width}`).toBeLessThanOrEqual(columnEnd(3, width) - 6 + 1e-6);
+      }
+      // 12월에 끝나는 여행은 1월 칸으로 넘어가지 않아요(연도가 바뀌는 경계)
+      const december = makeTrip({ id: 'b', name: '연말 여행', startDate: '2026-12-29', endDate: '2026-12-31' });
+      const chip = chipsAt([december], 600)[0]!;
+      expect(chip.left + chip.width).toBeLessThanOrEqual(300 - 6 + 1e-6);
+      expect(chip.left).toBeGreaterThanOrEqual(200);
+    });
+
+    it('a trip that runs past the window keeps the old right-edge behaviour (whole width to the card edge)', () => {
+      const trip = makeTrip({ id: 'a', name: '교토 산책 여행', startDate: '2027-03-25', endDate: '2027-04-05' });
+      const chip = chipsAt([trip], 600)[0]!;
+      expect(chip.limit).toBe(600);
+      expect(chip.left).toBeGreaterThanOrEqual(500);
+      expect(chip.left + chip.width).toBeLessThanOrEqual(600 + 1e-6);
+    });
+
+    it('a same-lane earlier chip keeps the tighter of its month limit and the next chip', () => {
+      const trips = [
+        makeTrip({ id: 'a', name: '아주 긴 이름의 가을 여행', startDate: '2026-10-02', endDate: '2026-10-05' }),
+        makeTrip({ id: 'b', name: '둘째', startDate: '2027-01-10', endDate: '2027-01-12' }),
+      ];
+      const [first, second] = chipsAt(trips, 600);
+      expect(first!.lane).toBe(second!.lane);
+      expect(first!.left + first!.maxWidth).toBeLessThanOrEqual(94 + 1e-6);
+    });
   });
 
   it('returns chips ordered by start date', () => {

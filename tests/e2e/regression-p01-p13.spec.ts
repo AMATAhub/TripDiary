@@ -196,31 +196,6 @@ test('P2: 다이어리 지도 탭도 타일이 실패하면 안내와 핀이 있
   expect(await vector.locator('circle').count()).toBeGreaterThan(0);
 });
 
-// ───────────────────────── P3 홈 지난 여행 카드 겹침 ─────────────────────────
-
-test('P3: 지난 여행 카드에서 "샘플 여행" 칩과 지명이 겹치거나 붙어 나오지 않아요', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await openWith(page, 4);
-  // 실제 여행이 하나라도 있으면 샘플은 홈 카드에서 빠져요(PRD AC-ID3-3) → 샘플만 있는 첫 실행처럼 모든 여행을 샘플로 바꿔요.
-  await page.evaluate(() => {
-    const store = (window as unknown as { __ttotteona: Api }).__ttotteona.store;
-    for (const trip of store.getState().trips) store.updateTrip(trip.id, (t) => ({ ...t, isSample: true }));
-  });
-  const past = page.locator('section[aria-labelledby="home-past"]');
-  const chip = past.getByText('샘플 여행', { exact: true }).first();
-  const place = past.getByRole('heading', { level: 3 }).first();
-  await expect(chip).toBeVisible();
-  await expect(place).toBeVisible();
-  await expect(place).toHaveText('교토, 일본');
-  const a = await chip.boundingBox();
-  const b = await place.boundingBox();
-  expect(a && b).toBeTruthy();
-  const overlap = a!.x < b!.x + b!.width && b!.x < a!.x + a!.width && a!.y < b!.y + b!.height && b!.y < a!.y + a!.height;
-  expect(overlap, `칩 ${JSON.stringify(a)} / 지명 ${JSON.stringify(b)}`).toBe(false);
-  const text = await past.locator('article').first().innerText();
-  expect(text).not.toContain('샘플 여행교토');
-});
-
 // ───────────────────────── P4 11px 미만 글자 ─────────────────────────
 
 const SCREENS = [
@@ -501,7 +476,7 @@ test('P10: 모바일(390×844) 홈은 원본(1907px)보다 짧고 두 화면 이
   await openWith(page, 4);
   await expect(page.locator('section[aria-labelledby="home-map"] svg path').first()).toBeVisible();
   const m = await page.evaluate(() => {
-    const cards = ['home-account', 'home-calendar', 'home-next', 'home-past', 'home-map'].map((id) => document.querySelector(`section[aria-labelledby="${id}"]`)?.getBoundingClientRect().top ?? Infinity);
+    const cards = ['home-account', 'home-calendar', 'home-next', 'home-region', 'home-map'].map((id) => document.querySelector(`section[aria-labelledby="${id}"]`)?.getBoundingClientRect().top ?? Infinity);
     return { scrollHeight: document.documentElement.scrollHeight, scrollWidth: document.documentElement.scrollWidth, innerHeight: window.innerHeight, cardsInFirstScreen: cards.filter((top) => top < window.innerHeight - 40).length };
   });
   expect(m.scrollWidth).toBeLessThanOrEqual(390);

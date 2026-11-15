@@ -5,7 +5,8 @@ import { expect, openWith, settleLayout, test } from './fixtures';
 
 async function settle(page: Page, filled: boolean): Promise<void> {
   await expect(page.locator('section[aria-labelledby="home-map"] svg path').first()).toBeVisible();
-  if (filled) await expect(page.locator('section[aria-labelledby="home-past"] article').first()).toBeVisible();
+  if (filled) await expect(page.locator('section[aria-labelledby="home-next"]').getByRole('heading', { name: '파리, 프랑스' })).toBeVisible();
+  await expect(page.locator('section[aria-labelledby="home-region"] li').first()).toBeVisible();
   // 페이지 전환·카드 애니메이션이 끝난 뒤에 재야 대비가 정확해요.
   await settleLayout(page);
 }

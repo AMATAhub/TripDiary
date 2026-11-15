@@ -6,6 +6,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { REGION_GUIDES } from '@/domain/regionGuide';
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, 'src');
@@ -156,9 +157,16 @@ describe('외부 주소', () => {
   it('src의 문자열에 나오는 http(s) 주소의 호스트는 허용 목록 안에 있어요', () => {
     // tile/www.openstreetmap.org = 지도 타일·출처 링크, kiyomizudera/inari = 샘플 장소의 공식 사이트(링크로만 쓰임, 요청 안 함), 127.0.0.1 = 로컬 supabase 허용 검사
     const allowed = new Set(['tile.openstreetmap.org', 'www.openstreetmap.org', 'www.kiyomizudera.or.jp', 'inari.jp', '127.0.0.1']);
+    // 홈 "지역 둘러보기"의 공식 사이트 주소(새 창 링크로만 쓰임, 요청 안 함)는 그 사전 파일 안에서만 허용해요
+    const guideFile = path.join(SRC, 'domain', 'regionGuide.ts');
+    const guideHosts = new Set(REGION_GUIDES.flatMap((region) => region.items.flatMap((item) => (item.url ? [new URL(item.url).host] : []))));
     const hosts = new Set<string>();
     for (const file of sourceFiles) {
-      for (const match of readFileSync(file, 'utf8').matchAll(/https?:\/\/([A-Za-z0-9.-]+)/g)) hosts.add(match[1] ?? '');
+      for (const match of readFileSync(file, 'utf8').matchAll(/https?:\/\/([A-Za-z0-9.-]+)/g)) {
+        const host = match[1] ?? '';
+        if (file === guideFile && guideHosts.has(host) && match[0].startsWith('https://')) continue;
+        hosts.add(host);
+      }
     }
     expect([...hosts].filter((host) => !allowed.has(host))).toEqual([]);
   });

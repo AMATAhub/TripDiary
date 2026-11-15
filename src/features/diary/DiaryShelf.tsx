@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { Camera, ChevronDown, ImagePlus, NotebookPen, PenLine, Plus } from 'lucide-react';
+import { Camera, ChevronDown, Compass, ImagePlus, NotebookPen, PenLine, Plus } from 'lucide-react';
 import { usePhotos } from '@/data/hooks';
 import { formatDayNumber, formatRange } from '@/domain/date';
 import { tripCoverRef, tripDayNumber } from '@/domain/trip';
@@ -13,9 +13,9 @@ import styles from './shelf.module.css';
 /** 책 표지 카드의 사진 너비: 모바일 2열, 데스크톱 약 220px */
 const COVER_SIZES = '(max-width: 767px) calc(50vw - 30px), 240px';
 
-type Tone = 'tidy' | 'complete' | 'upcoming' | 'archived';
+type Tone = 'tidy' | 'complete' | 'archived';
 
-const CTA: Record<Tone, string> = { tidy: '이어서 쓰기', complete: '다시 보기', upcoming: '미리 적기', archived: '열어 보기' };
+const CTA: Record<Tone, string> = { tidy: '이어서 쓰기', complete: '다시 보기', archived: '열어 보기' };
 
 function rangeText(entry: ShelfEntry): string {
   const year = entry.trip.startDate.slice(0, 4);
@@ -127,7 +127,7 @@ function OngoingCard({ entry, photos, priority }: { entry: ShelfEntry; photos: r
   );
 }
 
-function Shelf({ id, title, entries, photos, tone, priorityId, collapsible, open, onToggle, hint }: {
+function Shelf({ id, title, entries, photos, tone, priorityId, collapsible, open, onToggle }: {
   id: string;
   title: string;
   entries: readonly ShelfEntry[];
@@ -137,7 +137,6 @@ function Shelf({ id, title, entries, photos, tone, priorityId, collapsible, open
   collapsible?: boolean;
   open?: boolean;
   onToggle?: () => void;
-  hint?: string;
 }) {
   const listId = `${id}-list`;
   const shown = !collapsible || open;
@@ -145,7 +144,6 @@ function Shelf({ id, title, entries, photos, tone, priorityId, collapsible, open
     <>
       <span>{title}</span>
       <span className={styles.count}>{entries.length}</span>
-      {hint ? <span className={styles.hint}>{hint}</span> : null}
     </>
   );
   return (
@@ -167,17 +165,26 @@ function Shelf({ id, title, entries, photos, tone, priorityId, collapsible, open
   );
 }
 
-/** 다녀온 여행이 하나도 없을 때: 지난 여행 기록하기 · 사진으로 시작하기 */
-function StartCard({ hasTrips }: { hasTrips: boolean }) {
+/** 다녀온 여행이 하나도 없을 때: 지난 여행 기록하기 · 사진으로 시작하기 (예정 여행만 있으면 내 여행으로 안내) */
+function StartCard({ hasTrips, hasUpcoming }: { hasTrips: boolean; hasUpcoming: boolean }) {
   return (
     <Card variant="strong" className={styles.start} label="다이어리 시작하기">
       <EmptyState
         icon={NotebookPen}
-        title={hasTrips ? '다녀온 여행이 아직 없어요' : '아직 다이어리가 비어 있어요'}
-        body="다녀온 여행을 등록하면 사진이나 일정 없이도 감상을 남길 수 있어요. 사진으로 시작하면 여행 날짜와 도시를 먼저 정한 뒤 사진을 가져와요."
+        title={hasUpcoming ? '여행이 시작되면 다이어리가 열려요' : hasTrips ? '다녀온 여행이 아직 없어요' : '아직 다이어리가 비어 있어요'}
+        body={
+          hasUpcoming
+            ? '다이어리는 여행이 시작되는 날부터 써요. 떠나기 전 준비와 기대되는 점은 내 여행에서 적어 둘 수 있어요. 이미 다녀온 여행이 있다면 지금 남겨도 좋아요.'
+            : '다녀온 여행을 등록하면 사진이나 일정 없이도 감상을 남길 수 있어요. 사진으로 시작하면 여행 날짜와 도시를 먼저 정한 뒤 사진을 가져와요.'
+        }
         actions={
           <>
-            <LinkButton to="/trips/new?intent=memory" variant="primary" size="sm" icon={Plus}>
+            {hasUpcoming ? (
+              <LinkButton to="/trips?filter=upcoming" variant="primary" size="sm" icon={Compass}>
+                내 여행에서 준비하기
+              </LinkButton>
+            ) : null}
+            <LinkButton to="/trips/new?intent=memory" variant={hasUpcoming ? 'ghost' : 'primary'} size="sm" icon={Plus}>
               지난 여행 기록하기
             </LinkButton>
             <LinkButton to="/trips/new?intent=photos" size="sm" icon={ImagePlus}>
@@ -192,17 +199,14 @@ function StartCard({ hasTrips }: { hasTrips: boolean }) {
 
 /**
  * 내 다이어리 (/diary): 여행마다 표지 한 장.
- * 여행 중 → 정리할 여행 → 완성한 다이어리 → 떠나기 전(접힘) → 보관한 여행(접힘).
+ * 여행 중 → 정리할 여행 → 완성한 다이어리 → 보관한 여행(접힘). 떠나기 전 준비는 내 여행에서 해요.
  */
 export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }) {
   const photos = usePhotos();
   const shelf = useMemo(() => buildDiaryShelf(trips, photos, now), [trips, photos, now]);
   const lived = shelf.ongoing.length + shelf.tidy.length + shelf.complete.length;
-  const [upcomingToggled, setUpcomingToggled] = useState<boolean | null>(null);
   const [archivedOpen, setArchivedOpen] = useState(false);
-  // 떠나기 전 여행만 있으면 접어 두지 않아요 (빈 책장처럼 보이지 않게)
-  const upcomingOpen = upcomingToggled ?? lived === 0;
-  const priorityId = (shelf.ongoing[0] ?? shelf.tidy[0] ?? shelf.complete[0] ?? (upcomingOpen ? shelf.upcoming[0] : undefined))?.trip.id;
+  const priorityId = (shelf.ongoing[0] ?? shelf.tidy[0] ?? shelf.complete[0])?.trip.id;
 
   return (
     <div className={styles.page}>
@@ -216,7 +220,7 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
           ) : null
         }
       />
-      {lived === 0 ? <StartCard hasTrips={trips.length > 0} /> : null}
+      {lived === 0 ? <StartCard hasTrips={trips.length > 0} hasUpcoming={shelf.upcoming.length > 0} /> : null}
       {shelf.ongoing.length > 0 ? (
         <Card labelledBy="shelf-ongoing" variant="strong" className={styles.section}>
           <h2 className={styles.sectionTitle} id="shelf-ongoing">
@@ -231,20 +235,6 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
       ) : null}
       {shelf.tidy.length > 0 ? <Shelf id="shelf-tidy" title="정리할 여행" entries={shelf.tidy} photos={photos} tone="tidy" priorityId={priorityId} /> : null}
       {shelf.complete.length > 0 ? <Shelf id="shelf-complete" title="완성한 다이어리" entries={shelf.complete} photos={photos} tone="complete" priorityId={priorityId} /> : null}
-      {shelf.upcoming.length > 0 ? (
-        <Shelf
-          id="shelf-upcoming"
-          title="떠나기 전"
-          hint="미리 적기"
-          entries={shelf.upcoming}
-          photos={photos}
-          tone="upcoming"
-          priorityId={priorityId}
-          collapsible
-          open={upcomingOpen}
-          onToggle={() => setUpcomingToggled(!upcomingOpen)}
-        />
-      ) : null}
       {shelf.archived.length > 0 ? (
         <Shelf id="shelf-archived" title="보관한 여행" entries={shelf.archived} photos={photos} tone="archived" priorityId={priorityId} collapsible open={archivedOpen} onToggle={() => setArchivedOpen((value) => !value)} />
       ) : null}

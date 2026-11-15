@@ -149,7 +149,7 @@ test.describe('모바일 하단 메뉴', () => {
       const api = (window as unknown as { __ttotteona: { store: { importTrips: (t: unknown[], p: unknown[], o: unknown) => Promise<unknown> }; demoTrips: (n: number) => unknown[] } }).__ttotteona;
       await api.store.importTrips(api.demoTrips(4), [], { overwrite: true });
     });
-    await expect(page.locator('section[aria-labelledby="home-past"]')).toBeVisible();
+    await expect(page.locator('section[aria-labelledby="home-region"]')).toBeVisible();
 
     const nav = page.getByRole('navigation', { name: '주 메뉴' });
     const holder = nav.locator('xpath=..');

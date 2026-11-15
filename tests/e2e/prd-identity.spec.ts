@@ -138,12 +138,11 @@ test.describe('ID-1 계획과 기록이 한 타임라인', () => {
     await expect(first).toContainText('09:00–10:00');
   });
 
-  // 기준: 지난 여행 카드와 내 여행 카드에 "계획 N곳 · 다녀옴 M곳" (planVsActual, 단위 tests/unit/domain/planVsActual.test.ts).
-  test('AC-ID1-3: 내 여행 카드·홈 지난 여행 카드에 "계획 4곳 · 다녀옴 2곳"이 보여요', async ({ page }) => {
+  // 기준: 내 여행 카드에 "계획 N곳 · 다녀옴 M곳" (planVsActual, 단위 tests/unit/domain/planVsActual.test.ts).
+  // (홈 지난 여행 카드는 없어졌어요 — 지난 여행은 다이어리 책장에서 봐요.)
+  test('AC-ID1-3: 내 여행 카드에 "계획 4곳 · 다녀옴 2곳"이 보여요', async ({ page }) => {
     await openDiaryDay(page, true);
     await page.goto('/trips?debug=1');
-    await expect(page.getByText('계획 4곳 · 다녀옴 2곳')).toBeVisible(FAST);
-    await page.goto('/?debug=1');
     await expect(page.getByText('계획 4곳 · 다녀옴 2곳')).toBeVisible(FAST);
   });
 

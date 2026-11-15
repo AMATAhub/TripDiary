@@ -119,7 +119,9 @@ async function settle(page: Page): Promise<void> {
 }
 
 const toast = (page: Page, text: string | RegExp) => page.locator('[role="status"] > div').filter({ hasText: text });
-const homeCard = (page: Page, id: 'home-calendar' | 'home-next' | 'home-past' | 'home-map' | 'home-account') => page.locator(`section[aria-labelledby="${id}"]`);
+const homeCard = (page: Page, id: 'home-calendar' | 'home-next' | 'home-region' | 'home-map' | 'home-account') => page.locator(`section[aria-labelledby="${id}"]`);
+/** 홈 달력의 이 여행 칩 (좁은 화면에서는 접힌 달력 안에 있어도 돼요). 지난 여행이면 다이어리로 가요. */
+const pastChip = (page: Page) => homeCard(page, 'home-calendar').locator(`a[title^="${TRIP_NAME} · "]`);
 const mapStat = (page: Page, label: string) => homeCard(page, 'home-map').locator('dl > div').filter({ has: page.locator('dt', { hasText: label }) }).locator('dd');
 
 async function goHome(page: Page): Promise<void> {
@@ -406,7 +408,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
       .toBe(true);
     await expect(mapStat(page, '여행한 날')).toHaveText('4');
     await expect(mapStat(page, '다녀온 나라')).toHaveText('1');
-    await expect(homeCard(page, 'home-past')).toContainText(`도쿄, 일본${dates.month}월 3 – 6일`);
+    await expect(pastChip(page)).toHaveAttribute('href', /^\/diary\?trip=/);
     await shot('home-after-trip');
 
     // ⑬ 새로고침해도 그대로(가짜 시각도 이 탭에서는 유지돼요)
@@ -415,7 +417,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await settle(page);
     await expect(homeCard(page, 'home-map').locator('path[aria-label^="일본 · 다녀옴"]')).toHaveCount(1);
     await expect(mapStat(page, '여행한 날')).toHaveText('4');
-    await expect(homeCard(page, 'home-past')).toContainText(`도쿄, 일본${dates.month}월 3 – 6일`);
+    await expect(pastChip(page)).toHaveAttribute('href', /^\/diary\?trip=/);
 
     // ⑭ 공유 미리보기 (공유하지는 않아요)
     await page.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '탐색' }).click();
@@ -473,7 +475,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await expect(backupCard).toContainText('사진 3장은 파일 없이 정보만 가져왔어요.');
     await shot('restored');
     await goHome(page);
-    await expect(homeCard(page, 'home-past')).toContainText(`도쿄, 일본${dates.month}월 3 – 6일`);
+    await expect(pastChip(page)).toHaveAttribute('href', /^\/diary\?trip=/);
     await expect(mapStat(page, '여행한 날')).toHaveText('4');
     await expect(homeCard(page, 'home-map').locator('path[aria-label^="일본 · 다녀옴"]')).toHaveCount(1);
     await page.goto(`/diary?date=${dates.start}`);

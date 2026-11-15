@@ -145,7 +145,7 @@ export function NotesCard({ trip, date, textareaRef, notStarted }: { trip: Trip;
         className={styles.notesText}
         value={draft}
         maxLength={LIMITS.note}
-        placeholder={notStarted ? '떠나기 전 설렘을 먼저 적어 둬도 좋아요…' : '잊고 싶지 않은 장면을 적어 보세요…'}
+        placeholder={notStarted ? '기대되는 점을 먼저 적어 둬도 좋아요…' : '잊고 싶지 않은 장면을 적어 보세요…'}
         onChange={(event) => onChange(event.target.value)}
         onCompositionStart={() => {
           composing.current = true;

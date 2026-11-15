@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { debugReady, expect, nextFrames, openWith, settleLayout, test } from './fixtures';
+import { setFakeNow } from './prd-helpers';
 
 /**
  * 키보드만으로 핵심 흐름 (데스크톱).
@@ -339,7 +340,8 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   // 순서를 바꾼 뒤에도 포커스는 화면 안에 남아 있어야 해요 (body로 사라지지 않아요)
   await expectVisibleFocus(page, '순서 바꾼 직후');
 
-  // 5) 다이어리 → 방문 기록 남기기
+  // 5) 다이어리 → 방문 기록 남기기 (다이어리는 여행이 시작된 뒤에 쓰므로 시각을 여행 기간 안(12월 21일)으로 맞춰요)
+  await setFakeNow(page, '2026-12-21T12:00:00Z');
   await fromTop(page);
   await tabTo(page, topLink(page, '다이어리'), { label: '다이어리 메뉴', max: 30 });
   await page.keyboard.press('Enter');
@@ -393,37 +395,40 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   // (닫은 뒤 포커스가 트리거로 돌아오지 않는 결함은 아래 별도 테스트(test.fail)가 기록해요)
 });
 
-// ───────────── 홈: 지난 여행 스택과 세계지도 ─────────────
+// ───────────── 홈: 지역 둘러보기 카드 줄과 세계지도 ─────────────
 
-test('키보드: 홈의 지난 여행 스택과 세계지도(+/−, 방향키)', async ({ page, allowConsole }) => {
+test('키보드: 홈의 지역 둘러보기 카드 줄과 세계지도(+/−, 방향키)', async ({ page, allowConsole }) => {
   allowConsole(/Failed to load resource|ERR_/);
   await openWith(page, 4, '/');
-  await expect(page.locator('section[aria-labelledby="home-past"] article').first()).toBeVisible();
+  const region = page.locator('section[aria-labelledby="home-region"]');
+  await expect(region.getByRole('listitem').first()).toBeVisible();
   await settleLayout(page);
   await fromTop(page);
 
-  const stack = page.getByRole('group', { name: /지난 여행 \d+개 중/ });
-  await tabTo(page, stack, { label: '지난 여행 스택', max: 60 });
-  const position = async () => (await stack.getAttribute('aria-label')) ?? '';
-  const start = await position();
+  const track = region.getByRole('list', { name: '파리의 명소와 축제' });
+  await tabTo(page, track, { label: '지역 둘러보기 카드 줄', max: 60 });
+  const position = region.locator('p[aria-live="polite"]');
   await page.keyboard.press('ArrowRight');
-  await expect.poll(position).not.toBe(start);
-  const second = await position();
+  await expect(position).toContainText('2 / 7');
   await page.keyboard.press('ArrowLeft');
-  await expect.poll(position).toBe(start);
+  await expect(position).toContainText('1 / 7');
   await page.keyboard.press('ArrowRight');
-  await expect.poll(position).toBe(second);
-  await expectVisibleFocus(page, '지난 여행 스택 방향키 뒤');
+  await expect(position).toContainText('2 / 7');
+  await expectVisibleFocus(page, '지역 둘러보기 카드 줄 방향키 뒤');
 
-  // 이전·다음 버튼도 키보드로
-  const next = page.getByRole('button', { name: '다음 여행' });
-  await tabTo(page, next, { label: '다음 여행 버튼', max: 20 });
+  // 이전·다음 버튼도 키보드로 (나라·지역 선택은 Tab 순서에서 버튼과 카드 줄 사이에 있어요)
+  const next = region.getByRole('button', { name: '다음 장소' });
+  await tabTo(page, next, { label: '다음 장소 버튼', back: true, max: 20 });
   await page.keyboard.press('Enter');
-  await expect.poll(position).not.toBe(second);
-  const prev = page.getByRole('button', { name: '이전 여행' });
-  await tabTo(page, prev, { label: '이전 여행 버튼', back: true, max: 20 });
+  await expect(position).toContainText('3 / 7');
+  const prev = region.getByRole('button', { name: '이전 장소' });
+  await tabTo(page, prev, { label: '이전 장소 버튼', back: true, max: 20 });
   await page.keyboard.press('Space');
-  await expect.poll(position).toBe(second);
+  await expect(position).toContainText('2 / 7');
+  // 지역 선택도 키보드로
+  const city = region.getByRole('combobox', { name: '지역 선택' });
+  await tabTo(page, city, { label: '지역 선택', max: 20 });
+  await expectVisibleFocus(page, '지역 선택');
 
   // 세계지도: 확대·축소 키와 방향키 이동
   const map = page.locator('svg[aria-label^="내 여행 지도"]').first();

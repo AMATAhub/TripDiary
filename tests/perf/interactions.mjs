@@ -30,7 +30,7 @@ async function measure(name, path, prepare, act) {
   console.log(`${name.padEnd(28)} ${worst ? `${Math.round(worst)}ms` : '<16ms'}  ${ev.map((e) => `${e.name}:${Math.round(e.d)}`).join(' ')}`);
 }
 
-await measure('홈: 지난 여행 다음 ›', '/', null, () => page.getByRole('button', { name: '다음 여행' }).click());
+await measure('홈: 지역 둘러보기 다음 ›', '/', null, () => page.getByRole('button', { name: '다음 장소' }).click());
 await measure('홈: 메뉴 "내 여행"', '/', null, () => page.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '내 여행' }).click());
 await measure('계획: 일정 위로', '/plan?trip=demo-paris&debug=1', () => page.getByRole('tab', { name: /날짜별 일정/ }).click(), () => page.getByRole('button', { name: /위로$/ }).and(page.locator(':not([disabled])')).first().click());
 await measure('계획: 일정 지우기', '/plan?trip=demo-paris&debug=1', () => page.getByRole('tab', { name: /날짜별 일정/ }).click(), () => page.getByRole('button', { name: /일정 지우기$/ }).first().click());

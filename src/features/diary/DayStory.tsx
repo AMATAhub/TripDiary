@@ -1,10 +1,10 @@
 import { type RefObject, useId, useMemo } from 'react';
-import { CalendarRange, Camera, Clock3, Images, ImagePlus, PenLine, Plane, Plus } from 'lucide-react';
+import { Camera, Clock3, Images, ImagePlus, PenLine, Plus } from 'lucide-react';
 import { type LocalDate, diffDays } from '@/domain/date';
 import type { PhotoMeta, Trip, Visit } from '@/domain/types';
-import { Button, EmptyState, Icon, LinkButton, cx } from '@/ui';
+import { Button, EmptyState, Icon, cx } from '@/ui';
 import { DayTimeline, PendingActions, StatusChip, VisitEntry } from './DayTimeline';
-import { type TimelineRow, buildDayTimeline, photoLinkLabel, photoTime, plannedCount, timelineRowStatus } from './model';
+import { type TimelineRow, buildDayTimeline, photoLinkLabel, photoTime, timelineRowStatus } from './model';
 import { NotesCard } from './NotesCard';
 import { PhotoThumb } from './PhotoThumb';
 import type { VisitDraft } from './useDiaryActions';
@@ -31,34 +31,6 @@ interface Props {
 
 /** 그날의 사진 칸에 바로 보여 줄 장수 (나머지는 앨범에서) */
 const DAY_PHOTOS = 12;
-
-/** 떠나기 전: 빈 비교 칸 대신 작은 카드 하나 */
-function PreTripCard({ trip, date, today, onWriteNote }: { trip: Trip; date: LocalDate; today: LocalDate; onWriteNote: () => void }) {
-  const id = useId();
-  const count = plannedCount(trip, date);
-  const left = diffDays(today, trip.startDate);
-  return (
-    <section className={styles.preTrip} aria-labelledby={id}>
-      <span className={styles.preTripIcon} aria-hidden="true">
-        <Icon icon={Plane} size={18} />
-      </span>
-      <div className={styles.preTripText}>
-        <h3 className={styles.preTripTitle} id={id}>
-          아직 떠나기 전 · {count > 0 ? `일정 ${count}곳` : '이 날 일정은 아직 없어요'}
-        </h3>
-        <p className={styles.preTripSub}>{left === 1 ? '내일 출발해요.' : `출발까지 ${left}일 남았어요.`} 다녀온 곳과 사진은 여행이 시작되면 여기에 쌓여요.</p>
-      </div>
-      <div className={styles.preTripActions}>
-        <Button size="sm" variant="primary" icon={PenLine} onClick={onWriteNote}>
-          기대되는 점 미리 적어 두기
-        </Button>
-        <LinkButton size="sm" icon={CalendarRange} to={`/plan?trip=${trip.id}&date=${date}`}>
-          계획 보러 가기
-        </LinkButton>
-      </div>
-    </section>
-  );
-}
 
 /** 그날의 사진: 시각순, 첫 장은 그날을 대표하는 큰 사진 */
 function DayPhotos({ trip, photos, onOpen, onImport, onShowAlbum }: { trip: Trip; photos: readonly PhotoMeta[]; onOpen: (ids: string[], index: number) => void; onImport: () => void; onShowAlbum: () => void }) {
@@ -181,7 +153,7 @@ export function DayStory({ trip, date, today, photos, compare, notStarted, notes
     [photos, date, trip.timezone],
   );
   const future = diffDays(today, date) > 0;
-  // 떠나기 전에는 계획 줄 대신 떠나기 전 카드가 있어요. 그래도 이미 남긴 기록이 있으면 보여 줘요.
+  // 시작 전인 여행은 계획 줄을 보여 주지 않아요(계획은 내 여행·일정에서). 이미 남긴 기록만 보여 줘요.
   const rows = notStarted ? timeline.rows.filter((row) => row.visits.length > 0 || row.photos.length > 0) : timeline.rows;
   const empty = rows.length === 0 && dayPhotos.length === 0;
   const listId = useId();
@@ -212,7 +184,6 @@ export function DayStory({ trip, date, today, photos, compare, notStarted, notes
         </>
       ) : notStarted ? (
         <>
-          <PreTripCard trip={trip} date={date} today={today} onWriteNote={onWriteNote} />
           {notes}
           {dayPhotos.length > 0 ? <DayPhotos trip={trip} photos={dayPhotos} onOpen={onOpenPhotos} onImport={onImport} onShowAlbum={onShowAlbum} /> : null}
           {rows.length > 0 ? (

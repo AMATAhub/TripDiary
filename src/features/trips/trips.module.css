@@ -138,6 +138,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: var(--gap-card);
+  /* 준비 패널을 펼친 카드만 길어져도 옆 카드가 같이 늘어나 빈 면이 생기지 않게 */
+  align-items: start;
 }
 .card {
   content-visibility: auto;
@@ -261,4 +263,57 @@
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* 예정 여행: D-day 칩 + 떠나기 전 준비 패널 (연두 = 앞으로·나) */
+.ddayChip {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--lime-soft);
+  color: var(--on-lime);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cardFocused {
+  box-shadow: var(--focus-ring);
+}
+.chevron {
+  transition: transform var(--dur-fast, 150ms) ease;
+}
+.chevronOpen {
+  transform: rotate(180deg);
+}
+.pre {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: var(--radius-media);
+  background: var(--glass-chip);
+}
+.pre > div {
+  align-self: stretch;
+}
+.preStats {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.preStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
 }
