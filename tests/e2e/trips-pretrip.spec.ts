@@ -53,16 +53,17 @@ test.describe('내 여행: 떠나기 전 준비', () => {
     await expect(soon).toContainText('첫날 다이어리에 함께 남아요');
     await expect(soon.getByRole('link', { name: '계획 보러 가기' })).toHaveAttribute('href', '/plan?trip=soon');
     await expect(soon.getByRole('link', { name: '겨울 교토 수정' })).toBeVisible();
-    await expect(card(page, '가을 삿포로').getByRole('button', { name: /떠나기 전 준비/ })).toHaveCount(0);
-    await expect(card(page, '가을 삿포로').getByRole('link', { name: '가을 삿포로 다이어리' })).toBeVisible();
+    // 지난 여행은 내 여행에 카드가 없고 다이어리에 있어요
+    await expect(card(page, '가을 삿포로')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: '지난 여행 1개는 다이어리에 있어요' })).toHaveAttribute('href', '/diary');
   });
 
   test('?trip= 으로 오면 그 여행의 준비 패널이 펼쳐져 있고, 분류 필터는 그대로 동작해요', async ({ page }) => {
     await open(page, '/trips?trip=later');
     await expect(card(page, '봄 제주').getByRole('button', { name: '봄 제주 떠나기 전 준비' })).toHaveAttribute('aria-expanded', 'true');
     await expect(card(page, '겨울 교토').getByRole('button', { name: '겨울 교토 떠나기 전 준비' })).toHaveAttribute('aria-expanded', 'false');
-    await page.getByRole('button', { name: /^지난/ }).click();
-    await expect(card(page, '가을 삿포로')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^지난/ })).toHaveCount(0);
+    await page.getByRole('button', { name: /^여행 중/ }).click();
     await expect(card(page, '봄 제주')).toHaveCount(0);
     await page.getByRole('button', { name: /^예정/ }).click();
     await expect(card(page, '봄 제주')).toBeVisible();

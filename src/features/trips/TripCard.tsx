@@ -4,6 +4,7 @@ import { formatNights, formatRange } from '@/domain/date';
 import { tripTitlePlace } from '@/domain/trip';
 import { TRIP_STATUS_LABEL, type Trip, type TripStatus } from '@/domain/types';
 import { Button, Card, Chip, Cover, Icon, IconButton, IconLink, LinkButton, cx } from '@/ui';
+import { canShare, editHref, shareHref } from './actions';
 import { PreTripPanel } from './PreTripPanel';
 import styles from './trips.module.css';
 import { OriginLink } from '@/features/shared/OriginLink';
@@ -23,7 +24,7 @@ interface Props {
   focused?: boolean;
 }
 
-/** 상태 칩: 예정·여행 중은 연두(앞으로·나), 지난 여행은 분홍(다녀온 곳). 글자로도 구분해요. */
+/** 상태 칩: 예정·여행 중은 연두(앞으로·나), 지난 여행은 분홍(다녀온 곳). 글자로도 구분해요. (지난 여행은 다이어리 책장에서 보여요) */
 function StatusChip({ status }: { status: TripStatus }) {
   const variant = status === 'past' ? 'pink' : status === 'archived' ? 'light' : 'lime';
   return <Chip variant={variant}>{TRIP_STATUS_LABEL[status]}</Chip>;
@@ -102,8 +103,8 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
             </div>
           )}
           <div className={styles.iconActions}>
-            {!archived && !trip.isSample ? <IconLink to={`/explore?tab=shared&share=${trip.id}`} icon={Share2} label={`${trip.name} 공유 일정으로 올리기`} size="sm" /> : null}
-            <IconLink to={`/trips/${trip.id}/edit`} icon={Pencil} label={`${trip.name} 수정`} size="sm" />
+            {canShare(trip) ? <IconLink to={shareHref(trip)} icon={Share2} label={`${trip.name} 공유 일정으로 올리기`} size="sm" /> : null}
+            <IconLink to={editHref(trip)} icon={Pencil} label={`${trip.name} 수정`} size="sm" />
             {!archived ? <IconButton icon={Archive} label={`${trip.name} 보관`} size="sm" onClick={() => onArchive(trip)} /> : null}
             <IconButton icon={Trash2} label={`${trip.name} 삭제`} size="sm" onClick={() => onRemove(trip)} />
           </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDiaryShelf, diaryView, plannedCount, shelfEntry, shelfProgressText } from '@/features/diary/model';
+import { SHELF_SEARCH_MIN, buildDiaryShelf, diaryView, filterShelf, plannedCount, shelfEntry, shelfProgressText, shelfSize } from '@/features/diary/model';
 import { makeItem, makePhoto, makePlace, makeTrip } from '../helpers/factories';
 
 const STAMP = '2026-01-01T00:00:00.000Z';
@@ -63,6 +63,7 @@ describe('buildDiaryShelf: 칸과 순서', () => {
     makeTrip({ id: 'done', name: '다 쓴 여행', startDate: '2026-09-01', endDate: '2026-09-02', notes: [note('2026-09-01')], visits: [visit('v', '2026-09-02')] }),
     makeTrip({ id: 'done-photo', name: '사진으로 다 쓴 여행', startDate: '2026-08-01', endDate: '2026-08-01' }),
     makeTrip({ id: 'arch', name: '보관', startDate: '2024-01-01', endDate: '2024-01-02', archived: true, notes: [note('2024-01-01'), note('2024-01-02')] }),
+    makeTrip({ id: 'arch-plan', name: '보관한 계획', startDate: '2027-01-01', endDate: '2027-01-02', archived: true }),
   ];
   const photos = [makePhoto('p', 'done-photo', { date: '2026-08-01' })];
   const shelf = buildDiaryShelf(trips, photos, NOW);
@@ -73,17 +74,30 @@ describe('buildDiaryShelf: 칸과 순서', () => {
     expect(ids(shelf.tidy)).toEqual(['new-tidy', 'old-tidy']);
     expect(ids(shelf.complete)).toEqual(['done', 'done-photo']);
     expect(ids(shelf.upcoming)).toEqual(['up-near', 'up-far']);
-    // 보관한 여행은 다 기록했어도 보관 칸에만 있어요
+    // 보관한 지난 여행은 다 기록했어도 보관 칸에만 있어요
     expect(ids(shelf.archived)).toEqual(['arch']);
+    // 보관한 예정 여행은 책장에 칸이 없어요 (내 여행 › 보관 분류)
+    expect(ids(shelf.archivedPlans)).toEqual(['arch-plan']);
+    expect(shelfSize(shelf)).toBe(6);
   });
 
   it('여행마다 정확히 한 칸에 들어가요', () => {
-    const all = [...shelf.ongoing, ...shelf.tidy, ...shelf.complete, ...shelf.upcoming, ...shelf.archived].map((entry) => entry.trip.id).sort();
+    const all = [...shelf.ongoing, ...shelf.tidy, ...shelf.complete, ...shelf.upcoming, ...shelf.archived, ...shelf.archivedPlans].map((entry) => entry.trip.id).sort();
     expect(all).toEqual(trips.map((trip) => trip.id).sort());
   });
 
   it('여행이 없으면 모든 칸이 비어요', () => {
-    expect(buildDiaryShelf([], [], NOW)).toEqual({ ongoing: [], tidy: [], complete: [], upcoming: [], archived: [] });
+    expect(buildDiaryShelf([], [], NOW)).toEqual({ ongoing: [], tidy: [], complete: [], upcoming: [], archived: [], archivedPlans: [] });
+  });
+
+  it('검색: 이름·도시 단어가 모두 들어 있는 표지만 남기고, 빈 검색어는 그대로예요', () => {
+    expect(filterShelf(shelf, '  ')).toBe(shelf);
+    const found = filterShelf(shelf, '정리');
+    expect(ids(found.tidy)).toEqual(['new-tidy', 'old-tidy']);
+    expect(found.ongoing).toHaveLength(0);
+    expect(ids(filterShelf(shelf, '오래된 정리').tidy)).toEqual(['old-tidy']);
+    expect(ids(filterShelf(shelf, '보관').archived)).toEqual(['arch']);
+    expect(SHELF_SEARCH_MIN).toBe(7);
   });
 });
 

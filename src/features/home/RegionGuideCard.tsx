@@ -11,6 +11,9 @@ const KIND_ICON: Record<RegionItemKind, LucideIcon> = { spot: MapPin, festival: 
 /** 카드 사진의 그려질 너비(보유 사진이 있는 교토만 해당): 칸 폭의 약 82% */
 const SLIDE_SIZES = '(max-width: 767px) 300px, 380px';
 
+/** 스크롤이 끝났을 때 한 번 오는 이벤트(scrollend). 없는 브라우저는 스크롤이 잠깐 멈추면 끝난 것으로 봐요. */
+const SCROLL_END = typeof window !== 'undefined' && 'onscrollend' in window;
+
 function reducedMotion(): boolean {
   return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
@@ -35,6 +38,8 @@ export function RegionGuideCard() {
   const index = position.region === region.id ? Math.min(position.index, count - 1) : 0;
   const listRef = useRef<HTMLUListElement>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** 버튼·방향키로 옮겨 가는 중인 카드 번호. 그 자리에 닿기 전에 오는 "스크롤 끝" 신호는 무시해요(번호가 되돌아가 보이지 않게). */
+  const pending = useRef<number | null>(null);
   useEffect(() => () => clearTimeout(settleTimer.current), []);
 
   /** 스크롤이 멈춘 자리에서 맨 앞에 보이는 카드 번호 (끝까지 밀었으면 마지막 카드) */
@@ -54,17 +59,29 @@ export function RegionGuideCard() {
         }
       });
     }
+    if (pending.current !== null) {
+      if (nearest !== pending.current) return;
+      pending.current = null;
+    }
     setPosition({ region: region.id, index: Math.max(0, nearest) });
   };
+  /** 손·휠·포커스로 직접 움직이기 시작하면 옮겨 가던 목표는 잊어요 */
+  const release = () => {
+    pending.current = null;
+  };
+  // 스크롤 중간(부드러운 이동 도중)에는 번호를 바꾸지 않아요 — 멈춘 자리에서 한 번만 맞춰요
   const onScroll = () => {
     clearTimeout(settleTimer.current);
-    settleTimer.current = setTimeout(syncFromScroll, 90);
+    settleTimer.current = setTimeout(syncFromScroll, 150);
   };
   const goTo = (target: number) => {
     const clamped = Math.max(0, Math.min(count - 1, target));
     const list = listRef.current;
     const slide = list?.children[clamped] as HTMLElement | undefined;
-    if (list && slide) list.scrollTo({ left: slide.offsetLeft, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    if (list && slide) {
+      pending.current = clamped;
+      list.scrollTo({ left: slide.offsetLeft, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }
     setPosition({ region: region.id, index: clamped });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
@@ -78,6 +95,7 @@ export function RegionGuideCard() {
   };
   const pick = (regionId: string) => {
     clearTimeout(settleTimer.current);
+    pending.current = null;
     setChoice(regionId);
   };
   const current = region.items[index];
@@ -115,7 +133,7 @@ export function RegionGuideCard() {
         />
         <SelectField label="지역 선택" hideLabel className={styles.regionSelect} value={region.id} onChange={pick} options={(country?.regions ?? [region]).map((entry) => ({ value: entry.id, label: entry.city }))} />
       </div>
-      <ul key={region.id} ref={listRef} className={styles.regionTrack} aria-label={`${region.city}의 명소와 축제`} tabIndex={0} onKeyDown={onKeyDown} onScroll={onScroll}>
+      <ul key={region.id} ref={listRef} className={styles.regionTrack} aria-label={`${region.city}의 명소와 축제`} tabIndex={0} onKeyDown={onKeyDown} onScroll={SCROLL_END ? undefined : onScroll} onScrollEnd={SCROLL_END ? syncFromScroll : undefined} onPointerDown={release} onWheel={release} onFocus={(event) => { if (event.target !== event.currentTarget) release(); }}>
         {region.items.map((item) => (
           <li key={item.id} className={styles.regionSlide}>
             <Cover src={item.image} seed={item.name} sizes={SLIDE_SIZES} className={styles.regionCover} />

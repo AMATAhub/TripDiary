@@ -138,12 +138,18 @@ test.describe('ID-1 계획과 기록이 한 타임라인', () => {
     await expect(first).toContainText('09:00–10:00');
   });
 
-  // 기준: 내 여행 카드에 "계획 N곳 · 다녀옴 M곳" (planVsActual, 단위 tests/unit/domain/planVsActual.test.ts).
-  // (홈 지난 여행 카드는 없어졌어요 — 지난 여행은 다이어리 책장에서 봐요.)
-  test('AC-ID1-3: 내 여행 카드에 "계획 4곳 · 다녀옴 2곳"이 보여요', async ({ page }) => {
+  // 기준: 여행 카드에 "계획 N곳 · 다녀옴 M곳" (planVsActual, 단위 tests/unit/domain/planVsActual.test.ts).
+  // 지난 여행은 다이어리 책장의 표지에, 여행 중·예정 여행은 내 여행 카드에 보여요(홈 지난 여행 카드는 없어졌어요).
+  test('AC-ID1-3: 다이어리 표지(지난 여행)와 내 여행 카드(여행 중)에 "계획 4곳 · 다녀옴 2곳"이 보여요', async ({ page }) => {
     await openDiaryDay(page, true);
+    await page.goto('/diary?debug=1');
+    await debugReady(page);
+    await expect(page.getByRole('link', { name: /^도쿄 나들이 다이어리/ }).filter({ hasText: '계획 4곳 · 다녀옴 2곳' })).toBeVisible(FAST);
+    // 지난 여행이라 내 여행에는 없어요 → 여행 기간으로 시각을 옮기면 내 여행 카드에 같은 줄
     await page.goto('/trips?debug=1');
-    await expect(page.getByText('계획 4곳 · 다녀옴 2곳')).toBeVisible(FAST);
+    await debugReady(page);
+    await setFakeNow(page, '2026-11-04T03:00:00Z');
+    await expect(page.getByRole('main').getByRole('article').getByText('계획 4곳 · 다녀옴 2곳')).toBeVisible(FAST);
   });
 
   test('AC-ID1-4: 여행 중이면 홈 "다음 여행" 카드가 "오늘 일정" 카드로 바뀌어요 (디버그 시각 이동)', async ({ page }) => {

@@ -251,8 +251,12 @@ test.describe('원본 저장값 → 새 앱', () => {
     await seedLegacy(page, { [STATE_KEY]: envelope(userState()), [PERMISSION_KEY]: JSON.stringify({}) });
     await openApp(page, '/trips?debug=1');
     const main = page.getByRole('main');
-    await expect(main.getByText('가을 교토 산책').first()).toBeVisible();
+    // 내 여행은 예정 여행, 지난 여행(2025)은 다이어리 책장에 있어요
     await expect(main.getByText('부산 바다 주말').first()).toBeVisible();
+    await expect(main.getByRole('link', { name: '지난 여행 1개는 다이어리에 있어요' })).toBeVisible();
+    await page.goto('/diary?debug=1');
+    await debugReady(page);
+    await expect(page.getByRole('main').getByText('가을 교토 산책').first()).toBeVisible();
 
     await page.goto(`/plan?trip=${TRIP_A}&date=2025-03-10&debug=1`);
     await debugReady(page);

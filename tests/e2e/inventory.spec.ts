@@ -10,7 +10,7 @@ import { addPhoto, openWithTrips, tokyoDay } from './prd-helpers';
 const row = (page: Page, name: string) => page.locator('li[data-item-id]').filter({ has: page.getByRole('button', { name, exact: true }) });
 
 test.describe('내 여행 (F04·F05·F06)', () => {
-  test('F04: 필터(전체·예정·여행 중·지난·보관)와 검색으로 내 여행 목록을 걸러요', async ({ page }) => {
+  test('F04: 필터(전체·예정·여행 중)와 검색으로 내 여행 목록을 걸러요 (지난 여행은 다이어리, 보관 칩은 보관한 예정 여행이 있을 때만)', async ({ page }) => {
     await openWith(page, 4, '/trips');
     const list = page.getByRole('main');
     const chip = async (name: RegExp) => {
@@ -18,16 +18,18 @@ test.describe('내 여행 (F04·F05·F06)', () => {
       await button.click();
       await expect(button).toHaveAttribute('aria-pressed', 'true');
     };
-    await chip(/^지난 3/);
-    await expect(list).toContainText('교토 단풍 여행');
-    await expect(list).not.toContainText('남프랑스 바다');
+    await expect(page.getByRole('group', { name: '여행 분류' }).getByRole('button')).toHaveText([/^전체 2/, /^예정 2/, /^여행 중 0/]);
+    await expect(list).not.toContainText('교토 단풍 여행');
     await chip(/^예정 2/);
     await expect(list).toContainText('남프랑스 바다');
-    await expect(list).not.toContainText('교토 단풍 여행');
     await chip(/^전체 \d/);
+    await page.getByRole('searchbox').fill('니스');
+    await expect(list).toContainText('남프랑스 바다');
+    await expect(list).not.toContainText('파리 가을 산책 ·');
+    // 지난 여행(로마)은 검색해도 내 여행에 없고, 다이어리 링크가 남아요
     await page.getByRole('searchbox').fill('로마');
-    await expect(list).toContainText('로마와 밀라노');
-    await expect(list).not.toContainText('교토 단풍 여행');
+    await expect(list).toContainText('찾는 여행이 보이지 않아요');
+    await expect(list.getByRole('link', { name: '지난 여행 3개는 다이어리에 있어요' })).toHaveAttribute('href', '/diary');
   });
 
   test('F05: "곧 떠나는 여행" 배너의 "일정 계획"이 그 여행의 계획 화면을 열어요', async ({ page }) => {
@@ -44,6 +46,8 @@ test.describe('내 여행 (F04·F05·F06)', () => {
     await page.getByRole('button', { name: /^보관 1/ }).click();
     await expect(page.getByRole('main')).toContainText('파리 가을 산책');
     await page.getByRole('button', { name: '파리 가을 산책 보관 해제' }).click();
+    // 마지막 보관 여행을 꺼내도 다이어리로 튕기지 않고 내 여행에 머물러요
+    await expect(page).toHaveURL(/\/trips\?/);
     await page.getByRole('button', { name: /^전체 \d/ }).click();
     await expect(page.getByRole('main')).toContainText('파리 가을 산책');
   });

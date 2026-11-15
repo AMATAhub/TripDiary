@@ -667,13 +667,14 @@ test.describe('검색 상자', () => {
     const total = await cards.count();
     expect(total).toBeGreaterThan(1);
 
-    await ime.type(search, '교토', { enterWhileComposing: 'chrome' });
-    await expect(search).toHaveValue('교토');
+    // 내 여행에는 예정·여행 중 여행만 있어요(지난 여행은 다이어리) → 예정인 남프랑스(니스)로 찾아요
+    await ime.type(search, '니스', { enterWhileComposing: 'chrome' });
+    await expect(search).toHaveValue('니스');
     await expect(cards).toHaveCount(1);
-    await expect(cards.first()).toContainText('교토 단풍 여행');
+    await expect(cards.first()).toContainText('남프랑스 바다');
     await ime.enter();
     await settle(page);
-    await expect(search).toHaveValue('교토');
+    await expect(search).toHaveValue('니스');
     await expect(cards).toHaveCount(1);
     await expect(page).toHaveURL(/\/trips(\?|$)/);
 

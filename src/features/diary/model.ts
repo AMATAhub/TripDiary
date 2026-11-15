@@ -7,6 +7,7 @@ import { type LocalDate, eachDate, isValidDate } from '@/domain/date';
 import { photoLocalMoment } from '@/domain/photoMatch';
 import { selectHome, tripStatus, tripToday } from '@/domain/trip';
 import type { PhotoMeta, Place, ScheduleItem, Trip, TripStatus, Visit } from '@/domain/types';
+import { haystackOf, matchesWords, queryWords, tripTiming } from '@/features/trips/model';
 
 /** ?trip 이 없을 때: 여행 중 → 가장 최근에 다녀온 여행 → 다음 여행 (보관 제외, 없으면 아무 여행) */
 export function defaultDiaryTrip(trips: readonly Trip[], now: Date): Trip | undefined {
@@ -55,8 +56,10 @@ export interface DiaryShelf {
   complete: ShelfEntry[];
   /** 떠나기 전 (가까운 것부터). 책장에는 칸이 없고, 예정 여행만 있을 때 안내 문구에만 써요 */
   upcoming: ShelfEntry[];
-  /** 보관한 여행 (최근 것부터) */
+  /** 보관한 지난 여행 (최근 것부터) */
   archived: ShelfEntry[];
+  /** 보관한 예정·여행 중 여행: 책장에는 칸이 없어요(내 여행 › 보관 분류에서 다뤄요) */
+  archivedPlans: ShelfEntry[];
 }
 
 export function shelfEntry(trip: Trip, photos: readonly PhotoMeta[], now: Date): ShelfEntry {
@@ -74,14 +77,17 @@ export function shelfEntry(trip: Trip, photos: readonly PhotoMeta[], now: Date):
   };
 }
 
-/** 여행마다 표지 한 장: 여행 중 → 정리할 여행 → 완성한 다이어리 → 보관한 여행 (떠나기 전은 따로 모아 둬요) */
+/**
+ * 여행마다 표지 한 장: 여행 중 → 정리할 여행 → 완성한 다이어리 → 보관한 여행 (떠나기 전은 따로 모아 둬요).
+ * 보관 규칙: 지난 여행을 보관하면 책장의 '보관한 여행', 예정·여행 중 여행을 보관하면 내 여행의 '보관' 분류.
+ */
 export function buildDiaryShelf(trips: readonly Trip[], photos: readonly PhotoMeta[], now: Date): DiaryShelf {
-  const shelf: DiaryShelf = { ongoing: [], tidy: [], complete: [], upcoming: [], archived: [] };
+  const shelf: DiaryShelf = { ongoing: [], tidy: [], complete: [], upcoming: [], archived: [], archivedPlans: [] };
   for (const trip of trips) {
     const entry = shelfEntry(trip, photos, now);
     if (entry.status === 'ongoing') shelf.ongoing.push(entry);
     else if (entry.status === 'upcoming') shelf.upcoming.push(entry);
-    else if (entry.status === 'archived') shelf.archived.push(entry);
+    else if (entry.status === 'archived') (tripTiming(trip, now) === 'past' ? shelf.archived : shelf.archivedPlans).push(entry);
     else if (entry.days > 0 && entry.recordedDays >= entry.days) shelf.complete.push(entry);
     else shelf.tidy.push(entry);
   }
@@ -92,7 +98,24 @@ export function buildDiaryShelf(trips: readonly Trip[], photos: readonly PhotoMe
   shelf.tidy.sort(recent);
   shelf.complete.sort(recent);
   shelf.archived.sort(recent);
+  shelf.archivedPlans.sort(soon);
   return shelf;
+}
+
+/** 검색창은 책장의 표지가 이만큼보다 많을 때만 보여요 */
+export const SHELF_SEARCH_MIN = 7;
+
+/** 책장에 표지가 있는 여행 수 (여행 중 + 정리할 + 완성 + 보관한 지난 여행) */
+export function shelfSize(shelf: DiaryShelf): number {
+  return shelf.ongoing.length + shelf.tidy.length + shelf.complete.length + shelf.archived.length;
+}
+
+/** 책장을 이름·도시로 걸러요 (내 여행 검색과 같은 규칙: 공백으로 나눈 단어가 모두 들어 있어야 해요) */
+export function filterShelf(shelf: DiaryShelf, query: string): DiaryShelf {
+  const words = queryWords(query);
+  if (words.length === 0) return shelf;
+  const keep = (list: ShelfEntry[]) => list.filter((entry) => matchesWords(haystackOf(entry.trip), words));
+  return { ongoing: keep(shelf.ongoing), tidy: keep(shelf.tidy), complete: keep(shelf.complete), upcoming: shelf.upcoming, archived: keep(shelf.archived), archivedPlans: shelf.archivedPlans };
 }
 
 /** "4일 중 2일 기록" */

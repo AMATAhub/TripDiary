@@ -74,6 +74,7 @@
   }
 }
 .item {
+  position: relative;
   min-width: 0;
 }
 .book {
@@ -119,7 +120,7 @@
   position: absolute;
   top: 8px;
   left: 12px;
-  right: 8px;
+  right: 52px;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -176,6 +177,10 @@
   align-items: center;
   gap: 3px;
 }
+.bookPlan {
+  font-size: 12px;
+  color: var(--ink-2);
+}
 .cta {
   font-size: 12px;
   font-weight: 700;
@@ -183,6 +188,101 @@
 }
 .tone_archived .bookCover {
   filter: grayscale(0.5);
+}
+
+/* ───── 표지의 "더 보기" 메뉴 (표지 링크 옆 형제, 사진 오른쪽 위) ───── */
+.menuWrap {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+}
+.menuButton {
+  width: 40px;
+  height: 40px;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 150px;
+  padding: 6px;
+  border-radius: var(--radius-field);
+  background: var(--solid-card);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-shell);
+}
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--nav-track);
+}
+
+/* ───── 검색 (표지가 많을 때만) ───── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  max-width: 420px;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  padding: 0 8px 0 40px;
+}
+.searchIcon {
+  position: absolute;
+  left: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  color: var(--ink);
+}
+.searchInput:focus-visible {
+  box-shadow: none;
+}
+.search:has(.searchInput:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+.searchInput::placeholder {
+  color: var(--muted);
+}
+.found {
+  font-size: 12px;
+  color: var(--on-shell);
 }
 
 .progress {
