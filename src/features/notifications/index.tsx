@@ -9,7 +9,11 @@ import { groupReminders } from './model';
 import { useMarkRead, useReminders } from './useReminders';
 import styles from './notifications.module.css';
 
-const GROUP_ICON: Record<ReminderKind, LucideIcon> = { today: CalendarClock, departure: PlaneTakeoff, record: NotebookPen };
+const GROUP_ICON: Record<ReminderKind, LucideIcon> = {
+  today: CalendarClock,
+  departure: PlaneTakeoff,
+  record: NotebookPen,
+};
 const SETTINGS_PATH = '/settings?tab=notifications';
 
 function ReminderRow({ reminder, readIds, onRead }: { reminder: Reminder; readIds: readonly string[]; onRead: (ids: string[]) => void }) {
@@ -61,22 +65,28 @@ export default function NotificationsPage() {
 
   let content;
   if (status === 'loading') {
-    content = <Skeleton height={160} />;
+    content = <Skeleton height={160} className={styles.empty} />;
   } else if (!enabled) {
     content = (
-      <EmptyState
-        icon={BellOff}
-        title="여행 알림이 꺼져 있어요"
-        body="알림 설정에서 여행 알림을 켜면 출발 전과 여행 중 알려 드릴 내용이 여기에 모여요."
-        actions={
-          <LinkButton to={SETTINGS_PATH} variant="primary">
-            알림 설정 열기
-          </LinkButton>
-        }
-      />
+      <Card className={styles.empty}>
+        <EmptyState
+          icon={BellOff}
+          title="여행 알림이 꺼져 있어요"
+          body="알림 설정에서 여행 알림을 켜면 출발 전과 여행 중 알려 드릴 내용이 여기에 모여요."
+          actions={
+            <LinkButton to={SETTINGS_PATH} variant="primary">
+              알림 설정 열기
+            </LinkButton>
+          }
+        />
+      </Card>
     );
   } else if (reminders.length === 0) {
-    content = <EmptyState title="지금 알려 드릴 게 없어요" body="여행이 가까워지면 출발 알림이, 여행 중에는 오늘의 첫 일정이 여기에 나타나요." />;
+    content = (
+      <Card className={styles.empty}>
+        <EmptyState title="지금 알려 드릴 게 없어요" body="여행이 가까워지면 출발 알림이, 여행 중에는 오늘의 첫 일정이 여기에 나타나요." />
+      </Card>
+    );
   } else {
     content = (
       <div className={styles.groups}>
