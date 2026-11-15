@@ -115,6 +115,8 @@ async function recordWheel(page: Page): Promise<() => Promise<boolean[]>> {
 
 async function openHome(page: Page): Promise<void> {
   await openWith(page, 4);
+  // 모바일은 지도 카드가 첫 화면 아래라, 가까이 와야 지도를 불러와요
+  await page.locator('section[aria-labelledby="home-map"]').scrollIntoViewIfNeeded();
   await expect(worldSvg(page).locator('path').first()).toBeVisible();
   await worldSvg(page).scrollIntoViewIfNeeded();
   await nextFrames(page);

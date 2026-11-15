@@ -302,6 +302,8 @@ for (const mode of ['http500', 'abort'] as const) {
     for (const [path, section] of [['/', 'section[aria-labelledby="home-map"]'], ['/stats', 'main']] as const) {
       await openWith(page, 4, path);
       const scope = page.locator(section);
+      // 모바일 홈은 지도 카드가 첫 화면 아래라, 가까이 와야 지도 데이터를 받아요
+      await scope.first().scrollIntoViewIfNeeded();
       await expect(scope.getByRole('status').filter({ hasText: FAIL_MESSAGE }).first()).toBeVisible({ timeout: 15_000 });
     }
     // 기록은 그대로
@@ -434,6 +436,7 @@ test.describe('?debug=1 장애 스위치', () => {
     await page.reload();
     await debugReady(page);
     const map = page.locator('section[aria-labelledby="home-map"]');
+    await map.scrollIntoViewIfNeeded();
     await expect(map.getByRole('status').filter({ hasText: FAIL_MESSAGE })).toBeVisible({ timeout: 10_000 });
     expect((await map.boundingBox())?.height ?? 0, '지도 카드가 접히지 않아요').toBeGreaterThan(150);
     // 나머지 카드와 기록은 그대로
@@ -442,6 +445,7 @@ test.describe('?debug=1 장애 스위치', () => {
     await setFault(page, '오프라인', false);
     await page.reload();
     await debugReady(page);
+    await page.locator('section[aria-labelledby="home-map"]').scrollIntoViewIfNeeded();
     await expect(page.locator('section[aria-labelledby="home-map"] svg path').first()).toBeVisible();
   });
 
@@ -466,6 +470,7 @@ test.describe('?debug=1 장애 스위치', () => {
     await page.keyboard.press('Escape');
     await page.reload();
     await debugReady(page);
+    await page.locator('section[aria-labelledby="home-map"]').scrollIntoViewIfNeeded();
     await expect(page.locator('section[aria-labelledby="home-map"] svg path').first()).toBeVisible();
     const box = await page.locator('section[aria-labelledby="home-map"]').boundingBox();
     expect(box?.height ?? 0).toBeGreaterThan(150);
