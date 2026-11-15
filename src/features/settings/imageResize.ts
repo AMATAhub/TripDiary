@@ -13,23 +13,11 @@ export function validateImageFile(file: File): void {
   if (file.size === 0) throw new ProfileImageError('빈 파일이에요. 다른 사진을 골라 주세요.');
 }
 
-async function decode(file: File): Promise<{
-  source: CanvasImageSource;
-  width: number;
-  height: number;
-  release: () => void;
-}> {
+async function decode(file: File): Promise<{ source: CanvasImageSource; width: number; height: number; release: () => void }> {
   if (typeof createImageBitmap === 'function') {
     try {
-      const bitmap = await createImageBitmap(file, {
-        imageOrientation: 'from-image',
-      });
-      return {
-        source: bitmap,
-        width: bitmap.width,
-        height: bitmap.height,
-        release: () => bitmap.close(),
-      };
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      return { source: bitmap, width: bitmap.width, height: bitmap.height, release: () => bitmap.close() };
     } catch {
       // 아래 <img> 경로로 다시 시도
     }
@@ -40,12 +28,7 @@ async function decode(file: File): Promise<{
     image.decoding = 'async';
     image.src = url;
     await image.decode();
-    return {
-      source: image,
-      width: image.naturalWidth,
-      height: image.naturalHeight,
-      release: () => URL.revokeObjectURL(url),
-    };
+    return { source: image, width: image.naturalWidth, height: image.naturalHeight, release: () => URL.revokeObjectURL(url) };
   } catch {
     URL.revokeObjectURL(url);
     throw new ProfileImageError('사진을 열지 못했어요. 다른 사진을 골라 주세요.');
@@ -86,12 +69,7 @@ export async function resizeProfileImage(file: File): Promise<ResizedProfileImag
     };
     const full = await render(PROFILE_FULL_EDGE, 0.85);
     const thumb = await render(PROFILE_THUMB_EDGE, 0.8);
-    return {
-      full: full.blob,
-      thumb: thumb.blob,
-      width: full.width,
-      height: full.height,
-    };
+    return { full: full.blob, thumb: thumb.blob, width: full.width, height: full.height };
   } finally {
     decoded.release();
   }
