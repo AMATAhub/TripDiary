@@ -134,9 +134,10 @@ export function RegionGuideCard() {
         <SelectField label="지역 선택" hideLabel className={styles.regionSelect} value={region.id} onChange={pick} options={(country?.regions ?? [region]).map((entry) => ({ value: entry.id, label: entry.city }))} />
       </div>
       <ul key={region.id} ref={listRef} className={styles.regionTrack} aria-label={`${region.city}의 명소와 축제`} tabIndex={0} onKeyDown={onKeyDown} onScroll={SCROLL_END ? undefined : onScroll} onScrollEnd={SCROLL_END ? syncFromScroll : undefined} onPointerDown={release} onWheel={release} onFocus={(event) => { if (event.target !== event.currentTarget) release(); }}>
-        {region.items.map((item) => (
+        {region.items.map((item, index) => (
           <li key={item.id} className={styles.regionSlide}>
-            <Cover src={item.image} seed={item.name} sizes={SLIDE_SIZES} className={styles.regionCover} />
+            {/* 첫 카드는 첫 화면에 보이는 큰 사진(첫 실행 교토에서는 LCP)이라 바로 받아요. 나머지는 넘길 때 받아요 */}
+            <Cover src={item.image} seed={item.name} sizes={SLIDE_SIZES} priority={index === 0} className={styles.regionCover} />
             <div className={styles.regionScrim} />
             <div className={styles.regionKind}>
               <Chip variant="photo" icon={KIND_ICON[item.kind]}>
