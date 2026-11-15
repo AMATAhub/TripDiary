@@ -139,7 +139,7 @@ test.describe('CSP (vercel.json)', () => {
   // (앱은 동작해요: zod가 JIT 없이 느린 길로 가요.) zod의 소스 주석도 이 경우 `jitless`로 프로브를 건너뛰라고 해요.
   // 재현: vercel.json의 CSP를 문서 응답에 붙이고 홈을 열어 콘솔과 securitypolicyviolation 이벤트 확인 (이 테스트).
   // 고칠 곳: zod 스키마가 만들어지기 전에 `z.config({ jitless: true })` — 예: src/domain/types.ts 맨 위(첫 z.object보다 앞) 또는 main.tsx 첫 import.
-  test.fail('결함 D5: 운영 CSP에서 홈을 열면 위반·콘솔 오류가 0이어야 해요 (지금은 zod의 new Function 프로브가 위반을 만들어요)', async ({ page }) => {
+  test('결함 D5: 운영 CSP에서 홈을 열면 위반·콘솔 오류가 0이어야 해요 (지금은 zod의 new Function 프로브가 위반을 만들어요)', async ({ page }) => {
     await enforceCsp(page);
     await stubTiles(page);
     await openWith(page, 4, '/');

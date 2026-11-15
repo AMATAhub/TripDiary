@@ -522,7 +522,6 @@ for (const spec of [
     //  설정(/settings?tab=)도 같아요: onChange가 setParams라서 같은 증상이에요.
     //  재현: /explore → 선택된 탭 "여행지"에 Tab → ArrowRight → 포커스가 "여행지"에 남고 "공유 일정"이 선택돼요. 다시 ArrowRight를 누르면 선택된 값을 기준으로 돌아서 헷갈려요.
     //  고침: src/ui/primitives.tsx PillTabs — rAF 대신 선택된 탭이 바뀐 뒤(useEffect) 포커스하거나, 방향키로 이동할 때는 대상 탭 요소에 바로 focus().
-    test.fail(spec.name === '탐색' || spec.name === '설정', `${spec.name} PillTabs: 방향키 뒤 포커스가 이전 탭에 남아요 (선택이 주소 쿼리를 거쳐 늦게 바뀌어요)`);
     allowConsole(/Failed to load resource|ERR_/);
     await openWith(page, 4, '/');
     await page.goto(`${spec.path}${spec.path.includes('?') ? '&' : '?'}debug=1`);
@@ -547,7 +546,6 @@ for (const spec of [
 //  재현: /diary?trip=demo-kyoto → "방문 기록" 버튼에 Tab → Enter → Escape → document.activeElement가 body.
 //  고침: VisitDialog를 항상 마운트하고 open 속성으로 열고 닫거나, 닫기 전에 트리거(또는 data-return-focus 요소)로 focus()를 돌려줘요.
 test('키보드: 방문 기록 대화상자를 닫으면 열었던 버튼으로 포커스가 돌아와요', async ({ page, allowConsole }) => {
-  test.fail(true, '방문 기록 대화상자가 unmount되며 포커스가 body로 빠져요');
   allowConsole(/Failed to load resource|ERR_/);
   await openWith(page, 4, '/diary?trip=demo-kyoto');
   await expect(page.getByRole('main').getByRole('button', { name: '방문 기록', exact: true }).first()).toBeVisible();
@@ -561,7 +559,6 @@ test('키보드: 방문 기록 대화상자를 닫으면 열었던 버튼으로 
 //  재현: /explore?tab=shared → "내 일정 공유하기"에 Tab → Enter → Escape → document.activeElement가 body.
 //  고침: 항상 마운트된 하나의 <Dialog open={...}>를 두고 내용만 단계별로 바꾸거나, 열 때 document.activeElement를 저장했다가 닫을 때 focus().
 test('키보드: 공유 대화상자(여행 고르기)를 닫으면 "내 일정 공유하기"로 포커스가 돌아와요', async ({ page, allowConsole }) => {
-  test.fail(true, '공유 대화상자가 unmount되며 포커스가 body로 빠져요');
   allowConsole(/Failed to load resource|ERR_/);
   await openWith(page, 4, '/explore?tab=shared');
   await expect(page.getByRole('button', { name: '내 일정 공유하기' }).first()).toBeVisible();
@@ -570,7 +567,6 @@ test('키보드: 공유 대화상자(여행 고르기)를 닫으면 "내 일정 
 });
 
 test('키보드: 공유 미리보기를 닫으면 "내 일정 공유하기"로 포커스가 돌아와요', async ({ page, allowConsole }) => {
-  test.fail(true, '공유 미리보기 단계에서 닫으면 포커스가 body로 빠져요');
   allowConsole(/Failed to load resource|ERR_/);
   await openWith(page, 4, '/explore?tab=shared');
   const share = page.getByRole('button', { name: '내 일정 공유하기' }).first();

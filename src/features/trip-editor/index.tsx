@@ -30,6 +30,7 @@ import {
   sanitizeBudget,
   serializeDraft,
   timezoneOptions,
+  timezoneSummary,
   validateForm,
 } from './model';
 import styles from './editor.module.css';
@@ -122,6 +123,8 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   const [form, setForm] = useState<TripForm>(seed.restored ?? seed.initial);
   const [restored, setRestored] = useState(seed.restored !== null);
   const [picking, setPicking] = useState(false);
+  // 새 여행은 날짜를 고르기 전까지 범위를 미리 칠하지 않아요 (주소로 받은 날짜·이어 쓰는 글은 이미 고른 것으로 봐요)
+  const [datesChosen, setDatesChosen] = useState(() => Boolean(trip) || params.has('start') || (seed.restored !== null && (seed.restored.startDate !== seed.initial.startDate || seed.restored.endDate !== seed.initial.endDate)));
   const [clamped, setClamped] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [schemaErrors, setSchemaErrors] = useState<FormErrors>({});
@@ -140,7 +143,13 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   }, [form, key, base, seed.initial]);
 
   const update = (patch: Partial<TripForm>) => setForm((current) => ({ ...current, ...patch }));
-  const errors = useMemo<FormErrors>(() => (submitted ? { ...validateForm(form, { picking }), ...schemaErrors } : {}), [submitted, form, picking, schemaErrors]);
+  const check = (): FormErrors => {
+    const found = validateForm(form, { picking });
+    if (!datesChosen && !found.dates) found.dates = '떠나는 날과 돌아오는 날을 달력에서 골라 주세요.';
+    return found;
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const errors = useMemo<FormErrors>(() => (submitted ? { ...check(), ...schemaErrors } : {}), [submitted, form, picking, datesChosen, schemaErrors]);
   const tzOptions = useMemo(() => timezoneOptions(form.timezone), [form.timezone]);
   const nights = countDays(form.startDate, form.endDate) - 1;
   const outside = useMemo(() => (trip ? outsideRangeCounts(trip, form.startDate, form.endDate) : null), [trip, form.startDate, form.endDate]);
@@ -162,6 +171,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   const onRange = (selection: RangeSelection) => {
     setForm((current) => ({ ...current, startDate: selection.start, endDate: selection.end }));
     setPicking(selection.picking);
+    setDatesChosen(true);
     setClamped(false);
   };
 
@@ -170,7 +180,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     if (lockRef.current) return;
     setSubmitted(true);
     setSchemaErrors({});
-    const found = validateForm(form, { picking });
+    const found = check();
     if (Object.keys(found).length > 0) {
       focusField(firstInvalid(found));
       return;
@@ -271,16 +281,16 @@ function EditorForm({ trip }: { trip: Trip | null }) {
             <div className={styles.summary} id={FIELD_ID.dates} aria-live="polite">
               <div>
                 <span className={styles.summaryLabel}>떠나는 날</span>
-                <strong>{dateLabel(form.startDate)}</strong>
+                <strong>{datesChosen ? dateLabel(form.startDate) : '날짜를 골라 주세요'}</strong>
               </div>
               <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
               <div>
                 <span className={styles.summaryLabel}>돌아오는 날</span>
-                <strong>{picking ? '날짜를 눌러 주세요' : dateLabel(form.endDate)}</strong>
+                <strong>{!datesChosen ? '—' : picking ? '날짜를 눌러 주세요' : dateLabel(form.endDate)}</strong>
               </div>
-              <span className={styles.badge}>{nights <= 0 ? '당일 · 1일' : `${nights}박 ${nights + 1}일`}</span>
+              {datesChosen ? <span className={styles.badge}>{nights <= 0 ? '당일 · 1일' : `${nights}박 ${nights + 1}일`}</span> : null}
             </div>
-            <RangeCalendar value={{ start: form.startDate, end: form.endDate, picking }} onChange={onRange} today={today} onClamp={() => setClamped(true)} invalid={Boolean(errors.dates)} />
+            <RangeCalendar value={{ start: form.startDate, end: form.endDate, picking }} onChange={onRange} today={today} onClamp={() => setClamped(true)} invalid={Boolean(errors.dates)} empty={!datesChosen} />
             {clamped ? <Note tone="warn">한 여행은 최대 120일까지예요. 120일에 맞춰 골랐어요.</Note> : null}
             {errors.dates ? <Note tone="error">{errors.dates}</Note> : null}
             {outside && outside.total > 0 ? <Note tone="warn">{outsideMessage(outside)}</Note> : null}
@@ -390,6 +400,9 @@ function EditorForm({ trip }: { trip: Trip | null }) {
 
           {errors.form ? <Note tone="error">{errors.form}</Note> : null}
 
+          <p className={styles.settingsLine}>
+            {[form.companionStyle || '동행 미정', `${form.dayStart}–${form.dayEnd}`, timezoneSummary(form.timezone, form.destinations, form.startDate)].join(' · ')}
+          </p>
           <div className={styles.actions}>
             {trip ? (
               <Button variant="danger" icon={Trash2} onClick={remove} className={styles.deleteButton}>

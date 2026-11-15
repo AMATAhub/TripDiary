@@ -28,13 +28,24 @@ function readEnv(key: string): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
+/** 출처 링크는 https 주소만 받아요 (javascript: 등은 버려요). */
+function safeHttpsUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function getTileConfig(): TileConfig {
   const custom = readEnv('VITE_MAP_TILE_URL');
   if (!custom || !custom.startsWith('https://') || !custom.includes('{z}')) return OSM_TILES;
   return {
     url: custom,
     attribution: readEnv('VITE_MAP_TILE_ATTRIBUTION') ?? '지도 타일 제공자',
-    attributionUrl: readEnv('VITE_MAP_TILE_ATTRIBUTION_URL') ?? new URL(custom.replace(/\{[a-z]\}/g, '0')).origin,
+    attributionUrl: safeHttpsUrl(readEnv('VITE_MAP_TILE_ATTRIBUTION_URL')) ?? new URL(custom.replace(/\{[a-z]\}/g, '0')).origin,
     maxZoom: 19,
     subdomains: 'abc',
   };

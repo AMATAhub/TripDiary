@@ -42,13 +42,15 @@ interface Props {
   onClamp?: () => void;
   describedBy?: string;
   invalid?: boolean;
+  /** 아직 날짜를 고르지 않았어요. 기본 범위를 칠하지 않아요. */
+  empty?: boolean;
 }
 
 /**
  * 두 달 범위 달력.
  * 선택: 시작일 → 종료일 클릭 / 포인터 드래그(마우스·터치) / 키보드(방향키 이동, Enter·Space 선택, PageUp·PageDown 달 이동, Esc 선택 중단).
  */
-export function RangeCalendar({ value, onChange, today, onClamp, describedBy, invalid }: Props) {
+export function RangeCalendar({ value, onChange, today, onClamp, describedBy, invalid, empty }: Props) {
   const monthCount = useMonthCount();
   const [view, setView] = useState<LocalDate>(() => startOfMonth(value.start));
   const [focusDate, setFocusDate] = useState<LocalDate>(value.start);
@@ -71,7 +73,7 @@ export function RangeCalendar({ value, onChange, today, onClamp, describedBy, in
   }, [focusDate, first]);
 
   const live = dragging && dragging.moved ? dragRange(dragging.anchor, dragging.current).range : null;
-  const shownRange = live ? { start: live.start, end: live.end } : previewRange(value, value.picking ? (hover ?? focusDate) : null);
+  const shownRange = live ? { start: live.start, end: live.end } : empty ? { start: '9999-12-31', end: '0000-01-01' } : previewRange(value, value.picking ? (hover ?? focusDate) : null);
   const picking = value.picking && !live;
 
   const apply = (result: { range: RangeSelection; clamped: boolean }) => {
@@ -217,7 +219,7 @@ export function RangeCalendar({ value, onChange, today, onClamp, describedBy, in
                               className={cx(styles.day, (isStart || isEnd) && styles.dayEdge, date === today && styles.dayToday)}
                               data-date={date}
                               tabIndex={date === tabDate ? 0 : -1}
-                              aria-label={`${formatFullDate(date)} ${weekdayKo(date)}요일${role ? `, ${role}` : ''}${date === today ? ', 오늘' : ''}`}
+                              aria-label={`${day} ${weekdayKo(date)}요일, ${formatFullDate(date)}${role ? `, ${role}` : ''}${date === today ? ', 오늘' : ''}`}
                               aria-current={date === today ? 'date' : undefined}
                               onClick={(event) => onDayClick(event, date)}
                               onFocus={() => setFocusDate(date)}
@@ -236,7 +238,7 @@ export function RangeCalendar({ value, onChange, today, onClamp, describedBy, in
         })}
       </div>
       <p className="sr-only" role="status">
-        {formatFullDate(value.start)}부터 {formatFullDate(value.end)}까지{picking ? ', 돌아오는 날을 고르는 중' : ' 선택됨'}
+        {empty ? '아직 고른 날짜가 없어요.' : `${formatFullDate(value.start)}부터 ${formatFullDate(value.end)}까지${picking ? ', 돌아오는 날을 고르는 중' : ' 선택됨'}`}
       </p>
       <p className={styles.calFoot}>
         최대 {LIMITS.maxTripDays}일까지 고를 수 있어요.

@@ -39,7 +39,7 @@
 /* ───── 여행 띠 ───── */
 .banner {
   position: relative;
-  min-height: 150px;
+  min-height: 92px;
   border-radius: var(--radius-card);
   overflow: hidden;
   color: var(--on-photo);
@@ -47,7 +47,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  padding: var(--pad-card);
+  padding: 12px 16px;
 }
 .bannerCover {
   position: absolute;
@@ -67,13 +67,13 @@
   min-width: 0;
 }
 .bannerName {
-  font-size: var(--fs-display-1);
-  line-height: 1.1;
-  margin-top: 4px;
+  font-size: var(--fs-display-3);
+  line-height: 1.15;
+  margin-top: 2px;
   overflow-wrap: anywhere;
 }
 .bannerMeta {
-  font-size: var(--fs-body);
+  font-size: 12px;
   opacity: 0.95;
 }
 .bannerStats {
@@ -82,7 +82,7 @@
   font-size: 12px;
 }
 .bannerStats strong {
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 700;
   margin-right: 3px;
 }
@@ -856,7 +856,7 @@
   .banner {
     flex-direction: column;
     align-items: stretch;
-    min-height: 170px;
+    min-height: 110px;
   }
   .bannerActions {
     justify-content: flex-start;
@@ -875,4 +875,17 @@
   .lightStage {
     height: min(36dvh, 300px);
   }
+}
+
+/* 파일 없이 정보만 있는 사진 자리 표시 */
+.thumbMissing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
 }

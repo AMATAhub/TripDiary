@@ -88,19 +88,7 @@ async function visit(page: Page, path: string, scheme: Scheme): Promise<void> {
 //  - 캘린더: src/features/calendar/MonthGrid.tsx  div[role=gridcell][aria-label="11월 1일 일요일"] — 보이는 숫자 span은 aria-hidden.
 //  - 다이어리 날짜 칩: src/features/diary/DayNav.tsx  button[aria-label="1일 차, 2026년 10월 22일, 기록 있음"] — 보이는 글자 "1일10.22"(span 사이 공백 없음).
 //  고침: 이름을 보이는 숫자 + 공백으로 시작하게 하거나("1 일요일, 2026년 11월"; 브라우저에서 확인함), aria-label을 지우고 span 사이에 공백을 둬요.
-const DATE_LABEL = '날짜 버튼의 이름이 보이는 글자로 시작하지 않아요 (label-content-name-mismatch, serious)';
-const KNOWN: Record<string, string> = {
-  '새 여행|빈 여행장': DATE_LABEL,
-  '새 여행|데모 데이터': DATE_LABEL,
-  '여행 수정|데모 데이터': DATE_LABEL,
-  '캘린더|빈 여행장': DATE_LABEL,
-  '캘린더|데모 데이터': DATE_LABEL,
-  '다이어리 (하루 기록)|데모 데이터': DATE_LABEL,
-  '다이어리 (사진 앨범)|데모 데이터': DATE_LABEL,
-  '다이어리 (지도)|데모 데이터': DATE_LABEL,
-  '다이어리 지도|지도 타일 차단': DATE_LABEL,
-  '다이어리 (하루 기록)|저장 실패': DATE_LABEL,
-};
+const KNOWN: Record<string, string> = {};
 
 // ───────────── 화면 목록 ─────────────
 /** 탭이 있을 때만 눌러요 (빈 여행장에는 탭이 없는 화면도 있어요) */

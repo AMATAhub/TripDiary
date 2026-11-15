@@ -175,7 +175,7 @@ describe('타일 설정 환경변수', () => {
 
   // 결함 D4(낮음): VITE_MAP_TILE_ATTRIBUTION_URL은 검사 없이 <a href>에 들어가요(src/ui/TileMap.tsx). 빌드 때 배포자가 넣는 값이라
   // 위험은 작지만, `javascript:`가 들어가면 그대로 링크가 돼요. 고칠 곳: src/platform/mapTiles.ts getTileConfig — attributionUrl도 https만 통과시켜요.
-  it.fails('결함 D4: 출처 링크 환경변수는 https만 통과해요', () => {
+  it('결함 D4: 출처 링크 환경변수는 https만 통과해요', () => {
     vi.stubEnv('VITE_MAP_TILE_URL', 'https://tiles.example.com/{z}/{x}/{y}.png');
     vi.stubEnv('VITE_MAP_TILE_ATTRIBUTION_URL', 'javascript:alert(1)');
     expect(getTileConfig().attributionUrl).not.toMatch(/^javascript:/i);

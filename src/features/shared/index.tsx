@@ -182,7 +182,7 @@ function Detail({ shared, mode, saved, actions, previewTripId }: { shared: Share
             <h1 className={`display ${styles.heroPlace}`}>{first?.city ?? sharedPlace(shared)}</h1>
             {first?.country ? <p className={styles.fine}>{first.country}</p> : null}
           </div>
-          <p className={`display ${styles.heroTitle}`}>{shared.title}</p>
+          <p className={styles.heroTitle}>{shared.title}</p>
           <div className={styles.chips}>
             <Chip variant="lime">{shared.days}일</Chip>
             <Chip>{Number(shared.month.slice(5, 7))}월</Chip>

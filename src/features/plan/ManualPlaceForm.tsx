@@ -54,7 +54,7 @@ export function ManualPlaceForm({ trip, onSubmit, onCancel }: { trip: Trip; onSu
         <TextField label="위도 (선택)" inputMode="decimal" value={lat} onChange={setLat} onEnter={submit} placeholder="35.0116" error={errors.coords} />
         <TextField label="경도 (선택)" inputMode="decimal" value={lng} onChange={setLng} onEnter={submit} placeholder="135.7681" />
       </div>
-      <p className={styles.fineNote}>좌표가 없으면 지도에 보이지 않고, 이동 시간은 기본 추정(20분)으로 계산해요. 영업시간은 담은 뒤 확인해서 넣을 수 있어요.</p>
+      <p className={styles.fineNote}>좌표가 없으면 지도에 안 보이고 이동 시간은 20분(추정)으로 잡아요.</p>
       <div className={styles.formActions}>
         <Button variant="quiet" size="sm" onClick={onCancel}>
           닫기

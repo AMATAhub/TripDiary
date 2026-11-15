@@ -7,7 +7,7 @@ import { type AutoScheduleResult, type Conflict, autoSchedule, conflictsByItem, 
 import { tripStatus } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { getNow } from '@/platform/clock';
-import { Button, Card, EmptyState, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton } from '@/ui';
+import { Button, Card, Chip, EmptyState, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton } from '@/ui';
 import { PlaceSearch } from './PlaceSearch';
 import { PlanMap } from './PlanMap';
 import { RecommendDialog } from './RecommendDialog';
@@ -183,7 +183,9 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
           <PlanMap trip={trip} date={tab === 'schedule' ? date : null} selectedId={selectedPlaceId} onSelect={(id) => select(id, true)} />
           <ConflictPanel conflicts={conflicts} onOpen={openConflict} far={far} destinationNames={trip.destinations.map((destination) => destination.city).join('·')} />
           <UnplacedPanel trip={trip} unplaced={background.unplaced} actions={actions} defaultDate={defaultDate} onSelect={(id) => select(id, true)} />
-          <p className={styles.fineNote}>추천은 초안이에요. 이동 시간은 직선거리로 계산한 추정이고, 확인 안 된 영업시간과 샘플 정보는 따로 표시해요. 직접 정한 시간은 바꾸지 않아요.</p>
+          <p className={styles.fineNote}>
+            <Chip variant="dashed">추정</Chip> 이동 시간은 직선거리로 계산해요. 직접 정한 시간은 그대로 둬요.
+          </p>
         </div>
       </div>
 

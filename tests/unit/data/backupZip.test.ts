@@ -291,15 +291,23 @@ describe('applyBackup with a ZIP', () => {
     expect(await target.getPhotoBlob('ph_profile', 'full')).toBeDefined();
   });
 
-  it('plain JSON import keeps the old behaviour: no files → photo metadata and covers are dropped', async () => {
+  it('plain JSON import keeps photo metadata as fileMissing, and a later ZIP import fills the files in', async () => {
     const { store } = await sourceStore();
     const parsed = await parseBackupFile(new File([await exportBackup(store.getState()).blob.text()], 'backup.json'));
     expect(parsed).toMatchObject({ ok: true, container: 'json' });
     if (parsed.ok) expect(parsed.summary).toContain('사진 파일은 백업에 들어 있지 않아요');
     const target = await fresh();
     const result = await applyBackup(target, parsed, 'append');
-    expect(result).toMatchObject({ ok: true, added: 1, photosAdded: 0, photosRestored: 0, photosWithoutFile: 3 });
-    expect(result.message).toContain('사진 3장은 파일이 없어 옮기지 않았어요.');
-    expect(target.getTrip('trip_paris')!.cover).toBeUndefined();
+    expect(result).toMatchObject({ ok: true, added: 1, photosAdded: 3, photosRestored: 0, photosWithoutFile: 3 });
+    expect(result.message).toContain('사진 3장은 파일 없이 정보만 가져왔어요.');
+    expect(target.getState().photos).toHaveLength(3);
+    expect(target.getState().photos.every((item) => item.fileMissing === true)).toBe(true);
+    // 같은 여행의 사진 백업(ZIP)을 가져오면 파일이 채워지고 표시가 사라져요.
+    const zip = await parseBackupFile(await zipFileOf(store));
+    const filled = await applyBackup(target, zip, 'append');
+    expect(filled).toMatchObject({ ok: true, photosRestored: 3 });
+    expect(target.getState().photos).toHaveLength(3);
+    expect(target.getState().photos.some((item) => item.fileMissing)).toBe(false);
+    for (const item of target.getState().photos) expect(await target.getPhotoBlob(item.id, 'full')).toBeDefined();
   });
 });

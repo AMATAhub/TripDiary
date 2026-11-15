@@ -18,7 +18,7 @@ export function SharedDays({ shared }: { shared: Pick<SharedItinerary, 'items' |
         return (
           <Card key={group.day} as="article" label={formatDayNumber(group.day)} className={styles.day}>
             <div className={styles.dayHead}>
-              <h3 className={styles.dayTitle}>{formatDayNumber(group.day)}</h3>
+              <h2 className={styles.dayTitle}>{formatDayNumber(group.day)}</h2>
               <span className={styles.dayCount}>{group.items.length > 0 ? `${group.items.length}곳` : '쉬는 날'}</span>
             </div>
             {group.items.length === 0 ? (

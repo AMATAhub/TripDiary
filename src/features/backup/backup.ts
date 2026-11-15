@@ -39,7 +39,7 @@ import {
 } from './photoArchive';
 import { photoIdOf, sanitizeImageRef, sanitizeTrip } from './sanitize';
 import { looksLikeZip } from './zip';
-import { PROFILE_PHOTO_TRIP_ID } from '@/domain/types';
+import { PROFILE_PHOTO_TRIP_ID, defaultPreferences } from '@/domain/types';
 
 export type { SkipReason } from '@/domain/legacy';
 
@@ -473,7 +473,9 @@ function parseNewFormat(data: Record<string, unknown>, fileName: string): Parsed
 function parseLegacyFormat(data: Record<string, unknown>, fileName: string): ParsedBackup {
   if (data.version !== LEGACY_SCHEMA_VERSION || !Array.isArray(data.trips)) return fail('unsupported-version', fileName, BACKUP_MESSAGES.unsupportedLegacy);
   if (data.trips.length === 0) return fail('empty', fileName, BACKUP_MESSAGES.empty);
-  const { trips, skipped } = convertLegacyTrips(data.trips, { now: getNow().toISOString() }, MAX_LEGACY_TRIPS);
+  // 변환 결과가 가져올 때마다 달라지지 않게, 새로 찍는 시각은 파일에 적힌 만든 시각을 써요 (같은 파일 → 같은 여행).
+  const fileTime = typeof data.createdAt === 'string' && Number.isFinite(Date.parse(data.createdAt)) ? new Date(Date.parse(data.createdAt)).toISOString() : undefined;
+  const { trips, skipped } = convertLegacyTrips(data.trips, { now: fileTime ?? getNow().toISOString() }, MAX_LEGACY_TRIPS);
   if (trips.length === 0) return fail('no-valid-trips', fileName, BACKUP_MESSAGES.noValidTrips, skipped);
   const exportedAt = typeof data.createdAt === 'string' ? data.createdAt.slice(0, 40) : undefined;
   return done('ttotteona-legacy-v1', fileName, trips, [], skipped, undefined, exportedAt);
@@ -544,7 +546,7 @@ export interface ApplyResult {
   failed: number;
   /** 이 기기에 사진 파일이 남아 있어서 함께 연결한 사진 정보 수 */
   photosAdded: number;
-  /** 파일이 이 기기에도 백업에도 없어 옮기지 않은 사진 정보 수 */
+  /** 파일이 이 기기에도 백업에도 없는 사진 정보 수 (대부분 "파일 없음"으로 표시해 가져와요) */
   photosWithoutFile: number;
   /** ZIP의 사진 파일로 되살린 사진 수 */
   photosRestored: number;
@@ -579,6 +581,15 @@ const applied = new WeakMap<object, Promise<ApplyResult>>();
  *   여행의 사진과 id가 겹치는 사진은 새 id를 받고 참조도 같이 바뀌어요. 같은 여행에 같은 SHA-256 사진이
  *   이미 있으면 건너뛰어요.
  */
+/** 이름·테마·알림 등 사용자가 바꾼 설정이 하나도 없는 상태인지 (updatedAt은 빼고 기본값과 비교) */
+function isUntouchedPreferences(current: Preferences): boolean {
+  const { updatedAt: _a, ...now } = current;
+  const { updatedAt: _b, ...base } = defaultPreferences();
+  void _a;
+  void _b;
+  return JSON.stringify(now) === JSON.stringify(base);
+}
+
 export function applyBackup(store: AppStore, parsed: ParsedBackup, mode: ApplyMode = 'append', options: ApplyOptions = {}): Promise<ApplyResult> {
   const existing = applied.get(parsed);
   if (existing) return existing;
@@ -608,6 +619,8 @@ function emptyResult(mode: ApplyMode, message: string): ApplyResult {
 }
 
 interface QueuedPhoto {
+  /** 이미 있는 "파일 없음" 사진에 파일만 채우는 항목 */
+  fill?: boolean;
   sourceId: string;
   meta: PhotoMeta;
   files: ArchivePhotoFiles;
@@ -620,7 +633,7 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode, 
   const current = new Map(state.trips.map((trip) => [trip.id, trip] as const));
   const knownPhotos = new Map(state.photos.map((photo) => [photo.id, photo] as const));
 
-  // 사진 정보는 이 기기에 파일이 남아 있거나 ZIP에 파일이 있을 때만 연결해요 (파일 없는 사진 칸이 생기지 않게).
+  // 사진 정보는 파일이 없어도 가져오되 "파일 없음"으로 표시해요 (앨범에는 자리 표시가 나와요).
   const keptTripIds = new Set<string>();
   /** 파일 속 여행 id → 이 기기에서의 여행 id (그대로 / 새 id / 이미 있는 여행) */
   const tripTarget = new Map<string, string>();
@@ -631,7 +644,9 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode, 
   for (const source of parsed.trips) {
     const trip = structuredClone(source);
     const mine = current.get(trip.id);
-    if (mine && mine.rev === trip.rev && mine.updatedAt === trip.updatedAt) {
+    // 원본 형식은 같은 id면 같은 여행으로 봐요 (원본 앱에서 옮겨 온 여행을 같은 백업으로 다시 가져와도 한 벌만 있어요).
+    const sameLegacy = !!mine && mode === 'append' && parsed.format === 'ttotteona-legacy-v1';
+    if (mine && (sameLegacy || (mine.rev === trip.rev && mine.updatedAt === trip.updatedAt))) {
       alreadyPresent += 1;
       tripTarget.set(source.id, source.id);
       continue;
@@ -660,26 +675,61 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode, 
   const hashOwner = new Map<string, string>();
   for (const photo of state.photos) if (photo.hash) hashOwner.set(`${photo.tripId}|${photo.hash}`, photo.id);
   let photosWithoutFile = 0;
+  /** 정보만 가져와 "파일 없음"으로 표시한 사진 수 */
+  let photosInfoOnly = 0;
   let photosAlreadyPresent = 0;
   for (const photo of parsed.photos) {
     const profile = photo.tripId === PROFILE_PHOTO_TRIP_ID;
     if (profile && (!wantAvatar || photo.id !== avatarId)) continue;
     const files = archive?.files.get(photo.id);
     if (!files) {
-      // 파일 없는 사진 정보(JSON 백업): 이 기기에 같은 사진 파일이 남아 있을 때만 연결해요.
-      if (knownPhotos.has(photo.id)) continue;
-      if (!profile && !keptTripIds.has(photo.tripId)) {
+      // 파일 없는 사진 정보(JSON 백업): 정보와 일정 연결은 그대로 가져오고 "파일 없음"으로 표시해요.
+      // 이 기기에 같은 사진 파일이 남아 있으면 그 파일에 이어 붙이고, 나중에 사진 백업(ZIP)을 가져오면 파일이 채워져요.
+      if (profile) {
+        if (knownPhotos.has(photo.id)) continue;
+        let profileBlob: Blob | undefined;
+        try {
+          profileBlob = await store.getPhotoBlob(photo.id, 'full');
+        } catch {
+          profileBlob = undefined;
+        }
+        if (profileBlob) linked.push(photo);
+        else photosWithoutFile += 1;
+        continue;
+      }
+      const target = tripTarget.get(photo.tripId);
+      if (!target) {
         photosWithoutFile += 1;
         continue;
       }
-      let blob: Blob | undefined;
-      try {
-        blob = await store.getPhotoBlob(photo.id, 'full');
-      } catch {
-        blob = undefined;
+      const local = knownPhotos.get(photo.id);
+      const movedTrip = target !== photo.tripId;
+      if (local && !movedTrip && local.tripId === target) continue;
+      const hashKey = photo.hash ? `${target}|${photo.hash}` : '';
+      const owner = hashKey ? hashOwner.get(hashKey) : undefined;
+      if (owner) {
+        photosAlreadyPresent += 1;
+        idMap.set(photo.id, owner);
+        continue;
       }
-      if (blob) linked.push(photo);
-      else photosWithoutFile += 1;
+      const id = movedTrip || local ? newId('ph') : photo.id;
+      if (hashKey) hashOwner.set(hashKey, id);
+      let blob: Blob | undefined;
+      if (!movedTrip && !local) {
+        try {
+          blob = await store.getPhotoBlob(photo.id, 'full');
+        } catch {
+          blob = undefined;
+        }
+      }
+      const { fileMissing: _flag, ...clean } = photo;
+      void _flag;
+      linked.push(blob ? { ...clean, id, tripId: target } : { ...clean, id, tripId: target, fileMissing: true });
+      if (id !== photo.id) idMap.set(photo.id, id);
+      if (!blob) {
+        photosWithoutFile += 1;
+        photosInfoOnly += 1;
+      }
       continue;
     }
     const target = profile ? PROFILE_PHOTO_TRIP_ID : tripTarget.get(photo.tripId);
@@ -690,6 +740,11 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode, 
     const local = knownPhotos.get(photo.id);
     const movedTrip = target !== photo.tripId;
     if (local && !movedTrip && local.tripId === target) {
+      if (local.fileMissing) {
+        // 정보만 있던 사진: 같은 id에 파일을 채워요.
+        queue.push({ sourceId: photo.id, meta: { ...photo, ...local }, files, fill: true });
+        continue;
+      }
       photosAlreadyPresent += 1;
       continue;
     }
@@ -720,7 +775,8 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode, 
         if (!read.ok) photosDamaged += 1;
         else {
           try {
-            await store.addPhoto(item.meta, { full: read.full, thumb: read.thumb });
+            if (item.fill) await store.attachPhotoFiles(item.meta.id, { full: read.full, thumb: read.thumb });
+            else await store.addPhoto(item.meta, { full: read.full, thumb: read.thumb });
           } catch {
             /* 아래에서 실제로 들어갔는지 봐요 */
           }
@@ -778,6 +834,18 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode, 
     } catch {
       preferencesRestored = false;
     }
+  } else if (parsed.preferences && isUntouchedPreferences(state.preferences)) {
+    // 추가 모드: 이 기기의 설정이 아직 기본값이면 백업의 설정(프로필 이름 등)을 되살려요. 이미 바꾼 설정은 건드리지 않아요.
+    // 권한 상태는 브라우저가 정하는 값이라 이 기기 것을 그대로 둬요.
+    const backup = parsed.preferences;
+    const prefs = { ...backup, avatar: fixRef(backup.avatar) ?? state.preferences.avatar, permissions: state.preferences.permissions };
+    try {
+      store.updatePreferences(() => prefs);
+      await store.flush();
+      preferencesRestored = true;
+    } catch {
+      preferencesRestored = false;
+    }
   } else if (wantAvatar && parsed.preferences) {
     const avatar = fixRef(parsed.preferences.avatar);
     if (avatar) {
@@ -795,12 +863,14 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode, 
   else parts.push('새로 추가한 여행이 없어요. 기존 기록은 그대로예요.');
   if (renamed > 0) parts.push(`같은 여행이 있어서 ${renamed}개는 이름 뒤에 ‘(가져옴)’을 붙여 따로 넣었어요.`);
   if (alreadyPresent > 0) parts.push(`${alreadyPresent}개는 이미 있어서 건너뛰었어요.`);
+  if (preferencesRestored && mode === 'append') parts.push('프로필 이름 등 설정도 되살렸어요.');
   if (failed > 0) parts.push(`${failed}개는 형식이 맞지 않아 넣지 못했어요.`);
   if (restoredIds.length > 0) parts.push(`사진 ${restoredIds.length}장을 파일까지 되살렸어요.`);
   if (photosAlreadyPresent > 0) parts.push(`이미 있는 사진 ${photosAlreadyPresent}장은 건너뛰었어요.`);
   if (photosDamaged > 0) parts.push(`사진 ${photosDamaged}장은 파일이 손상됐거나 사진이 아니어서 넣지 못했어요.`);
   if (photosSaveFailed > 0) parts.push(`사진 ${photosSaveFailed}장은 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.`);
-  if (photosWithoutFile > 0) parts.push(`사진 ${photosWithoutFile}장은 파일이 없어 옮기지 않았어요.`);
+  if (photosInfoOnly > 0) parts.push(`사진 ${photosInfoOnly}장은 파일 없이 정보만 가져왔어요. 사진 백업(ZIP)을 가져오면 파일이 채워져요.`);
+  if (photosWithoutFile > photosInfoOnly) parts.push(`사진 ${photosWithoutFile - photosInfoOnly}장은 파일이 없어 옮기지 않았어요.`);
   return {
     ok: true,
     mode,

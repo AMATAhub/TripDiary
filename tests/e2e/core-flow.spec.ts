@@ -451,7 +451,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await backupCard.getByRole('button', { name: '가져오기', exact: true }).click();
     await expect(backupCard).toContainText('1개 여행을 새로 추가했어요.');
     // 사진 파일은 JSON 백업에 들어 있지 않아요. 그 사실을 숨기지 않고 알려야 해요. (사진까지 돌아오는지는 아래 test.fail에서 따로 봐요)
-    await expect(backupCard).toContainText('사진 3장은 파일이 없어 옮기지 않았어요.');
+    await expect(backupCard).toContainText('사진 3장은 파일 없이 정보만 가져왔어요.');
     await shot('restored');
     await goHome(page);
     await expect(homeCard(page, 'home-past')).toContainText(`도쿄, 일본${dates.month}월 3 – 6일`);

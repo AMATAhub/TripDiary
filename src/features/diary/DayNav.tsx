@@ -54,10 +54,10 @@ export function DayNav({ trip, date, dates, recorded, today, onDate }: Props) {
                 type="button"
                 className={cx(styles.dayChip, value === date && styles.dayChipActive)}
                 aria-current={value === date ? 'date' : undefined}
-                aria-label={`${formatDayNumber(index + 1)}, ${y}년 ${m}월 ${d}일${has ? ', 기록 있음' : ''}`}
+                aria-label={`${formatDayNumber(index + 1, true)} ${m}.${d}, ${formatDayNumber(index + 1)}, ${y}년 ${m}월 ${d}일${has ? ', 기록 있음' : ''}`}
                 onClick={() => onDate(value)}
               >
-                <span className={styles.dayChipNum}>{formatDayNumber(index + 1, true)}</span>
+                <span className={styles.dayChipNum}>{formatDayNumber(index + 1, true)}</span>{' '}
                 <span>
                   {m}.{d}
                 </span>

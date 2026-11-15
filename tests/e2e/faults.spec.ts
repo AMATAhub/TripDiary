@@ -166,7 +166,7 @@ test.describe('오프라인', () => {
   // 결함 D1: React.lazy가 실패한 import를 기억해서, 다시 연결돼도 "다시 시도"·재이동이 새로고침 전까지 계속 실패해요.
   // 재현: 홈에서 오프라인 → 통계 이동(안내 표시) → 온라인 → "다시 시도" 클릭 → 그대로 안내.
   // 고칠 곳: src/app/routes.tsx lazyRoute — 실패하면 lazy 인스턴스를 새로 만들거나(`useState`로 key) import를 다시 호출하게 해야 해요.
-  test.fail('결함 D1: 다시 연결된 뒤 "다시 시도"를 누르면 못 받은 화면이 열려야 해요', async ({ page, context, allowConsole }) => {
+  test('결함 D1: 다시 연결된 뒤 "다시 시도"를 누르면 못 받은 화면이 열려야 해요', async ({ page, context, allowConsole }) => {
     allowConsole(/ERR_INTERNET_DISCONNECTED/);
     allowConsole(/Unable to preload CSS/);
     allowConsole(/\[ErrorBoundary\] screen/);
@@ -362,7 +362,7 @@ test.describe('?debug=1 장애 스위치', () => {
   // 재현: /diary?trip=demo-kyoto&debug=1 → 디버그 > 저장 실패 켜기 → 감상 칸에 글 쓰기 → 잠시 뒤 칸이 이전 글로 바뀜.
   // 고칠 곳: src/features/diary/NotesCard.tsx — `saved !== lastSaved` 분기에서 롤백으로 바뀐 saved를 draft에 덮지 말고,
   // 저장 실패(save === 'error')거나 마지막으로 쓴 글이 아직 저장 안 됐으면 draft를 유지해야 해요.
-  test.fail('결함 D2: 저장 실패 뒤에도 방금 쓴 글이 감상 칸에 그대로 있어야 해요', async ({ page, allowConsole }) => {
+  test('결함 D2: 저장 실패 뒤에도 방금 쓴 글이 감상 칸에 그대로 있어야 해요', async ({ page, allowConsole }) => {
     allowConsole(/\[store\] write failed .*StorageWriteFailed/);
     await openWith(page, 4, '/diary?trip=demo-kyoto');
     await setFault(page, '저장 실패', true);

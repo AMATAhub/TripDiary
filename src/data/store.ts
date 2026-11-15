@@ -151,7 +151,7 @@ export class AppStore {
       this.openChannel();
       replayed.forEach((message) => this.broadcast(message));
       this.watchUnload();
-      void this.requestPersistence();
+      void this.readPersistence();
     } catch (error) {
       console.warn('[store] init failed', error);
       this.set({ status: 'error' });
@@ -203,6 +203,28 @@ export class AppStore {
       // 읽지 못한 기록은 저장소에 그대로 남겨 둬요 (지우지 않아요).
       this.notice({ kind: 'dropped-invalid', message: `읽지 못한 기록이 ${dropped}개 있어요. 저장소에는 그대로 남아 있어요.` });
     }
+  }
+
+  /** 이미 영구 저장이 허용됐는지만 읽어요 (요청하지 않아요). */
+  private async readPersistence(): Promise<void> {
+    try {
+      if (typeof navigator === 'undefined' || !navigator.storage?.persisted) {
+        this.set({ storage: { ...this.state.storage, persisted: null } });
+        return;
+      }
+      if (await navigator.storage.persisted()) this.set({ storage: { ...this.state.storage, persisted: true } });
+    } catch {
+      this.set({ storage: { ...this.state.storage, persisted: null } });
+    }
+  }
+
+  private persistenceAsked = false;
+
+  /** 영구 저장 요청은 첫 실제 저장이 끝난 직후에, 세션당 한 번만 해요. */
+  private requestPersistenceOnce(): void {
+    if (this.persistenceAsked) return;
+    this.persistenceAsked = true;
+    void this.requestPersistence();
   }
 
   private async requestPersistence(): Promise<void> {
@@ -342,6 +364,7 @@ export class AppStore {
     if (left <= 0) this.pending.delete(key);
     else this.pending.set(key, left);
     const busy = this.pending.size > 0;
+    if (ok && this.repo.kind === 'indexeddb') this.requestPersistenceOnce();
     this.set({
       save: ok ? (busy ? 'saving' : 'idle') : 'error',
       failedWrites: ok ? this.state.failedWrites : this.state.failedWrites + 1,
@@ -596,6 +619,28 @@ export class AppStore {
       () => this.set({ photos: this.state.photos.filter((item) => item.id !== photo.id) }),
       () => {
         this.savedPhotos.set(photo.id, photo);
+        this.broadcast({ type: 'photos' });
+      },
+    );
+  }
+
+  /**
+   * 파일 없이 정보만 있던 사진(fileMissing)에 사진 파일을 채워요 (사진 백업 ZIP을 가져올 때).
+   * 정보는 그대로 두고 표시만 지워요. 실패하면 원래대로 돌아가요.
+   */
+  async attachPhotoFiles(id: string, blobs: PhotoBlobs): Promise<void> {
+    const before = this.state.photos.find((photo) => photo.id === id);
+    if (!before) return;
+    const { fileMissing: _missing, ...rest } = before;
+    void _missing;
+    const photo = photoMetaSchema.parse(rest);
+    this.set({ photos: this.state.photos.map((item) => (item.id === id ? photo : item)) });
+    await this.enqueue(
+      `photo:${id}`,
+      () => this.repo.putPhoto(photo, blobs),
+      () => this.set({ photos: this.state.photos.map((item) => (item.id === id ? before : item)) }),
+      () => {
+        this.savedPhotos.set(id, photo);
         this.broadcast({ type: 'photos' });
       },
     );

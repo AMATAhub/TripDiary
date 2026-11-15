@@ -36,7 +36,7 @@ export default function CalendarPage() {
       const s = tripStatus(trip, now);
       status.set(trip.id, s);
       byId.set(trip.id, trip);
-      barMap.set(trip.id, { id: trip.id, name: trip.name, startDate: trip.startDate, endDate: trip.endDate, isSample: trip.isSample, past: s === 'past' });
+      barMap.set(trip.id, { id: trip.id, name: trip.name, startDate: trip.startDate, endDate: trip.endDate, isSample: trip.isSample, past: s === 'past', cover: trip.cover });
     }
     return { statusById: status, tripsById: byId, barById: barMap, bars: [...barMap.values()] };
   }, [shown, now]);

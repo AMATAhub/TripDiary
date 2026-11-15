@@ -310,9 +310,33 @@ a.chip {
   line-height: 1.6;
 }
 .input:focus-visible,
-.textarea:focus-visible,
-.select:focus-visible {
+.textarea:focus-visible {
   border-radius: var(--radius-field);
+}
+/* 선택 상자: 브라우저 기본 모양 대신 알약 모양 + 직접 그린 화살표 */
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: var(--radius-pill);
+  padding-left: 16px;
+  padding-right: 38px;
+  font-weight: 600;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23182838' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+}
+:global(:root[data-theme='dark']) .select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f1f6fa' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.select:focus-visible {
+  border-radius: var(--radius-pill);
+}
+.select option {
+  background: var(--solid-shell, #fff);
+  color: var(--ink);
 }
 .inputInvalid {
   border-color: var(--danger);

@@ -1,7 +1,7 @@
 import { type KeyboardEvent, memo, useEffect, useMemo, useRef } from 'react';
 import { type CalendarCell, type DateIndex, type DayEntry, entryFor, monthWeeks, tripsInRange, weekLayout } from '@/domain/calendar';
 import { type LocalDate, addDays, addMonths, formatMonthDay, parseDate, weekday, weekdayKo } from '@/domain/date';
-import { cx } from '@/ui';
+import { Cover, cx } from '@/ui';
 import styles from './calendar.module.css';
 
 export interface BarTrip {
@@ -11,6 +11,7 @@ export interface BarTrip {
   endDate: string;
   isSample: boolean;
   past: boolean;
+  cover?: string;
 }
 
 const WEEKDAY_HEAD = ['일', '월', '화', '수', '목', '금', '토'] as const;
@@ -23,12 +24,13 @@ interface DayCellProps {
   isSelected: boolean;
   isCursor: boolean;
   overflow: number;
+  startTrip?: BarTrip;
   onPick: (date: LocalDate) => void;
 }
 
-const DayCell = memo(function DayCell({ cell, entry, tripNames, isToday, isSelected, isCursor, overflow, onPick }: DayCellProps) {
+const DayCell = memo(function DayCell({ cell, entry, tripNames, isToday, isSelected, isCursor, overflow, startTrip, onPick }: DayCellProps) {
   const { d } = parseDate(cell.date);
-  const parts = [`${formatMonthDay(cell.date)} ${weekdayKo(cell.date)}요일`];
+  const parts = [`${d} ${weekdayKo(cell.date)}요일, ${formatMonthDay(cell.date)}`];
   if (isToday) parts.push('오늘');
   if (tripNames) parts.push(`여행 ${tripNames}`);
   if (entry.items.length > 0) parts.push(`일정 ${entry.items.length}개`);
@@ -47,6 +49,11 @@ const DayCell = memo(function DayCell({ cell, entry, tripNames, isToday, isSelec
       <span className={cx(styles.num, isToday && styles.today)} aria-hidden="true">
         {d}
       </span>
+      {startTrip ? (
+        <span className={styles.startThumb} aria-hidden="true">
+          <Cover src={startTrip.cover} seed={startTrip.name} variant="thumb" />
+        </span>
+      ) : null}
       {entry.items.length > 0 || entry.visits.length > 0 || overflow > 0 ? (
         <span className={styles.counts} aria-hidden="true">
           {entry.items.length > 0 ? (
@@ -91,6 +98,12 @@ export function MonthGrid({ year, month, index, trips, tripsById, today, cursor,
     const near = tripsInRange(trips, first, last);
     return weeks.map((week) => weekLayout(week, near));
   }, [weeks, trips]);
+
+  const startOf = useMemo(() => {
+    const map = new Map<string, BarTrip>();
+    for (const trip of trips) if (!map.has(trip.startDate)) map.set(trip.startDate, trip);
+    return map;
+  }, [trips]);
 
   const gridRef = useRef<HTMLDivElement>(null);
   const focusPending = useRef(false);
@@ -167,6 +180,7 @@ export function MonthGrid({ year, month, index, trips, tripsById, today, cursor,
                   isSelected={cell.date === selected}
                   isCursor={cell.date === cursor}
                   overflow={layout?.overflow[col] ?? 0}
+                  startTrip={startOf.get(cell.date)}
                   onPick={onPick}
                 />
               );

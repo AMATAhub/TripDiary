@@ -2,6 +2,7 @@
  * 도메인 타입과 검증 스키마.
  * 저장소·서버·가져오기 파일·공유 일정에서 읽은 데이터는 전부 이 스키마를 통과해야 해요.
  */
+import './zodConfig';
 import { z } from 'zod';
 import { isValidDate, isValidTime, isValidTimeZone } from './date';
 
@@ -196,6 +197,8 @@ export const photoMetaSchema = z.object({
   note: z.string().max(LIMITS.photoNote).optional(),
   /** 연결 근거 문장 (예: "사진 위치가 기요미즈데라에서 150m 안이에요."). 직접 연결하면 비워요. */
   evidence: z.array(z.string().max(200)).max(5).optional(),
+  /** JSON 백업처럼 사진 파일 없이 정보만 들어온 사진. 앨범에는 "파일 없음" 자리 표시가 나오고, 사진 백업(ZIP)을 가져오면 파일이 채워져요. */
+  fileMissing: z.boolean().optional(),
   createdAt: zIso,
 });
 export type PhotoMeta = z.infer<typeof photoMetaSchema>;

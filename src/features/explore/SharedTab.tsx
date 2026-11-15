@@ -28,7 +28,7 @@ function MineRow({ shared }: { shared: SharedItinerary }) {
         <Cover src={shared.cover} seed={shared.title} variant="thumb" />
       </span>
       <div>
-        <p className={`display ${styles.mineTitle}`}>
+        <p className={styles.mineTitle}>
           <Link to={`/shared/${encodeURIComponent(shared.token)}`}>{shared.title}</Link>
         </p>
         <p className={styles.mineMeta}>

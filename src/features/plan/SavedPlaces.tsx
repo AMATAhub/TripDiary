@@ -134,7 +134,7 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
               <DateField label="예약 날짜" value={place.reservedDate} min={trip.startDate} max={trip.endDate} onCommit={(value) => actions.updatePlace(place.id, { reservedDate: value })} />
               <TimeField label="예약 시각" value={place.reservedTime} onCommit={(value) => actions.updatePlace(place.id, { reservedTime: value })} />
             </div>
-            <p className={styles.fineNote}>예약 날짜·시각을 넣으면 추천 일정이 그 시각을 옮기지 않아요.</p>
+            <p className={styles.fineNote}>예약 시각은 추천이 옮기지 않아요.</p>
           </fieldset>
           <fieldset className={styles.fieldset}>
             <legend>영업시간 (여행지 현지 시각)</legend>
@@ -146,7 +146,7 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
               <Chip variant={place.hoursVerified ? 'pink' : 'light'} onClick={() => actions.updatePlace(place.id, { hoursVerified: !place.hoursVerified })} pressed={place.hoursVerified} disabled={!hasHours}>
                 {place.hoursVerified ? '확인했어요' : '영업시간을 확인했어요'}
               </Chip>
-              <span className={styles.fineNote}>{hasHours ? (place.hoursVerified ? '직접 확인한 영업시간이에요.' : '확인 안 된 영업시간은 충돌에서 "확인 필요"로만 알려요.') : '영업시간을 넣으면 확인 표시를 할 수 있어요.'}</span>
+              <span className={styles.fineNote}>{hasHours ? (place.hoursVerified ? '직접 확인한 영업시간이에요.' : '확인 안 된 영업시간은 "확인 필요"로만 알려요.') : '영업시간을 넣으면 확인 표시를 할 수 있어요.'}</span>
             </div>
           </fieldset>
           <fieldset className={styles.fieldset}>

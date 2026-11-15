@@ -13,6 +13,12 @@
 .banner {
   padding: var(--pad-card);
 }
+/* 카드 제목: 작은 라벨이 아니라 제목으로 읽히게 */
+.banner > div:first-child h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
 .bannerRow {
   display: flex;
   align-items: center;

@@ -403,7 +403,7 @@ test.describe('원본 백업 JSON 가져오기 (설정 > 계정·보안)', () =>
   // 재현: 빈 여행장 → 설정 > 계정·보안 > 원본 백업 JSON 가져오기 → 다시 같은 파일 가져오기 → 내 여행에 4개.
   // 고칠 곳: 원본 형식 변환(src/domain/legacy.ts convertLegacyTrips)의 updatedAt/createdAt을 파일의 createdAt 등에서 정해진 값으로 만들거나,
   // applyBackup의 "이미 있음" 판정을 원본 형식은 id만으로 하게 해요.
-  test.fail('결함 D3: 같은 원본 백업을 다시 가져오면 건너뛰어요 (중복 "(가져옴)" 여행이 생기면 안 돼요)', async ({ page }, testInfo) => {
+  test('결함 D3: 같은 원본 백업을 다시 가져오면 건너뛰어요 (중복 "(가져옴)" 여행이 생기면 안 돼요)', async ({ page }, testInfo) => {
     const file = asciiTemp(testInfo, 'legacy-backup-twice.json');
     writeFileSync(file, legacyBackup(), 'utf8');
     try {

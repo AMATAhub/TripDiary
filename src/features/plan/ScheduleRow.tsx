@@ -115,7 +115,7 @@ export function ScheduleRow({ trip, item, place, conflicts, actions, selected, o
       {editing ? (
         <div id={editId} className={styles.rowEditor}>
           <p className={styles.fineNote}>
-            여행지 현지 시각이에요. {item.fixed ? '고정한 일정이라 추천이 바꾸지 않아요.' : '고정하지 않은 일정은 다시 추천할 때 바뀔 수 있어요(바뀌기 전에 미리 보여 드려요).'}
+            여행지 현지 시각이에요. {item.fixed ? '고정한 일정은 추천이 옮기지 않아요.' : '다시 추천하면 바뀔 수 있어요(미리 보여 드려요).'}
           </p>
           <div className={styles.fieldRow3}>
             <TimeField label="시작" value={item.start} onCommit={(value) => value && actions.setTime(item.id, { start: value })} />
@@ -138,7 +138,7 @@ export function ScheduleRow({ trip, item, place, conflicts, actions, selected, o
               min={0}
               max={600}
               step={5}
-              hint={item.travelSource === 'user' ? '직접 입력한 값이에요.' : '지금 값은 직선거리로 계산한 추정이에요. 바꾸면 직접 입력으로 저장해요.'}
+              hint={item.travelSource === 'user' ? '직접 입력한 값이에요.' : '직선거리 추정이에요. 바꾸면 직접 입력으로 저장해요.'}
               onCommit={(value) => actions.setTravel(item.id, value)}
             />
             {item.travelSource === 'user' ? (
@@ -147,7 +147,7 @@ export function ScheduleRow({ trip, item, place, conflicts, actions, selected, o
               </Button>
             ) : null}
           </div>
-          {errorCount > 0 ? <p className={styles.fineNote}>위의 충돌은 저장을 막지 않아요. 시간을 바꾸면 바로 다시 확인해요.</p> : null}
+          {errorCount > 0 ? <p className={styles.fineNote}>충돌이 있어도 저장돼요. 시간을 바꾸면 바로 다시 확인해요.</p> : null}
         </div>
       ) : null}
     </li>

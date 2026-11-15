@@ -317,7 +317,6 @@ test.describe('ID-2 내 기기가 먼저', () => {
   // 기준: "첫 실제 저장 직후" 1회. 구현은 저장과 상관없이 앱이 열릴 때(store.init) 요청해요.
   // 재현: 빈 여행장에서 앱을 열기만 해도(저장 0건) navigator.storage.persist()가 불려요.
   test('AC-ID2-4: 영구 저장 요청은 사용자의 첫 실제 저장 뒤에 해요 (저장 전에는 요청하지 않아요)', async ({ page, context }) => {
-    test.fail(true, 'AC-ID2-4: persist()를 앱을 열 때 곧바로 불러요 (store.init → requestPersistence). 첫 저장 직후가 아니에요');
     await context.addInitScript(() => {
       const w = window as unknown as { __persistCalls: number };
       w.__persistCalls = 0;
@@ -371,7 +370,6 @@ test.describe('ID-2 내 기기가 먼저', () => {
   // 기준: 내보낸 JSON에 "설정"이 담기고 가져오면 화면이 같아진다. 재현: 프로필 이름을 바꾸고 내려받기 → 초기화 → 가져오기 → 이름이 기본값("")으로 돌아와 있어요.
   //       (JSON에는 preferences가 들어 있어요. 가져오기 "추가" 모드가 설정을 되돌리지 않아요.)
   test('AC-ID2-5: JSON 왕복 뒤에 설정(프로필 이름)도 돌아와요', async ({ page }, testInfo) => {
-    test.fail(true, 'AC-ID2-5: 가져오기(append)가 백업의 설정(preferences)을 복원하지 않아요 — 프로필 이름이 사라져요');
     await openWithTrips(page, [tokyoDay()]);
     await page.evaluate(() => (window as unknown as { __ttotteona: { store: { updatePreferences: (f: (p: Record<string, unknown>) => Record<string, unknown>) => void } } }).__ttotteona.store.updatePreferences((p) => ({ ...p, name: '왕복 시험자' })));
     await apiOf(page).flush();
@@ -394,7 +392,6 @@ test.describe('ID-2 내 기기가 먼저', () => {
   // 재현: 사진 1장을 계획 장소에 연결 → 기록 내려받기(JSON에는 photos 1건) → 초기화 → 가져오기 → 사진 메타가 0건이 돼서
   //       다이어리의 "사진으로 남겼어요" 줄이 "다녀왔어요" 버튼으로 돌아가 버려요 (사진 파일 없는 메타는 건너뜀).
   test('AC-ID2-5: JSON 왕복 뒤에도 사진 연결(어느 일정에 붙었는지)이 그대로예요', async ({ page }, testInfo) => {
-    test.fail(true, 'AC-ID2-5: JSON 백업을 가져올 때 사진 파일이 없는 사진 메타를 버려서 사진-일정 연결이 사라져요 (ZIP 백업이면 유지)');
     await openWithTrips(page, [tokyoDay()]);
     await addPhoto(page, { id: 'ph1', tripId: 'prd-tokyo', date: '2026-11-03', placeId: 'p1', linkSource: 'user' });
     await page.goto('/settings?tab=security&debug=1');

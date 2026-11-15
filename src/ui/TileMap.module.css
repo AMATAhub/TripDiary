@@ -40,10 +40,11 @@
   box-shadow: var(--focus-ring);
 }
 .tiles {
-  filter: saturate(0.75);
+  /* OSM 원색을 하늘색 팔레트 쪽으로: 채도를 낮추고 푸른 쪽으로 살짝 */
+  filter: saturate(0.5) hue-rotate(-12deg) brightness(1.04) contrast(0.94) sepia(0.12);
 }
 :global(:root[data-theme='dark']) .tiles {
-  filter: brightness(0.62) saturate(0.6) contrast(1.1);
+  filter: invert(0.9) hue-rotate(168deg) saturate(0.55) brightness(0.82) contrast(0.95);
 }
 
 /* 마커: DOM 노드 (divIcon) */

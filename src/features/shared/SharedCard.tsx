@@ -40,7 +40,7 @@ export function SharedCard({ shared, saved, onToggleSaved }: SharedCardProps) {
             {Number(shared.month.slice(5, 7))}월에 다녀왔어요
           </p>
         </div>
-        <h3 className={`display ${styles.cardTitle}`}>
+        <h3 className={styles.cardTitle}>
           <Link className={styles.cardTitleLink} to={`/shared/${encodeURIComponent(shared.token)}`}>
             {shared.title}
           </Link>

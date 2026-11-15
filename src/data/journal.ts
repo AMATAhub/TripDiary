@@ -11,6 +11,7 @@
  * - 크기: 기록 하나 ≤ 750k자, 이 탭 기록 합계 ≤ 1.5M자. 넘거나 localStorage가 차서 못 남기면 false → store가 그동안만 닫기 경고를 띄워요.
  * - 사진 파일(Blob)은 담지 않아요. 사진 추가는 화면이 저장 끝까지 기다리는 흐름이에요.
  */
+import '@/domain/zodConfig';
 import { z } from 'zod';
 
 export const JOURNAL_PREFIX = 'ttotteona:journal:v1:';

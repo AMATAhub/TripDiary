@@ -97,14 +97,7 @@ export default function TripsPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="내 여행"
-        actions={
-          <LinkButton to="/trips/new" variant="primary" icon={Plus}>
-            새 여행
-          </LinkButton>
-        }
-      />
+      <PageHeader title="내 여행" />
 
       {loading ? (
         <ListSkeleton />

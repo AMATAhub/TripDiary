@@ -518,3 +518,19 @@ export function parseDraft(raw: string | null, base: string | null): TripForm | 
 export function formsEqual(a: TripForm, b: TripForm): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
+
+/** "도쿄 시간(UTC+9)" 같은 한 줄. 시간대 이름은 목적지 도시를 먼저 쓰고, 없으면 같은 시간대의 도시, 그것도 없으면 시간대 ID예요. */
+export function timezoneSummary(timezone: string, destinations: readonly Destination[], date: LocalDate): string {
+  let offset = '';
+  try {
+    const part = new Intl.DateTimeFormat('en-US', { timeZone: timezone, timeZoneName: 'shortOffset' })
+      .formatToParts(new Date(`${date}T12:00:00Z`))
+      .find((item) => item.type === 'timeZoneName')?.value;
+    if (part) offset = part === 'GMT' ? 'UTC+0' : part.replace('GMT', 'UTC');
+  } catch {
+    /* 알 수 없는 시간대면 이름만 보여요 */
+  }
+  const fromDestination = destinations.find((dest) => findCity(dest.city)?.timezone === timezone)?.city;
+  const name = fromDestination ?? CITIES.find((city) => city.timezone === timezone)?.ko ?? timezone;
+  return `${name} 시간${offset ? `(${offset})` : ''}`;
+}

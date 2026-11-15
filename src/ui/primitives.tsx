@@ -229,7 +229,9 @@ export function PillTabs<T extends string>({ items, value, onChange, label, clas
     const next = items[(index + delta + items.length) % items.length];
     if (next) {
       onChange(next.value);
-      requestAnimationFrame(() => trackRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
+      // 선택이 주소 쿼리를 거쳐 늦게 바뀌어도 되도록 대상 탭을 바로 포커스해요.
+      const tabs = trackRef.current?.querySelectorAll<HTMLElement>('[role="tab"]');
+      tabs?.[(index + delta + items.length) % items.length]?.focus();
     }
   };
 
@@ -415,16 +417,37 @@ export function Note({ children, tone = 'info', className }: { children: ReactNo
  * 확인창은 되돌릴 수 없는 동작에만 써요. 그 밖의 삭제는 토스트의 되돌리기를 써요.
  * onClose는 사용자가 닫을 때(Esc·바깥 클릭)만 불려요. 코드로 open을 false로 바꿀 때는 불리지 않아요.
  */
+function restoreFocus(target: HTMLElement | null) {
+  if (target && target.isConnected && target !== document.body) target.focus({ preventScroll: true });
+}
+
 export function Dialog({ open, onClose, title, children, actions, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; actions?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  // 열 때의 포커스 요소를 기억했다가 닫을 때(그리고 열린 채 unmount될 때) 돌려줘요.
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) {
+      openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      dialog.showModal();
+    }
+    if (!open && dialog.open) {
+      dialog.close();
+      restoreFocus(openerRef.current);
+      openerRef.current = null;
+    }
   }, [open]);
+
+  useEffect(
+    () => () => {
+      if (openerRef.current) restoreFocus(openerRef.current);
+    },
+    [],
+  );
 
   return (
     <dialog

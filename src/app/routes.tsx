@@ -19,10 +19,21 @@ function lazyRoute(load: () => Promise<PageModule>) {
       ready = module.default;
       return module;
     });
-  const Lazy = lazy(preload);
+  // React.lazy는 거절된 import를 기억해서 다시 연결돼도 계속 실패해요.
+  // 실패하면 다음 마운트(다시 시도·재이동) 때 import를 다시 부르도록 lazy 인스턴스를 새로 만들어요.
+  let current = createLazy();
+  function createLazy() {
+    const instance = lazy(() =>
+      preload().catch((error: unknown) => {
+        if (current === instance) current = createLazy();
+        throw error;
+      }),
+    );
+    return instance;
+  }
   function RoutePage() {
     // 마운트할 때 한 번 고르고 바꾸지 않아요(나중에 바꾸면 화면이 다시 마운트돼요).
-    const [Page] = useState<ComponentType>(() => ready ?? Lazy);
+    const [Page] = useState<ComponentType>(() => ready ?? current);
     return <Page />;
   }
   return { Page: RoutePage, preload };

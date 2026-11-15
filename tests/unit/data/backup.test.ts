@@ -127,14 +127,15 @@ describe('round trip', () => {
     expect(store.getState().preferences.name).toBe('민지');
   });
 
-  it('drops photo metadata and photo: covers when the photo file is not on this device', async () => {
+  it('keeps photo metadata (marked fileMissing) and covers when the photo file is not on this device', async () => {
     const trip = { ...demoTrips(TODAY, 1)[0]!, cover: 'photo:ph_gone' };
     const parsed = parseBackupText(JSON.stringify({ app: 'ttotteona', schemaVersion: 2, exportedAt: '2026-11-14T00:00:00.000Z', trips: [trip], photos: [photoFor(trip, 'ph_gone')] }));
     const store = await freshStore();
     const result = await applyBackup(store, parsed);
-    expect(result).toMatchObject({ added: 1, photosAdded: 0, photosWithoutFile: 1 });
-    expect(store.getState().photos).toHaveLength(0);
-    expect(store.getState().trips[0]?.cover).toBeUndefined();
+    expect(result).toMatchObject({ added: 1, photosAdded: 1, photosWithoutFile: 1 });
+    expect(result.message).toContain('사진 1장은 파일 없이 정보만 가져왔어요.');
+    expect(store.getState().photos).toHaveLength(1);
+    expect(store.getState().photos[0]).toMatchObject({ id: 'ph_gone', fileMissing: true });
   });
 
   it('refuses to apply a failed parse', async () => {
