@@ -1,3 +1,6 @@
+import { type SyntheticEvent, useEffect, useSyncExternalStore } from 'react';
+import { openPriorityGateWhenSettled, priorityImagesSettled, subscribePriorityImages } from '@/app/idle';
+import { hintKey, priorityImagesIn, recordHints } from '@/app/lcpHint';
 import { useImageUrl } from '@/data/hooks';
 import { cx } from './primitives';
 import styles from './ui.module.css';
@@ -56,7 +59,7 @@ export function CoverArt({ seed, className }: { seed: string; className?: string
   );
 }
 
-/** 크기 변형(`-480.webp`, `-thumb.webp` 160px)을 같이 둔 정적 사진. 원본은 900px이에요. */
+/** 크기 변형(`-480.webp`, `-720.webp`, `-thumb.webp` 160px)을 같이 둔 정적 사진. 원본은 900px이에요. */
 const RESPONSIVE_ASSETS = new Set(['/img/kyoto-a.webp', '/img/kyoto-b.webp']);
 
 interface ImageSources {
@@ -74,10 +77,16 @@ interface ImageSources {
 export function coverSources(url: string, variant: 'full' | 'thumb', lazy: boolean, sizes?: string): ImageSources {
   if (!RESPONSIVE_ASSETS.has(url)) return { src: url };
   const base = url.slice(0, -'.webp'.length);
-  const candidates = [`${base}-480.webp 480w`, `${url} 900w`];
+  const candidates = [`${base}-480.webp 480w`, `${base}-720.webp 720w`, `${url} 900w`];
   if (variant === 'thumb') candidates.unshift(`${base}-thumb.webp 160w`);
   const fallback = sizes ?? '100vw';
   return { src: url, srcSet: candidates.join(', '), sizes: lazy ? `auto, ${fallback}` : fallback };
+}
+
+function rememberPriorityImages(image: HTMLImageElement): void {
+  // 화면을 옮긴 뒤에 끝난 로드는 다른 주소의 사진이에요.
+  if (!image.isConnected) return;
+  recordHints(hintKey(window.location.pathname, window.location.search), priorityImagesIn(image.ownerDocument));
 }
 
 interface CoverProps {
@@ -100,7 +109,15 @@ export function Cover({ src, seed, alt = '', variant = 'full', className, eager,
   const { url, loading } = useImageUrl(src, variant);
   const artSeed = src?.startsWith('art:') ? src.slice(4) : seed;
   const lazy = !eager && !priority;
-  const sources = url ? coverSources(url, variant, lazy, sizes) : null;
+  // lazy 사진은 첫 화면 사진(priority)을 다 칠한 뒤에 요청해요(src/app/idle.ts). 그 전에는 빈 판(사진 자리)만 둬요.
+  const settled = useSyncExternalStore(subscribePriorityImages, priorityImagesSettled, () => true);
+  useEffect(() => {
+    if (lazy) openPriorityGateWhenSettled();
+  }, [lazy]);
+  const waiting = lazy && !settled && !!url;
+  const sources = url && !waiting ? coverSources(url, variant, lazy, sizes) : null;
+  // 첫 화면 사진(priority)을 받으면 다음에 열 때 앱 코드보다 먼저 받을 수 있게 적어 둬요(src/app/lcpHint.ts).
+  const onLoad = priority && sources ? (event: SyntheticEvent<HTMLImageElement>) => rememberPriorityImages(event.currentTarget) : undefined;
   return (
     <span className={cx(styles.cover, loading && styles.coverLoading, className)}>
       {sources ? (
@@ -114,8 +131,9 @@ export function Cover({ src, seed, alt = '', variant = 'full', className, eager,
           srcSet={sources.srcSet}
           src={sources.src}
           alt={alt}
+          onLoad={onLoad}
         />
-      ) : loading ? null : (
+      ) : loading || waiting ? null : (
         <CoverArt seed={artSeed} />
       )}
     </span>

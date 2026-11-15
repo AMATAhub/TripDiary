@@ -387,7 +387,20 @@ test('P8: 영구 저장을 요청하고(navigator.storage.persist), 상태는 In
     };
   });
   await openWith(page, 50);
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __persistCalls: number }).__persistCalls)).toBeGreaterThan(0);
+  // 영구 저장 요청은 앱을 켤 때가 아니라 첫 실제 저장 직후에, 세션당 한 번만 해요 (PRD AC-ID2-4)
+  const persistCalls = () => page.evaluate(() => (window as unknown as { __persistCalls: number }).__persistCalls);
+  expect(await persistCalls(), '앱을 켠 것만으로는 요청하지 않아요').toBe(0);
+  await page.evaluate(() => {
+    const api = (window as unknown as { __ttotteona: Api }).__ttotteona;
+    api.store.updateTrip(api.store.getState().trips[0]!.id, (t) => ({ ...t, updatedAt: '2026-11-15T00:00:00.000Z' }));
+  });
+  await expect.poll(persistCalls).toBeGreaterThan(0);
+  await page.evaluate(() => {
+    const api = (window as unknown as { __ttotteona: Api }).__ttotteona;
+    api.store.updateTrip(api.store.getState().trips[0]!.id, (t) => ({ ...t, updatedAt: '2026-11-15T00:01:00.000Z' }));
+  });
+  await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.flush());
+  expect(await persistCalls(), '세션당 한 번만 요청해요').toBe(1);
   await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.flush());
   const info = await page.evaluate(async () => {
     const entries = Object.keys(localStorage).map((key) => ({ key, size: (localStorage.getItem(key) ?? '').length }));

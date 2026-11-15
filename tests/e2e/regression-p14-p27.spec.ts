@@ -29,6 +29,7 @@ interface Api {
     getTrip: (id: string) => TripLite | undefined;
     putTrip: (trip: unknown) => unknown;
     updateTrip: (id: string, fn: (t: TripLite) => TripLite) => unknown;
+    updatePreferences: (fn: (p: Record<string, unknown>) => Record<string, unknown>) => unknown;
     putShared: (shared: unknown) => unknown;
     addPhoto: (meta: unknown, blobs: { full: Blob; thumb: Blob }) => Promise<void>;
     getPhotoBlob: (id: string, variant: 'full' | 'thumb') => Promise<Blob | undefined>;
@@ -49,13 +50,22 @@ const flush = (page: Page) => page.evaluate(() => (window as unknown as { __ttot
 /** 새로 만든 여행의 id 하나를 URL(?trip=)에서 읽어요 */
 const tripIdFromUrl = (page: Page) => new URL(page.url()).searchParams.get('trip') ?? '';
 
-/** 여행 만들기 화면에서 이름·도시만 넣고 만들어요. 계획 화면(/plan?trip=…)으로 넘어가요. */
+/** 달력에서 12월 20일 → 22일을 골라요(여행 만들기는 날짜를 고르지 않으면 저장되지 않아요). 모바일은 한 달씩 보여서 "다음 달"을 눌러 찾아가요. */
+async function pickDecemberRange(page: Page): Promise<void> {
+  const start = page.getByRole('button', { name: /^20 [월화수목금토일]요일, 2026년 12월 20일/ });
+  for (let i = 0; i < 3 && (await start.count()) === 0; i += 1) await page.getByRole('button', { name: '다음 달' }).click();
+  await start.click();
+  await page.getByRole('button', { name: /^22 [월화수목금토일]요일, 2026년 12월 22일/ }).click();
+}
+
+/** 여행 만들기 화면에서 이름·도시·날짜를 넣고 만들어요. 계획 화면(/plan?trip=…)으로 넘어가요. */
 async function createTripViaForm(page: Page, name: string, destination: string): Promise<string> {
   await page.goto('/trips/new?debug=1');
   await debugReady(page);
   await page.getByLabel('여행 이름').fill(name);
   await page.getByLabel('나라·도시').fill(destination);
   await page.keyboard.press('Enter');
+  await pickDecemberRange(page);
   await page.getByRole('button', { name: '여행 만들기' }).click();
   await page.waitForURL(/\/plan\?trip=/);
   return tripIdFromUrl(page);
@@ -381,6 +391,7 @@ test.describe('P18 시간대 추론', () => {
       // 세부 설정을 열어 보면 이미 추론된 값이에요
       await page.getByText('스타일·세부 설정').click();
       await expect(page.getByLabel('여행지 시간대')).toHaveValue(zone);
+      await pickDecemberRange(page);
       await page.getByRole('button', { name: '여행 만들기' }).click();
       await page.waitForURL(/\/plan\?trip=/);
       const trip = (await tripsOf(page)).find((t) => !t.isSample)!;
@@ -604,7 +615,7 @@ test.describe('P25 플랫폼 순환', () => {
     await expect(page.getByText('이 버전은 이 기기에만 저장해요. 로그인 없이 모든 기능을 쓸 수 있어요.')).toBeVisible();
     await expect(page.getByText(/Supabase 연결이 필요합니다|아직 연결되지 않았습니다/)).toHaveCount(0);
     await page.goto('/shared/abc?debug=1');
-    await expect(page.getByText(/찾을 수 없|열 수 없/).first()).toBeVisible();
+    await expect(page.getByText(/더 이상 볼 수 없|찾을 수 없|열 수 없/).first()).toBeVisible();
   });
 });
 
@@ -740,7 +751,14 @@ test.describe('P27 사진은 백업에 들어가요', () => {
     });
     await page.goto('/settings?tab=security&debug=1');
     await debugReady(page);
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __persistCalls: number }).__persistCalls)).toBeGreaterThan(0);
+    const persistCalls = () => page.evaluate(() => (window as unknown as { __persistCalls: number }).__persistCalls);
+    // 영구 저장 요청은 첫 실제 저장 직후에 한 번 (PRD AC-ID2-4) — 설정을 열기만 해서는 요청하지 않아요
+    expect(await persistCalls()).toBe(0);
+    await page.evaluate(() => {
+      const api = (window as unknown as { __ttotteona: Api }).__ttotteona;
+      api.store.updatePreferences((p) => ({ ...p, theme: 'dark' }));
+    });
+    await expect.poll(persistCalls).toBeGreaterThan(0);
     await expect(page.getByText('오래 보관', { exact: true })).toBeVisible();
     await expect(page.getByText(/브라우저가 이 기록을 오래 보관|저장 공간이 부족하면 브라우저가 이 기록을 정리할 수 있어요/)).toBeVisible();
   });

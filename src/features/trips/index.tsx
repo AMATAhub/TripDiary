@@ -41,7 +41,10 @@ export default function TripsPage() {
   const query = useDeferredValue(text);
 
   // 검색어는 주소(?q=)에도 남겨요. 입력은 즉시 반영하고 주소는 잠깐 뒤에 바꿔요.
+  const urlQuery = params.get('q') ?? '';
   useEffect(() => {
+    // 주소와 이미 같으면 아무것도 하지 않아요(켜자마자 도는 타이머가 방금 누른 분류 칩을 옛 주소로 되돌리지 않게)
+    if (text.trim() === urlQuery) return undefined;
     const timer = setTimeout(() => {
       setParams(
         (current) => {
@@ -54,7 +57,7 @@ export default function TripsPage() {
       );
     }, 250);
     return () => clearTimeout(timer);
-  }, [text, setParams]);
+  }, [text, urlQuery, setParams]);
 
   const entries = useMemo(() => toEntries(trips, now), [trips, now]);
   const counts = useMemo(() => countByFilter(entries), [entries]);

@@ -6,6 +6,7 @@ import { isCloudConfigured } from '@/data/supabase/config';
 import { getFaults, subscribeFaults } from '@/debug/faults';
 import { ToastProvider, useToast } from '@/ui';
 import { scheduleFontStylesheets } from './fonts';
+import { openPriorityGateWhenSettled } from './idle';
 import { AppRoutes } from './routes';
 
 const DebugPanel = lazy(() => import('@/debug/DebugPanel'));
@@ -83,6 +84,8 @@ export function App({ store }: { store: AppStore }) {
   const [debug] = useState(debugEnabled);
   // 서체 CSS(index.html이 preload로 받아 둔 것)는 첫 화면이 DOM에 들어간 뒤, 칠하기 전에 정해요 (src/app/fonts.ts).
   useLayoutEffect(() => scheduleFontStylesheets(), []);
+  // 화면 밖·덜 중요한 사진(lazy Cover)과 배경 사진은 첫 화면 사진을 칠한 뒤에 받아요 (./idle.ts).
+  useLayoutEffect(() => openPriorityGateWhenSettled(), []);
   return (
     <StoreProvider store={store}>
       <BrowserRouter>

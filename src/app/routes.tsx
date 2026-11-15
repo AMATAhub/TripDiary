@@ -2,6 +2,7 @@ import { type ComponentType, Suspense, lazy, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { EmptyState, LinkButton, Skeleton } from '@/ui';
 import { ErrorBoundary } from './ErrorBoundary';
+import { type RouteFeature, featureForPath } from './routeTable';
 import { Shell } from './Shell';
 
 // 화면별 코드 분할: 각 기능 폴더의 index.tsx가 기본 내보내기로 화면을 내놓아요.
@@ -108,21 +109,24 @@ const StatsPage = stats.Page;
 const SettingsPage = settings.Page;
 const AuthPage = auth.Page;
 
-/** 주소에 맞는 화면 코드를 받는 함수 (아래 <Routes>와 같은 규칙). 없는 주소면 null. */
+const LOADERS: Record<RouteFeature, () => Promise<PageModule>> = {
+  home: home.preload,
+  trips: trips.preload,
+  'trip-editor': tripEditor.preload,
+  plan: plan.preload,
+  calendar: calendar.preload,
+  diary: diary.preload,
+  explore: explore.preload,
+  shared: shared.preload,
+  stats: stats.preload,
+  settings: settings.preload,
+  auth: auth.preload,
+};
+
+/** 주소에 맞는 화면 코드를 받는 함수 (아래 <Routes>와 같은 규칙, ./routeTable.ts). 없는 주소면 null. */
 export function routeLoaderFor(pathname: string): (() => Promise<unknown>) | null {
-  const path = pathname.replace(/\/+$/, '') || '/';
-  if (path === '/') return home.preload;
-  if (path === '/trips') return trips.preload;
-  if (path === '/trips/new' || /^\/trips\/[^/]+\/edit$/.test(path)) return tripEditor.preload;
-  if (path === '/plan') return plan.preload;
-  if (path === '/calendar') return calendar.preload;
-  if (path === '/diary') return diary.preload;
-  if (path === '/explore') return explore.preload;
-  if (/^\/shared\/[^/]+$/.test(path)) return shared.preload;
-  if (path === '/stats') return stats.preload;
-  if (path === '/settings') return settings.preload;
-  if (path === '/auth') return auth.preload;
-  return null;
+  const feature = featureForPath(pathname);
+  return feature ? LOADERS[feature] : null;
 }
 
 /**

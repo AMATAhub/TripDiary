@@ -5,6 +5,14 @@ import type { PhotoMeta, Trip, TripStatus } from '@/domain/types';
 import { Chip, Cover, IconLink, LinkButton } from '@/ui';
 import styles from './diary.module.css';
 
+/**
+ * 배너 사진의 그려질 너비. 배너는 낮고 넓어서(object-fit: cover) 너비가 기준이에요.
+ * 모바일은 화면 폭에서 셸 여백(28px)을 뺀 만큼(412px 화면 384px) → 고밀도 화면에서 720w 변형을 골라요(원본 900px 78KB 대신 약 48KB).
+ * 첫 실행 다이어리의 LCP예요.
+ * src/app/lcpHint.ts의 FIRST_RUN_HINTS['/diary']와 같아야 해요.
+ */
+export const BANNER_SIZES = '(max-width: 767px) calc(100vw - 28px), 900px';
+
 const STATUS_TEXT: Record<TripStatus, string> = { upcoming: '떠나기 전', ongoing: '여행 중', past: '다녀온 여행', archived: '보관한 여행' };
 
 /** 어느 여행의 다이어리인지: 대표 사진 위에 여행 이름·기간·도시 */
@@ -14,7 +22,7 @@ export function TripBanner({ trip, status, photoCount, visitCount, photos }: { t
   const cities = trip.destinations.map((destination) => destination.city).join(' · ');
   return (
     <section className={styles.banner} aria-labelledby="diary-trip-name">
-      <Cover src={cover} seed={trip.name} className={styles.bannerCover} priority />
+      <Cover src={cover} seed={trip.name} className={styles.bannerCover} priority sizes={BANNER_SIZES} />
       <div className={styles.bannerScrim} aria-hidden="true" />
       <div className={styles.bannerBody}>
         <div className={styles.chipRow}>

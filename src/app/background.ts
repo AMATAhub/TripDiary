@@ -68,28 +68,6 @@ export function getLoadVariant(): BgVariant {
   return loadVariant;
 }
 
-let loadImage: HTMLImageElement | null = null;
-
-/**
- * 이번 로드에 쓸 사진을 앱보다 먼저 받기 시작해요.
- * `<link rel=preload>`를 쓰지 않아요: 첫 화면이 뜨기 전에 화면을 옮기거나(배경이 바뀜) 첫 렌더가 늦으면
- * "preloaded but not used" 경고가 나고 받은 사진이 버려졌어요(AUDIT P29). Image 객체로 받으면 그 자체가
- * 쓰는 쪽이라 경고가 없고, 같은 주소를 CSS 배경이 그대로 캐시에서 써요. 이번 변형의 층은 화면을 옮겨도
- * 배경 사진을 계속 달고 있어서(Shell의 data-keep) 받은 사진이 버려지지 않아요.
- */
-export function preloadLoadVariant(): string | null {
-  const variant = getLoadVariant();
-  if (typeof Image === 'undefined') return null;
-  const image = new Image();
-  image.decoding = 'async';
-  // 낮은 우선순위: 첫 화면 JS·화면 코드·첫 화면 사진(LCP)과 대역폭을 다투지 않게 해요. 흐린 배경이라
-  // 조금 늦게 와도 셸 색 위에 그대로 나타나요(자리 변화 없음).
-  image.setAttribute('fetchpriority', 'low');
-  image.src = bgUrl(variant, bgWidthForViewport(window.innerWidth));
-  loadImage = image; // 받는 동안 가비지 컬렉션으로 요청이 끊기지 않게 잡아 둬요.
-  return loadImage.src;
-}
-
 /** 다른 변형을 첫 렌더 뒤 한가할 때 낮은 우선순위로 받아 둬요. 다 받으면 onReady. */
 export function warmOtherVariant(current: BgVariant, onReady: () => void): () => void {
   let cancelled = false;

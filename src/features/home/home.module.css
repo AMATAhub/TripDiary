@@ -277,25 +277,23 @@
   display: flex;
   flex: none;
 }
+/* 동행 아바타: 분홍은 "다녀옴·주요 행동" 뜻이라 쓰지 않아요. 중립(칩 색) 바탕에 진한 글자, 테두리는 카드 색으로 겹침을 구분해요. */
 .avatar {
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 2px solid #fff;
-  background: var(--lime-soft);
-  color: var(--on-lime);
+  border: 2px solid var(--glass-card-strong);
+  background: var(--glass-chip);
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  color: var(--ink-2);
   font-size: 11px;
   font-weight: 700;
   margin-left: -8px;
 }
 .avatar:first-child {
   margin-left: 0;
-}
-.avatar:nth-child(2) {
-  background: var(--pink);
-  color: var(--pink-btn-text);
 }
 .tags {
   display: flex;

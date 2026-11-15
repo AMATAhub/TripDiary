@@ -541,7 +541,7 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
   });
 
   // 기준: hoursVerified=false이거나 영업시간이 없는 장소는 장소 카드·일정 행·공유 보기에서 "영업시간 확인 안 됨" 칩.
-  // 현재: 영업시간이 있는데 확인 안 된 경우만 일정 행에 칩이 달리고, 영업시간이 없는 장소는 일정 행에 칩이 없어요(장소 카드는 "영업시간 모름").
+  // 현재: 영업시간이 있는데 확인 안 된 경우만 일정 행에 칩이 달리고, 영업시간이 없는 장소는 일정 행에 칩이 없어요(장소 카드는 "영업시간 확인 안 됨").
   test('AC-ID3-2: 영업시간이 있으나 확인 안 된 장소의 일정 행에는 "영업시간 확인 안 됨" 칩이, 확인된 장소에는 없어요', async ({ page }) => {
     await openWithTrips(page, [twoStops()], '/plan?trip=prd-honest');
     await expect(row(page, '메이지 신궁').getByText('영업시간 확인 안 됨')).toBeVisible();
@@ -557,9 +557,9 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     await openWithTrips(page, [twoStops()], '/plan?trip=prd-honest');
     await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
     const list = page.getByRole('main');
-    await expect(list).toContainText('영업시간 모름'); // 센소지
+    await expect(list).toContainText('영업시간 확인 안 됨'); // 센소지
     await expect(list).toContainText('09:00–18:00 · 확인 안 됨'); // 메이지 신궁
-    // PRD 문구는 "영업시간 확인 안 됨" 칩이에요. 장소 카드는 "영업시간 모름" / "…· 확인 안 됨"으로 달라요(문구 차이).
+    // 영업시간이 없으면 PRD 문구 그대로 "영업시간 확인 안 됨" 칩이에요. 시간은 있는데 확인 안 됐으면 "09:00–18:00 · 확인 안 됨"이에요.
   });
 
   test('AC-ID3-3: 샘플 여행은 내 여행·계획·다이어리·캘린더·홈에서 "샘플" 표시를 달고, 통계·지도·공유에서 빠져요', async ({ page }) => {

@@ -12,7 +12,7 @@ import styles from './home.module.css';
  * 다음 여행 카드 사진 칸의 그려질 너비(object-fit: cover라 "높이 × 1.5"와 너비 중 큰 쪽).
  * 모바일 첫 화면 맨 위 사진이라 LCP 후보예요: 390~412px 화면에서 약 180×182px → 270px.
  */
-const NEXT_MEDIA_SIZES = '(max-width: 767px) 270px, 250px';
+export const NEXT_MEDIA_SIZES = '(max-width: 767px) 270px, 250px';
 
 const won = (value: number) => `₩${value.toLocaleString('ko-KR')}`;
 

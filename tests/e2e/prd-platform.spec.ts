@@ -44,6 +44,8 @@ async function putShared(page: Page, shared: Record<string, unknown>): Promise<v
   }, shared);
 }
 
+/** 저장이 끝날 때까지 기다려요(바로 다시 불러오면 아직 저장되지 않은 변경이 사라져 보일 수 있어요) */
+const flushStore = (page: Page) => page.evaluate(() => (window as unknown as { __ttotteona: { store: { flush: () => Promise<void> } } }).__ttotteona.store.flush());
 const sharedList = (page: Page) => page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { shared: { token: string; copies: number; visibility: string; title: string }[] } } } }).__ttotteona.store.getState().shared);
 const blockedCount = (page: Page) => page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { preferences: { blockedAuthors: unknown[] } } } } }).__ttotteona.store.getState().preferences.blockedAuthors.length);
 
@@ -57,6 +59,7 @@ async function publish(page: Page, tripName: RegExp, visibility: '링크만' | '
   await dialog.getByRole('radio', { name: new RegExp(`^${visibility}`) }).check();
   await dialog.getByRole('button', { name: /공유하기$|내용 바꾸기$/ }).last().click();
   await expect.poll(async () => (await sharedList(page)).length).toBeGreaterThan(0);
+  await flushStore(page);
   const list = await sharedList(page);
   return (list[list.length - 1] as { token: string }).token;
 }
@@ -177,6 +180,7 @@ test.describe('P-05·P-06 공유 공개 범위와 관리', () => {
     await expect(mine.getByRole('button', { name: /링크 복사/ }).first()).toBeVisible();
     await mine.getByRole('button', { name: /공유 멈추기/ }).first().click();
     await expect.poll(async () => (await sharedList(page)).length).toBe(0);
+    await flushStore(page);
     await page.goto(`/shared/${token}?debug=1`);
     await debugReady(page);
     await expect(page.getByText(/열 수 없어요|볼 수 없어요/).first()).toBeVisible();
@@ -212,6 +216,7 @@ test.describe('P-05·P-06 공유 공개 범위와 관리', () => {
     await expect.poll(async () => (await sharedList(page)).map((item) => item.token)).toEqual([oldToken]);
     await mine.getByRole('button', { name: '링크 다시 만들기' }).click();
     await expect.poll(async () => (await sharedList(page))[0]?.token).not.toBe(oldToken);
+    await flushStore(page);
     await page.goto(`/shared/${oldToken}?debug=1`);
     await debugReady(page);
     await expect(page.getByText('이 공유 일정은 더 이상 볼 수 없어요')).toBeVisible();

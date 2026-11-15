@@ -1,8 +1,8 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { Bell, BookOpen, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings } from 'lucide-react';
 import { type BgVariant, getLoadVariant, nextVariant, warmOtherVariant, writeStoredVariant } from './background';
-import { afterPriorityImages } from './idle';
+import { afterPriorityImages, priorityImagesSettled, subscribePriorityImages } from './idle';
 import { SaveIndicator } from './SaveIndicator';
 import { useAppState } from '@/data/hooks';
 import { Icon, IconLink, LinkButton, Note, cx } from '@/ui';
@@ -80,6 +80,7 @@ function StorageBanner() {
 function Backdrop({ pathname }: { pathname: string }) {
   const [state, setState] = useState<{ path: string; variant: BgVariant }>(() => ({ path: pathname, variant: getLoadVariant() }));
   const [warm, setWarm] = useState(false);
+  const ready = useSyncExternalStore(subscribePriorityImages, priorityImagesSettled, () => true);
   let variant = state.variant;
   if (state.path !== pathname) {
     variant = nextVariant(state.variant);
@@ -105,7 +106,7 @@ function Backdrop({ pathname }: { pathname: string }) {
   // 이번 로드에 먼저 받은 사진(data-keep)은 화면을 옮겨 안 보이게 돼도 떼지 않아요 — 받은 것이 버려지지 않게(P29).
   const kept = getLoadVariant();
   return (
-    <div className={styles.backdrop} data-bg={variant} data-warm={warm ? '1' : undefined} aria-hidden="true">
+    <div className={styles.backdrop} data-bg={variant} data-ready={ready ? '1' : undefined} data-warm={warm ? '1' : undefined} aria-hidden="true">
       <div className={cx(styles.layer, styles.sunset)} data-active={variant === 'sunset' ? '1' : undefined} data-keep={kept === 'sunset' ? '1' : undefined} />
       <div className={cx(styles.layer, styles.blue)} data-active={variant === 'blue' ? '1' : undefined} data-keep={kept === 'blue' ? '1' : undefined} />
     </div>

@@ -88,7 +88,7 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
             {place.openTime}–{place.closeTime} · {place.hoursVerified ? '확인함' : '확인 안 됨'}
           </Chip>
         ) : (
-          <Chip variant="warn">영업시간 모름</Chip>
+          <Chip variant="warn">영업시간 확인 안 됨</Chip>
         )}
         {place.shareExclude ? (
           <Chip variant="dashed" icon={EyeOff}>

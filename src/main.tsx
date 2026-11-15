@@ -1,13 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { preloadLoadVariant } from '@/app/background';
 import { App } from '@/app/App';
 import { preloadRoute } from '@/app/routes';
 import { createAppStore } from '@/data/createStore';
 import '@/ui/global.css';
 
-// 이번 로드의 배경 사진을 store보다 먼저 불러 와요.
-preloadLoadVariant();
+// 배경 사진은 첫 화면 사진(LCP)을 칠한 뒤에 받아요(Shell의 data-ready). 첫 화면 사진·화면 코드는 boot.ts가 앞당겨 받아요.
 
 // 원본(해시 라우팅) 주소 `/#/plan?trip=…`로 들어오면 같은 경로로 바꿔 줘요.
 if (window.location.hash.startsWith('#/')) {

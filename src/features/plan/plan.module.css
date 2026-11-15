@@ -16,6 +16,10 @@
   line-height: 1.5;
   color: var(--on-shell);
 }
+/* 배경 사진 위(셸 바깥)에 놓인 점선 칩은 --muted가 어두운 배경에서 3.2:1이라 본문 글자색을 써요 */
+.fineNote .fineChip {
+  color: var(--on-shell);
+}
 .count {
   color: var(--lime-ink);
   margin-left: 2px;

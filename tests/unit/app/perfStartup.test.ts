@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getLoadVariant, preloadLoadVariant } from '@/app/background';
+import { getLoadVariant } from '@/app/background';
 import { FONT_STYLESHEETS, attachFontStylesheets, fontsLikelyCached, scheduleFontStylesheets } from '@/app/fonts';
 import { whenPageSettled } from '@/app/idle';
 import { routeLoaderFor } from '@/app/routes';
@@ -13,12 +13,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('배경 사진 미리 받기 (P29)', () => {
-  it('<link rel=preload>를 만들지 않고 이번 변형 사진 주소를 받아요', () => {
-    const url = preloadLoadVariant();
+describe('배경 사진 (P29)', () => {
+  it('이번 로드의 변형은 한 번 정하면 바뀌지 않아요. <link rel=preload>를 만들지 않아요 (사진은 첫 화면 사진 뒤 CSS가 받아요)', () => {
+    const first = getLoadVariant();
+    expect(getLoadVariant()).toBe(first);
     expect(document.querySelectorAll('link[rel="preload"]')).toHaveLength(0);
-    const expected = getLoadVariant() === 'sunset' ? /\/bg\/sea-\d+\.webp$/ : /\/bg\/sea-blue-\d+\.webp$/;
-    expect(url).toMatch(expected);
   });
 });
 
