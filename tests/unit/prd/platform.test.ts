@@ -123,7 +123,7 @@ describe('P-04 차단', () => {
 describe('P-08 탐색·검색', () => {
   function make(token: string, title: string, city: string, country: string, month: string, days: number, copies: number, themes: string[], createdAt: string): SharedItinerary {
     return {
-      token, title, author: { id: 'a', name: '작성자' }, destinations: [{ city, country, countryCode: '392' }], timezone: 'Asia/Tokyo', month, days,
+      schemaVersion: 1, token, title, author: { id: 'a', name: '작성자' }, destinations: [{ city, country, countryCode: '392' }], timezone: 'Asia/Tokyo', month, days,
       companionStyle: '친구와', themes, visibility: 'public', items: [], copies, isSample: false, createdAt,
     } as SharedItinerary;
   }
@@ -151,10 +151,11 @@ describe('P-08 탐색·검색', () => {
     expect(sortShared(list, 'copies').map((s) => s.token)).toEqual(['t1', 't3', 't2']);
   });
 
-  // PRD P-08 "짧은 일정순" 정렬. 코드에는 recent·copies 두 가지뿐이에요.
-  it.fails('P-08: 공유 일정 정렬에 "짧은 일정순"이 있어요', () => {
-    const sorted = (sortShared as unknown as (l: SharedItinerary[], s: string) => SharedItinerary[])(list, 'short');
-    expect(sorted.map((s) => s.days)).toEqual([3, 5, 8]);
+  it('P-08: 공유 일정 정렬에 "짧은 일정순"이 있고, 길이 칩은 주말 1–3일·1주 4–7일·2주 이상(8일~)이에요', () => {
+    expect(sortShared(list, 'short').map((s) => s.days)).toEqual([3, 5, 8]);
+    expect(filterShared(list, { ...EMPTY_FILTER, days: 'short' }).map((s) => s.days)).toEqual([3]);
+    expect(filterShared(list, { ...EMPTY_FILTER, days: 'medium' }).map((s) => s.days)).toEqual([5]);
+    expect(filterShared(list, { ...EMPTY_FILTER, days: 'long' }).map((s) => s.days)).toEqual([8]);
   });
 });
 

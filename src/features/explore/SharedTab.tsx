@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { Bookmark, Link2, Search, Share2, Undo2 } from 'lucide-react';
+import { Bookmark, Link2, RefreshCw, Search, Share2, Undo2 } from 'lucide-react';
 import { DAYS_RANGE_LABEL, EMPTY_FILTER, SHARED_SORT_LABEL, type DaysRange, type SharedFilter, type SharedSort, filterShared, sharedStyles, sortShared } from '@/domain/share';
 import type { SharedItinerary } from '@/domain/types';
 import { Button, Card, Chip, Cover, EmptyState, Note, SelectField, Skeleton, TextField, useToast } from '@/ui';
@@ -11,12 +11,15 @@ import { PublishDialog } from './PublishDialog';
 import styles from './explore.module.css';
 
 const MONTH_OPTIONS = [{ value: '', label: '모든 방문 월' }, ...Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}월` }))];
-const DAYS_OPTIONS = (Object.keys(DAYS_RANGE_LABEL) as DaysRange[]).map((value) => ({ value, label: DAYS_RANGE_LABEL[value] }));
+const LENGTH_CHIPS: DaysRange[] = ['short', 'medium', 'long'];
 const SORT_OPTIONS = (Object.keys(SHARED_SORT_LABEL) as SharedSort[]).map((value) => ({ value, label: SHARED_SORT_LABEL[value] }));
 
 function MineRow({ shared }: { shared: SharedItinerary }) {
   const actions = useSharedActions();
   const toast = useToast();
+  const reissue = () => {
+    if (actions.reissue(shared.token) === null) toast.error('링크를 다시 만들지 못했어요. 이전 링크는 그대로예요.');
+  };
   const copyLink = async () => {
     const ok = await copyText(actions.linkFor(shared.token));
     if (ok) toast.show({ message: '링크를 복사했어요.' });
@@ -41,6 +44,9 @@ function MineRow({ shared }: { shared: SharedItinerary }) {
       <div className={styles.mineActions}>
         <Button size="sm" icon={Link2} onClick={copyLink}>
           링크 복사
+        </Button>
+        <Button size="sm" icon={RefreshCw} onClick={reissue}>
+          링크 다시 만들기
         </Button>
         <Button size="sm" variant="danger" icon={Undo2} onClick={() => actions.unpublish(shared.token)}>
           공유 멈추기
@@ -81,8 +87,14 @@ export function SharedTab({ shareTripId, publishOpen, onPublishOpen, onPublishCl
         <div className={styles.toolbarRow}>
           <SelectField label="방문 월" value={filter.month === null ? '' : String(filter.month)} onChange={(value) => setFilter({ ...filter, month: value ? Number(value) : null })} options={MONTH_OPTIONS} />
           <SelectField label="스타일" value={filter.style ?? ''} onChange={(value) => setFilter({ ...filter, style: value || null })} options={styleOptions} />
-          <SelectField label="일수" value={filter.days} onChange={(value) => setFilter({ ...filter, days: value as DaysRange })} options={DAYS_OPTIONS} />
           <SelectField label="정렬" value={sort} onChange={(value) => setSort(value as SharedSort)} options={SORT_OPTIONS} />
+        </div>
+        <div className={styles.monthChips} role="group" aria-label="일정 길이">
+          {LENGTH_CHIPS.map((range) => (
+            <Chip key={range} selected={filter.days === range} onClick={() => setFilter({ ...filter, days: filter.days === range ? 'any' : range })}>
+              {DAYS_RANGE_LABEL[range]}
+            </Chip>
+          ))}
         </div>
       </Card>
 

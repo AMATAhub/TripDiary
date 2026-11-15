@@ -91,6 +91,21 @@ export function useSharedLookup(token: string | null): SharedLookup {
   }, [status, local, token, preferences.blockedAuthors, preferences.savedShared]);
 }
 
+/**
+ * 복사해 온 여행·공유본의 원본이 아직 열리는지. 원본 공유가 멈췄거나 없어졌으면 false.
+ * 저장소를 읽는 동안에는 true로 두어 안내가 깜빡이지 않게 해요.
+ */
+export function useOriginAvailable(token: string | undefined): boolean {
+  const status = useAppState().status;
+  const local = useShared();
+  if (!token || status === 'loading') return true;
+  const raw = local.find((item) => item.token === token) ?? SAMPLE_SHARED.find((sample) => sample.token === token);
+  return !!raw && parseShared(raw) !== null;
+}
+
+/** 출처 줄에 쓰는 문구: 원본이 더 이상 공개되지 않을 때 */
+export const ORIGIN_GONE_TEXT = '원본이 더 이상 공개되지 않아요';
+
 // ───────────── 동작 ─────────────
 
 export type PublishOutcome = { ok: true; shared: SharedItinerary; link: string } | { ok: false; reason: 'sample' | 'empty' };
@@ -98,6 +113,8 @@ export type PublishOutcome = { ok: true; shared: SharedItinerary; link: string }
 export interface SharedActions {
   publish: (trip: Trip, options: { visibility: SharedItinerary['visibility']; includeNotes: boolean }) => PublishOutcome;
   unpublish: (token: string) => void;
+  /** 내 공유 일정의 링크를 새로 만들어요. 새 토큰으로 옮기고 이전 링크는 열리지 않아요. 내 일정이 아니면 null. */
+  reissue: (token: string) => SharedItinerary | null;
   /** 새 여행을 만들어 저장해요. 시작일이 올바르지 않으면 예외를 던져요. */
   copyToTrip: (shared: SharedItinerary, startDate: string) => Trip;
   toggleSaved: (token: string) => void;
@@ -135,6 +152,24 @@ export function useSharedActions(): SharedActions {
       unpublish(token) {
         const undo = store.removeShared(token);
         toast.undo('공유를 멈췄어요. 이 주소로는 더 이상 열 수 없어요.', undo);
+      },
+      reissue(token) {
+        const current = store.getState().shared.find((item) => item.token === token);
+        if (!current || !isMine(current)) return null;
+        let next = newShareToken();
+        while (store.getState().shared.some((item) => item.token === next)) next = newShareToken();
+        const created = store.putShared({ ...current, token: next });
+        const restore = store.removeShared(token);
+        const wasSaved = store.getState().preferences.savedShared.includes(token);
+        if (wasSaved) {
+          store.updatePreferences((p) => ({ ...p, savedShared: p.savedShared.map((id) => (id === token ? next : id)) }));
+        }
+        toast.undo('새 링크를 만들었어요. 이전 링크는 더 이상 열리지 않아요.', () => {
+          restore();
+          store.removeShared(next);
+          if (wasSaved) store.updatePreferences((p) => ({ ...p, savedShared: p.savedShared.map((id) => (id === next ? token : id)) }));
+        });
+        return created;
       },
       copyToTrip(shared, startDate) {
         const trip = sharedToTrip(shared, startDate, now);

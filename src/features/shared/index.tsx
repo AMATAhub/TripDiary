@@ -6,7 +6,7 @@ import { addDays, formatRange, isValidDate } from '@/domain/date';
 import { parseShareToken, sharedPlace, tripToShared } from '@/domain/share';
 import type { SharedItinerary } from '@/domain/types';
 import { Button, Card, Chip, Cover, Dialog, EmptyState, LinkButton, Note, SelectField, Skeleton, TextField, useToast } from '@/ui';
-import { isMine, useDeviceToday, useLocalAuthor, useSharedActions, useSharedLookup, type SharedActions } from './api';
+import { ORIGIN_GONE_TEXT, isMine, useDeviceToday, useLocalAuthor, useOriginAvailable, useSharedActions, useSharedLookup, type SharedActions } from './api';
 import { copyText } from './clipboard';
 import { SharedDays } from './SharedDays';
 import styles from './shared.module.css';
@@ -36,6 +36,28 @@ function StateCard({ title, body, actions }: { title: string; body?: ReactNode; 
         <EmptyState title={title} body={body} actions={actions} />
       </Card>
     </div>
+  );
+}
+
+function OriginAttribution({ origin }: { origin: NonNullable<SharedItinerary['origin']> }) {
+  const available = useOriginAvailable(origin.token);
+  return (
+    <p className={styles.attribution}>
+      <span className="display">{origin.author}</span>님의 일정을 다듬었어요
+      {origin.token ? (
+        available ? (
+          <>
+            {' · '}
+            <Link to={`/shared/${encodeURIComponent(origin.token)}`}>원본 보기</Link>
+          </>
+        ) : (
+          <>
+            {' · '}
+            {ORIGIN_GONE_TEXT}
+          </>
+        )
+      ) : null}
+    </p>
   );
 }
 
@@ -195,17 +217,7 @@ function Detail({ shared, mode, saved, actions, previewTripId }: { shared: Share
           <p className={styles.heroAuthor}>
             <span className="display">{shared.author.name}</span>님의 일정 · 복사 {shared.copies.toLocaleString('ko-KR')}
           </p>
-          {shared.origin ? (
-            <p className={styles.attribution}>
-              <span className="display">{shared.origin.author}</span>님의 일정을 다듬었어요
-              {shared.origin.token ? (
-                <>
-                  {' · '}
-                  <Link to={`/shared/${encodeURIComponent(shared.origin.token)}`}>원본 보기</Link>
-                </>
-              ) : null}
-            </p>
-          ) : null}
+          {shared.origin ? <OriginAttribution origin={shared.origin} /> : null}
           <div className={styles.actions}>
             {live ? (
               <>

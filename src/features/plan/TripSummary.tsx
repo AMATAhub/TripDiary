@@ -2,9 +2,9 @@ import { CalendarDays, Clock3, Globe2, Pencil } from 'lucide-react';
 import { formatNights, formatRange } from '@/domain/date';
 import { tripStatus } from '@/domain/trip';
 import { TRIP_STATUS_LABEL, type Trip } from '@/domain/types';
-import { Link } from 'react-router';
 import { Card, Chip, Cover, LinkButton } from '@/ui';
 import styles from './plan.module.css';
+import { OriginLink } from '@/features/shared/OriginLink';
 
 /** 어느 여행인지 한 줄로: 커버 · 여행 이름 · 기간 · 나라·도시 · 하루 활동 시간 · 설정 링크 */
 export function TripSummary({ trip, now }: { trip: Trip; now: Date }) {
@@ -44,9 +44,7 @@ export function TripSummary({ trip, now }: { trip: Trip; now: Date }) {
         </ul>
         {trip.origin ? (
           <p className={styles.fineNote}>
-            <Link to={`/shared/${encodeURIComponent(trip.origin.token)}`} className={styles.originLink} aria-label={`${trip.origin.author}님의 “${trip.origin.title}” 공유 일정 보기`}>
-              {trip.origin.author}님의 “{trip.origin.title}” 일정에서 가져왔어요
-            </Link>
+            <OriginLink origin={trip.origin} linkClassName={styles.originLink} />
           </p>
         ) : null}
       </div>

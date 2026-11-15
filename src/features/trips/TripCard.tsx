@@ -1,11 +1,11 @@
 import { memo } from 'react';
-import { Link } from 'react-router';
 import { Archive, ArchiveRestore, BookOpen, MapPinned, Pencil, Share2, Trash2 } from 'lucide-react';
 import { formatNights, formatRange } from '@/domain/date';
 import { tripTitlePlace } from '@/domain/trip';
 import { TRIP_STATUS_LABEL, type Trip, type TripStatus } from '@/domain/types';
 import { Card, Chip, Cover, IconButton, IconLink, LinkButton, cx } from '@/ui';
 import styles from './trips.module.css';
+import { OriginLink } from '@/features/shared/OriginLink';
 
 interface Props {
   trip: Trip;
@@ -53,9 +53,7 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
         </p>
         {trip.origin ? (
           <p className={styles.origin}>
-            <Link to={`/shared/${encodeURIComponent(trip.origin.token)}`} className={styles.originLink} aria-label={`${trip.origin.author}님의 “${trip.origin.title}” 공유 일정 보기`}>
-              {trip.origin.author}님의 “{trip.origin.title}” 일정에서 가져왔어요
-            </Link>
+            <OriginLink origin={trip.origin} linkClassName={styles.originLink} />
           </p>
         ) : null}
         <div className={styles.actions}>

@@ -277,7 +277,11 @@ export const sharedItemSchema = z.object({
 });
 export type SharedItem = z.infer<typeof sharedItemSchema>;
 
+/** 공유 일정 payload 모양의 버전. 없던 시절의 공유본은 1로 읽어요. 모양이 바뀌면 올리고 읽는 쪽에서 옛 버전을 바꿔 읽어요. */
+export const SHARED_SCHEMA_VERSION = 1;
+
 export const sharedItinerarySchema = z.object({
+  schemaVersion: z.number().int().min(1).max(99).default(SHARED_SCHEMA_VERSION),
   token: z.string().min(4).max(120),
   title: z.string().trim().min(1).max(LIMITS.tripName),
   author: z.object({ id: z.string().max(80), name: z.string().max(40) }),

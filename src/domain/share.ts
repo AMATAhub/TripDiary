@@ -6,6 +6,7 @@ import { type LocalDate, addDays, addMinutes, countDays, diffDays, isValidDate, 
 import { estimateTravelMinutes } from './geo';
 import {
   LIMITS,
+  SHARED_SCHEMA_VERSION,
   type Place,
   type ScheduleItem,
   type SharedItem,
@@ -120,6 +121,7 @@ export function tripToShared(trip: Trip, author: ShareAuthor, options: ShareOpti
   if (items.length === 0) return { ok: false, reason: 'empty' };
 
   const shared: SharedItinerary = {
+    schemaVersion: SHARED_SCHEMA_VERSION,
     token: options.token,
     title: clip(trip.name, LIMITS.tripName),
     author: { id: clip(author.id, 80), name: clip(author.name, 40) },
@@ -244,17 +246,18 @@ export function sharedToTrip(shared: SharedItinerary, startDate: LocalDate, now:
 // ───────────── 목록 거르기·정렬 ─────────────
 
 export type DaysRange = 'any' | 'short' | 'medium' | 'long';
-export type SharedSort = 'recent' | 'copies';
+export type SharedSort = 'recent' | 'copies' | 'short';
 
 export const DAYS_RANGE_LABEL: Record<DaysRange, string> = {
   any: '모든 일수',
-  short: '1~3일',
-  medium: '4~6일',
-  long: '7일 이상',
+  short: '주말 1–3일',
+  medium: '1주 4–7일',
+  long: '2주 이상',
 };
 export const SHARED_SORT_LABEL: Record<SharedSort, string> = {
   recent: '최신',
   copies: '복사 많은 순',
+  short: '짧은 일정순',
 };
 
 export interface SharedFilter {
@@ -273,8 +276,8 @@ function normalize(text: string): string {
 
 function inRange(days: number, range: DaysRange): boolean {
   if (range === 'short') return days <= 3;
-  if (range === 'medium') return days >= 4 && days <= 6;
-  if (range === 'long') return days >= 7;
+  if (range === 'medium') return days >= 4 && days <= 7;
+  if (range === 'long') return days >= 8;
   return true;
 }
 
@@ -294,7 +297,13 @@ export function filterShared(list: readonly SharedItinerary[], filter: SharedFil
 
 export function sortShared(list: readonly SharedItinerary[], sort: SharedSort): SharedItinerary[] {
   const byRecent = (a: SharedItinerary, b: SharedItinerary) => b.createdAt.localeCompare(a.createdAt) || a.token.localeCompare(b.token);
-  return [...list].sort(sort === 'copies' ? (a, b) => b.copies - a.copies || byRecent(a, b) : byRecent);
+  const compare =
+    sort === 'copies'
+      ? (a: SharedItinerary, b: SharedItinerary) => b.copies - a.copies || byRecent(a, b)
+      : sort === 'short'
+        ? (a: SharedItinerary, b: SharedItinerary) => a.days - b.days || byRecent(a, b)
+        : byRecent;
+  return [...list].sort(compare);
 }
 
 /** 목록에 나온 스타일 태그 (가나다순) */

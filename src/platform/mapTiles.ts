@@ -50,3 +50,11 @@ export function getTileConfig(): TileConfig {
     subdomains: 'abc',
   };
 }
+
+/** 타일 제공자 인터페이스 — 기본 구현은 환경변수 설정(`getTileConfig`)이에요. 제공자를 바꿀 때 이 모양을 맞추면 돼요. */
+export interface MapTileProvider {
+  id: string;
+  getConfig(): TileConfig;
+}
+
+export const defaultTileProvider: MapTileProvider = { id: 'env-or-osm', getConfig: getTileConfig };
