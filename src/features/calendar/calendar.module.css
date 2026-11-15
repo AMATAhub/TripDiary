@@ -154,7 +154,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -206,7 +206,7 @@
   min-width: 0;
   padding: 0 7px;
   border-radius: var(--radius-pill);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 20px;
   color: var(--pink-btn-text);
@@ -262,7 +262,7 @@
     bottom: 3px;
     justify-content: center;
     gap: 4px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .more {
     display: none;
@@ -329,7 +329,7 @@
 }
 .sectionTitle {
   margin-bottom: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -402,7 +402,7 @@
 .rowTrip {
   flex: none;
   max-width: 40%;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;

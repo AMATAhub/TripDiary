@@ -263,7 +263,7 @@
 }
 .choiceHint {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .privacy {
@@ -275,7 +275,7 @@
   padding: 10px 12px;
   border-radius: var(--radius-field);
   background: var(--glass-chip);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
 }
 .privacyExcluded {

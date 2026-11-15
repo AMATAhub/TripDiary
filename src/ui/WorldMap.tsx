@@ -128,12 +128,12 @@ export interface PlacedLabel extends LabelPoint {
   side: LabelSide | null;
 }
 
-const LABEL_FONT = 11;
+const LABEL_FONT = 12;
 const LABEL_GAP = 7;
 const DOT_BOX = 5;
 const LABEL_SIDES: readonly LabelSide[] = ['right', 'left', 'top', 'bottom'];
 
-/** 11px 굵은 글씨 폭 어림값: 한글·한자는 한 글자 ≈ 1em, 나머지 ≈ 0.6em, 흰 테두리 몫 4px */
+/** 12px 굵은 글씨 폭 어림값: 한글·한자는 한 글자 ≈ 1em, 나머지 ≈ 0.6em, 흰 테두리 몫 4px */
 export function estimateLabelWidth(text: string): number {
   let width = 4;
   for (const char of text) width += /[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff]/.test(char) ? LABEL_FONT : LABEL_FONT * 0.6;
@@ -476,7 +476,7 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
     [features, byCode, showTip],
   );
 
-  // 화면에 그려지는 배율을 되돌려서 도시 라벨이 항상 11px로 보이게 해요.
+  // 화면에 그려지는 배율을 되돌려서 도시 라벨이 항상 12px로 보이게 해요.
   const labelScale = 1 / (view.k * renderScale);
 
   // 도시 이름: 화면 px로 바꿔서 네 자리(오른쪽·왼쪽·위·아래) 중 안 겹치는 곳에 놓아요. 다 겹치면 이름만 숨겨요

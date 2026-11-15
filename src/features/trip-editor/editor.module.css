@@ -86,7 +86,7 @@
 .legend {
   padding: 0;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -111,7 +111,7 @@
   color: var(--ink);
 }
 .summaryLabel {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .badge {
@@ -146,7 +146,7 @@
 .calHint {
   flex: 1;
   text-align: center;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .months {
@@ -177,7 +177,7 @@
 }
 .weekday {
   height: 28px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--muted);
 }
@@ -238,7 +238,7 @@
   text-underline-offset: 4px;
 }
 .calFoot {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   text-align: right;
 }
@@ -286,7 +286,7 @@
   min-width: 0;
 }
 .groupLabel {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -317,12 +317,12 @@
   box-shadow: var(--focus-ring);
 }
 .coverLabel {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-2);
   text-align: center;
 }
 .mutedNote {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 

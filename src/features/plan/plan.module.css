@@ -162,7 +162,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px 14px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-2);
 }
 .legend li {
@@ -221,7 +221,7 @@
 .fieldset legend {
   padding: 0;
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -311,7 +311,7 @@
   color: var(--ink);
 }
 .resultMeta {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .resultAdd {
@@ -441,7 +441,7 @@
   border-radius: 10px;
   background: var(--warn-soft);
   color: var(--warn-ink);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* ───── 날짜별 일정 ───── */
@@ -469,7 +469,7 @@
   border-radius: 999px;
   background: var(--lime);
   color: var(--pink-btn-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .day {
@@ -497,18 +497,18 @@
   border-radius: 999px;
   background: var(--lime-soft);
   color: var(--lime-ink);
-  font-size: 11px;
+  font-size: 12px;
 }
 .dayNumberOut {
   padding: 2px 9px;
   border-radius: 999px;
   background: var(--warn-soft);
   color: var(--warn-ink);
-  font-size: 11px;
+  font-size: 12px;
 }
 .dayCount {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -531,7 +531,7 @@
   padding: 14px;
   border-radius: 14px;
   border: 1px dashed var(--hairline-strong);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .timeline {
@@ -588,7 +588,7 @@
   align-items: center;
   gap: 6px;
   padding-left: 40px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .travelLine {
@@ -637,7 +637,7 @@
   color: var(--ink);
 }
 .rowEnd {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .rowText {
@@ -668,7 +668,7 @@
   gap: 5px;
 }
 .rowMeta {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin-right: 2px;
 }
@@ -691,7 +691,7 @@
   display: inline-flex;
   align-items: flex-start;
   gap: 6px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
 }
 .conflictError {
@@ -749,7 +749,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   text-align: left;
   cursor: pointer;
@@ -786,7 +786,7 @@
   cursor: pointer;
 }
 .unplacedReason {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--muted);
 }
@@ -819,7 +819,7 @@
   padding-left: 18px;
   display: grid;
   gap: 2px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-2);
   max-height: 160px;
   overflow: auto;
@@ -940,7 +940,7 @@
   gap: 8px;
 }
 .localLabel {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -964,7 +964,7 @@
 }
 .tdLead {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--ink-2);
 }
