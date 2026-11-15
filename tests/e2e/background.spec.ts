@@ -55,7 +55,8 @@ test.describe('배경 사진 번갈아 보이기', () => {
     await expect(nav(page).getByRole('link', { name: '홈' })).toBeVisible();
     // <link rel=preload>는 쓰지 않아요(화면을 옮기면 버려져 경고가 났어요 — AUDIT P29).
     await expect(page.locator('link[rel="preload"][as="image"]')).toHaveCount(0);
-    expect(requested[0]).toMatch(/\/bg\/sea-\d+\.webp$/);
+    // 배경 사진은 첫 화면 사진(LCP)을 칠한 뒤에 받아요(Shell의 data-ready) — 처음 받는 배경이 이번 사진이어야 해요.
+    await expect.poll(() => requested[0]).toMatch(/\/bg\/sea-\d+\.webp$/);
     await page.waitForTimeout(4500);
     expect(warnings).toEqual([]);
   });

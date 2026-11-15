@@ -15,7 +15,8 @@
     "test": "TZ=Asia/Seoul vitest run && TZ=America/New_York vitest run tests/unit/domain",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "perf": "node tests/perf/lighthouse.mjs"
+    "perf": "node tests/perf/lighthouse.mjs",
+    "e2e:quick": "playwright test tests/e2e/shell.spec.ts tests/e2e/home.spec.ts tests/e2e/core-flow.spec.ts tests/e2e/persistence.spec.ts --project=desktop --trace off"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
