@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowRight, ChevronDown, Trash2, X } from 'lucide-react';
 import { useAppState, usePhotos, useNow, useStore, useTrip } from '@/data/hooks';
 import { countDays, dateInTimeZone, deviceTimeZone, formatFullDate, weekdayKo } from '@/domain/date';
+import { tripToday } from '@/domain/trip';
 import { COMPANION_STYLES, TRIP_THEMES, type Trip, newId } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import { Button, Card, Chip, Cover, EmptyState, LinkButton, Note, PageHeader, SelectField, Skeleton, TextField, cx, useToast } from '@/ui';
@@ -155,6 +156,9 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   const outside = useMemo(() => (trip ? outsideRangeCounts(trip, form.startDate, form.endDate) : null), [trip, form.startDate, form.endDate]);
   const coverOptions = useMemo(() => [...BUILTIN_COVERS, ...photos.slice(0, 8).map((photo, index) => ({ value: `photo:${photo.id}`, label: `다이어리 사진 ${index + 1}` }))], [photos]);
 
+  // 지난 여행은 다이어리에서 관리해요: 저장·취소·삭제 뒤 다이어리로 돌아가요 (내 여행에는 다가오는·여행 중만 보여요)
+  const homeOf = (target: Trip): string => (tripToday(target, now) > target.endDate ? '/diary' : '/trips');
+
   const finish = () => {
     doneRef.current = true;
     writeDraft(key, null);
@@ -204,7 +208,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     finish();
     if (trip) {
       toast.show({ message: '여행 설정을 저장했어요.' });
-      navigate('/trips');
+      navigate(homeOf(parsed.trip) === '/diary' ? `/diary?trip=${parsed.trip.id}` : '/trips');
     } else {
       // 다이어리 책장에서 왔으면(지난 여행 기록·사진으로 시작) 계획 대신 그 여행 다이어리로 이어가요
       const intent = params.get('intent');
@@ -223,7 +227,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
 
   const cancel = () => {
     finish();
-    navigate('/trips');
+    navigate(trip && homeOf(trip) === '/diary' ? `/diary?trip=${trip.id}` : '/trips');
   };
 
   const remove = () => {
@@ -231,7 +235,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     finish();
     const undo = store.removeTrip(trip.id);
     toast.undo(`“${trip.name}” 여행을 삭제했어요.`, undo);
-    navigate('/trips');
+    navigate(homeOf(trip));
   };
 
   const resetDraft = () => {

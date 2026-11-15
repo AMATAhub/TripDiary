@@ -123,6 +123,22 @@ test.describe('예전 주소는 다이어리로', () => {
 });
 
 test.describe('다이어리 책장: 지난 여행 관리', () => {
+  test('지난 여행을 수정하면 저장·취소 뒤 내 여행이 아니라 그 다이어리로 돌아와요', async ({ page }) => {
+    await open(page, '/diary');
+    await menuButton(page, '가을 삿포로').click();
+    await menu(page, '가을 삿포로').getByRole('menuitem', { name: '수정' }).click();
+    await expect(page).toHaveURL(/\/trips\/tidy\/edit/);
+    await page.getByRole('button', { name: '취소' }).click();
+    await expect(page).toHaveURL(/\/diary\?trip=tidy/);
+
+    await page.goto('/trips/tidy/edit?debug=1');
+    await debugReady(page);
+    await page.getByLabel('여행 이름').fill('가을 삿포로 산책');
+    await page.getByRole('button', { name: '변경 저장' }).click();
+    await expect(page).toHaveURL(/\/diary\?trip=tidy/);
+    await expect(page.getByRole('heading', { level: 1, name: '여행 다이어리' })).toBeVisible();
+  });
+
   test('더 보기 메뉴: 수정·공유는 각 화면으로, 표지 링크는 그대로 다이어리를 열어요 (링크 안에 버튼 없음)', async ({ page }) => {
     await open(page, '/diary');
     await expect(book(page, '가을 삿포로')).toHaveAttribute('href', '/diary?trip=tidy');
