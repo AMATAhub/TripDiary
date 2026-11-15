@@ -645,7 +645,8 @@ test.describe('다이어리 (/diary)', () => {
       await ime.typeFocused('내일도 걸어요', { enterWhileComposing: mode });
       await expect(note).toHaveValue('오늘은 단풍이 정말 예뻤어요\n내일도 걸어요');
 
-      await expect(page.getByText('저장됨')).toBeVisible();
+      // 감상 노트의 저장 표시 (상단 바의 "이 기기에 저장됨"과 구분해 본문에서 찾아요)
+      await expect(page.getByRole('main').getByText('저장됨', { exact: true })).toBeVisible();
       await settle(page, 400);
       const saved = (await tripOf(page, 'demo-kyoto')).notes.filter((item) => item.date === kyoto.endDate);
       expect(saved).toHaveLength(1);

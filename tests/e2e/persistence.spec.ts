@@ -115,7 +115,7 @@ test.describe('저장 실패 장애 주입', () => {
     await openWith(page, 1);
     await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.setFaults({ saveFail: true }));
     await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.updateTrip('demo-paris', (t) => ({ ...t, name: '실패' })));
-    await expect(page.getByText(/저장하지 못했어요/)).toBeVisible();
+    await expect(page.getByText(/저장하지 못했어요\. 방금 변경은 되돌렸고/)).toBeVisible();
     await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.setFaults({ saveFail: false }));
     await page.evaluate(async () => {
       const api = (window as unknown as { __ttotteona: Api }).__ttotteona;

@@ -397,8 +397,9 @@ test.describe('?debug=1 장애 스위치', () => {
     await page.keyboard.press('Escape');
     const note = page.getByRole('textbox', { name: /의 감상$/ });
     await note.fill('느리게 저장되는 감상');
-    await expect(page.getByText('저장 중…')).toBeVisible({ timeout: 5000 });
-    await expect(page.getByText('저장됨')).toBeVisible({ timeout: 15_000 });
+    // 감상 노트의 저장 표시 (상단 바 저장 상태와 구분해 본문에서 찾아요)
+    await expect(page.getByRole('main').getByText('저장 중…')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('main').getByText('저장됨', { exact: true })).toBeVisible({ timeout: 15_000 });
     // 지연을 끄고 새로고침
     const again = await openDebugPanel(page);
     await again.getByLabel('저장 지연 (ms)').fill('0');
@@ -415,7 +416,7 @@ test.describe('?debug=1 장애 스위치', () => {
     await page.keyboard.press('Escape');
     const note = page.getByRole('textbox', { name: /의 감상$/ });
     await note.fill('지연 중 새로고침 감상');
-    await expect(page.getByText('저장 중…')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('main').getByText('저장 중…')).toBeVisible({ timeout: 5000 });
     // 저장이 끝나기 전에 새로고침 (지연은 다시 0으로)
     await page.evaluate(() => (window as unknown as { __ttotteona: { setFaults: (patch: object) => void } }).__ttotteona.setFaults({ delayMs: 0 }));
     await page.reload();

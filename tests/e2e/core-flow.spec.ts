@@ -343,10 +343,12 @@ test.describe('핵심 흐름 한 바퀴', () => {
     const files = await testPhotos(page, SENSOJI);
     expect(files).toHaveLength(5);
     const importDialog = await pickPhotos(page, files);
-    await expect(importDialog.getByRole('region', { name: '연결됨 3' })).toBeVisible();
+    // 자동 연결은 UTC 확정 + GPS + 단일 후보만 (PRD AC-ID3-5): 시간대 정보가 없는 test-3은 "고를 곳이 있어요"에서 확인을 받아요
+    await expect(importDialog.getByRole('region', { name: '연결됨 2' })).toBeVisible();
+    await expect(importDialog.getByRole('region', { name: '고를 곳이 있어요 1' })).toContainText('test-3-no-offset.jpg');
     await expect(importDialog.getByRole('region', { name: '여행 기간 밖 1' })).toBeVisible();
     await expect(importDialog.getByRole('region', { name: '중복 1' })).toBeVisible();
-    const linked = importDialog.getByRole('region', { name: '연결됨 3' }).getByRole('listitem').filter({ hasText: 'test-1-exif-gps.jpg' });
+    const linked = importDialog.getByRole('region', { name: '연결됨 2' }).getByRole('listitem').filter({ hasText: 'test-1-exif-gps.jpg' });
     await expect(linked).toContainText(`${dates.month}월 3일`);
     await expect(linked).toContainText('10:30');
     await expect(linked).toContainText('센소지에서 150m 안이에요');

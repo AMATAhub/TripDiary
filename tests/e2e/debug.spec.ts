@@ -127,7 +127,7 @@ test.describe('디버그 패널', () => {
     await page.evaluate(() => {
       (window as unknown as { __ttotteona: { store: { updateTrip: (id: string, f: (t: { name: string }) => unknown) => void } } }).__ttotteona.store.updateTrip('demo-paris', (t) => ({ ...t, name: '안 저장돼요' }));
     });
-    await expect(page.getByText(/저장하지 못했어요/)).toBeVisible();
+    await expect(page.getByText(/저장하지 못했어요\. 방금 변경은 되돌렸고/)).toBeVisible();
     await expect(page.getByTestId('dbg-save')).toHaveText(/error \(실패 1\)/);
     await panel(page).getByLabel('저장 실패').uncheck();
     expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('ttotteona:debug:faults') ?? '{}').saveFail)).toBe(false);

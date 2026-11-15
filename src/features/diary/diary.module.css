@@ -306,6 +306,10 @@
 .tlPlanDone .tlMeta {
   color: var(--pink-ink);
 }
+/* 분홍 바탕에서는 --muted가 4.5:1에 못 미쳐요 */
+.tlPlanDone .tlSub {
+  color: var(--ink-2);
+}
 .tlCellHead {
   display: flex;
   flex-wrap: wrap;
