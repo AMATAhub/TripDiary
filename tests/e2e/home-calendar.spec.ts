@@ -56,7 +56,7 @@ for (const width of [360, 390, 768, 1280]) {
     // 긴 이름은 말줄임(…) + 전체 이름은 title과 접근 가능한 이름에
     const long = lanes(page).getByRole('link', { name: new RegExp(LONG.slice(0, 12)) });
     await expect(long).toHaveAttribute('title', new RegExp(LONG));
-    const truncated = await long.locator('span').first().evaluate((el) => (el.firstElementChild ?? el).scrollWidth > (el.firstElementChild ?? el).clientWidth);
+    const truncated = await long.getByText(LONG, { exact: true }).evaluate((el) => el.scrollWidth > el.clientWidth);
     expect(truncated).toBe(true);
     await expect(long).toHaveAccessibleName(new RegExp(LONG));
     // 넘친 여행은 "+n 더 보기"에 모여요
@@ -70,6 +70,99 @@ for (const width of [360, 390, 768, 1280]) {
     await expect(panel).toHaveCount(0);
   });
 }
+
+/** 막대(칩 안의 첫 span)의 위치·길이 */
+const barBox = (link: import('@playwright/test').Locator) => link.locator('> span').first().boundingBox();
+
+for (const width of [390, 1280, 1440]) {
+  test(`6개월 막대의 위치와 길이는 실제 여행 날짜를 따라요 (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openWith(page, 4);
+    await page.evaluate(async () => {
+      const api = (window as unknown as { __ttotteona: { store: { getState: () => { trips: Record<string, unknown>[] }; importTrips: (t: unknown[], p: unknown[], o: { overwrite: boolean }) => Promise<unknown> } } }).__ttotteona;
+      const paris = api.store.getState().trips.find((trip) => trip.id === 'demo-paris')!;
+      const trips = [
+        { ...paris, id: 'long', name: '긴 여행', startDate: '2026-11-20', endDate: '2026-12-31', isSample: false },
+        { ...paris, id: 'short', name: '짧은 여행', startDate: '2027-02-10', endDate: '2027-02-11', isSample: false },
+      ];
+      await api.store.importTrips(trips, [], { overwrite: false });
+    });
+    await showCalendar(page);
+    await expect(lanes(page).getByRole('link', { name: /긴 여행/ })).toBeVisible();
+    const longLink = lanes(page).getByRole('link', { name: /긴 여행/ });
+    const shortLink = lanes(page).getByRole('link', { name: /짧은 여행/ });
+    const listBox = (await lanes(page).boundingBox())!;
+    const longBar = (await barBox(longLink))!;
+    const shortBar = (await barBox(shortLink))!;
+    // 42일 여행은 2일 여행보다 훨씬 길고, 최소 폭(28px)은 지켜요
+    expect(longBar.width).toBeGreaterThan(shortBar.width * 2);
+    expect(shortBar.width).toBeGreaterThanOrEqual(27);
+    // 길이는 창(6개월 ≈ 182일) 대비 기간에 비례: 42/182 ≈ 23%
+    expect(longBar.width / listBox.width).toBeGreaterThan(0.2);
+    expect(longBar.width / listBox.width).toBeLessThan(0.26);
+    // 늦게 시작할수록 오른쪽에 있어요
+    expect(shortBar.x).toBeGreaterThan(longBar.x);
+    // 어떤 막대도 목록 오른쪽 끝을 넘지 않아요
+    expect(shortBar.x + shortBar.width).toBeLessThanOrEqual(listBox.x + listBox.width + 1);
+    // 접근 가능한 이름(이름 + 날짜)·title 유지
+    await expect(longLink).toHaveAccessibleName(/긴 여행.*11\.20 – 12\.31/);
+    await expect(longLink).toHaveAttribute('title', /긴 여행/);
+    // 넓은 막대는 이름을 막대 안에, 좁은 막대는 이름을 막대 옆에 써요
+    await expect(longLink).toHaveAttribute('data-side', 'inside');
+    await expect(shortLink).not.toHaveAttribute('data-side', 'inside');
+  });
+}
+
+test('카드 폭이 바뀌면 같은 여행의 막대 길이도 따라 바뀌어요', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await openWith(page, 4);
+  await page.evaluate(async () => {
+    const api = (window as unknown as { __ttotteona: { store: { getState: () => { trips: Record<string, unknown>[] }; importTrips: (t: unknown[], p: unknown[], o: { overwrite: boolean }) => Promise<unknown> } } }).__ttotteona;
+    const paris = api.store.getState().trips.find((trip) => trip.id === 'demo-paris')!;
+    await api.store.importTrips([{ ...paris, id: 'long', name: '긴 여행', startDate: '2026-11-20', endDate: '2026-12-31', isSample: false }], [], { overwrite: false });
+  });
+  await showCalendar(page);
+  const link = lanes(page).getByRole('link', { name: /긴 여행/ });
+  await expect(link).toBeVisible();
+  const wide = (await barBox(link))!.width;
+  await page.setViewportSize({ width: 1210, height: 800 });
+  await expect.poll(async () => (await barBox(link))!.width).toBeLessThan(wide);
+});
+
+test('날짜별 보기에서 여행은 날짜를 가로지르는 띠로 보여요', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await openWith(page, 4);
+  await page.evaluate(async () => {
+    const api = (window as unknown as { __ttotteona: { store: { getState: () => { trips: Record<string, unknown>[] }; importTrips: (t: unknown[], p: unknown[], o: { overwrite: boolean }) => Promise<unknown> } } }).__ttotteona;
+    const paris = api.store.getState().trips.find((trip) => trip.id === 'demo-paris')!;
+    await api.store.importTrips([{ ...paris, id: 'overlap', name: '겹치는 여행', startDate: '2026-11-29', endDate: '2026-12-02', isSample: false }], [], { overwrite: false });
+  });
+  await showCalendar(page);
+  await calendar(page).getByRole('tab', { name: '날짜별 보기' }).click();
+  const grid = calendar(page).getByRole('group', { name: /^\d+년 \d+월 날짜$/ });
+  const cell = (date: string) => grid.locator(`[data-date="${date}"]`);
+  // 띠는 날짜 칸 안의 aria-hidden 조각(날짜 숫자 1개 + 띠 조각들)
+  const slices = (date: string) => cell(date).locator('> span[aria-hidden="true"]');
+  await expect(cell('2026-11-26')).toBeVisible();
+  await expect(slices('2026-11-26')).toHaveCount(1);
+  // 파리 11/27–30, 겹치는 여행 11/29–12/2가 겹치는 29일에는 띠가 2개
+  await expect(slices('2026-11-27')).toHaveCount(2);
+  await expect(slices('2026-11-28')).toHaveCount(2);
+  await expect(slices('2026-11-29')).toHaveCount(3);
+  // 여행 이름은 띠가 처음 보이는 날(시작일·주의 첫날)에 써요
+  await expect(cell('2026-11-27')).toContainText('파리 가을 산책');
+  await expect(cell('2026-11-29')).toContainText('겹치는 여행');
+  // 띠는 눌림을 가로채지 않고 날짜 이름은 그대로예요
+  await expect(cell('2026-11-29')).toHaveAccessibleName(/^11월 29일, 파리 가을 산책 3일 차, 겹치는 여행 1일 차$/);
+  await cell('2026-11-28').click();
+  await expect(cell('2026-11-28')).toHaveAttribute('aria-pressed', 'true');
+  // 오늘 표시(aria-current)와 고른 날 표시가 같이 있어요
+  await expect(grid.locator('[aria-current="date"]')).toHaveCount(1);
+  // 이어지는 띠: 28일과 29일 칸의 띠 조각이 서로 맞닿아요(칸 사이 틈 없음)
+  const a = (await slices('2026-11-28').nth(1).boundingBox())!;
+  const b = (await slices('2026-11-29').nth(1).boundingBox())!;
+  expect(b.x - (a.x + a.width)).toBeLessThanOrEqual(1);
+});
 
 test('날짜별 달력은 그 자리에서 달 격자로 바뀌고 이동하지 않아요', async ({ page }) => {
   await openWith(page, 4);

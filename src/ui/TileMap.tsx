@@ -107,21 +107,33 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
     const syncDragging = () => (coarse?.matches ? map.dragging.disable() : map.dragging.enable());
     coarse?.addEventListener('change', syncDragging);
     let hintTimer = 0;
-    let startTouch: { x: number; y: number } | null = null;
-    const onTouchStart = (event: TouchEvent) => {
-      const first = event.touches[0];
-      startTouch = event.touches.length === 1 && first ? { x: first.clientX, y: first.clientY } : null;
-    };
-    const onTouchMove = (event: TouchEvent) => {
-      const first = event.touches[0];
-      if (!coarse?.matches || !startTouch || event.touches.length !== 1 || !first) return;
-      if (Math.hypot(first.clientX - startTouch.x, first.clientY - startTouch.y) < 6) return;
+    // 한 손가락 끌기: 브라우저가 스크롤로 가져가면 pointercancel, 아니면 pointermove로 알아채요 (둘 다 안내만 띄워요)
+    const touching = new Map<number, { x: number; y: number }>();
+    let twoFingers = false;
+    const showHint = () => {
       setHint(true);
       window.clearTimeout(hintTimer);
       hintTimer = window.setTimeout(() => setHint(false), 1800);
     };
-    container.addEventListener('touchstart', onTouchStart, { passive: true });
-    container.addEventListener('touchmove', onTouchMove, { passive: true });
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== 'touch') return;
+      if (touching.size === 0) twoFingers = false;
+      touching.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (touching.size >= 2) twoFingers = true;
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      const start = touching.get(event.pointerId);
+      if (!start || twoFingers || touching.size !== 1) return;
+      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) showHint();
+    };
+    const onPointerEnd = (event: PointerEvent) => {
+      if (!touching.delete(event.pointerId)) return;
+      if (event.type === 'pointercancel' && !twoFingers && touching.size === 0) showHint();
+    };
+    container.addEventListener('pointerdown', onPointerDown);
+    container.addEventListener('pointermove', onPointerMove);
+    container.addEventListener('pointerup', onPointerEnd);
+    container.addEventListener('pointercancel', onPointerEnd);
     L.control.zoom({ zoomInTitle: '지도 확대', zoomOutTitle: '지도 축소' }).addTo(map);
     map.setView([25, 20], 2);
     const tiles = L.tileLayer(config.url, { maxZoom: config.maxZoom, subdomains: config.subdomains, className: styles.tiles, crossOrigin: false, referrerPolicy: 'strict-origin-when-cross-origin' });
@@ -159,8 +171,10 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
       window.clearTimeout(timer);
       window.clearTimeout(hintTimer);
       coarse?.removeEventListener('change', syncDragging);
-      container.removeEventListener('touchstart', onTouchStart);
-      container.removeEventListener('touchmove', onTouchMove);
+      container.removeEventListener('pointerdown', onPointerDown);
+      container.removeEventListener('pointermove', onPointerMove);
+      container.removeEventListener('pointerup', onPointerEnd);
+      container.removeEventListener('pointercancel', onPointerEnd);
       observer?.disconnect();
       markers.clear();
       map.remove();

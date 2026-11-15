@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useMemo, useRef } from 'react';
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { buildDateIndex, entryFor, monthWeeks } from '@/domain/calendar';
 import { type LocalDate, addDays, addMonths, diffDays, endOfMonth, formatDayNumber, formatMonthDayWeek, formatTimeKo, minDate, parseDate, weekday } from '@/domain/date';
@@ -8,8 +8,21 @@ import { cx } from '@/ui';
 import styles from './home.module.css';
 
 const WEEKDAY_HEAD = ['일', '월', '화', '수', '목', '금', '토'] as const;
-/** 한 날짜 칸에 나란히 쌓는 띠 수(넘치면 "+n") */
+/** 한 날짜 칸에 쌓는 띠 수(넘치면 "+n"). 데스크톱은 카드가 낮아서 1줄이에요. */
 const BAND_LANES = 2;
+const COMPACT_QUERY = '(min-width: 1200px)';
+
+function useCompact(): boolean {
+  const [compact, setCompact] = useState(() => globalThis.matchMedia?.(COMPACT_QUERY).matches ?? false);
+  useEffect(() => {
+    const media = globalThis.matchMedia?.(COMPACT_QUERY);
+    if (!media) return;
+    const update = () => setCompact(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  return compact;
+}
 
 /** 이 달에 걸친 여행마다 줄 번호를 정해요(여행이 이어지는 동안 같은 줄을 써서 띠가 끊기지 않아요). */
 function bandLanes(trips: readonly Trip[], firstDay: LocalDate, lastDay: LocalDate): Map<string, number> {
@@ -45,6 +58,7 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
   const weeks = useMemo(() => monthWeeks(y, m), [y, m]);
   const index = useMemo(() => buildDateIndex(trips.filter((trip) => !trip.archived)), [trips]);
   const byId = useMemo(() => new Map(trips.map((trip) => [trip.id, trip] as const)), [trips]);
+  const bandLaneCount = useCompact() ? 1 : BAND_LANES;
   const laneOf = useMemo(() => bandLanes(trips, `${y}-${String(m).padStart(2, '0')}-01`, endOfMonth(`${y}-${String(m).padStart(2, '0')}-01`)), [trips, y, m]);
   const gridRef = useRef<HTMLDivElement>(null);
   const focusPending = useRef(false);
@@ -96,8 +110,8 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
             parts.push(`${trip.name}${day ? ` ${formatDayNumber(day)}` : ''}`);
           }
           const monthEnd = endOfMonth(cell.date);
-          const bands = Array.from({ length: BAND_LANES }, (_, lane) => dayTrips.find((trip) => laneOf.get(trip.id) === lane));
-          const extra = dayTrips.filter((trip) => (laneOf.get(trip.id) ?? 0) >= BAND_LANES).length;
+          const bands = Array.from({ length: bandLaneCount }, (_, lane) => dayTrips.find((trip) => laneOf.get(trip.id) === lane));
+          const extra = dayTrips.filter((trip) => (laneOf.get(trip.id) ?? 0) >= bandLaneCount).length;
           return (
             <button
               key={cell.date}

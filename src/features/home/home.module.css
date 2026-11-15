@@ -411,10 +411,10 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   grid-template-rows: 20px;
-  grid-auto-rows: 52px;
+  grid-auto-rows: 56px;
   gap: 2px;
   align-content: start;
-  --band-h: 14px;
+  --band-h: 15px;
   --band-gap: 4px;
 }
 .dateHead {
@@ -447,15 +447,13 @@
 .dateNumber {
   position: absolute;
   top: 5px;
-  left: 0;
-  right: 0;
-  text-align: center;
+  left: 6px;
 }
 .dateMore {
   position: absolute;
   top: 5px;
   right: 3px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -501,15 +499,8 @@
   background: var(--pink);
 }
 .bandPlan {
-  background: var(--lime);
-  border-top: 1.5px dashed rgb(42 38 48 / 0.6);
-  border-bottom: 1.5px dashed rgb(42 38 48 / 0.6);
-}
-.bandPlan.bandLeft {
-  border-left: 1.5px dashed rgb(42 38 48 / 0.6);
-}
-.bandPlan.bandRight {
-  border-right: 1.5px dashed rgb(42 38 48 / 0.6);
+  /* 사선 무늬: 색을 못 봐도 분홍(실선)과 구분돼요 */
+  background: repeating-linear-gradient(135deg, var(--lime) 0 6px, color-mix(in srgb, var(--lime) 62%, white) 6px 10px);
 }
 .bandLabel {
   position: absolute;
@@ -518,7 +509,7 @@
   z-index: 2;
   overflow: hidden;
   transform: translateY(-50%);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -604,21 +595,31 @@
   color: var(--ink-2);
 }
 @media (min-width: 1200px) {
-  /* 데스크톱: 카드 높이가 정해져 있어서 격자를 조금 낮추고, 넘치면 카드 안에서 스크롤해요 */
+  /* 데스크톱: 카드 높이가 정해져 있어서 격자를 낮추고(띠는 1줄), 넘치면 카드 안에서 스크롤해요 */
   .dateGrid {
-    grid-auto-rows: 38px;
-    --band-h: 11px;
-    --band-gap: 3px;
+    grid-template-rows: 16px;
+    grid-auto-rows: 29px;
+    gap: 1px 2px;
+    --band-h: 13px;
+    --band-gap: 1px;
+  }
+  .dateHead {
+    height: 16px;
   }
   .calendarBody[data-view='month'] {
-    overflow: hidden;
+    overflow-y: auto;
   }
   .dateNumber {
-    top: 3px;
-    font-size: 12px;
+    top: 2px;
+    left: 5px;
+    font-size: 11px;
+  }
+  .dateMore {
+    top: 2px;
+    font-size: 11px;
   }
   .bandLabel {
-    font-size: 9px;
+    line-height: 1;
   }
 }
 

@@ -300,6 +300,8 @@ test('거리 지도(터치): 두 손가락으로 확대하고, 한 손가락 끌
   await openPlanMap(page, allowConsole);
   const pane = page.locator('.leaflet-map-pane');
   const paneStyle = () => pane.getAttribute('style');
+  await map(page).scrollIntoViewIfNeeded();
+  await nextFrames(page);
   const c = await centerOf(map(page));
   const start = await zoomOf(page);
   const before = await paneStyle();
