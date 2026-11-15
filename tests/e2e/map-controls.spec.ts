@@ -14,7 +14,9 @@ async function openPlanMap(page: Page, allowConsole: (pattern: RegExp) => void):
   await nextFrames(page);
 }
 
-test('지도: 마우스 휠로 확대되고, 지도 밖 휠은 페이지를 움직여요', async ({ page, allowConsole }) => {
+test('지도: 마우스 휠로 확대되고, 지도 밖 휠은 페이지를 움직여요', async ({ page, allowConsole, isMobile }) => {
+  // 마우스 휠은 데스크톱 조작이에요. 휴대폰 확대는 아래 버튼 테스트가 확인해요.
+  test.skip(isMobile, '휴대폰에는 마우스 휠이 없어요');
   await openPlanMap(page, allowConsole);
   const before = await zoomOf(page);
   const box = (await map(page).boundingBox())!;
