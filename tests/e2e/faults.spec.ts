@@ -150,6 +150,9 @@ test.describe('오프라인', () => {
     allowConsole(/ERR_INTERNET_DISCONNECTED/);
     allowConsole(/Unable to preload CSS/);
     allowConsole(/\[ErrorBoundary\] screen/);
+    // 홈 세계지도는 첫 화면 뒤에 늦게 받아요. 그 전에 오프라인이 되면 지도 조각도 못 받는데, 지도 카드만 안내로 바뀌는 게 의도한 동작이에요.
+    allowConsole(/Failed to fetch dynamically imported module: .*WorldMap/);
+    allowConsole(/\[ErrorBoundary\] 지도를/);
     await routeTiles(page, 'ok');
     await openWith(page, 4, '/');
     await expect(page.locator('section[aria-labelledby="home-map"] svg path').first()).toBeVisible();

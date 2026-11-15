@@ -83,6 +83,26 @@ Playwright가 `npm run build` 후 `npm run preview -- --port 4173`을 직접 띄
 npx playwright install chromium
 ```
 
+전체 E2E는 1,000개 남짓이라 십몇 분 걸려요. 고치는 중에는 핵심 묶음(셸·홈·핵심 흐름·저장, 데스크톱)만 돌려도 돼요:
+
+```bash
+npm run e2e:quick
+```
+
+여러 작업자가 동시에 돌릴 때는 `E2E_PORT`를 다르게 주면 빌드 폴더(`.e2e/<포트>/`)와 서버가 겹치지 않아요:
+
+```bash
+E2E_PORT=4201 npx playwright test tests/e2e/home.spec.ts
+```
+
+성능(Lighthouse 모바일)은 빌드를 4206 포트로 띄운 뒤 재요. 재는 법과 환경 변수는 `tests/perf/lighthouse.mjs` 맨 위에 있어요:
+
+```bash
+npm run perf
+```
+
+시안 대조 이미지(`tests/visual/compare-*.png`)는 `node tests/visual/compare.mjs --port <포트>`로 다시 만들어요.
+
 ## 구조
 
 ```text
@@ -196,8 +216,8 @@ VITE_MAP_TILE_ATTRIBUTION_URL=<출처 링크>
 
 ## 알려진 한계
 
-- JSON 백업에는 사진 원본(바이너리)이 들어가지 않고 사진 정보(메타데이터)만 담겨요. 사진 파일은 따로 보관해야 해요.
+- 백업은 두 가지예요. 기록 파일(JSON)은 사진 정보만 담고, "사진까지 함께 내려받기"(ZIP)는 사진 원본·썸네일까지 담아요. ZIP 형식과 한도는 `docs/DATA_MIGRATIONS.md` "백업 형식"에 있어요.
 - 클라우드 동기화는 여행(trips)만 올려요 (`src/data/supabase/sync.ts`). 사진 파일은 동기화하지 않아요.
-- 장소 검색은 샘플 카탈로그(교토)와 직접 입력이에요. 실제 장소 서비스는 `src/platform/places.ts`의 `PlaceProvider`를 구현해 `setPlaceProvider()`로 붙이면 돼요.
+- 장소 검색은 샘플 카탈로그(교토)와 직접 입력이에요(실제 장소 API는 소유자 결정으로 보류). 실제 장소 서비스는 `src/platform/places.ts`의 `PlaceProvider`를 구현해 `setPlaceProvider()`로 붙이면 돼요.
 - 네이티브 앱은 없고 웹 앱(반응형)만 있어요.
 - OSM 공개 타일을 그대로 쓰는 것은 실서비스에 맞지 않아요 (위 "지도" 항목).

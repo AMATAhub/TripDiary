@@ -379,15 +379,21 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await debugJump(page, '다음 여행 끝난 다음 날로');
     const japan = homeCard(page, 'home-map').locator('path[aria-label^="일본 · 다녀옴"]');
     await expect(japan).toHaveCount(1);
-    const colors = await japan.evaluate((element) => {
-      const probe = document.createElement('span');
-      probe.style.color = 'var(--pink)';
-      document.body.append(probe);
-      const pink = getComputedStyle(probe).color;
-      probe.remove();
-      return { fill: getComputedStyle(element).fill, pink };
-    });
-    expect(colors.fill).toBe(colors.pink);
+    // 지도는 가벼운 데이터(1:110m)로 먼저 그리고 나중에 자세한 데이터로 바꿔 그려서, 잡아 둔 path가 그 사이 바뀔 수 있어요 → 다시 잡아 가며 확인해요.
+    await expect
+      .poll(
+        () =>
+          japan.evaluate((element) => {
+            const probe = document.createElement('span');
+            probe.style.color = 'var(--pink)';
+            document.body.append(probe);
+            const pink = getComputedStyle(probe).color;
+            probe.remove();
+            return element.isConnected && getComputedStyle(element).fill === pink;
+          }),
+        { timeout: 10_000 },
+      )
+      .toBe(true);
     await expect(mapStat(page, '여행한 날')).toHaveText('4');
     await expect(mapStat(page, '다녀온 나라')).toHaveText('1');
     await expect(homeCard(page, 'home-past')).toContainText(`도쿄, 일본${dates.month}월 3 – 6일`);
