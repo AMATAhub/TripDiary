@@ -63,7 +63,7 @@ export function HelpTab() {
         <Card labelledBy="help-about">
           <CardHead title="버전과 출처" id="help-about" />
           <div className={styles.stack}>
-            <p className={styles.desc}>또떠나 버전 {pkg.version}</p>
+            <p className={styles.desc}>TripDiary 버전 {pkg.version}</p>
             <p className={styles.desc}>
               <strong>지도 자료</strong> · 세계지도: Natural Earth (퍼블릭 도메인, world-atlas 패키지). 지도 데이터 © OpenStreetMap 기여자 (ODbL).
             </p>

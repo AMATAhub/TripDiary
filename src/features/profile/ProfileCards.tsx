@@ -149,11 +149,11 @@ export function ProfileCard() {
             onChange={(event: ChangeEvent<HTMLInputElement>) => void upload(event.target.files?.[0])}
           />
           <div className={styles.actions}>
-            <Button size="sm" icon={Upload} onClick={() => inputRef.current?.click()} disabled={busy}>
+            <Button icon={Upload} onClick={() => inputRef.current?.click()} disabled={busy}>
               {busy ? '사진을 줄이는 중이에요…' : '사진 바꾸기'}
             </Button>
             {photoId ? (
-              <Button size="sm" variant="quiet" icon={Undo2} onClick={useDefault} disabled={busy}>
+              <Button variant="quiet" icon={Undo2} onClick={useDefault} disabled={busy}>
                 기본 사진으로
               </Button>
             ) : null}

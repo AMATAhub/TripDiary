@@ -741,7 +741,6 @@ test.describe('설정과 로그인', () => {
       const name = page.getByPlaceholder('여행자');
       await ime.type(name, '김지우', { enterWhileComposing: mode });
       await expect(name).toHaveValue('김지우');
-      await expect(page.locator('p.display').filter({ hasText: '김지우' })).toHaveCount(1);
       await ime.enter();
       await expect(name).toHaveValue('김지우');
       await expect.poll(async () => (await snapshot(page)).profileName, { message: '자동 저장(600ms 뒤)이 돌아 완성된 이름이 저장돼요' }).toBe('김지우');

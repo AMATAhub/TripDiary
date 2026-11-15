@@ -176,6 +176,8 @@ test.describe('알림 설정과 받은 알림', () => {
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#set-notif-details')).toBeVisible();
     for (const label of ['14일 전', '7일 전', '3일 전', '1일 전', '출발 당일']) await expect(main.getByRole('button', { name: label })).toBeVisible();
     await expect(main.getByRole('switch', { name: '당일 일정 요약' })).toBeVisible();
     await expect(main).toContainText('방해 금지 시간');

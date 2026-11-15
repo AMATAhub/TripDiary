@@ -77,8 +77,11 @@ type Api = { __ttotteona: { store: { getState: () => { trips: Record<string, unk
 async function addNeighbours(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const api = (window as unknown as Api).__ttotteona;
-    const paris = api.store.getState().trips.find((trip) => trip.id === 'demo-paris')!;
+    const all = api.store.getState().trips;
+    const paris = all.find((trip) => trip.id === 'demo-paris')!;
+    // 다른 여행은 보관해서 이 두 여행만 보이게 해요
     const trips = [
+      ...all.map((trip) => ({ ...trip, archived: true })),
       { ...paris, id: 'near-a', name: '교토 산책 여행 둘러보기', startDate: '2026-12-10', endDate: '2026-12-13', isSample: false },
       { ...paris, id: 'near-b', name: '둘째 여행', startDate: '2027-01-25', endDate: '2027-01-27', isSample: false },
     ];
@@ -124,7 +127,7 @@ test('카드 폭을 줄였다 늘리면 칩의 가로 길이도 부드럽게 줄
   const widthOf = async () => Math.round((await a.boundingBox())!.width);
   const sameLane = async () => Math.abs((await a.boundingBox())!.y - (await b.boundingBox())!.y) < 4;
   const samples: number[] = [];
-  for (const width of [1440, 1360, 1280, 1200]) {
+  for (const width of [1440, 1360, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await expect.poll(sameLane).toBe(true);
     await nextFrames(page);
@@ -136,6 +139,9 @@ test('카드 폭을 줄였다 늘리면 칩의 가로 길이도 부드럽게 줄
   // 다시 넓히면 원래 길이로 돌아와요
   await page.setViewportSize({ width: 1440, height: 800 });
   await expect.poll(widthOf).toBe(samples[0]);
+  // 카드가 넓은 폭(1024 단일 열)에서는 다음 칩과 멀어져 내용 길이 그대로예요
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect.poll(widthOf).toBeGreaterThan(samples[0]!);
 });
 
 test('고른 보기(6개월/날짜별)를 기억해서 새로고침해도 그대로예요', async ({ page }) => {

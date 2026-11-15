@@ -443,6 +443,13 @@
   }
 }
 /* 아주 좁은 화면(360px 미만, 또는 화면 확대 200%): 상단 버튼들을 로고 아래 줄로 내려 겹치지 않게 해요 */
+/* 아주 좁은 폭(작은 휴대폰·스크롤바 있는 360px)에서는 워드마크를 줄여 상단 버튼 다섯 개가 넘치지 않게 해요 */
+@media (max-width: 400px) {
+  .logoMark {
+    width: 74px;
+    height: 22px;
+  }
+}
 @media (max-width: 359px) {
   .topbar {
     grid-template-columns: minmax(0, 1fr);
