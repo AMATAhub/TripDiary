@@ -1,18 +1,25 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, X } from 'lucide-react';
 import { useNow, usePhotos, useTrips } from '@/data/hooks';
-import { addMonths, dateInTimeZone, deviceTimeZone, formatDate, formatRangeShort, parseDate } from '@/domain/date';
+import { addMonths, dateInTimeZone, deviceTimeZone, formatDate, formatRangeShort, parseDate, startOfMonth } from '@/domain/date';
 import { defaultTimelineStart, layoutTimeline, timelineWindow, tripCoverRef, tripStatus } from '@/domain/trip';
-import { Button, Card, CardHead, Cover, IconButton, SelectField, cx } from '@/ui';
+import { Button, Card, CardHead, Cover, IconButton, PillTabs, SelectField, cx } from '@/ui';
+import { CalendarMonth } from './CalendarMonth';
 import styles from './home.module.css';
 
-const LANE_HEIGHT = 46;
+const LANE_HEIGHT = 40;
 /** 칩 높이(home.module.css .tripChip)와 줄 시작 위치(.lanes의 top) */
-const CHIP_HEIGHT = 40;
-const LANES_TOP = 24;
+const CHIP_HEIGHT = 36;
+const LANES_TOP = 22;
+/** 타임라인 아래 줄("+n 더 보기"·"크게 보기")이 차지하는 높이 */
+const FOOT_HEIGHT = 24;
+/** 겹치는 여행을 줄에 쌓는 최대 줄 수(보이는 줄을 넘는 것은 "+n 더 보기"로 모아요) */
+const MAX_STACK = 12;
 
-/** 타임라인 높이에 들어가는 줄 수(1~3). 넘치는 여행은 가장 먼저 비는 줄에 겹쳐 놓아요(칸 밖으로 잘리지 않게). */
+type CalendarView = 'six' | 'month';
+
+/** 타임라인 높이에 들어가는 줄 수(1~3). 넘치는 여행은 "+n 더 보기"에 모아요(칸 밖으로 잘리거나 겹치지 않게). */
 function useLaneCapacity() {
   const ref = useRef<HTMLDivElement>(null);
   const [lanes, setLanes] = useState(3);
@@ -21,26 +28,12 @@ function useLaneCapacity() {
     if (!element || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
       const height = element.clientHeight;
-      if (height > 0) setLanes(Math.min(3, Math.max(1, Math.floor((height - LANES_TOP - CHIP_HEIGHT) / LANE_HEIGHT) + 1)));
+      if (height > 0) setLanes(Math.min(3, Math.max(1, Math.floor((height - LANES_TOP - CHIP_HEIGHT - FOOT_HEIGHT) / LANE_HEIGHT) + 1)));
     });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
   return { ref, lanes };
-}
-
-/**
- * 줄이 모자라 같은 줄에 겹친 칩은 앞 칩 끝으로 살짝 밀어요(칸 오른쪽 끝을 넘지 않는 만큼만). 밀 수 없으면 그대로 겹쳐요.
- * 칩 위치는 시작일 근처를 가리키는 표시라 몇 날 밀려도 날짜 글자가 정확한 날을 알려 줘요.
- */
-function nudgeOverlaps<T extends { offset: number; lane: number }>(chips: readonly T[], span: number): T[] {
-  const laneEnd = new Map<number, number>();
-  return chips.map((chip) => {
-    const end = laneEnd.get(chip.lane) ?? -Infinity;
-    const offset = chip.offset < end && end <= 1 - span ? end : chip.offset;
-    laneEnd.set(chip.lane, offset + span);
-    return offset === chip.offset ? chip : { ...chip, offset };
-  });
 }
 
 /** ② 캘린더: 6개월 가로 타임라인. 여행 칩은 실제 시작일 위치에, 겹치면 계단식으로. */
@@ -74,7 +67,14 @@ export function CalendarCard() {
   const nextStart = nextTrip ? parseDate(nextTrip.startDate) : null;
   const summary = nextTrip && nextStart ? `다가오는 여행 ${upcoming.length}개 · 다음: ${nextTrip.name} ${nextStart.m}/${nextStart.d}` : '다가오는 여행이 없어요';
   const capacity = useLaneCapacity();
-  const chips = useMemo(() => nudgeOverlaps(layoutTimeline(trips, window, chipSpan, capacity.lanes), chipSpan), [trips, window, chipSpan, capacity.lanes]);
+  const stacked = useMemo(() => layoutTimeline(trips, window, chipSpan, MAX_STACK), [trips, window, chipSpan]);
+  const chips = stacked.filter((chip) => chip.lane < capacity.lanes);
+  const hiddenTrips = stacked.filter((chip) => chip.lane >= capacity.lanes);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
+  const [view, setView] = useState<CalendarView>('six');
+  const [cursor, setCursor] = useState<string>(today);
+  const [selected, setSelected] = useState<string | null>(null);
   const first = window.months[0];
   const last = window.months[window.months.length - 1];
   const todayYm = parseDate(today);
@@ -91,30 +91,47 @@ export function CalendarCard() {
 
   const move = (months: number) => {
     setDirection(months > 0 ? 'next' : 'prev');
+    setMoreOpen(false);
     setStart((current) => addMonths(current, months));
   };
+  const changeView = (next: CalendarView) => {
+    if (next === view) return;
+    if (next === 'month') {
+      // 보던 6개월 안의 달에서 시작해요(오늘이 창 안이면 오늘)
+      const inWindow = window.months.some((month) => month.year === parseDate(cursor).y && month.month === parseDate(cursor).m);
+      if (!inWindow) setCursor(window.start);
+    } else {
+      // 달 보기에서 옮겨 간 달이 6개월 창 밖이면 창을 그 달에 맞춰요
+      const ym = parseDate(cursor);
+      if (!window.months.some((month) => month.year === ym.y && month.month === ym.m)) setStart(startOfMonth(cursor));
+    }
+    setMoreOpen(false);
+    setView(next);
+  };
+  const cursorYm = parseDate(cursor);
+  const moveMonth = (months: number) => setCursor((current) => addMonths(current, months));
   const todayIndex = window.months.findIndex((month) => month.year === todayYm.y && month.month === todayYm.m);
   const emptyOffset = todayIndex >= 0 ? (todayIndex + 0.1) / 6 : 0.38;
 
   return (
-    <Card labelledBy="home-calendar">
+    <Card labelledBy="home-calendar" className={styles.calendarCard}>
       <CardHead
         icon={CalendarDays}
         title="캘린더"
         id="home-calendar"
         right={
-          expanded ? <SelectField
-            label="연도 선택"
-            hideLabel
-            className={styles.headSelect}
-            value={String(year)}
-            onChange={(value) => {
-              const next = Number(value);
-              setDirection(next >= year ? 'next' : 'prev');
-              setStart(formatDate({ y: next, m: first?.month ?? 1, d: 1 }));
-            }}
-            options={yearOptions}
-          /> : null
+          expanded ? (
+            <PillTabs
+              className={styles.viewTabs}
+              label="달력 보기 방식"
+              value={view}
+              onChange={changeView}
+              items={[
+                { value: 'six', label: '6개월 보기' },
+                { value: 'month', label: '날짜별 보기' },
+              ]}
+            />
+          ) : null
         }
       />
       {narrow ? (
@@ -125,57 +142,114 @@ export function CalendarCard() {
           </Button>
         </div>
       ) : null}
-      <div id={bodyId} hidden={!expanded} className={styles.calendarBody}>
-      <div className={styles.period}>
-        <IconButton icon={ChevronLeft} label="이전 6개월" variant="bare" size="sm" onClick={() => move(-6)} />
-        <p className={styles.periodLabel} aria-live="polite">
-          {first && last ? `${first.year !== last.year ? `${first.year}년 ` : ''}${first.month}월 – ${last.year !== first.year ? `${last.year}년 ` : ''}${last.month}월` : ''}
-        </p>
-        <IconButton icon={ChevronRight} label="다음 6개월" variant="bare" size="sm" onClick={() => move(6)} />
-      </div>
-      <div className={styles.timeline} ref={capacity.ref}>
-        <div className={styles.months} aria-hidden="true">
-          {window.months.map((month) => (
-            <span key={`${month.year}-${month.month}`} className={cx(styles.month, month.year === todayYm.y && month.month === todayYm.m && styles.monthNow)}>
-              {month.label}
-            </span>
-          ))}
-        </div>
-        <ul className={cx(styles.lanes, direction === 'prev' && styles.lanesBack)} key={start} aria-label="이 기간의 여행">
-          {chips.map(({ trip, offset, lane }) => {
-            const status = tripStatus(trip, now);
-            return (
-              <li key={trip.id}>
-                <Link
-                  to={status === 'past' ? `/diary?trip=${trip.id}` : `/plan?trip=${trip.id}`}
-                  className={cx(styles.tripChip, status === 'past' && styles.tripChipPast)}
-                  style={{ left: `${offset * 100}%`, top: lane * LANE_HEIGHT, width: `${(chipSpan - 0.01) * 100}%` }}
-                >
-                  <span className={styles.tripChipText}>
-                    <span className={styles.tripChipName}>{trip.name}</span>
-                    {' '}
-                    <span className={styles.tripChipDate}>{formatRangeShort(trip.startDate, trip.endDate)}</span>
-                    {trip.isSample ? <span className="sr-only"> 샘플 여행</span> : null}
+      <div id={bodyId} hidden={!expanded} className={styles.calendarBody} data-view={view}>
+        {view === 'six' ? (
+          <>
+            <div className={styles.period}>
+              <IconButton icon={ChevronLeft} label="이전 6개월" variant="bare" size="sm" onClick={() => move(-6)} />
+              <p className={styles.periodLabel} aria-live="polite">
+                {first && last ? `${first.year !== last.year ? `${first.year}년 ` : ''}${first.month}월 – ${last.year !== first.year ? `${last.year}년 ` : ''}${last.month}월` : ''}
+              </p>
+              <IconButton icon={ChevronRight} label="다음 6개월" variant="bare" size="sm" onClick={() => move(6)} />
+              <SelectField
+                label="연도 선택"
+                hideLabel
+                className={styles.headSelect}
+                value={String(year)}
+                onChange={(value) => {
+                  const next = Number(value);
+                  setDirection(next >= year ? 'next' : 'prev');
+                  setMoreOpen(false);
+                  setStart(formatDate({ y: next, m: first?.month ?? 1, d: 1 }));
+                }}
+                options={yearOptions}
+              />
+            </div>
+            <div className={styles.timeline} ref={capacity.ref}>
+              <div className={styles.months} aria-hidden="true">
+                {window.months.map((month) => (
+                  <span key={`${month.year}-${month.month}`} className={cx(styles.month, month.year === todayYm.y && month.month === todayYm.m && styles.monthNow)}>
+                    {month.label}
                   </span>
-                  <Cover src={tripCoverRef(trip, photos)} seed={trip.name} variant="thumb" className={styles.tripChipThumb} />
+                ))}
+              </div>
+              <ul className={cx(styles.lanes, direction === 'prev' && styles.lanesBack)} key={start} aria-label="이 기간의 여행">
+                {chips.map(({ trip, offset, lane }) => {
+                  const status = tripStatus(trip, now);
+                  const range = formatRangeShort(trip.startDate, trip.endDate);
+                  return (
+                    <li key={trip.id}>
+                      <Link
+                        to={status === 'past' ? `/diary?trip=${trip.id}` : `/plan?trip=${trip.id}`}
+                        className={cx(styles.tripChip, status === 'past' && styles.tripChipPast)}
+                        style={{ left: `${offset * 100}%`, top: lane * LANE_HEIGHT, width: `${(chipSpan - 0.01) * 100}%` }}
+                        title={`${trip.name} · ${range}`}
+                      >
+                        <span className={styles.tripChipText}>
+                          <span className={styles.tripChipName}>{trip.name}</span>{' '}
+                          <span className={styles.tripChipDate}>{range}</span>
+                          {trip.isSample ? <span className="sr-only"> 샘플 여행</span> : null}
+                        </span>
+                        <Cover src={tripCoverRef(trip, photos)} seed={trip.name} variant="thumb" className={styles.tripChipThumb} />
+                      </Link>
+                    </li>
+                  );
+                })}
+                {trips.length === 0 ? (
+                  <li>
+                    <Link to="/trips/new" className={cx(styles.tripChip, styles.tripChipDashed)} style={{ left: `${emptyOffset * 100}%`, top: 0 }}>
+                      첫 여행 놓기
+                    </Link>
+                  </li>
+                ) : null}
+              </ul>
+              {moreOpen && hiddenTrips.length > 0 ? (
+                <div className={styles.morePanel} id={moreId} role="region" aria-label="더 있는 여행">
+                  <ul className={styles.moreList}>
+                    {hiddenTrips.map(({ trip }) => {
+                      const past = tripStatus(trip, now) === 'past';
+                      return (
+                        <li key={trip.id}>
+                          <Link to={past ? `/diary?trip=${trip.id}` : `/plan?trip=${trip.id}`} className={styles.moreItem} title={trip.name}>
+                            <span className={styles.moreName}>{trip.name}</span>
+                            <span className={styles.tripChipDate}>{formatRangeShort(trip.startDate, trip.endDate)}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
+              <div className={styles.calendarFoot}>
+                {hiddenTrips.length > 0 ? (
+                  <button type="button" className={styles.moreButton} aria-expanded={moreOpen} aria-controls={moreOpen ? moreId : undefined} onClick={() => setMoreOpen((value) => !value)}>
+                    {moreOpen ? <X size={13} aria-hidden="true" /> : null}
+                    {moreOpen ? '닫기' : `+${hiddenTrips.length} 더 보기`}
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <Link to="/calendar" className={styles.textLink}>
+                  크게 보기
                 </Link>
-              </li>
-            );
-          })}
-          {trips.length === 0 ? (
-            <li>
-              <Link to="/trips/new" className={cx(styles.tripChip, styles.tripChipDashed)} style={{ left: `${emptyOffset * 100}%`, top: 0 }}>
-                첫 여행 놓기
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className={styles.period}>
+              <IconButton icon={ChevronLeft} label="이전 달" variant="bare" size="sm" onClick={() => moveMonth(-1)} />
+              <p className={styles.periodLabel} aria-live="polite">
+                {cursorYm.y}년 {cursorYm.m}월
+              </p>
+              <IconButton icon={ChevronRight} label="다음 달" variant="bare" size="sm" onClick={() => moveMonth(1)} />
+              <Link to="/calendar" className={cx(styles.textLink, styles.periodEnd)}>
+                크게 보기
               </Link>
-            </li>
-          ) : null}
-        </ul>
-        <div className={styles.calendarFoot}>
-          <Link to="/calendar" className={styles.textLink}>
-            날짜별 달력
-          </Link>
-        </div>
-      </div>
+            </div>
+            <CalendarMonth trips={trips} now={now} today={today} cursor={cursor} selected={selected} onCursor={setCursor} onSelect={setSelected} />
+          </>
+        )}
       </div>
     </Card>
   );

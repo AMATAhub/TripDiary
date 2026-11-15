@@ -1,9 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { cx } from './primitives';
+import { spreadPoints } from './spreadPoints';
 import styles from './ui.module.css';
 
 /** 도식 설명 글(최대 두 줄) 자리 */
 const NOTE_SPACE = 34;
+/** 번호 점 반지름(ui.module.css .routeDot의 r)과 칸 가장자리 여백 */
+const DOT_R = 8;
+const EDGE = DOT_R + 6;
 
 export interface RoutePoint {
   name: string;
@@ -44,17 +48,27 @@ export function RouteMap({ points, className, label }: { points: readonly RouteP
     const kx = Math.cos((midLat * Math.PI) / 180);
     const spanX = Math.max((maxLng - minLng) * kx, 0.002);
     const spanY = Math.max(maxLat - minLat, 0.002);
-    const pad = 26;
+    const pad = EDGE;
     // 도식 설명 글이 들어갈 아래쪽 자리는 비워 둬요(점을 가리지 않게)
     const Hp = H - (points.length > 1 ? NOTE_SPACE : 0);
     const scale = Math.min((W - pad * 2) / spanX, (Hp - pad * 2) / spanY);
     const offX = (W - spanX * scale) / 2;
     const offY = (Hp - spanY * scale) / 2;
-    return points.map((point) => ({
-      ...point,
+    const placed = points.map((point) => ({
       x: offX + (point.lng - minLng) * kx * scale,
       y: Hp - (offY + (point.lat - minLat) * scale),
     }));
+    // 상자가 작거나 장소가 서로 가까워 점이 겹치면 벌려요(가장자리 밖으로 밀리면 안으로 되돌리고 다시).
+    let spread = placed;
+    if (placed.length > 1) {
+      for (let round = 0; round < 6; round += 1) {
+        spread = spreadPoints(spread, DOT_R * 2 + 3).map((point) => ({
+          x: Math.min(W - EDGE, Math.max(EDGE, point.x)),
+          y: Math.min(Hp - EDGE, Math.max(EDGE, point.y)),
+        }));
+      }
+    }
+    return points.map((point, index) => ({ ...point, x: spread[index]?.x ?? 0, y: spread[index]?.y ?? 0 }));
   }, [points, W, H]);
 
   const schematic = layout.length > 1;

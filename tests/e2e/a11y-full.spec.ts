@@ -121,9 +121,10 @@ const SCREENS: Screen[] = [
   { name: '공유 일정 (샘플)', path: '/shared/sample-kyoto' },
   { name: '공유 일정 (없는 주소)', path: '/shared/does-not-exist' },
   { name: '통계', path: '/stats' },
-  { name: '설정 (프로필)', path: '/settings?tab=profile' },
+  { name: '프로필', path: '/profile' },
+  { name: '알림', path: '/notifications' },
   { name: '설정 (권한)', path: '/settings?tab=permissions' },
-  { name: '설정 (알림함)', path: '/settings?tab=notifications' },
+  { name: '설정 (알림 설정)', path: '/settings?tab=notifications' },
   { name: '설정 (계정·보안)', path: '/settings?tab=security' },
   { name: '설정 (도움말)', path: '/settings?tab=help' },
   { name: '로그인', path: '/auth' },
@@ -181,17 +182,17 @@ test.describe('axe 전체 훑기: 오류 상태', () => {
   }
 
   for (const scheme of SCHEMES) {
-    test(`설정 (프로필) · 저장 실패 토스트 · ${scheme}`, async ({ page, allowConsole }) => {
-      test.fail('설정 (프로필)|저장 실패' in KNOWN, KNOWN['설정 (프로필)|저장 실패'] ?? '');
+    test(`프로필 · 저장 실패 토스트 · ${scheme}`, async ({ page, allowConsole }) => {
+      test.fail('프로필|저장 실패' in KNOWN, KNOWN['프로필|저장 실패'] ?? '');
       allowConsole(/Failed to load resource|ERR_|StorageWriteFailed/);
       await prepare(page, scheme, 4);
-      await visit(page, '/settings?tab=profile', scheme);
+      await visit(page, '/profile', scheme);
       await page.evaluate(() => (window as unknown as { __ttotteona: { setFaults: (f: { saveFail: boolean }) => void } }).__ttotteona.setFaults({ saveFail: true }));
       const name = page.getByRole('textbox', { name: '이름' });
       await name.fill('저장 실패 시험');
       await name.press('Enter');
       await expect(page.getByText(/저장하지 못했어요/).first()).toBeVisible();
-      await scan(page, { route: '설정 (프로필)', state: '저장 실패', scheme });
+      await scan(page, { route: '프로필', state: '저장 실패', scheme });
       await page.evaluate(() => (window as unknown as { __ttotteona: { setFaults: (f: { saveFail: boolean }) => void } }).__ttotteona.setFaults({ saveFail: false }));
     });
 
@@ -323,7 +324,7 @@ const DIALOGS: DialogCase[] = [
   },
   {
     name: '초기화 확인',
-    path: '/settings?tab=profile',
+    path: '/profile',
     open: async (page) => {
       await page.getByRole('button', { name: '빈 여행장으로 초기화' }).click();
       return dialogNamed(page, '빈 여행장으로 초기화할까요?');

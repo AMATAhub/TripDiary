@@ -191,7 +191,8 @@ const NAV = [
   { name: '다이어리', url: /\/diary/, heading: '여행 다이어리' },
   { name: '탐색', url: /\/explore/, heading: '탐색' },
   { name: '통계', url: /\/stats/, heading: '통계' },
-  { name: '알림함', url: /\/settings\?tab=notifications/, heading: '설정' },
+  { name: '알림', url: /\/notifications$/, heading: '알림' },
+  { name: '프로필', url: /\/profile$/, heading: '프로필' },
   { name: '설정', url: /\/settings$/, heading: '설정' },
   { name: '새 여행 계획', url: /\/trips\/new/, heading: '여행 만들기' },
 ];
@@ -463,7 +464,9 @@ const SCAN_PAGES = [
   { name: '탐색', path: '/explore?tab=shared' },
   { name: '공유 일정', path: '/shared/sample-kyoto' },
   { name: '통계', path: '/stats' },
-  { name: '설정', path: '/settings?tab=profile' },
+  { name: '프로필', path: '/profile' },
+  { name: '알림', path: '/notifications' },
+  { name: '설정', path: '/settings?tab=notifications' },
   { name: '로그인', path: '/auth' },
 ];
 
@@ -492,7 +495,7 @@ for (const screen of SCAN_PAGES) {
 
 test('키보드: 초기화 확인·내 여행으로 복사 대화상자는 닫으면 열었던 버튼으로 돌아와요', async ({ page, allowConsole }) => {
   allowConsole(/Failed to load resource|ERR_/);
-  await openWith(page, 4, '/settings?tab=profile');
+  await openWith(page, 4, '/profile');
   await expect(page.getByRole('button', { name: '빈 여행장으로 초기화' })).toBeVisible();
   await fromTop(page);
   await expectDialogRoundTrip(page, page.getByRole('button', { name: '빈 여행장으로 초기화' }), page.getByRole('dialog', { name: '빈 여행장으로 초기화할까요?' }), '초기화 확인');
@@ -517,7 +520,7 @@ for (const spec of [
   { name: '계획', path: '/plan?trip=demo-paris', list: '계획 보기' },
   { name: '다이어리', path: '/diary?trip=demo-kyoto', list: '다이어리 보기' },
   { name: '탐색', path: '/explore', list: '탐색 메뉴' },
-  { name: '설정', path: '/settings?tab=profile', list: null },
+  { name: '설정', path: '/settings?tab=permissions', list: null },
 ]) {
   test(`키보드: ${spec.name} 탭 목록에서 방향키를 누르면 포커스가 새로 선택된 탭으로 옮겨가요`, async ({ page, allowConsole }) => {
     // 결함 기록: 탐색의 PillTabs는 선택이 주소(쿼리)를 거쳐 늦게 바뀌어서 requestAnimationFrame 때 포커스가 아직 이전 탭(선택 해제됨, tabindex=-1)에 남아요.

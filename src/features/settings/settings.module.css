@@ -253,63 +253,7 @@
   background: var(--pink-soft);
 }
 
-/* ───── 알림함 ───── */
-.inboxItem {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  min-height: 44px;
-  color: inherit;
-  text-decoration: none;
-}
-.inboxDot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  margin-top: 5px;
-  border-radius: 50%;
-  background: var(--lime);
-}
-.inboxDotPink {
-  background: var(--pink);
-}
-.inboxDotEmpty {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  margin-top: 5px;
-  border-radius: 50%;
-  border: 1px solid var(--hairline-strong);
-}
-.inboxRow {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-}
-.inboxRow > .inboxItem {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.inboxMark {
-  flex: none;
-}
-.inboxRead .rowTitle {
-  font-weight: 500;
-  color: var(--muted);
-}
-.inboxReadLabel {
-  margin-left: 6px;
-  font-size: var(--fs-label);
-  font-weight: 500;
-  color: var(--muted);
-}
-.inboxHeadRight {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  justify-content: flex-end;
-}
+/* ───── 알림 설정 ───── */
 .timeInput {
   min-height: 44px;
   padding: 0 14px;

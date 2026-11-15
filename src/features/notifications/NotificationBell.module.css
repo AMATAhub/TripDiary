@@ -1,0 +1,29 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+/* 안 읽은 알림 수. 버튼을 가리지 않게 오른쪽 위에 걸쳐요(누르는 영역은 버튼 그대로). */
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--pink-ink);
+  color: var(--solid-card);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--solid-card);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 767px) {
+  .badge {
+    top: -2px;
+    right: -2px;
+  }
+}

@@ -52,7 +52,7 @@
   background: transparent;
   border: 0;
 }
-/* 눌리는 칸은 44×44(터치 기준)이고, 보이는 점은 그대로 가운데에 둬요 */
+/* 눌리는 칸은 32×32이고(가까운 마커는 화면에서 벌려 겹치지 않게 해요), 보이는 점은 그대로 가운데에 둬요 */
 .markerHost:global(.leaflet-marker-icon) {
   display: grid;
   place-items: center;

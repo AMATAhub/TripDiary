@@ -1,10 +1,12 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
-import { Bell, BookOpen, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings } from 'lucide-react';
+import { BookOpen, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings, UserRound } from 'lucide-react';
 import { type BgVariant, getLoadVariant, nextVariant, warmOtherVariant, writeStoredVariant } from './background';
 import { afterPriorityImages, priorityImagesSettled, subscribePriorityImages } from './idle';
 import { SaveIndicator } from './SaveIndicator';
 import { useAppState } from '@/data/hooks';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { ThemeMenu } from '@/features/profile/ThemeMenu';
 import { Icon, IconLink, LinkButton, Note, cx } from '@/ui';
 import styles from './Shell.module.css';
 
@@ -148,8 +150,13 @@ export function Shell({ children }: { children?: ReactNode }) {
           <NavTrack />
           <div className={styles.actions}>
             <SaveIndicator />
-            <IconLink to="/settings?tab=notifications" icon={Bell} label="알림함" />
-            <IconLink to="/settings" icon={Settings} label="설정" />
+            {/* 순서: 화면 테마 · 알림 · 프로필 · 설정 (테마는 알림 옆, 모바일에서도 겹치지 않게 같은 줄 간격) */}
+            <div className={styles.tools}>
+              <ThemeMenu />
+              <NotificationBell />
+              <IconLink to="/profile" icon={UserRound} label="프로필" />
+              <IconLink to="/settings" icon={Settings} label="설정" />
+            </div>
             <LinkButton to="/trips/new" variant="primary" className={styles.cta} ariaLabel="새 여행 계획">
               <Icon icon={Plus} size={18} />
               <span className={styles.ctaLabel}>새 여행 계획</span>

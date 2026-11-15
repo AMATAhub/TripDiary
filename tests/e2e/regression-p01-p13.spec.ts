@@ -230,7 +230,9 @@ const SCREENS = [
   { name: '캘린더', path: '/calendar' },
   { name: '다이어리', path: '/diary?trip=demo-kyoto' },
   { name: '통계', path: '/stats' },
-  { name: '설정', path: '/settings?tab=profile' },
+  { name: '프로필', path: '/profile' },
+  { name: '알림', path: '/notifications' },
+  { name: '설정', path: '/settings?tab=notifications' },
 ] as const;
 
 test('P4: 어느 화면에도 보이는 글자 중 11px 미만이 없어요', async ({ page, allowConsole }) => {
@@ -529,7 +531,7 @@ test('P11: 프로필 사진 올리기는 이름이 있는 다듬어진 컨트롤
 test('P12: 어느 화면에도 영문 eyebrow·옛 로그인 카피가 보이지 않아요', async ({ page, allowConsole }) => {
   allowConsole(/Failed to load resource|ERR_/);
   await openWith(page, 4);
-  const paths = ['/', '/trips', '/trips/new', '/plan?trip=demo-paris', '/calendar', '/diary?trip=demo-kyoto', '/explore', '/explore?tab=shared', '/stats', '/settings?tab=profile', '/settings?tab=help', '/auth'];
+  const paths = ['/', '/trips', '/trips/new', '/plan?trip=demo-paris', '/calendar', '/diary?trip=demo-kyoto', '/explore', '/explore?tab=shared', '/stats', '/profile', '/notifications', '/settings?tab=help', '/auth'];
   const found: string[] = [];
   for (const path of paths) {
     await page.goto(`${path}${path.includes('?') ? '&' : '?'}debug=1`);

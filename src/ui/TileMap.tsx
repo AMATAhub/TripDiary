@@ -13,6 +13,7 @@ import { List, MapPin, RotateCw, X } from 'lucide-react';
 import { getFaults, subscribeFaults } from '@/debug/faults';
 import { getTileConfig } from '@/platform/mapTiles';
 import { cx, Icon } from './primitives';
+import { MARKER_GAP, spreadPoints } from './spreadPoints';
 import styles from './TileMap.module.css';
 
 export interface TileMapPoint {
@@ -38,6 +39,8 @@ type FailReason = 'tile' | 'offline' | 'fault';
 const FAIL_MESSAGE = '지도를 불러오지 못했어요. 저장한 장소와 일정은 그대로예요.';
 /** 이 시간 안에 타일이 하나도 오지 않으면 벡터 지도로 바꿔요 */
 const TILE_TIMEOUT_MS = 9000;
+/** 마커 누름 칸(한 변). 보이는 점(28px)보다 조금 크게 */
+const HOST_SIZE = 32;
 
 const toneClass = (tone: TileMapPoint['tone']) => (tone === 'pink' ? styles.tonePink : tone === 'lime' ? styles.toneLime : styles.toneInk);
 
@@ -67,7 +70,7 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
-  const markersRef = useRef(new Map<string, { marker: L.Marker; element: HTMLElement }>());
+  const markersRef = useRef(new Map<string, { marker: L.Marker; element: HTMLElement; origin: L.LatLng }>());
   const onSelectRef = useRef(onSelect);
   const onFailRef = useRef(onFail);
   useEffect(() => {
@@ -76,11 +79,27 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
   });
   const config = useMemo(() => getTileConfig(), []);
 
+  // 가까운 마커를 화면에서 벌려 놓기: 원래 좌표(origin)는 두고 보이는 위치만 옮겨요. 확대·크기 변경 때마다 다시 계산해요.
+  const spreadMarkers = useCallback(() => {
+    const map = mapRef.current;
+    const entries = [...markersRef.current.values()];
+    if (!map || entries.length < 2 || map.getSize().x === 0) return;
+    const base = entries.map(({ origin }) => map.latLngToLayerPoint(origin));
+    const spread = spreadPoints(base, MARKER_GAP);
+    entries.forEach(({ marker, origin }, index) => {
+      const from = base[index];
+      const to = spread[index];
+      if (!from || !to) return;
+      marker.setLatLng(Math.hypot(to.x - from.x, to.y - from.y) < 0.5 ? origin : map.layerPointToLatLng(L.point(to.x, to.y)));
+    });
+  }, []);
+
   // 지도 만들기 (한 번)
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const map = L.map(container, { zoomControl: true, attributionControl: false, scrollWheelZoom: false, worldCopyJump: true });
+    const map = L.map(container, { zoomControl: false, attributionControl: false, scrollWheelZoom: true, touchZoom: true, doubleClickZoom: true, keyboard: true, worldCopyJump: true });
+    L.control.zoom({ zoomInTitle: '지도 확대', zoomOutTitle: '지도 축소' }).addTo(map);
     map.setView([25, 20], 2);
     const tiles = L.tileLayer(config.url, { maxZoom: config.maxZoom, subdomains: config.subdomains, className: styles.tiles, crossOrigin: false, referrerPolicy: 'strict-origin-when-cross-origin' });
     let loaded = 0;
@@ -105,6 +124,11 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
     }, TILE_TIMEOUT_MS);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+    // 현재 확대 단계를 화면 낭독·테스트가 읽을 수 있게 속성으로 남겨요
+    const publishZoom = () => container.setAttribute('data-zoom', String(map.getZoom()));
+    publishZoom();
+    map.on('zoomend', publishZoom);
+    map.on('zoomend resize', spreadMarkers);
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => map.invalidateSize()) : null;
     observer?.observe(container);
     const markers = markersRef.current;
@@ -116,7 +140,7 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
       mapRef.current = null;
       layerRef.current = null;
     };
-  }, [config]);
+  }, [config, spreadMarkers]);
 
   // 마커·경로선
   const pointKey = points.map((point) => `${point.id}:${point.lat},${point.lng}`).join('|');
@@ -131,19 +155,20 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
       const element = document.createElement('span');
       element.className = cx(styles.marker, toneClass(point.tone), !markerText(point, index, !!route) && styles.markerDot);
       element.textContent = markerText(point, index, !!route);
-      const icon = L.divIcon({ html: element, className: styles.markerHost, iconSize: [44, 44], iconAnchor: [22, 22] });
+      const icon = L.divIcon({ html: element, className: styles.markerHost, iconSize: [HOST_SIZE, HOST_SIZE], iconAnchor: [HOST_SIZE / 2, HOST_SIZE / 2] });
       const marker = L.marker([point.lat, point.lng], { icon, title: point.name, keyboard: true, riseOnHover: true });
       marker.on('click', () => onSelectRef.current?.(point.id));
       marker.addTo(layer);
-      markersRef.current.set(point.id, { marker, element });
+      markersRef.current.set(point.id, { marker, element, origin: marker.getLatLng() });
     });
+    spreadMarkers();
     if (route && points.length > 1) {
       L.polyline(
         points.map((point) => [point.lat, point.lng] as [number, number]),
         { className: styles.routeLine, interactive: false },
       ).addTo(layer);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- pointKey·visualKey가 points의 변화를 대표해요
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pointKey·visualKey가 points의 변화를 대표해요 (spreadMarkers는 안정적)
   }, [pointKey, visualKey, route]);
 
   // 보이는 범위 맞추기 (장소 목록이 바뀔 때만)
@@ -156,8 +181,9 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
       const only = points[0];
       if (only) map.setView([only.lat, only.lng], 14);
     } else {
-      map.fitBounds(L.latLngBounds(points.map((point) => [point.lat, point.lng] as [number, number])), { padding: [36, 36], maxZoom: 15 });
+      map.fitBounds(L.latLngBounds(points.map((point) => [point.lat, point.lng] as [number, number])), { padding: [48, 48], maxZoom: 16 });
     }
+    spreadMarkers();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 선택이 바뀔 때는 범위를 다시 맞추지 않아요
   }, [pointKey]);
 

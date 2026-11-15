@@ -6,17 +6,12 @@ import { useSaveOnLeave } from '@/data/useSaveOnLeave';
 import { getNow } from '@/platform/clock';
 import { type PhotoMeta, newId } from '@/domain/types';
 import { Button, Card, CardHead, Chip, Cover, Dialog, Icon, Note, TextField, useToast } from '@/ui';
-import { downloadBackupOf } from './backupBridge';
-import { ProfileImageError, resizeProfileImage } from './imageResize';
-import { Segmented } from './parts';
-import { PhotoWipeCard } from './PhotoWipeCard';
-import styles from './settings.module.css';
-
-const THEME_ITEMS = [
-  { value: 'system', label: '기기 설정' },
-  { value: 'light', label: '라이트' },
-  { value: 'dark', label: '다크' },
-] as const;
+import { downloadBackupOf } from '@/features/settings/backupBridge';
+import { ProfileImageError, resizeProfileImage } from '@/features/settings/imageResize';
+import { Segmented } from '@/features/settings/parts';
+import { PhotoWipeCard } from '@/features/settings/PhotoWipeCard';
+import styles from '@/features/settings/settings.module.css';
+import { THEME_OPTIONS } from './theme';
 
 const PROFILE_TRIP_ID = PROFILE_PHOTO_TRIP_ID;
 
@@ -189,8 +184,8 @@ function ThemeCard() {
     <Card labelledBy="set-theme">
       <CardHead title="화면 테마" id="set-theme" />
       <div className={styles.stack}>
-        <Segmented label="화면 테마" items={THEME_ITEMS} value={preferences.theme} onChange={(theme) => store.updatePreferences((p) => ({ ...p, theme }))} />
-        <p className={styles.desc}>고르면 바로 바뀌어요. 기기 설정은 휴대폰·컴퓨터의 라이트/다크를 따라가요.</p>
+        <Segmented label="화면 테마" items={THEME_OPTIONS} value={preferences.theme} onChange={(theme) => store.updatePreferences((p) => ({ ...p, theme }))} />
+        <p className={styles.desc}>고르면 바로 바뀌어요. 기기 설정 따르기는 휴대폰·컴퓨터의 라이트/다크를 따라가요. 화면 위쪽의 테마 버튼과 같은 설정이에요.</p>
       </div>
     </Card>
   );
@@ -320,7 +315,8 @@ function ResetCard() {
   );
 }
 
-export function ProfileTab() {
+/** 프로필 화면의 카드들 (예전 설정 › 프로필 탭의 내용 그대로) */
+export function ProfileCards() {
   return (
     <>
       <NameCard />

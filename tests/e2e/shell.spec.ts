@@ -3,12 +3,14 @@ import { expect, openDebug, test, waitPastLoad } from './fixtures';
 const isMobile = (name: string) => name === 'mobile';
 
 test.describe('앱 셸', () => {
-  test('상단 바에 로고·메뉴 5개·알림·설정·새 여행 CTA가 보여요', async ({ page }) => {
+  test('상단 바에 로고·메뉴 5개·화면 테마·알림·프로필·설정·새 여행 CTA가 보여요', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('link', { name: '또떠나 홈' })).toBeVisible();
     const nav = page.getByRole('navigation', { name: '주 메뉴' });
     await expect(nav.getByRole('link')).toHaveText(['홈', '내 여행', '다이어리', '탐색', '통계']);
-    await expect(page.getByRole('link', { name: '알림함' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^화면 테마: / })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^알림/ })).toHaveAttribute('href', '/notifications');
+    await expect(page.getByRole('link', { name: '프로필', exact: true })).toHaveAttribute('href', '/profile');
     await expect(page.getByRole('link', { name: '설정', exact: true })).toBeVisible();
     const cta = page.getByRole('link', { name: '새 여행 계획' });
     await expect(cta).toBeVisible();
@@ -69,10 +71,13 @@ test.describe('메뉴 이동', () => {
     });
   }
 
-  test('설정에서는 어느 메뉴도 현재로 표시하지 않아요', async ({ page }) => {
-    await page.goto('/settings');
-    await expect(page.getByRole('navigation', { name: '주 메뉴' }).locator('[aria-current]')).toHaveCount(0);
-  });
+  for (const path of ['/settings', '/profile', '/notifications']) {
+    test(`${path} 에서는 어느 메뉴도 현재로 표시하지 않아요`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('main#main h1')).toBeVisible();
+      await expect(page.getByRole('navigation', { name: '주 메뉴' }).locator('[aria-current]')).toHaveCount(0);
+    });
+  }
 
   test('메뉴를 누르면 aria-current와 트랙이 따라 움직여요 (다이어리 = /diary)', async ({ page }) => {
     await page.goto('/');
@@ -188,7 +193,7 @@ test.describe('주소로 바로 들어가기', () => {
     await expect(page).toHaveURL(/\/plan\?trip=abc&date=2026-11-20$/);
   });
 
-  for (const path of ['/stats', '/trips/x/edit', '/shared/abc', '/diary?trip=nope', '/settings?tab=help']) {
+  for (const path of ['/stats', '/trips/x/edit', '/shared/abc', '/diary?trip=nope', '/settings?tab=help', '/profile', '/notifications']) {
     test(`딥링크 ${path} 는 404 없이 열려요`, async ({ page }) => {
       const response = await page.goto(path);
       expect(response?.status()).toBeLessThan(400);

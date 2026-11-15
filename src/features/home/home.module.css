@@ -41,6 +41,7 @@
   .slotAccount { order: 1; height: 300px; }
   .slotNext { order: 2; height: 300px; }
   .slotCalendar { order: 3; grid-column: 1 / -1; height: 250px; }
+  .slotCalendar:has([data-view='month']) { height: auto; min-height: 250px; }
   .slotPast { order: 4; height: 360px; }
   .slotMap { order: 5; height: 360px; }
 }
@@ -49,9 +50,10 @@
     grid-template-columns: 1fr;
   }
   .slotNext { order: 1; height: 318px; }
-  .slotCalendar { order: 2; height: 236px; }
+  .slotCalendar { order: 2; height: 330px; }
   /* 접힌 달력은 요약 한 줄만큼만 */
-  .slotCalendar:has([data-collapsed='true']) { height: auto; }
+  .slotCalendar:has([data-collapsed='true']) { height: auto; min-height: 0; }
+  .slotCalendar:has([data-view='month']:not([hidden])) { height: auto; min-height: 0; }
   .slotPast { order: 3; height: 330px; }
   .slotMap { order: 4; height: 330px; }
   .slotAccount { order: 5; height: 200px; }
@@ -61,6 +63,17 @@
 .account {
   padding: 0;
   color: var(--on-photo);
+}
+.accountLink {
+  display: block;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  border-radius: inherit;
+}
+.accountLink:focus-visible {
+  outline: 3px solid var(--on-photo);
+  outline-offset: -5px;
 }
 .accountPhoto {
   position: absolute;
@@ -115,6 +128,7 @@
   }
 }
 .calendarBody {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -180,7 +194,7 @@
 }
 .lanes {
   position: absolute;
-  inset: 24px 0 0;
+  inset: 22px 0 0;
   animation: slide-in var(--dur-slide) var(--ease);
 }
 .lanesBack {
@@ -199,7 +213,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
+  height: 36px;
   width: 30%;
   min-width: 0;
   max-width: 210px;
@@ -260,8 +274,13 @@
 }
 .calendarFoot {
   position: absolute;
+  left: 0;
   right: 0;
   bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .textLink {
   font-size: 12px;
@@ -271,6 +290,223 @@
   text-underline-offset: 3px;
   padding: 6px 2px;
   border-radius: 6px;
+}
+.moreButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.moreButton:focus-visible,
+.textLink:focus-visible,
+.dateCell:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.morePanel {
+  position: absolute;
+  inset: 22px 0 26px;
+  z-index: 3;
+  overflow: auto;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--glass-card-strong);
+}
+.moreList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.moreItem {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 32px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 12px;
+}
+.moreItem:hover {
+  background: var(--glass-chip);
+}
+.moreName {
+  min-width: 0;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.moreItem .tripChipDate {
+  flex: none;
+}
+
+/* 날짜별 보기: 한 달 격자 + 고른 날의 상세 */
+.monthView {
+  display: grid;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  margin-top: 4px;
+}
+@container (min-width: 400px) {
+  .monthView {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+.dateGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 20px;
+  grid-auto-rows: 40px;
+  gap: 2px;
+  align-content: start;
+}
+.dateHead {
+  display: grid;
+  place-items: center;
+  height: 20px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.dateBlank {
+  display: block;
+}
+.dateCell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dateCell:hover {
+  background: var(--glass-chip);
+}
+.dateToday {
+  box-shadow: inset 0 0 0 1.5px var(--ink-2);
+}
+.dateSelected,
+.dateSelected:hover {
+  background: var(--ink);
+  color: var(--solid-card);
+}
+.dateSelected.dateToday {
+  box-shadow: none;
+}
+.dateMarks {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+.dateMark {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+.dateMarkPast {
+  background: var(--pink);
+  box-shadow: 0 0 0 1px var(--pink-ink);
+}
+.dateMarkPlan {
+  background: var(--lime);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--lime-ink);
+}
+.dateDetail {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--glass-chip);
+}
+.dateDetailTitle {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.dateEmpty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.dateList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.dateTrip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.dateTripName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dateTripDay {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.dateItems {
+  list-style: none;
+  margin: 2px 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+@media (min-width: 1200px) {
+  /* 데스크톱: 카드 높이가 정해져 있어서 격자를 조금 낮추고, 넘치면 카드 안에서 스크롤해요 */
+  .dateGrid {
+    grid-auto-rows: 24px;
+  }
+  .calendarBody[data-view='month'] {
+    overflow: hidden;
+  }
+  .calendarBody[data-view='month'] .dateCell {
+    flex-direction: row;
+    gap: 3px;
+  }
 }
 
 /* ───── ③ 다음 여행 ───── */

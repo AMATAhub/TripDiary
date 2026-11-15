@@ -48,7 +48,9 @@ const CONTRAST_SCREENS = [
   { name: '다이어리', path: '/diary?trip=demo-kyoto' },
   { name: '탐색', path: '/explore' },
   { name: '통계', path: '/stats' },
-  { name: '설정', path: '/settings?tab=profile' },
+  { name: '프로필', path: '/profile' },
+  { name: '알림', path: '/notifications' },
+  { name: '설정', path: '/settings?tab=notifications' },
 ] as const;
 
 for (const scheme of ['light', 'dark'] as const) {

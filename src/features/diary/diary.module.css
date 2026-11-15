@@ -145,7 +145,15 @@
   font-size: var(--fs-label);
   font-weight: 700;
   letter-spacing: 0.12em;
+  color: var(--ink-2);
+}
+/* 첫날·마지막 날의 이전/다음 버튼: 흐리게(opacity) 하지 않고 색·점선으로 "쓸 수 없음"을 보여 줘서 다크 모드에서도 대비를 지켜요 */
+.dayHead button:disabled {
+  opacity: 1;
+  background: transparent;
   color: var(--muted);
+  border: 1px dashed var(--hairline-strong);
+  cursor: not-allowed;
 }
 .dayDate {
   font-size: 20px;
@@ -189,7 +197,7 @@
   border: 0;
   border-radius: 14px;
   background: var(--glass-chip);
-  color: var(--ink-2);
+  color: var(--ink);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -205,7 +213,7 @@
 .dayChipNum {
   font-size: var(--fs-label);
   font-weight: 700;
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .dayChipActive .dayChipNum {
   color: inherit;
@@ -218,6 +226,10 @@
   height: 7px;
   border-radius: 50%;
   background: var(--pink);
+  box-shadow: 0 0 0 1.5px var(--ink-2);
+}
+.dayChipActive .dayDot {
+  box-shadow: 0 0 0 1.5px var(--solid-card);
 }
 
 /* ───── 탭 ───── */

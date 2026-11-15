@@ -1,8 +1,8 @@
 import { type ComponentType, Suspense, lazy, useState } from 'react';
-import { Route, Routes, useLocation } from 'react-router';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { EmptyState, LinkButton, Skeleton } from '@/ui';
 import { ErrorBoundary } from './ErrorBoundary';
-import { type RouteFeature, featureForPath } from './routeTable';
+import { type RouteFeature, featureForPath, legacySettingsRedirect } from './routeTable';
 import { Shell } from './Shell';
 
 // 화면별 코드 분할: 각 기능 폴더의 index.tsx가 기본 내보내기로 화면을 내놓아요.
@@ -95,6 +95,8 @@ const explore = lazyRoute(() => import('@/features/explore'));
 const shared = lazyRoute(() => import('@/features/shared'));
 const stats = lazyRoute(() => import('@/features/stats'));
 const settings = lazyRoute(() => import('@/features/settings'));
+const profile = lazyRoute(() => import('@/features/profile'));
+const notifications = lazyRoute(() => import('@/features/notifications'));
 const auth = lazyRoute(() => import('@/features/auth'));
 
 const HomePage = home.Page;
@@ -107,6 +109,8 @@ const ExplorePage = explore.Page;
 const SharedPage = shared.Page;
 const StatsPage = stats.Page;
 const SettingsPage = settings.Page;
+const ProfilePage = profile.Page;
+const NotificationsPage = notifications.Page;
 const AuthPage = auth.Page;
 
 const LOADERS: Record<RouteFeature, () => Promise<PageModule>> = {
@@ -120,6 +124,8 @@ const LOADERS: Record<RouteFeature, () => Promise<PageModule>> = {
   shared: shared.preload,
   stats: stats.preload,
   settings: settings.preload,
+  profile: profile.preload,
+  notifications: notifications.preload,
   auth: auth.preload,
 };
 
@@ -147,6 +153,13 @@ function PageFallback() {
   );
 }
 
+/** /settings — 예전 ?tab=profile 은 독립 프로필 화면으로 바꿔 가요(replace, ./routeTable.ts). */
+function SettingsRoute() {
+  const location = useLocation();
+  const redirect = legacySettingsRedirect(location.search, location.hash);
+  return redirect ? <Navigate to={redirect} replace /> : <SettingsPage />;
+}
+
 function NotFound() {
   return <EmptyState title="찾는 화면이 없어요" body="주소가 바뀌었거나 없는 화면이에요." actions={<LinkButton to="/" variant="primary">홈으로</LinkButton>} />;
 }
@@ -168,7 +181,9 @@ export function AppRoutes() {
             <Route path="/explore" element={<ExplorePage />} />
             <Route path="/shared/:token" element={<SharedPage />} />
             <Route path="/stats" element={<StatsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings" element={<SettingsRoute />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

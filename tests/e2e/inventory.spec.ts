@@ -193,10 +193,13 @@ test.describe('설정 (F39·F40·F44, X04·X05·X06)', () => {
     await expect(main).toContainText('150m · 90분');
   });
 
-  test('F40·X05: 알림함 탭 — 알림 시점(출발 며칠 전)과 방해 금지 시간, 알림이 꺼져 있을 때 빈 알림함 안내', async ({ page }) => {
-    await openWith(page, 4, '/settings?tab=notifications');
+  test('F40·X05: 알림 설정 — 알림 시점(출발 며칠 전)과 방해 금지 시간, 알림이 꺼져 있을 때 알림 화면 안내', async ({ page }) => {
+    await openWith(page, 4, '/notifications');
+    await expect(page.getByRole('main')).toContainText('여행 알림이 꺼져 있어요');
+    await page.goto('/settings?tab=notifications');
     const main = page.getByRole('main');
-    await expect(main).toContainText('알림이 꺼져 있어요');
+    // 상세 설정은 여행 알림을 켰을 때만 펼쳐져요
+    await main.getByRole('switch', { name: '여행 알림 받기' }).click();
     for (const label of ['14일 전', '7일 전', '3일 전', '1일 전', '출발 당일']) await expect(main.getByRole('button', { name: label })).toBeVisible();
     await expect(main).toContainText('방해 금지 시간');
     await expect(main).toContainText('앱을 닫아 둔 동안 기기로 알림을 보내지는 않아요'); // 웹 푸시 없음(원본과 같은 제약)
