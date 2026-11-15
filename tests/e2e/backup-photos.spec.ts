@@ -116,7 +116,7 @@ test.describe('사진까지 함께 내려받기 (P27)', () => {
         expect(text).toContain(`photos/${photo.id}.jpg`);
         expect(text).toContain(`photos/${photo.id}.thumb.jpg`);
       }
-      await expect(page.getByRole('status')).toContainText('사진 3장까지 담은 백업(ZIP');
+      await expect(page.getByRole('status').filter({ hasText: '사진 3장까지 담은 백업(ZIP' })).toContainText('사진 3장까지 담은 백업(ZIP');
 
       await reset(page);
       expect(await photosOf(page)).toEqual([]);

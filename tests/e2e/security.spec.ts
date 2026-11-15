@@ -134,12 +134,9 @@ test.describe('CSP (vercel.json)', () => {
     expect(CSP).toContain("script-src 'self'");
   });
 
-  // 결함 D5: zod 4가 첫 파싱 때 `new Function("")`으로 eval 가능 여부를 떠봐요. script-src 'self'(unsafe-eval 없음)에서는 예외가 잡혀도
-  // 브라우저가 CSP 위반을 기록해요 → 운영(Vercel)에서 모든 화면의 콘솔에 "Refused to evaluate a string as JavaScript" 오류가 한 줄씩 떠요.
-  // (앱은 동작해요: zod가 JIT 없이 느린 길로 가요.) zod의 소스 주석도 이 경우 `jitless`로 프로브를 건너뛰라고 해요.
-  // 재현: vercel.json의 CSP를 문서 응답에 붙이고 홈을 열어 콘솔과 securitypolicyviolation 이벤트 확인 (이 테스트).
-  // 고칠 곳: zod 스키마가 만들어지기 전에 `z.config({ jitless: true })` — 예: src/domain/types.ts 맨 위(첫 z.object보다 앞) 또는 main.tsx 첫 import.
-  test('결함 D5: 운영 CSP에서 홈을 열면 위반·콘솔 오류가 0이어야 해요 (지금은 zod의 new Function 프로브가 위반을 만들어요)', async ({ page }) => {
+  // 결함 D5(고침): zod 4가 첫 파싱 때 `new Function("")`으로 eval 가능 여부를 떠봐서, script-src 'self'(unsafe-eval 없음)에서는
+  // 브라우저가 CSP 위반을 기록했어요. src/domain/zodConfig.ts가 `z.config({ jitless: true })`로 프로브를 건너뛰어요 (types.ts·journal.ts가 가장 먼저 가져와요).
+  test('결함 D5: 운영 CSP에서 홈을 열면 위반·콘솔 오류가 0이어야 해요 (zod의 new Function 프로브가 없어야 해요)', async ({ page }) => {
     await enforceCsp(page);
     await stubTiles(page);
     await openWith(page, 4, '/');
@@ -148,20 +145,17 @@ test.describe('CSP (vercel.json)', () => {
   });
 
   for (const route of ROUTES) {
-    test(`이 CSP를 걸고 ${route.name} (${route.path})을 열어도 (zod eval 프로브 D5 말고는) 위반이 0이에요`, async ({ page, allowConsole }) => {
-      allowConsole(/Refused to evaluate a string as JavaScript/); // D5: 위 test.fail이 따로 추적해요
+    test(`이 CSP를 걸고 ${route.name} (${route.path})을 열어도 위반이 0이에요`, async ({ page }) => {
       await enforceCsp(page);
       await stubTiles(page);
       await openWith(page, 4, route.path);
       if (route.after) await route.after(page);
       await page.waitForLoadState('networkidle');
-      const others = (await violations(page)).filter((line) => !/^script-src.* ← eval /.test(line));
-      expect(others).toEqual([]);
+      expect(await violations(page)).toEqual([]);
     });
   }
 
-  test('CSP 아래에서 사진(blob:)·인라인 style·서체가 막히지 않아요 (다이어리 사진 가져오기 → 앨범)', async ({ page, allowConsole }) => {
-    allowConsole(/Refused to evaluate a string as JavaScript/); // D5
+  test('CSP 아래에서 사진(blob:)·인라인 style·서체가 막히지 않아요 (다이어리 사진 가져오기 → 앨범)', async ({ page }) => {
     await enforceCsp(page);
     await stubTiles(page);
     await openWith(page, 4, '/diary?trip=demo-paris');
@@ -187,12 +181,12 @@ test.describe('CSP (vercel.json)', () => {
     await page.getByRole('group', { name: '앨범 범위' }).getByRole('button', { name: /여행 전체/ }).click();
     const images = page.getByRole('tabpanel').locator('img[src^="blob:"]');
     await expect.poll(() => images.evaluateAll((list) => list.filter((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0).length)).toBeGreaterThan(0);
-    expect((await violations(page)).filter((line) => !/^script-src.* ← eval /.test(line))).toEqual([]);
+    expect(await violations(page)).toEqual([]);
   });
 
   test('반례: 같은 정책이 인라인 스크립트·외부 스크립트·외부 이미지·외부 연결을 실제로 막아요 (정책이 걸려 있다는 증거)', async ({ page, allowConsole }) => {
-    // eval은 Playwright의 page.evaluate가 CSP의 eval 제한을 건너뛰어서 여기서 시험할 수 없어요 → 위 D5의 위반 기록이 eval 차단의 증거예요.
-    allowConsole(/Refused to (execute inline script|load the script|load the image|connect to|evaluate a string as JavaScript)/);
+    // eval은 Playwright의 page.evaluate가 CSP의 eval 제한을 건너뛰어서 여기서 시험할 수 없어요 (D5를 고친 뒤로는 앱 자신이 eval을 시도하지 않아요).
+    allowConsole(/Refused to (execute inline script|load the script|load the image|connect to)/);
     allowConsole(/Content Security Policy/i);
     allowConsole(/Failed to load resource/);
     await enforceCsp(page);
@@ -222,7 +216,6 @@ test.describe('CSP (vercel.json)', () => {
     expect(found.some((line) => line.startsWith('script-src') && line.includes('example.com')), '외부 스크립트 차단').toBe(true);
     expect(found.some((line) => line.startsWith('img-src')), '외부 이미지 차단').toBe(true);
     expect(found.some((line) => line.startsWith('connect-src')), '외부 연결 차단').toBe(true);
-    expect(found.some((line) => /^script-src.* ← eval /.test(line)), 'eval 차단 기록(zod 프로브)').toBe(true);
   });
 
   test('빌드된 index.html: 인라인 <script> 없음, 스크립트는 같은 출처, 인라인 <style>은 있음', async ({ request }) => {

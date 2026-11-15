@@ -3,7 +3,7 @@ import { Camera, Check, CheckCheck, ImagePlus, Pencil, PenLine, Plus, Trash2 } f
 import { type LocalDate, diffDays, formatDuration, timeToMinutes } from '@/domain/date';
 import type { PhotoMeta, Trip, Visit } from '@/domain/types';
 import { Button, Chip, EmptyState, Icon, IconButton, cx } from '@/ui';
-import { type TimelineRow, buildDayTimeline, photoTime } from './model';
+import { ROW_STATUS_LABEL, type RowStatus, type TimelineRow, buildDayTimeline, photoTime, timelineRowStatus } from './model';
 import { PhotoThumb } from './PhotoThumb';
 import type { VisitDraft } from './useDiaryActions';
 import styles from './diary.module.css';
@@ -45,6 +45,21 @@ function PhotoStrip({ trip, photos, onOpen }: { trip: Trip; photos: readonly Pho
         );
       })}
     </div>
+  );
+}
+
+const STATUS_CLASS: Record<RowStatus, string | undefined> = {
+  planned: styles.statusPlanned,
+  visited: undefined,
+  'off-plan': styles.statusOff,
+};
+
+/** 줄 상태 칩: 계획(연두 테두리) · 다녀옴(분홍 채움) · 계획 밖(분홍 테두리). 글자로도 구분해요. */
+function StatusChip({ status }: { status: RowStatus }) {
+  return (
+    <Chip variant={status === 'visited' ? 'pink' : 'light'} className={cx(styles.statusChip, STATUS_CLASS[status])}>
+      {ROW_STATUS_LABEL[status]}
+    </Chip>
   );
 }
 
@@ -99,27 +114,40 @@ export function DayTimeline({ trip, date, today, photos, overlay, onOpenPhotos, 
       <ol className={styles.tlList} aria-label={overlay ? '계획과 기록 타임라인' : '다녀온 기록 타임라인'}>
         {rows.map((row) => {
           const recorded = row.visits.length > 0 || row.photos.length > 0;
+          const status = timelineRowStatus(row);
           const placeName = row.place?.name ?? row.visits[0]?.title ?? '장소';
           return (
             <li key={row.key} className={styles.tlRow}>
               <span className={styles.tlTime}>{row.time ?? '—'}</span>
               {overlay ? (
-                <div className={cx(styles.tlCell, row.plan ? styles.tlPlan : styles.tlGhost)}>
+                <div className={cx(styles.tlCell, row.plan ? (status === 'visited' ? styles.tlPlanDone : styles.tlPlan) : styles.tlGhost)}>
                   {row.plan ? (
                     <>
-                      <p className={styles.tlMeta}>
-                        <span className="sr-only">계획: </span>
-                        {row.plan.start}–{row.plan.end} · {formatDuration(timeToMinutes(row.plan.end) - timeToMinutes(row.plan.start))}
-                      </p>
+                      <div className={styles.tlCellHead}>
+                        <p className={styles.tlMeta}>
+                          <span className="sr-only">계획: </span>
+                          {row.plan.start}–{row.plan.end} · {formatDuration(timeToMinutes(row.plan.end) - timeToMinutes(row.plan.start))}
+                        </p>
+                        <StatusChip status={status} />
+                      </div>
                       <p className={styles.tlTitle}>{placeName}</p>
                       {row.place ? <p className={styles.tlSub}>{row.place.category}</p> : null}
                     </>
                   ) : (
-                    <p className={styles.tlSub}>계획에 없던 곳</p>
+                    <div className={styles.tlCellHead}>
+                      <p className={styles.tlSub}>계획에 없던 곳</p>
+                      <StatusChip status={status} />
+                    </div>
                   )}
                 </div>
               ) : null}
               <div className={cx(styles.tlCell, recorded ? styles.tlRecord : styles.tlPending)}>
+                {!overlay ? (
+                  <div className={styles.tlCellHead}>
+                    <span className={styles.tlSub}>{row.plan ? `계획 ${row.plan.start}–${row.plan.end}` : '계획에 없던 곳'}</span>
+                    <StatusChip status={status} />
+                  </div>
+                ) : null}
                 {row.visits.map((visit) => (
                   <div key={visit.id} className={styles.visit}>
                     <p className={styles.tlMeta}>

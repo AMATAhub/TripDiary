@@ -2,7 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'rea
 import { useSearchParams } from 'react-router';
 import { Compass, Plus, Search, X } from 'lucide-react';
 import { useAppState, useNow, usePhotos, useStore, useTrips } from '@/data/hooks';
-import { firstPhotoCover, selectHome } from '@/domain/trip';
+import { firstPhotoCover, planVsActual, planVsActualLabel, selectHome } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { Button, Chip, EmptyState, IconButton, LinkButton, Note, PageHeader, Skeleton, useToast } from '@/ui';
 import { NextBanner } from './NextBanner';
@@ -61,6 +61,7 @@ export default function TripsPage() {
   const visible = useMemo(() => applyFilter(entries, filter, query), [entries, filter, query]);
   const home = useMemo(() => selectHome(trips, now), [trips, now]);
   const photoCovers = useMemo(() => new Map(trips.map((trip) => [trip.id, firstPhotoCover(trip.id, allPhotos)] as const)), [trips, allPhotos]);
+  const progress = useMemo(() => new Map(trips.map((trip) => [trip.id, planVsActualLabel(planVsActual(trip, allPhotos))] as const)), [trips, allPhotos]);
   const bannerTrip = home.ongoing ?? home.next;
 
   const setFilter = (value: TripFilter) =>
@@ -154,7 +155,7 @@ export default function TripsPage() {
           {visible.length > 0 ? (
             <div className={styles.grid}>
               {visible.map(({ trip, status }) => (
-                <TripCard key={trip.id} trip={trip} status={status} onArchive={onArchive} onRemove={onRemove} photoCover={photoCovers.get(trip.id)} />
+                <TripCard key={trip.id} trip={trip} status={status} onArchive={onArchive} onRemove={onRemove} photoCover={photoCovers.get(trip.id)} progress={progress.get(trip.id)} />
               ))}
             </div>
           ) : searching ? (

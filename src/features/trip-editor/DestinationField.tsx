@@ -134,7 +134,7 @@ export function DestinationField({ id, destinations, onChange, error }: Props) {
               <Chip
                 variant="lime"
                 icon={X}
-                ariaLabel={`${dest.city} 빼기`}
+                ariaLabel={`${dest.country && dest.country !== dest.city ? `${dest.city} · ${dest.country}` : dest.city}, 빼기`}
                 title="누르면 빼요"
                 onClick={() => onChange(destinations.filter((_, i) => i !== index))}
               >

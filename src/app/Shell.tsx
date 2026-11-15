@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { Bell, BookOpen, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings } from 'lucide-react';
 import { type BgVariant, getLoadVariant, nextVariant, warmOtherVariant, writeStoredVariant } from './background';
 import { afterPriorityImages } from './idle';
+import { SaveIndicator } from './SaveIndicator';
 import { useAppState } from '@/data/hooks';
 import { Icon, IconLink, LinkButton, Note, cx } from '@/ui';
 import styles from './Shell.module.css';
@@ -145,6 +146,7 @@ export function Shell({ children }: { children?: ReactNode }) {
           </Link>
           <NavTrack />
           <div className={styles.actions}>
+            <SaveIndicator />
             <IconLink to="/settings?tab=notifications" icon={Bell} label="알림함" />
             <IconLink to="/settings" icon={Settings} label="설정" />
             <LinkButton to="/trips/new" variant="primary" className={styles.cta} ariaLabel="새 여행 계획">

@@ -164,6 +164,11 @@
   align-items: center;
   gap: 3px;
 }
+/* 개수는 글자가 아니라 가상 요소로 그려요 (칸의 이름이 보이는 글자와 어긋나지 않게) */
+.count::after,
+.more::after {
+  content: attr(data-n);
+}
 .dot {
   width: 7px;
   height: 7px;
@@ -241,12 +246,12 @@
   .startThumb {
     top: 2px;
     right: 2px;
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     border-width: 1px;
   }
   .num {
-    align-self: center;
+    align-self: flex-start;
     min-width: 22px;
     height: 22px;
     font-size: 12px;

@@ -3,13 +3,14 @@ import { CalendarDays, Heart, MapPinned, Plus, RefreshCw, Sparkles } from 'lucid
 import { useAppState, useStore } from '@/data/hooks';
 import { type LocalDate, dateInTimeZone } from '@/domain/date';
 import { placesFarFromDestinations } from '@/domain/destinationFit';
-import { type AutoScheduleResult, type Conflict, autoSchedule, conflictsByItem, detectConflicts } from '@/domain/schedule';
+import { type AutoScheduleResult, type Conflict, type RecommendationReport, autoSchedule, conflictsByItem, detectConflicts, recommendationReport } from '@/domain/schedule';
 import { tripStatus } from '@/domain/trip';
-import type { Trip } from '@/domain/types';
+import type { ScheduleItem, Trip } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import { Button, Card, Chip, EmptyState, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton } from '@/ui';
 import { PlaceSearch } from './PlaceSearch';
 import { PlanMap } from './PlanMap';
+import { RecommendBanner } from './RecommendBanner';
 import { RecommendDialog } from './RecommendDialog';
 import { SavedPlaces } from './SavedPlaces';
 import { ScheduleTab } from './ScheduleTab';
@@ -22,6 +23,21 @@ import styles from './plan.module.css';
 type Tab = 'places' | 'schedule';
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** 일정이 같은지 (날짜·시각만): 추천을 적용한 뒤 사용자가 고쳤는지 알아봐요 */
+function scheduleSignature(items: readonly ScheduleItem[]): string {
+  return items
+    .map((item) => `${item.id}|${item.date}|${item.start}|${item.end}`)
+    .sort()
+    .join(',');
+}
+
+interface AppliedRecommendation {
+  report: RecommendationReport;
+  signature: string;
+  undo: () => void;
+  undone: boolean;
+}
 
 function scrollToId(id: string) {
   requestAnimationFrame(() => {
@@ -76,6 +92,8 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
   const [tab, setTab] = useState<Tab>(() => (date || trip.schedule.length > 0 ? 'schedule' : 'places'));
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | undefined>();
   const [preview, setPreview] = useState<AutoScheduleResult | null>(null);
+  const [applied, setApplied] = useState<AppliedRecommendation | null>(null);
+  const currentSignature = useMemo(() => scheduleSignature(trip.schedule), [trip.schedule]);
 
   const conflicts = useMemo(() => detectConflicts(trip), [trip]);
   const far = useMemo(() => placesFarFromDestinations(trip), [trip]);
@@ -152,6 +170,18 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
               {hasSchedule ? '고정하지 않은 일정 다시 추천' : '추천 일정 적용'}
             </Button>
           </div>
+          {applied ? (
+            <RecommendBanner
+              report={applied.report}
+              undone={applied.undone}
+              canUndo={applied.signature === currentSignature}
+              onUndo={() => {
+                applied.undo();
+                setApplied({ ...applied, undone: true });
+              }}
+              onClose={() => setApplied(null)}
+            />
+          ) : null}
           <div role="tabpanel" aria-label={tab === 'places' ? '가고 싶은 곳' : '날짜별 일정'} className={styles.panel}>
             {tab === 'places' ? (
               <>
@@ -195,7 +225,11 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
         open={preview !== null}
         onClose={() => setPreview(null)}
         onApply={() => {
-          if (preview) actions.applyRecommendation(preview);
+          if (preview) {
+            const current = store.getTrip(trip.id) ?? trip;
+            const done = actions.applyRecommendation(preview);
+            if (done) setApplied({ report: recommendationReport(current, preview), signature: scheduleSignature(preview.schedule), undo: done.undo, undone: false });
+          }
           setPreview(null);
           setTab('schedule');
         }}

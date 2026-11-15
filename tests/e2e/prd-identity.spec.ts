@@ -47,11 +47,8 @@ test.describe('ID-1 계획과 기록이 한 타임라인', () => {
     await expect(rows.nth(4)).toContainText('편의점');
   });
 
-  // 기준: 줄마다 칩 — 계획만 = "계획", 방문/사진 연결 = "다녀옴", 계획에 없던 방문 = "계획 밖".
-  // 재현: 위 시나리오로 /diary를 열면 줄에 칩이 없고 "가려던 여행 / 다녀온 여행" 두 열의 글만 있어요.
-  //       "계획 밖" 문구는 앱 어디에도 없고(계획에 없던 곳), 계획·다녀옴은 칩이 아니라 열 머리/숨은 글(sr-only)이에요.
+  // 기준: 줄마다 칩 — 계획만 = "계획"(연두 테두리), 방문/사진 연결 = "다녀옴"(분홍 채움), 계획에 없던 방문 = "계획 밖".
   test('AC-ID1-1: 줄마다 칩 5개 — 계획 2 · 다녀옴 2 · 계획 밖 1', async ({ page }) => {
-    test.fail(true, 'AC-ID1-1 칩 규칙 미구현: 줄에 "계획"/"다녀옴"/"계획 밖" 칩이 없어요 (열 머리 "가려던 여행/다녀온 여행"으로만 구분)');
     await openDiaryDay(page, true);
     const rows = timelineRows(page);
     const chipOf = (index: number, text: string) => rows.nth(index).getByText(text, { exact: true });
@@ -60,6 +57,20 @@ test.describe('ID-1 계획과 기록이 한 타임라인', () => {
     await expect(chipOf(2, '다녀옴')).toBeVisible(FAST);
     await expect(chipOf(3, '계획')).toBeVisible(FAST);
     await expect(chipOf(4, '계획 밖')).toBeVisible(FAST);
+    // 색만으로 구분하지 않지만 색도 의미대로: 다녀옴 = 분홍 채움, 계획 = 연두 테두리
+    const colors = await page.evaluate(() => {
+      const probe = (name: string) => {
+        const element = document.createElement('i');
+        element.style.color = getComputedStyle(document.documentElement).getPropertyValue(name);
+        document.body.append(element);
+        const value = getComputedStyle(element).color;
+        element.remove();
+        return value;
+      };
+      return { pink: probe('--pink'), lime: probe('--lime') };
+    });
+    expect(await chipOf(0, '다녀옴').evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(colors.pink);
+    expect(await chipOf(1, '계획').evaluate((element) => getComputedStyle(element).boxShadow)).toContain(colors.lime);
   });
 
   test('AC-ID1-2: 사진을 계획 항목에 연결하면 100ms 안에 그 줄이 "다녀옴"(기록됨)으로 바뀌고 예정 시각은 그대로예요', async ({ page }) => {
@@ -96,18 +107,39 @@ test.describe('ID-1 계획과 기록이 한 타임라인', () => {
     expect(after.schedule.map(({ id, date, start, end }) => ({ id, date, start, end }))).toEqual(before.schedule.map(({ id, date, start, end }) => ({ id, date, start, end })));
   });
 
-  // 기준의 칩 문구("계획" → "다녀옴")가 화면에 없어요. 위 테스트는 줄의 기록 상태(문장)가 100ms 안에 바뀌는지를 봐요.
-  test('AC-ID1-2: 연결한 줄의 칩이 "계획" → "다녀옴"으로 바뀌어요 (칩 문구)', async ({ page }) => {
-    test.fail(true, 'AC-ID1-2 칩 문구 미구현: 다이어리 줄에 "계획"/"다녀옴" 칩이 없어요 (AC-ID1-1과 같은 원인)');
-    await openDiaryDay(page, true);
-    await expect(timelineRows(page).nth(0).getByText('다녀옴', { exact: true })).toBeVisible(FAST);
-    await expect(timelineRows(page).nth(1).getByText('계획', { exact: true })).toBeVisible(FAST);
+  // 칩 문구: 사진을 연결하면 그 줄의 칩이 "계획" → "다녀옴"으로 100ms 안에 바뀌고, 예정 시각은 그대로예요.
+  test('AC-ID1-2: 연결한 줄의 칩이 "계획" → "다녀옴"으로 바뀌어요 (칩 문구, 100ms 안)', async ({ page }) => {
+    await openDiaryDay(page, false);
+    await addPhoto(page, { id: 'loose', tripId: 'prd-tokyo', date: '2026-11-03' });
+    await page.goto('/diary?trip=prd-tokyo&date=2026-11-03&debug=1');
+    await debugReady(page);
+    const first = timelineRows(page).nth(0);
+    await expect(first.getByText('계획', { exact: true })).toBeVisible(FAST);
+    await expect(first.getByText('다녀옴', { exact: true })).toHaveCount(0);
+    await page.locator('section[aria-label^="따로 남긴 사진"] button').first().click();
+    const select = page.getByRole('dialog').getByLabel('연결한 곳');
+    await page.evaluate(() => {
+      const w = window as unknown as { __chip: { t0?: number; t1?: number } };
+      w.__chip = {};
+      document.addEventListener('change', () => (w.__chip.t0 ??= performance.now()), { capture: true, once: true });
+      const watch = () => {
+        const row = document.querySelector('ol[aria-label$="타임라인"] > li');
+        const chip = row && [...row.querySelectorAll('span')].find((element) => element.textContent === '다녀옴');
+        if (w.__chip.t0 !== undefined && w.__chip.t1 === undefined && chip) w.__chip.t1 = performance.now();
+      };
+      new MutationObserver(watch).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+    await select.selectOption({ label: '09:00 센소지 · 계획' });
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __chip: { t1?: number } }).__chip.t1)).toBeDefined();
+    const flip = await page.evaluate(() => (window as unknown as { __chip: { t0: number; t1: number } }).__chip);
+    expect(flip.t1 - flip.t0, `연결 → 칩 변경까지 ${Math.round(flip.t1 - flip.t0)}ms`).toBeLessThan(100);
+    await page.getByRole('dialog').getByRole('button', { name: '닫기' }).click();
+    await expect(first.getByText('다녀옴', { exact: true })).toBeVisible(FAST);
+    await expect(first).toContainText('09:00–10:00');
   });
 
-  // 기준: 지난 여행 카드와 내 여행 카드에 "계획 N곳 · 다녀옴 M곳".
-  // 재현: 지난 여행(계획 4곳 중 사진 2곳)을 만들고 /trips, 홈 지난 여행 카드를 보면 그 문구가 없어요 (planVsActual 함수도 없음).
+  // 기준: 지난 여행 카드와 내 여행 카드에 "계획 N곳 · 다녀옴 M곳" (planVsActual, 단위 tests/unit/domain/planVsActual.test.ts).
   test('AC-ID1-3: 내 여행 카드·홈 지난 여행 카드에 "계획 4곳 · 다녀옴 2곳"이 보여요', async ({ page }) => {
-    test.fail(true, 'AC-ID1-3 미구현: "계획 N곳 · 다녀옴 M곳" 표시와 planVsActual()이 없어요');
     await openDiaryDay(page, true);
     await page.goto('/trips?debug=1');
     await expect(page.getByText('계획 4곳 · 다녀옴 2곳')).toBeVisible(FAST);
@@ -131,16 +163,15 @@ test.describe('ID-1 계획과 기록이 한 타임라인', () => {
     await expect(page.getByRole('list', { name: '오늘 일정' })).toHaveCount(0);
   });
 
-  // 기준: "오늘 계획 항목마다 다녀옴 여부가 같은 칩 규칙으로 보인다".
-  // 재현: 여행 중(디버그 시각 11-03 12:00 JST), 센소지에 사진 연결 → 홈 "오늘 일정"의 센소지 줄에 "다녀옴" 표시가 없어요.
+  // 기준: "오늘 계획 항목마다 다녀옴 여부가 같은 칩 규칙으로 보인다" (여행 중, 디버그 시각 11-03 12:00 JST).
   test('AC-ID1-4: "오늘 일정" 카드의 항목마다 다녀옴/계획 칩이 같은 규칙으로 보여요', async ({ page }) => {
-    test.fail(true, 'AC-ID1-4 칩 미구현: 홈 "오늘 일정" 항목에는 시각·이름·"지금" 칩뿐이고 다녀옴 여부가 없어요');
     await openWithTrips(page, [tokyoDay()]);
     await addPhoto(page, { id: 'ph1', tripId: 'prd-tokyo', date: '2026-11-03', placeId: 'p1', linkSource: 'user' });
     await setFakeNow(page, '2026-11-03T03:00:00Z');
     const items = page.getByRole('list', { name: '오늘 일정' }).locator('li');
     await expect(items.nth(0).getByText('다녀옴', { exact: true })).toBeVisible(FAST);
     await expect(items.nth(1).getByText('계획', { exact: true })).toBeVisible(FAST);
+    await expect(items.nth(0).getByText('계획', { exact: true })).toHaveCount(0);
   });
 
   test('AC-ID1-5: 통계 지도 — 다녀온 나라 분홍 채움, 계획만 있는 나라 연두 45° 해칭, 범례·툴팁·목록으로도 구분돼요', async ({ page }) => {
@@ -306,6 +337,8 @@ test.describe('ID-2 내 기기가 먼저', () => {
       expect(await calls(), '여행을 두 번 저장해도 요청은 한 번').toBe(1);
       await page.goto('/settings?tab=security&debug=1');
       await debugReady(page);
+      // 새로 열린 화면(새 세션)에서도 첫 저장 뒤에 한 번 요청하고, 결과가 설정에 나와요
+      await putTrips(page, [tokyoDay({ id: 'third', name: '세 번째 저장' })]);
       const row = page.getByText('오래 보관', { exact: true }).locator('xpath=ancestor::*[self::div or self::li][1]');
       if (granted) await expect(page.getByText(/브라우저가 이 기록을 .*보관하도록 설정됐어요/)).toBeVisible();
       else await expect(page.getByText(/브라우저가 이 기록을 정리할 수 있어요/)).toBeVisible();
@@ -412,12 +445,33 @@ test.describe('ID-2 내 기기가 먼저', () => {
   });
 
   // 기준: 상단 바에 저장 상태("이 기기에 저장됨"/"저장 중"/"저장하지 못했어요")가 항상 보이고, 변화가 300ms 안에 반영.
-  // 재현: 아무 화면에서 상단 바(header)를 보면 저장 상태 점/문구가 없어요. 저장 상태는 설정 > 계정·보안에서만 보여요.
-  test('AC-ID2-6: 상단 바에 저장 상태가 항상 보이고 상태 변화가 300ms 안에 반영돼요', async ({ page }) => {
-    test.fail(true, 'AC-ID2-6 미구현: 상단 바에 저장 상태 표시가 없어요 (설정 > 계정·보안 "저장 상태"에만 있음)');
+  // 다 저장되면 조용한 점(글은 화면 낭독기·툴팁), 300ms 넘게 걸리는 저장만 "저장 중…", 실패하면 계정·보안으로 가는 경고 링크.
+  test('AC-ID2-6: 상단 바에 저장 상태가 항상 보이고 상태 변화가 300ms 안에 반영돼요', async ({ page, allowConsole }) => {
+    allowConsole(/\[store\] write failed trip:prd-tokyo StorageWriteFailed/);
+    const api = (code: string) => page.evaluate((body) => new Function('api', body)((window as unknown as { __ttotteona: unknown }).__ttotteona), code);
     await openWithTrips(page, [tokyoDay()]);
     const header = page.locator('header').first();
-    await expect(header.getByText(/이 기기에 저장됨/)).toBeAttached(FAST);
+    const status = header.getByRole('status');
+    await expect(status).toHaveText(/이 기기에 저장됨/, FAST);
+    // 느린 저장: "저장 중…" (포커스는 그대로)
+    await api(`api.setFaults({ delayMs: 1500 })`);
+    const focused = await page.evaluate(() => document.activeElement?.tagName);
+    await api(`api.store.updateTrip('prd-tokyo', (t) => ({ ...t, name: '느린 저장' }))`);
+    await expect(status).toHaveText(/저장 중…/, { timeout: 1000 });
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(focused);
+    await api(`api.setFaults({ delayMs: 0 })`);
+    await expect(status).toHaveText(/이 기기에 저장됨/, { timeout: 6000 });
+    // 빠른 저장은 깜빡이지 않아요
+    await api(`api.store.updateTrip('prd-tokyo', (t) => ({ ...t, name: '빠른 저장' }))`);
+    await page.waitForTimeout(150);
+    await expect(status).toHaveText(/이 기기에 저장됨/);
+    // 실패: 눈에 보이는 경고 + 설정 › 계정·보안 링크
+    await api(`api.setFaults({ saveFail: true })`);
+    await api(`api.store.updateTrip('prd-tokyo', (t) => ({ ...t, name: '실패할 저장' }))`);
+    const alert = status.getByRole('link', { name: /저장하지 못했어요/ });
+    await expect(alert).toBeVisible({ timeout: 5000 });
+    await expect(alert).toHaveAttribute('href', '/settings?tab=security');
+    await api(`api.setFaults({ saveFail: false })`);
   });
 
   test('AC-ID2-6 (현재 위치): 저장 상태는 설정 > 계정·보안에서 "저장하고 있어요…" → "모두 저장됐어요"로 바뀌고, 실패하면 알려요', async ({ page }) => {
@@ -466,10 +520,8 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     await expect(user.getByText('추정', { exact: true })).toHaveCount(0);
   });
 
-  // 기준: 대중교통·도보 15km 초과 등 추정할 수 없으면 시간을 만들지 않고 "이동시간 확인 필요".
-  // 재현: 좌표 없는 장소 둘을 같은 날 잇는 일정 → 계획 화면에 "이동 20분 · 추정"이 나와요 (domain 단위 테스트에도 같은 사례).
+  // 기준: 추정할 수 없으면(좌표 없음, 직선 50km 초과) 시간을 만들지 않고 "이동시간 확인 필요".
   test('AC-ID3-1: 좌표가 없어 경로를 추정할 수 없으면 "이동시간 확인 필요"를 보여 줘요', async ({ page }) => {
-    test.fail(true, 'AC-ID3-1 미구현: 좌표가 없으면 시간을 만들지 않고 "이동시간 확인 필요"여야 하는데 "이동 20분 · 추정"이 나와요');
     const trip = twoStops({
       places: [
         { id: 'a', name: '좌표 없는 곳 A' },
@@ -481,7 +533,11 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
       ],
     });
     await openWithTrips(page, [trip], '/plan?trip=prd-honest');
-    await expect(page.getByText('이동시간 확인 필요').first()).toBeVisible(FAST);
+    const second = row(page, '좌표 없는 곳 B');
+    await expect(second.getByText('이동시간 확인 필요')).toBeVisible(FAST);
+    await expect(second).not.toContainText(/이동 \d+분/);
+    // 모르는 이동으로 "이동 시간이 모자라요"를 지어내지 않아요
+    await expect(page.getByRole('region', { name: '확인할 점' })).not.toContainText('이동 시간이 모자라요');
   });
 
   // 기준: hoursVerified=false이거나 영업시간이 없는 장소는 장소 카드·일정 행·공유 보기에서 "영업시간 확인 안 됨" 칩.
@@ -493,7 +549,6 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
   });
 
   test('AC-ID3-2: 영업시간이 없는 장소의 일정 행에도 "영업시간 확인 안 됨" 칩이 달려요', async ({ page }) => {
-    test.fail(true, 'AC-ID3-2 부분 미구현: 영업시간이 없는 장소(센소지)의 일정 행에는 칩이 없어요 (ScheduleRow는 hasHours일 때만 칩)');
     await openWithTrips(page, [twoStops()], '/plan?trip=prd-honest');
     await expect(row(page, '센소지').getByText('영업시간 확인 안 됨')).toBeVisible(FAST);
   });
@@ -543,12 +598,15 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     for (let i = 0; i < count; i += 1) await expect(cards.nth(i).getByText('샘플', { exact: true }).first()).toBeVisible();
   });
 
-  // 기준: 샘플은 "다음 여행"에서 제외 — 홈 다음 여행 카드에 샘플이 나오면 안 돼요.
-  // 재현: 첫 실행 샘플 교토 여행이 홈 "다음 여행"으로 뜨는지, 또는 샘플 하나만 있을 때 추천 도시 카드가 아니라 샘플이 떠요.
-  test('AC-ID3-3: 샘플 여행만 있을 때 홈 "다음 여행" 카드는 샘플이 아니라 추천 카드(이곳으로 계획)가 돼요', async ({ page }) => {
-    test.fail(true, 'AC-ID3-3: selectHome()이 isSample을 거르지 않아 샘플이 "다음 여행"이 돼요 (단위 테스트 identity.test.ts의 같은 항목 참고)');
-    await openWithTrips(page, [twoStops({ id: 'prd-sample', name: '교토 샘플', isSample: true, startDate: '2026-12-20', endDate: '2026-12-22' })]);
-    await expect(page.locator('section[aria-labelledby="home-next"]')).toContainText('이곳으로 계획', FAST);
+  // 기준(PRD AC-ID3-3·§10-2, R-SA1과 맞춰 고친 문구): 실제 여행이 하나라도 있으면 샘플은 홈 "다음 여행·여행 중·지난 여행"에서 빠져요.
+  // 샘플만 있는 첫 실행에는 빈 카드 대신 샘플을 "샘플 여행" 표시와 함께 보여 줘요(위 테스트).
+  test('AC-ID3-3: 실제 여행이 있으면 홈 "다음 여행" 카드에 샘플이 아니라 실제 여행이 나와요', async ({ page }) => {
+    const sample = twoStops({ id: 'prd-sample', name: '교토 샘플', isSample: true, startDate: '2026-12-01', endDate: '2026-12-03' });
+    const real = twoStops({ id: 'prd-real', name: '진짜 파리', startDate: '2027-01-10', endDate: '2027-01-12', timezone: 'Europe/Paris', destinations: [PARIS] });
+    await openWithTrips(page, [sample, real]);
+    const next = page.locator('section[aria-labelledby="home-next"]');
+    await expect(next).toContainText('파리', FAST);
+    await expect(next).not.toContainText('샘플 여행');
   });
 
   test('AC-ID3-5: 사진 가져오기 검토 단계에서 "적용"을 누르기 전에는 사진도 일정도 바뀌지 않아요', async ({ page }) => {
@@ -573,10 +631,8 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     expect(await page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { photos: unknown[] } } } }).__ttotteona.store.getState().photos.length)).toBe(0);
   });
 
-  // 기준: 자동은 UTC 확정 + GPS + 단일 후보일 때만. 구현은 오프셋 없는 사진(test-3)도 GPS만으로 "연결됨" 묶음에 넣어요.
-  // 재현: 디버그 테스트 사진 5장을 센소지 좌표로 가져오기 → "UTC offset 없음" 사진이 "연결됨"에 들어가요.
+  // 기준: 자동은 UTC 확정 + GPS + 단일 후보일 때만. 오프셋 없는 사진(test-3)은 "고를 곳이 있어요"에서 한 번 눌러 확인해요.
   test('AC-ID3-5: 촬영 시간대(오프셋)가 없는 사진은 GPS가 맞아도 자동 연결되지 않고 확인 묶음에 들어가요', async ({ page }) => {
-    test.fail(true, 'AC-ID3-5: 오프셋 없는 사진이 GPS만으로 자동 연결돼요 (matchPhoto: matched by gps, assumedLocal)');
     const trip = tokyoDay({ startDate: '2026-11-03', endDate: '2026-11-05', schedule: [{ id: 's1', placeId: 'p1', date: '2026-11-04', start: '11:00', end: '12:00' }] });
     await openWithTrips(page, [trip], '/diary?trip=prd-tokyo&date=2026-11-04');
     const files = await page.evaluate(async () => {
@@ -592,19 +648,33 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     const dialog = page.getByRole('dialog', { name: '사진 가져오기' });
     await expect(dialog.getByRole('button', { name: /장 적용$/ })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: /연결됨/ })).toHaveCount(0, FAST);
+    // 제안한 곳을 한 번 눌러 확인하면 그곳에 붙어요 (적용 전에는 아무것도 바뀌지 않아요)
+    const choose = dialog.getByRole('region', { name: /고를 곳이 있어요/ });
+    await choose.getByRole('button', { name: /여기에 붙이기 · .*센소지/ }).click();
+    await expect(choose.getByRole('button', { name: /센소지/, pressed: true })).toBeVisible();
+    await dialog.getByRole('button', { name: /장 적용$/ }).click();
+    await expect(dialog).toHaveCount(0, { timeout: 20_000 });
+    const photos = await page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { photos: { placeId?: string; linkSource: string }[] } } } }).__ttotteona.store.getState().photos);
+    expect(photos.map((photo) => `${photo.placeId}:${photo.linkSource}`)).toEqual(['p1:user']);
   });
 
   // 기준: 추천 결과 배너 "n개 일정을 배치했어요 · 추정 이동 m곳 · 영업시간 확인 안 됨 k곳 · 배치 못 한 곳 j곳" + 같은 배너의 "되돌리기".
-  // 현재: 추천은 미리보기 대화상자(RecommendDialog)에서 "적용"하고, 배너 문구·되돌리기 위치가 달라요.
+  // 미리보기 대화상자에서 "일정에 적용"하면 계획 화면에 배너가 남고, 되돌리기는 적용 전 일정을 그대로 돌려놓아요.
   test('AC-ID3-6: 추천 결과 배너가 "n개 일정을 배치했어요 · 추정 이동 m곳 · 영업시간 확인 안 됨 k곳 · 배치 못 한 곳 j곳"와 "되돌리기"를 보여 줘요', async ({ page }) => {
-    test.fail(true, 'AC-ID3-6 미구현: 추천 결과가 배너가 아니라 미리보기 대화상자이고 위 요약 문장이 없어요');
-    const trip = twoStops({ schedule: [] });
+    const trip = twoStops({ schedule: [{ id: 'keep', placeId: 'c', date: '2026-12-11', start: '16:00', end: '17:00', fixed: true }] });
     await openWithTrips(page, [trip], '/plan?trip=prd-honest');
+    const before = (await apiOf(page).trip('prd-honest')) as { schedule: unknown[] };
     await page.getByRole('button', { name: /추천 일정 적용|다시 추천/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: /적용/ }).last().click();
-    const banner = page.getByRole('status').or(page.getByRole('region', { name: /추천/ }));
-    await expect(banner).toContainText(/\d+개 일정을 배치했어요 · 추정 이동 \d+곳 · 영업시간 확인 안 됨 \d+곳 · 배치 못 한 곳 \d+곳/, FAST);
-    await expect(banner.getByRole('button', { name: '되돌리기' })).toBeVisible(FAST);
+    const banner = page.getByRole('region', { name: '추천 결과' });
+    // 센소지·메이지 신궁 2곳을 새로 배치, 시부야 스카이는 고정이라 그대로. 영업시간 확인 안 됨 = 센소지(없음)·메이지 신궁(확인 안 됨)
+    await expect(banner).toContainText(/2개 일정을 배치했어요 · 추정 이동 \d+곳 · 영업시간 확인 안 됨 2곳 · 배치 못 한 곳 0곳/, FAST);
+    await expect(banner).toContainText('새로 넣음 2');
+    await expect(banner).toContainText('그대로 1');
+    await banner.getByRole('button', { name: '되돌리기' }).click();
+    await expect(banner).toContainText('추천 전 일정으로 되돌렸어요', FAST);
+    await apiOf(page).flush();
+    expect(((await apiOf(page).trip('prd-honest')) as { schedule: unknown[] }).schedule).toEqual(before.schedule);
   });
 
   test('AC-ID3-4 (UI): 직접 정한 시각 칩이 있고, 고정 일정은 "재추천" 뒤에도 같은 자리예요', async ({ page }) => {

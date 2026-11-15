@@ -14,6 +14,8 @@ interface Props {
   onRemove: (trip: Trip) => void;
   /** 사용자가 고른 표지가 없을 때 쓸 첫 사진 (`photo:<id>`) */
   photoCover?: string;
+  /** "계획 N곳 · 다녀옴 M곳" (PRD AC-ID1-3). 계획도 기록도 없으면 없음 */
+  progress?: string | null;
 }
 
 /** 상태 칩: 예정·여행 중은 연두(앞으로·나), 지난 여행은 분홍(다녀온 곳). 글자로도 구분해요. */
@@ -22,7 +24,7 @@ function StatusChip({ status }: { status: TripStatus }) {
   return <Chip variant={variant}>{TRIP_STATUS_LABEL[status]}</Chip>;
 }
 
-export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemove, photoCover }: Props) {
+export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemove, photoCover, progress }: Props) {
   const place = tripTitlePlace(trip) || '목적지 미정';
   const archived = status === 'archived';
   const past = status === 'past';
@@ -51,6 +53,12 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
           <span aria-hidden="true"> · </span>
           <span>{formatNights(trip.startDate, trip.endDate)}</span>
         </p>
+        {progress ? (
+          <p className={styles.progress}>
+            <span className={styles.progressDot} aria-hidden="true" />
+            {progress}
+          </p>
+        ) : null}
         {trip.origin ? (
           <p className={styles.origin}>
             <OriginLink origin={trip.origin} linkClassName={styles.originLink} />

@@ -84,6 +84,54 @@
   justify-content: space-between;
   gap: 10px;
 }
+/* 추천 결과 배너 (AC-ID3-6): 요약 한 줄 + 바뀐 점 칩 + 되돌리기 */
+.resultBanner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-media);
+  background: var(--pink-soft);
+  box-shadow: inset 3px 0 0 var(--pink);
+}
+.resultIcon {
+  margin-top: 1px;
+  color: var(--pink-ink);
+}
+.resultBody {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.resultText {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.resultChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.resultActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+@media (max-width: 560px) {
+  .resultBanner {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .resultActions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
 .panel {
   display: grid;
   gap: 16px;

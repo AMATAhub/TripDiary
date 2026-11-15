@@ -84,7 +84,7 @@ async function visit(page: Page, path: string, scheme: Scheme): Promise<void> {
 // 키: `${화면 이름}|${상태}` (모든 스킴·프로젝트에 적용). 값: 이유. 실제 결함을 찾으면 여기에 적고 test.fail로 둬요.
 //
 // 결함 A (serious, label-content-name-mismatch): 날짜 버튼의 접근 가능한 이름이 보이는 글자(날짜 숫자)로 시작하지 않아요.
-//  - 새 여행/여행 수정: src/features/trip-editor/RangeCalendar.tsx  button[data-date] — 보이는 글자 "1", aria-label "2026년 11월 1일 일요일".
+//  - 새 여행/여행 수정: src/features/trip-editor/RangeCalendar.tsx  button[data-date] — 보이는 글자 "1", aria-label (수정 전) "2026년 11월 1일 일요일".
 //  - 캘린더: src/features/calendar/MonthGrid.tsx  div[role=gridcell][aria-label="11월 1일 일요일"] — 보이는 숫자 span은 aria-hidden.
 //  - 다이어리 날짜 칩: src/features/diary/DayNav.tsx  button[aria-label="1일 차, 2026년 10월 22일, 기록 있음"] — 보이는 글자 "1일10.22"(span 사이 공백 없음).
 //  고침: 이름을 보이는 숫자 + 공백으로 시작하게 하거나("1 일요일, 2026년 11월"; 브라우저에서 확인함), aria-label을 지우고 span 사이에 공백을 둬요.

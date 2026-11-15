@@ -70,12 +70,93 @@ export interface HomeSelection {
   upcoming: Trip[];
 }
 
+/**
+ * 홈의 여행 중 · 다음 여행 · 지난 여행.
+ * 샘플 여행은 실제 여행이 하나라도 있으면 빠져요(PRD AC-ID3-3, §10-2). 샘플만 있으면(첫 실행, R-SA1)
+ * 빈 여행장 대신 샘플을 그대로 보여 주고, 화면이 "샘플 여행" 칩을 달아요.
+ */
 export function selectHome(trips: readonly Trip[], now: Date): HomeSelection {
-  const active = trips.filter((trip) => !trip.archived);
+  const unarchived = trips.filter((trip) => !trip.archived);
+  const real = unarchived.filter((trip) => !trip.isSample);
+  const active = real.length > 0 ? real : unarchived;
   const ongoing = active.filter((trip) => tripStatus(trip, now) === 'ongoing').sort((a, b) => a.startDate.localeCompare(b.startDate));
   const upcoming = active.filter((trip) => tripStatus(trip, now) === 'upcoming').sort((a, b) => a.startDate.localeCompare(b.startDate));
   const past = active.filter((trip) => tripStatus(trip, now) === 'past').sort((a, b) => b.endDate.localeCompare(a.endDate));
   return { ongoing: ongoing[0] ?? null, next: upcoming[0] ?? null, past, upcoming };
+}
+
+// ───────────────────────── 계획 대비 다녀옴 (ID-1) ─────────────────────────
+
+export interface PlanVsActual {
+  /** 일정에 올린 서로 다른 장소 수 */
+  planned: number;
+  /** 그중 방문 기록이나 연결된 사진이 있는 장소 수 */
+  visited: number;
+  /** 계획에 없던 다녀온 곳 (계획에 없는 장소의 방문·사진, 장소 없는 방문 기록) */
+  offPlan: number;
+}
+
+/**
+ * "계획 N곳 · 다녀옴 M곳" (PRD AC-ID1-3, R-ST5).
+ * M = 방문 기록 또는 사진이 연결된 서로 다른 계획 장소 수. 같은 장소에 방문과 사진이 둘 다 있어도 한 곳이에요.
+ * 날짜·시각은 보지 않아요(시간대와 무관).
+ */
+export function planVsActual(trip: Pick<Trip, 'id' | 'places' | 'schedule' | 'visits'>, photos: readonly Pick<PhotoMeta, 'tripId' | 'placeId' | 'visitId'>[]): PlanVsActual {
+  const placeIds = new Set(trip.places.map((place) => place.id));
+  const planned = new Set(trip.schedule.map((item) => item.placeId).filter((id) => placeIds.has(id)));
+  const planPlaceByItem = new Map(trip.schedule.map((item) => [item.id, item.placeId]));
+  const visitsById = new Map(trip.visits.map((visit) => [visit.id, visit]));
+  const visited = new Set<string>();
+  const offPlan = new Set<string>();
+  const mark = (placeId: string | undefined, fallbackKey: string) => {
+    if (placeId && planned.has(placeId)) visited.add(placeId);
+    else if (placeId && placeIds.has(placeId)) offPlan.add(`place:${placeId}`);
+    else offPlan.add(fallbackKey);
+  };
+  for (const visit of trip.visits) {
+    const placeId = visit.placeId ?? (visit.scheduleItemId ? planPlaceByItem.get(visit.scheduleItemId) : undefined);
+    mark(placeId, `visit:${visit.id}`);
+  }
+  for (const photo of photos) {
+    if (photo.tripId !== trip.id) continue;
+    const visit = photo.visitId ? visitsById.get(photo.visitId) : undefined;
+    if (visit) continue; // 방문 기록에 붙은 사진은 그 방문으로 이미 셌어요
+    if (photo.placeId && placeIds.has(photo.placeId)) mark(photo.placeId, `place:${photo.placeId}`);
+  }
+  return { planned: planned.size, visited: visited.size, offPlan: offPlan.size };
+}
+
+/**
+ * 그날 다녀온 계획 일정 id (방문 기록이나 연결된 사진이 있는 일정). 다이어리 타임라인과 같은 규칙이에요:
+ * "다녀왔어요"로 남긴 방문은 그 일정에, 장소로만 연결된 방문·사진은 그날 그 장소의 첫 일정에 붙어요.
+ */
+export function visitedScheduleItems(trip: Pick<Trip, 'id' | 'schedule' | 'visits'>, date: LocalDate, photos: readonly Pick<PhotoMeta, 'tripId' | 'date' | 'placeId' | 'visitId'>[]): Set<string> {
+  const items = sortSchedule(trip.schedule.filter((item) => item.date === date));
+  const ids = new Set(items.map((item) => item.id));
+  const firstByPlace = new Map<string, string>();
+  for (const item of items) if (!firstByPlace.has(item.placeId)) firstByPlace.set(item.placeId, item.id);
+  const out = new Set<string>();
+  const visitTarget = new Map<string, string>();
+  for (const visit of trip.visits) {
+    if (visit.date !== date) continue;
+    const target = (visit.scheduleItemId && ids.has(visit.scheduleItemId) ? visit.scheduleItemId : undefined) ?? (visit.placeId ? firstByPlace.get(visit.placeId) : undefined);
+    if (target) {
+      out.add(target);
+      visitTarget.set(visit.id, target);
+    }
+  }
+  for (const photo of photos) {
+    if (photo.tripId !== trip.id || photo.date !== date) continue;
+    const target = (photo.visitId ? visitTarget.get(photo.visitId) : undefined) ?? (photo.placeId ? firstByPlace.get(photo.placeId) : undefined);
+    if (target) out.add(target);
+  }
+  return out;
+}
+
+/** 카드 문구: "계획 4곳 · 다녀옴 2곳". 계획 없이 다녀온 곳만 있으면 "다녀옴 n곳", 둘 다 없으면 null */
+export function planVsActualLabel(value: PlanVsActual): string | null {
+  if (value.planned === 0) return value.offPlan > 0 ? `다녀옴 ${value.offPlan}곳` : null;
+  return `계획 ${value.planned}곳 · 다녀옴 ${value.visited}곳`;
 }
 
 // ───────────────────────── 홈 캘린더 (6개월 타임라인) ─────────────────────────

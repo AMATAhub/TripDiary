@@ -10,7 +10,7 @@ import { type AutoScheduleResult, autoSchedule, displayTravel } from '@/domain/s
 import * as tripModule from '@/domain/trip';
 import { countryStatuses, realTrips, selectHome } from '@/domain/trip';
 import type { PhotoMeta, Place, ScheduleItem, Trip } from '@/domain/types';
-import { buildDayTimeline, summarizeDay } from '@/features/diary/model';
+import { ROW_STATUS_LABEL, buildDayTimeline, summarizeDay, timelineRowStatus } from '@/features/diary/model';
 import { KYOTO, PARIS, TOKYO, makeItem, makePhoto, makePlace, makeTrip } from '../helpers/factories';
 
 // ───────────────────────── ID-1. 계획과 기록이 한 타임라인 ─────────────────────────
@@ -38,8 +38,9 @@ describe('ID-1 한 타임라인', () => {
     const { trip, photos } = dayWithRecords();
     const { rows } = buildDayTimeline(trip, '2026-11-20', photos);
     expect(rows.map((row) => row.time)).toEqual(['09:00', '11:00', '13:00', '15:00', '17:00']);
-    const state = (row: (typeof rows)[number]) => (!row.plan ? 'out-of-plan' : row.photos.length + row.visits.length > 0 ? 'visited' : 'planned');
-    expect(rows.map(state)).toEqual(['visited', 'planned', 'visited', 'planned', 'out-of-plan']);
+    // 화면의 줄 칩은 timelineRowStatus 하나로 정해져요 (계획 → "계획", 다녀옴 → "다녀옴", 계획 밖 → "계획 밖")
+    expect(rows.map(timelineRowStatus)).toEqual(['visited', 'planned', 'visited', 'planned', 'off-plan']);
+    expect(rows.map((row) => ROW_STATUS_LABEL[timelineRowStatus(row)])).toEqual(['다녀옴', '계획', '다녀옴', '계획', '계획 밖']);
   });
 
   it('AC-ID1-2: 사진을 계획 항목에 연결하면 그 항목이 "다녀옴"이 되고 예정 시작·끝은 그대로예요 (도메인)', () => {
@@ -50,21 +51,24 @@ describe('ID-1 한 타임라인', () => {
     const linked: PhotoMeta = makePhoto('ph1', trip.id, { date: '2026-11-20', placeId: 'p2', linkSource: 'user' });
     const after = summarizeDay(trip, '2026-11-20', [linked]);
     expect(after.plannedVisited).toBe(1);
+    const beforeRow = buildDayTimeline(trip, '2026-11-20', []).rows.find((entry) => entry.plan?.id === 's2');
+    expect(beforeRow && timelineRowStatus(beforeRow)).toBe('planned');
     const row = buildDayTimeline(trip, '2026-11-20', [linked]).rows.find((entry) => entry.plan?.id === 's2');
     expect(row?.photos).toHaveLength(1);
+    expect(row && timelineRowStatus(row)).toBe('visited');
     expect(trip.schedule).toEqual(before);
     expect(row?.plan?.start).toBe('11:00');
     expect(row?.plan?.end).toBe('12:00');
   });
 
-  // PRD가 이름 붙인 단위 함수 planVsActual(trip)이 코드에 없어요. 다이어리의 하루 합계(summarizeDay)만 있어요.
-  it.fails('AC-ID1-3: planVsActual(trip) = 계획 N곳 · 다녀옴 M곳 (M = 방문 또는 사진이 연결된 서로 다른 계획 장소 수)', () => {
+  // PRD가 이름 붙인 단위 함수 planVsActual(trip, photos) (src/domain/trip.ts). 자세한 경우는 tests/unit/domain/planVsActual.test.ts.
+  it('AC-ID1-3: planVsActual(trip) = 계획 N곳 · 다녀옴 M곳 (M = 방문 또는 사진이 연결된 서로 다른 계획 장소 수)', () => {
     const { trip, photos } = dayWithRecords();
     const fn = (tripModule as unknown as Record<string, unknown>)['planVsActual'];
     expect(typeof fn).toBe('function');
     const result = (fn as (t: Trip, p: readonly PhotoMeta[]) => unknown)(trip, photos);
-    expect(JSON.stringify(result)).toMatch(/4/);
-    expect(JSON.stringify(result)).toMatch(/2/);
+    expect(result).toEqual({ planned: 4, visited: 2, offPlan: 1 });
+    expect(tripModule.planVsActualLabel(result as tripModule.PlanVsActual)).toBe('계획 4곳 · 다녀옴 2곳');
   });
 
   it('AC-ID1-3 (현재 구현의 하루 합계 기준): 계획 4곳 중 사진이 붙은 2곳이 다녀옴, 계획 밖 1곳은 따로 세요', () => {
@@ -134,13 +138,28 @@ describe('ID-3 정직한 일정', () => {
     expect(countryStatuses([sample], new Date('2026-11-15T00:00:00Z'))).toEqual([]);
   });
 
-  // PRD: 샘플은 "다음 여행"에서 제외. selectHome은 isSample을 보지 않아서 샘플이 다음 여행이 돼요.
-  it.fails('AC-ID3-3: 샘플 여행은 "다음 여행"이 되지 않아요 (selectHome)', () => {
+  // PRD: 실제 여행이 하나라도 있으면 샘플은 "다음 여행·여행 중·지난 여행"에서 빠져요.
+  // 샘플만 있는 첫 실행(R-SA1)에서는 빈 여행장 대신 샘플을 "샘플 여행" 칩과 함께 보여 줘요 (PRD AC-ID3-3 문구를 이렇게 고쳤어요).
+  it('AC-ID3-3: 실제 여행이 있으면 샘플 여행은 "다음 여행"이 되지 않아요 (selectHome)', () => {
     const now = new Date('2026-11-15T00:00:00Z');
     const sample = makeTrip({ id: 'sample', isSample: true, startDate: '2026-11-20', endDate: '2026-11-22' });
+    const pastSample = makeTrip({ id: 'past-sample', isSample: true, startDate: '2026-10-01', endDate: '2026-10-03' });
+    const ongoingSample = makeTrip({ id: 'ongoing-sample', isSample: true, startDate: '2026-11-14', endDate: '2026-11-16' });
     const real = makeTrip({ id: 'real', startDate: '2026-12-20', endDate: '2026-12-22' });
-    expect(selectHome([sample, real], now).next?.id).toBe('real');
-    expect(selectHome([sample], now).next).toBeNull();
+    const home = selectHome([sample, pastSample, ongoingSample, real], now);
+    expect(home.next?.id).toBe('real');
+    expect(home.ongoing).toBeNull();
+    expect(home.past).toEqual([]);
+    expect(home.upcoming.map((trip) => trip.id)).toEqual(['real']);
+  });
+
+  it('AC-ID3-3: 샘플만 있으면(첫 실행) 샘플을 그대로 보여 줘요 — 화면은 "샘플 여행" 칩을 달아요', () => {
+    const now = new Date('2026-11-15T00:00:00Z');
+    const sample = makeTrip({ id: 'sample', isSample: true, startDate: '2026-11-20', endDate: '2026-11-22' });
+    expect(selectHome([sample], now).next?.id).toBe('sample');
+    // 보관한 실제 여행만 있으면 실제 여행이 없는 것과 같아요
+    const archived = makeTrip({ id: 'archived', archived: true, startDate: '2026-12-01', endDate: '2026-12-02' });
+    expect(selectHome([sample, archived], now).next?.id).toBe('sample');
   });
 
   it('AC-ID3-5: 확인 전에는 아무 항목도 바뀌지 않아요 — matchPhoto는 여행을 건드리지 않아요 (깊은 동결)', () => {
@@ -201,14 +220,14 @@ describe('AC-ID3-5 사진 연결 상태 표 (§10-6: 자동은 UTC 확정 + GPS 
     if (result.status !== 'no-time' && result.status !== 'outside-trip') expect(result.moment).toMatchObject({ date: '2026-12-02', time: '10:00', assumedLocal: false });
   });
 
-  // §10-6 "자동은 confidence high(UTC 확정 + GPS + 단일 후보)만". 구현은 GPS만 맞아도(오프셋 없음 → 현지 시각 가정) 자동 연결해요.
-  it.fails('오프셋이 없으면(UTC 미확정) GPS가 맞아도 자동 연결하지 않고 확인을 받아요', () => {
+  // §10-6 "자동은 confidence high(UTC 확정 + GPS + 단일 후보)만". 오프셋이 없으면 제안(suggested)으로 확인을 받아요.
+  it('오프셋이 없으면(UTC 미확정) GPS가 맞아도 자동 연결하지 않고 확인을 받아요', () => {
     const result = matchPhoto({ takenAt: '2026-11-20T09:20:00', ...GPS_NEAR }, trip);
     expect(result.status).not.toBe('matched');
   });
 
-  // 같은 규칙: 시각만 맞고 GPS가 없으면 자동 연결하지 않아야 해요. 구현은 시각만으로 자동 연결(by: 'time')해요.
-  it.fails('GPS가 없으면 시각이 맞아도 자동 연결하지 않고 확인을 받아요', () => {
+  // 같은 규칙: 시각만 맞고 GPS가 없으면 자동 연결하지 않고 제안(suggested)해요.
+  it('GPS가 없으면 시각이 맞아도 자동 연결하지 않고 확인을 받아요', () => {
     const result = matchPhoto({ takenAt: '2026-11-20T09:20:00', offset: '+09:00' }, trip);
     expect(result.status).not.toBe('matched');
   });

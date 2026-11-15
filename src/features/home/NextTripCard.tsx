@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router';
 import { BookOpen, MapPinned, Settings } from 'lucide-react';
-import { useNow, useTrips } from '@/data/hooks';
+import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { countDays, dateInTimeZone, deviceTimeZone, formatDday, formatRange, formatTimeKo, parseDate, zonedNow } from '@/domain/date';
 import { pickGuide } from '@/domain/destinations';
-import { placeById, routePoints, scheduleForDate, selectHome, topPlaces, tripDayNumber, tripTitlePlace, tripToday } from '@/domain/trip';
+import { placeById, routePoints, scheduleForDate, selectHome, topPlaces, tripDayNumber, tripTitlePlace, tripToday, visitedScheduleItems } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { Button, Card, Chip, Cover, IconLink, LinkButton, RouteMap, cx } from '@/ui';
 import styles from './home.module.css';
@@ -22,6 +22,9 @@ function TodayCard({ trip, now }: { trip: Trip; now: Date }) {
   const items = scheduleForDate(trip, today);
   const day = tripDayNumber(trip, today);
   const currentIndex = items.findIndex((item) => item.end >= nowTime);
+  // 다녀옴/계획 칩 (PRD AC-ID1-4): 다이어리 타임라인과 같은 규칙으로 방문 기록·사진을 봐요
+  const photos = usePhotos(trip.id);
+  const visited = visitedScheduleItems(trip, today, photos);
   return (
     <Card variant="strong" labelledBy="home-next">
       <div className={styles.nextHead}>
@@ -39,7 +42,14 @@ function TodayCard({ trip, now }: { trip: Trip; now: Date }) {
           <li key={item.id} className={cx(styles.todayItem, index === currentIndex && styles.todayItemNow)}>
             <span className={styles.todayTime}>{item.start}</span>
             <span className={styles.todayName}>{placeById(trip, item.placeId)?.name ?? '장소'}</span>
-            {index === currentIndex ? <Chip variant="lime">지금</Chip> : null}
+            {index === currentIndex && !visited.has(item.id) ? <Chip variant="lime">지금</Chip> : null}
+            {visited.has(item.id) ? (
+              <Chip variant="pink" className={styles.todayStatus}>
+                다녀옴
+              </Chip>
+            ) : (
+              <Chip className={cx(styles.todayStatus, styles.todayPlanned)}>계획</Chip>
+            )}
           </li>
         ))}
         {items.length === 0 ? <li className={styles.todayItem}>오늘은 정해 둔 일정이 없어요. 가고 싶은 곳을 담아 볼까요?</li> : null}

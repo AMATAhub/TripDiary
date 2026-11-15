@@ -57,18 +57,16 @@ const DayCell = memo(function DayCell({ cell, entry, tripNames, isToday, isSelec
       {entry.items.length > 0 || entry.visits.length > 0 || overflow > 0 ? (
         <span className={styles.counts} aria-hidden="true">
           {entry.items.length > 0 ? (
-            <span className={styles.count}>
+            <span className={styles.count} data-n={entry.items.length}>
               <i className={cx(styles.dot, styles.dotPlan)} />
-              {entry.items.length}
             </span>
           ) : null}
           {entry.visits.length > 0 ? (
-            <span className={styles.count}>
+            <span className={styles.count} data-n={entry.visits.length}>
               <i className={cx(styles.dot, styles.dotVisit)} />
-              {entry.visits.length}
             </span>
           ) : null}
-          {overflow > 0 ? <span className={styles.more}>+{overflow}</span> : null}
+          {overflow > 0 ? <span className={styles.more} data-n={`+${overflow}`} /> : null}
         </span>
       ) : null}
     </div>

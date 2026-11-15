@@ -153,12 +153,16 @@ export function usePlanActions(tripId: string) {
       },
 
       /** 추천 결과 적용. 되돌리면 적용 전 일정 전체로 돌아가요. */
-      applyRecommendation(result: AutoScheduleResult) {
+      /**
+       * 추천을 적용하고, 적용 전 일정으로 정확히 되돌리는 함수를 돌려줘요.
+       * 결과·되돌리기는 계획 화면의 추천 결과 배너가 보여 줘요 (PRD AC-ID3-6).
+       */
+      applyRecommendation(result: AutoScheduleResult): { previous: ScheduleItem[]; undo: () => void } | null {
         const trip = store.getTrip(tripId);
-        if (!trip) return;
+        if (!trip) return null;
         const previous = trip.schedule;
         update((current) => ({ ...current, schedule: result.schedule }));
-        toast.undo('일정을 적용했어요. 캘린더와 다이어리에서도 볼 수 있어요.', () => update((current) => ({ ...current, schedule: previous })));
+        return { previous, undo: () => update((current) => ({ ...current, schedule: previous })) };
       },
     };
   }, [store, toast, tripId]);

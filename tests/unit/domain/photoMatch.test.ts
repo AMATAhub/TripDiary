@@ -187,10 +187,10 @@ describe('장소 연결', () => {
     expect(untimed.candidates.map((c) => c.placeId)).toEqual(['A', 'C']);
   });
 
-  it('GPS가 없으면 시각으로 하나만 맞을 때 time으로 연결해요', () => {
+  it('GPS가 없으면 시각으로 하나만 맞아도 자동 연결하지 않고 그곳을 제안해요 (suggested, AC-ID3-5)', () => {
     const match = matchPhoto({ takenAt: '2026-11-22T13:40:00', offset: '+09:00' }, kyoto());
-    expect(match.status).toBe('matched');
-    if (match.status !== 'matched') return;
+    expect(match.status).toBe('suggested');
+    if (match.status !== 'suggested') return;
     expect(match.by).toBe('time');
     expect(match.target.placeId).toBe('B');
     expect(match.target.minutesApart).toBe(0);
@@ -207,16 +207,16 @@ describe('장소 연결', () => {
   it('같은 장소의 일정과 방문 기록은 후보 하나로 묶여요', () => {
     const trip = kyoto({ visits: [visit('v1', '2026-11-22', '기요미즈데라 방문', '09:45', 'A')] });
     const match = matchPhoto({ takenAt: '2026-11-22T08:30:00', offset: '+09:00' }, trip);
-    expect(match.status).toBe('matched');
-    if (match.status !== 'matched') return;
+    expect(match.status).toBe('suggested');
+    if (match.status !== 'suggested') return;
     expect(match.target).toMatchObject({ placeId: 'A', visitId: 'v1', scheduleItemId: 'sA' });
   });
 
-  it('장소 없는 방문 기록도 시각으로 연결돼요', () => {
+  it('장소 없는 방문 기록도 시각으로 제안돼요', () => {
     const trip = kyoto({ schedule: [], visits: [visit('v2', '2026-11-23', '골목 카페', '15:00')] });
     const match = matchPhoto({ takenAt: '2026-11-23T15:20:00' }, trip);
-    expect(match.status).toBe('matched');
-    if (match.status !== 'matched') return;
+    expect(match.status).toBe('suggested');
+    if (match.status !== 'suggested') return;
     expect(match.target).toMatchObject({ visitId: 'v2', label: '골목 카페' });
     expect(match.moment.assumedLocal).toBe(true);
   });
@@ -226,11 +226,35 @@ describe('장소 연결', () => {
     expect(match.status).toBe('day-only');
   });
 
-  it('좌표 없는 장소의 일정은 GPS가 있어도 시각 후보가 돼요', () => {
+  it('좌표 없는 장소의 일정은 GPS가 있어도 시각 후보가 돼요 (위치로 확인되지 않아 제안만)', () => {
     const trip = kyoto({ places: [A, NO_COORDS], schedule: [item('sN', 'N', '2026-11-22', '20:00', '21:00')] });
     const match = matchPhoto({ takenAt: '2026-11-22T20:30:00', offset: '+09:00', lat: 35.1, lng: 135.9 }, trip);
-    expect(match.status).toBe('matched');
-    if (match.status === 'matched') expect(match.target.placeId).toBe('N');
+    expect(match.status).toBe('suggested');
+    if (match.status === 'suggested') expect(match.target.placeId).toBe('N');
+  });
+
+  it('offset이 없으면 GPS가 한 곳에만 맞아도 자동 연결하지 않고 제안해요 (UTC 미확정)', () => {
+    const match = matchPhoto({ takenAt: '2026-11-22T10:00:00', lat: 34.99495, lng: 135.78505 }, kyoto());
+    expect(match.status).toBe('suggested');
+    if (match.status !== 'suggested') return;
+    expect(match.by).toBe('gps');
+    expect(match.target.placeId).toBe('A');
+    expect(match.moment.assumedLocal).toBe(true);
+    expect(match.reason).toContain('시간대 정보가 없어');
+  });
+
+  it('자동 연결 상태 표: UTC 확정 + GPS + 단일 후보만 matched', () => {
+    const gps = { lat: 34.99495, lng: 135.78505 };
+    const table = [
+      { facts: { takenAt: '2026-11-22T10:00:00', offset: '+09:00', ...gps }, status: 'matched' },
+      { facts: { takenAt: '2026-11-22T10:00:00', ...gps }, status: 'suggested' },
+      { facts: { takenAt: '2026-11-22T10:00:00', offset: '+09:00' }, status: 'suggested' },
+      { facts: { takenAt: '2026-11-22T10:00:00' }, status: 'suggested' },
+      { facts: { takenAt: '2026-11-22T12:20:00', offset: '+09:00' }, status: 'ambiguous' },
+      { facts: { takenAt: '2026-11-24T19:00:00', offset: '+09:00' }, status: 'day-only' },
+      { facts: { ...gps }, status: 'no-time' },
+    ] as const;
+    expect(table.map((row) => matchPhoto(row.facts, kyoto()).status)).toEqual(table.map((row) => row.status));
   });
 
   it('맞는 게 없으면 날짜에만 담아요', () => {

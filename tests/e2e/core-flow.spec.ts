@@ -182,8 +182,8 @@ async function createTrip(page: Page): Promise<TripDates> {
   await expect(page.getByRole('list', { name: '고른 여행지' })).toContainText('도쿄');
 
   const dates = await pickDates(page);
-  const startCell = page.getByRole('button', { name: new RegExp(`^${dates.startLabel} `) });
-  const endCell = page.getByRole('button', { name: new RegExp(`^${dates.endLabel} `) });
+  const startCell = page.getByRole('button', { name: new RegExp(`^3 [월화수목금토일]요일, ${dates.startLabel}`) });
+  const endCell = page.getByRole('button', { name: new RegExp(`^6 [월화수목금토일]요일, ${dates.endLabel}`) });
   await mouseDrag(page, startCell, endCell);
   const summary = page.locator('#tf-dates');
   await expect(summary).toContainText(`${dates.startLabel}`);

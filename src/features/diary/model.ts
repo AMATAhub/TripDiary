@@ -47,6 +47,19 @@ export interface TimelineRow {
   photos: PhotoMeta[];
 }
 
+/**
+ * 줄의 상태 칩 (PRD AC-ID1-1): 계획만 = "계획"(연두), 방문 기록이나 사진이 붙은 계획 = "다녀옴"(분홍),
+ * 계획에 없던 방문·사진 = "계획 밖"(분홍).
+ */
+export type RowStatus = 'planned' | 'visited' | 'off-plan';
+
+export const ROW_STATUS_LABEL: Record<RowStatus, string> = { planned: '계획', visited: '다녀옴', 'off-plan': '계획 밖' };
+
+export function timelineRowStatus(row: Pick<TimelineRow, 'plan' | 'visits' | 'photos'>): RowStatus {
+  if (!row.plan) return 'off-plan';
+  return row.visits.length > 0 || row.photos.length > 0 ? 'visited' : 'planned';
+}
+
 export interface DayTimeline {
   rows: TimelineRow[];
   /** 일정·방문에 묶이지 않은 그날 사진 */

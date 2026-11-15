@@ -249,10 +249,14 @@ describe('목록 도우미', () => {
     expect(filterShared(list, { ...EMPTY_FILTER, month: 6 }).map((s) => s.token)).toEqual(['bbbb2']);
     expect(filterShared(list, { ...EMPTY_FILTER, style: '미식' }).map((s) => s.token)).toEqual(['bbbb2', 'cccc3']);
     expect(filterShared(list, { ...EMPTY_FILTER, days: 'short' }).map((s) => s.token)).toEqual(['aaaa1']);
-    expect(filterShared(list, { ...EMPTY_FILTER, days: 'medium' }).map((s) => s.token)).toEqual(['bbbb2']);
-    expect(filterShared(list, { ...EMPTY_FILTER, days: 'long' }).map((s) => s.token)).toEqual(['cccc3']);
+    expect(filterShared(list, { ...EMPTY_FILTER, days: 'medium' }).map((s) => s.token)).toEqual(['bbbb2', 'cccc3']); // 1주 = 4–7일
+    expect(filterShared(list, { ...EMPTY_FILTER, days: 'long' }).map((s) => s.token)).toEqual([]); // 2주 이상 = 8일~
     expect(filterShared(list, { ...EMPTY_FILTER, query: ' 프랑스 ' }).map((s) => s.token)).toEqual(['bbbb2']);
     expect(filterShared(list, { ...EMPTY_FILTER, query: 'ZZZ' })).toEqual([]);
+  });
+
+  it('짧은 일정순은 일수 오름차순이고 같으면 최신순이에요', () => {
+    expect(sortShared(list, 'short').map((s) => s.token)).toEqual(['aaaa1', 'bbbb2', 'cccc3']);
   });
 
   it('최신순·복사 많은 순으로 정렬해요', () => {

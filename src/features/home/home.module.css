@@ -384,6 +384,18 @@
   white-space: nowrap;
   font-weight: 600;
 }
+/* 오늘 일정 항목의 계획/다녀옴 칩 (다이어리와 같은 규칙, PRD AC-ID1-4) */
+.todayStatus {
+  flex: none;
+  height: 22px;
+  padding: 0 9px;
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+.todayPlanned {
+  box-shadow: inset 0 0 0 1.5px var(--lime);
+  color: var(--lime-ink);
+}
 .todayActions {
   display: flex;
   gap: 6px;

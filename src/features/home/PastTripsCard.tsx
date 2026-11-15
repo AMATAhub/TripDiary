@@ -2,7 +2,7 @@ import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronLeft, ChevronRight, History } from 'lucide-react';
 import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { formatRange } from '@/domain/date';
-import { selectHome, tripCoverRef, tripTitlePlace } from '@/domain/trip';
+import { planVsActual, planVsActualLabel, selectHome, tripCoverRef, tripTitlePlace } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { Card, CardHead, Chip, Cover, IconButton, IconLink } from '@/ui';
 import styles from './home.module.css';
@@ -13,12 +13,15 @@ import styles from './home.module.css';
  */
 const PAST_FRONT_SIZES = '(max-width: 767px) 384px, 480px';
 
-function tripTags(trip: Trip, photoCount: number): string[] {
+function tripTags(trip: Trip, photoCount: number, progress: string | null): string[] {
   const tags: string[] = [];
   if (trip.isSample) tags.push('샘플 여행');
+  // 계획과 기록이 한 타임라인 (PRD AC-ID1-3): "계획 N곳 · 다녀옴 M곳"
+  if (progress) tags.push(progress);
   if (trip.companionStyle) tags.push(trip.companionStyle);
   if (trip.themes[0]) tags.push(trip.themes[0]);
-  tags.push(photoCount > 0 ? `사진 ${photoCount}장` : `방문 ${trip.visits.length}곳`);
+  if (photoCount > 0) tags.push(`사진 ${photoCount}장`);
+  else if (!progress) tags.push(`방문 ${trip.visits.length}곳`);
   return tags.slice(0, 3);
 }
 
@@ -93,7 +96,7 @@ export function PastTripsCard() {
                       <IconLink to={`/diary?trip=${trip.id}`} icon={ArrowUpRight} label={`${trip.name} 다이어리 열기`} variant="photo" size="sm" />
                     </div>
                     <div className={styles.stackTags}>
-                      {tripTags(trip, photoCount).map((tag) => (
+                      {tripTags(trip, photoCount, planVsActualLabel(planVsActual(trip, photos))).map((tag) => (
                         <Chip key={tag} variant="photo">
                           {tag}
                         </Chip>

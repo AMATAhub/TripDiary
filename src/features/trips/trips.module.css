@@ -196,6 +196,23 @@
   font-size: 13px;
   color: var(--ink-2);
 }
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+/* 반은 연두(계획) 반은 분홍(다녀옴) — 글자가 같은 뜻을 말해요 */
+.progressDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--lime) 50%, var(--pink) 50%);
+}
 .origin {
   font-size: 12px;
   color: var(--muted);

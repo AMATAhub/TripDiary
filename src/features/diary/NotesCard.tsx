@@ -69,16 +69,17 @@ export function NotesCard({ trip, date, textareaRef, notStarted }: { trip: Trip;
   const pending = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const composing = useRef(false);
-  // 저장소에 보냈지만 아직 확인되지 않은 글. 저장이 실패해 저장소가 이전 글로 돌아가도 쓴 글은 화면에 남겨요.
-  const unconfirmed = useRef<string | null>(null);
+  // 마지막으로 저장소에 보낸 글과 그때까지의 저장 실패 수. 저장이 실패해 저장소가 이전 글로 돌아가도 쓴 글은 화면에 남겨요.
+  const written = useRef<{ text: string; failedBefore: number } | null>(null);
+  const failedNow = useRef(failedWrites);
+  failedNow.current = failedWrites;
   const tripId = trip.id;
   const id = useId();
 
   // 다른 탭에서 바뀐 글: 쓰는 중이 아닐 때만 받아들여요
   if (saved !== lastSaved) {
     setLastSaved(saved);
-    const rolledBack = unconfirmed.current !== null && saved !== unconfirmed.current;
-    if (unconfirmed.current !== null && saved === unconfirmed.current) unconfirmed.current = null;
+    const rolledBack = written.current !== null && saved !== written.current.text && (failedWrites > written.current.failedBefore || save === 'error');
     if (pending.current === null && !composing.current && !rolledBack && saved !== draft) setDraft(saved);
   }
 
@@ -87,7 +88,7 @@ export function NotesCard({ trip, date, textareaRef, notStarted }: { trip: Trip;
     const text = pending.current;
     if (text === null) return;
     pending.current = null;
-    unconfirmed.current = text;
+    written.current = { text, failedBefore: failedNow.current };
     try {
       store.updateTrip(tripId, (current) => upsertNote(current, date, text, getNow().toISOString()));
     } catch {

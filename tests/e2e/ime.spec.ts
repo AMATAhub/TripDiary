@@ -344,6 +344,10 @@ test.describe('여행 만들기 (/trips/new)', () => {
       await ime.type(page.getByRole('combobox', { name: '나라·도시' }), '교토', { enterWhileComposing: mode });
       await ime.enter();
       await expect(page.getByRole('list', { name: '고른 여행지' }).getByRole('listitem')).toHaveCount(1);
+      // 날짜는 미리 정해져 있지 않아요: 같은 날을 두 번 눌러 당일 여행으로
+      const day = page.locator('button[data-date]').nth(20);
+      await day.click();
+      await day.click();
       await page.getByRole('button', { name: '여행 만들기' }).dblclick();
       await expect(page).toHaveURL(/\/plan\?trip=/);
       const trips = (await snapshot(page)).trips;

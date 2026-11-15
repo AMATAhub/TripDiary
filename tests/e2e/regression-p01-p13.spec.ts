@@ -198,7 +198,11 @@ test('P2: 다이어리 지도 탭도 타일이 실패하면 안내와 핀이 있
 test('P3: 지난 여행 카드에서 "샘플 여행" 칩과 지명이 겹치거나 붙어 나오지 않아요', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openWith(page, 4);
-  await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.updateTrip('demo-kyoto', (t) => ({ ...t, isSample: true })));
+  // 실제 여행이 하나라도 있으면 샘플은 홈 카드에서 빠져요(PRD AC-ID3-3) → 샘플만 있는 첫 실행처럼 모든 여행을 샘플로 바꿔요.
+  await page.evaluate(() => {
+    const store = (window as unknown as { __ttotteona: Api }).__ttotteona.store;
+    for (const trip of store.getState().trips) store.updateTrip(trip.id, (t) => ({ ...t, isSample: true }));
+  });
   const past = page.locator('section[aria-labelledby="home-past"]');
   const chip = past.getByText('샘플 여행', { exact: true }).first();
   const place = past.getByRole('heading', { level: 3 }).first();
@@ -403,10 +407,10 @@ test('P8: 설정 > 저장 상태에서 "오래 보관"을 다시 요청할 수 �
 
 /** 달력에서 12월 20일 → 22일을 골라요. 모바일은 한 달씩 보여서 "다음 달"을 눌러 찾아가요. */
 async function pickDecemberRange(page: Page): Promise<void> {
-  const start = page.getByRole('button', { name: /^2026년 12월 20일/ });
+  const start = page.getByRole('button', { name: /^20 [월화수목금토일]요일, 2026년 12월 20일/ });
   for (let i = 0; i < 3 && (await start.count()) === 0; i += 1) await page.getByRole('button', { name: '다음 달' }).click();
   await start.click();
-  await page.getByRole('button', { name: /^2026년 12월 22일/ }).click();
+  await page.getByRole('button', { name: /^22 [월화수목금토일]요일, 2026년 12월 22일/ }).click();
 }
 
 // ───────────────────────── P9 한글 IME Enter ─────────────────────────

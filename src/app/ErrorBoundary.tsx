@@ -6,6 +6,8 @@ interface Props {
   /** 카드 단위 경계면 짧은 문구를 넘겨요. 없으면 화면 단위 안내를 보여 줘요. */
   label?: string;
   resetKey?: string;
+  /** 오류를 지우고 다시 그리기 직전에 불러요 (받지 못한 화면 코드를 다시 받게 할 때). */
+  onReset?: () => void;
 }
 
 interface State {
@@ -25,7 +27,12 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   override componentDidUpdate(previous: Props): void {
-    if (previous.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null });
+    if (previous.resetKey !== this.props.resetKey && this.state.error) this.reset();
+  }
+
+  private reset(): void {
+    this.props.onReset?.();
+    this.setState({ error: null });
   }
 
   override render(): ReactNode {
@@ -34,7 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
       <div style={{ display: 'grid', gap: 10, padding: 12, alignContent: 'center', height: '100%' }}>
         <Note tone="error">{this.props.label ? `${this.props.label} 불러오지 못했어요.` : '이 화면을 불러오지 못했어요.'} 저장한 여행 기록은 그대로예요.</Note>
         <div>
-          <Button size="sm" onClick={() => this.setState({ error: null })}>
+          <Button size="sm" onClick={() => this.reset()}>
             다시 시도
           </Button>
         </div>

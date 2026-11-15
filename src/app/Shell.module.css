@@ -148,6 +148,55 @@
 .cta {
   min-height: 40px;
 }
+/* 저장 상태 (SaveIndicator): 평소엔 점 하나, 오래 걸리면 "저장 중…", 실패하면 경고 링크 */
+.save {
+  display: inline-flex;
+  align-items: center;
+  min-width: 12px;
+  min-height: 40px;
+}
+.saveIdle,
+.saveBusy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.saveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.55;
+}
+.saveDotBusy {
+  opacity: 1;
+  background: var(--ink-2);
+  animation: save-pulse 1s ease-in-out infinite;
+}
+@keyframes save-pulse {
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saveDotBusy { animation: none; }
+}
+.saveAlert {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
 .badgeWrap {
   position: relative;
   display: inline-flex;
@@ -291,6 +340,22 @@
   }
   .ctaLabel {
     display: none;
+  }
+  /* 좁은 화면: 경고는 아이콘 원(글자는 화면 낭독기·툴팁), "저장 중…"은 점만 */
+  .saveAlertText,
+  .saveBusyText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .saveAlert {
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
   }
   .cta {
     width: 44px;
