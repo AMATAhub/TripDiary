@@ -217,9 +217,8 @@
 .origin {
   font-size: 12px;
   color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* "원본이 더 이상 공개되지 않아요" 같은 안내가 잘리지 않게 줄바꿈해요 */
+  overflow-wrap: anywhere;
 }
 .actions {
   display: flex;

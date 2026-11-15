@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2Off, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Image as ImageIcon, ImageOff, Link2Off, Trash2 } from 'lucide-react';
 import { type LocalDate, formatMonthDayWeek, formatDayNumber } from '@/domain/date';
 import { photoLocalMoment } from '@/domain/photoMatch';
 import { tripDayNumber } from '@/domain/trip';
 import type { PhotoMeta, Trip } from '@/domain/types';
-import { Button, Chip, Cover, Dialog, IconButton, SelectField } from '@/ui';
+import { Button, Chip, Cover, Dialog, Icon, IconButton, SelectField } from '@/ui';
 import { linkOptions, targetFromValue, tripDates, valueFromLink } from './model';
 import { PhotoNoteField } from './PhotoNoteField';
 import { useDiaryActions } from './useDiaryActions';
@@ -56,7 +56,16 @@ export function PhotoLightbox({ trip, photos, index, onIndex, onClose }: Props) 
     <Dialog open onClose={onClose} title="사진 크게 보기" wide>
       <div className={styles.lightbox}>
         <div className={styles.lightStage}>
-          <Cover src={`photo:${photo.id}`} seed={photo.id} variant="full" alt={`${photo.fileName} 사진`} className={styles.lightImg} eager />
+          {photo.fileMissing ? (
+            // 사진 정보만 있고 파일이 없는 사진: 자동 그림 대신 앨범과 같은 "파일 없음" 표시 (PRD §7 다이어리 에러 상태)
+            <div className={styles.lightMissing} role="img" aria-label={`${photo.fileName} 사진 파일 없음`}>
+              <Icon icon={ImageOff} size={28} />
+              <p className={styles.lightMissingTitle}>이 사진의 원본을 이 기기에서 찾지 못했어요</p>
+              <p className={styles.lightMissingBody}>사진 정보와 연결은 그대로예요. 사진까지 담은 백업(ZIP)을 가져오면 다시 보여요.</p>
+            </div>
+          ) : (
+            <Cover src={`photo:${photo.id}`} seed={photo.id} variant="full" alt={`${photo.fileName} 사진`} className={styles.lightImg} eager />
+          )}
           <IconButton icon={ChevronLeft} label="이전 사진" variant="photo" className={styles.lightPrev} disabled={index === 0} onClick={() => onIndex(index - 1)} />
           <IconButton icon={ChevronRight} label="다음 사진" variant="photo" className={styles.lightNext} disabled={index >= count - 1} onClick={() => onIndex(index + 1)} />
         </div>

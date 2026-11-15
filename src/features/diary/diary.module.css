@@ -656,6 +656,27 @@
 .lightImg img {
   object-fit: contain;
 }
+.lightMissing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px 56px;
+  background: var(--glass-chip);
+  color: var(--ink-2);
+  text-align: center;
+}
+.lightMissingTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.lightMissingBody {
+  font-size: 12px;
+}
 .lightPrev,
 .lightNext {
   position: absolute;
