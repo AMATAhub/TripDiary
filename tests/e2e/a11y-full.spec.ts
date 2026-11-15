@@ -103,6 +103,14 @@ const KNOWN: Record<string, string> = {
 };
 
 // ───────────── 화면 목록 ─────────────
+/** 탭이 있을 때만 눌러요 (빈 여행장에는 탭이 없는 화면도 있어요) */
+function clickTab(name: RegExp): (page: Page) => Promise<void> {
+  return async (page) => {
+    const tab = page.getByRole('tab', { name });
+    if ((await tab.count()) > 0) await tab.first().click();
+  };
+}
+
 interface Screen {
   name: string;
   path: string;
@@ -116,11 +124,11 @@ const SCREENS: Screen[] = [
   { name: '새 여행', path: '/trips/new' },
   { name: '여행 수정', path: '/trips/demo-paris/edit' },
   { name: '계획', path: '/plan?trip=demo-paris' },
-  { name: '계획 (날짜별 일정)', path: '/plan?trip=demo-paris', setup: (page) => page.getByRole('tab', { name: /날짜별 일정/ }).click() },
+  { name: '계획 (날짜별 일정)', path: '/plan?trip=demo-paris', setup: clickTab(/날짜별 일정/) },
   { name: '캘린더', path: '/calendar' },
   { name: '다이어리 (하루 기록)', path: '/diary?trip=demo-kyoto' },
-  { name: '다이어리 (사진 앨범)', path: '/diary?trip=demo-kyoto', setup: (page) => page.getByRole('tab', { name: /사진 앨범/ }).click() },
-  { name: '다이어리 (지도)', path: '/diary?trip=demo-kyoto', setup: (page) => page.getByRole('tab', { name: /^지도/ }).click() },
+  { name: '다이어리 (사진 앨범)', path: '/diary?trip=demo-kyoto', setup: clickTab(/사진 앨범/) },
+  { name: '다이어리 (지도)', path: '/diary?trip=demo-kyoto', setup: clickTab(/^지도/) },
   { name: '탐색 (여행지)', path: '/explore' },
   { name: '탐색 (공유 일정)', path: '/explore?tab=shared' },
   { name: '공유 일정 (샘플)', path: '/shared/sample-kyoto' },
@@ -164,7 +172,7 @@ test.describe('axe 전체 훑기: 화면 × 상태 × 라이트/다크', () => {
 test.describe('axe 전체 훑기: 오류 상태', () => {
   const MAPS: Screen[] = [
     { name: '계획 지도', path: '/plan?trip=demo-paris' },
-    { name: '다이어리 지도', path: '/diary?trip=demo-kyoto', setup: (page) => page.getByRole('tab', { name: /^지도/ }).click() },
+    { name: '다이어리 지도', path: '/diary?trip=demo-kyoto', setup: clickTab(/^지도/) },
   ];
   for (const screen of MAPS) {
     for (const scheme of SCHEMES) {
@@ -391,13 +399,20 @@ interface RingSample {
 }
 
 /** 요소에 포커스를 줘서 box-shadow 고리의 두 색·두께와 요소 사각형을 읽어요. */
-async function ringOf(page: Page, target: Locator, label: string): Promise<RingSample | null> {
+async function ringOf(target: Locator, label: string): Promise<RingSample | null> {
   await target.scrollIntoViewIfNeeded();
-  await target.focus();
-  // :focus-visible이 켜지게 키보드 입력을 한 번 주고 Shift+Tab → Tab으로 되돌아와요.
+  // (포커스는 호출한 쪽이 Shift+Tab → Tab으로 줘서 :focus-visible이 켜져 있어요)
   return target.evaluate((el, name) => {
     if (!el.matches(':focus-visible')) return null;
-    const style = getComputedStyle(el);
+    // 입력창은 바깥 틀(:has(:focus-visible))이 고리를 그리기도 해서, 고리를 가진 가장 가까운 요소를 잡아요
+    let host: Element = el;
+    for (let cur: Element | null = el, depth = 0; cur && depth < 4; cur = cur.parentElement, depth += 1) {
+      if (getComputedStyle(cur).boxShadow !== 'none' && cur.matches(':focus-visible, :has(:focus-visible)')) {
+        host = cur;
+        break;
+      }
+    }
+    const style = getComputedStyle(host);
     const shadow = style.boxShadow;
     const colors = shadow.match(/rgba?\([^)]+\)/g) ?? [];
     const parse = (c: string | undefined) => (c ? (c.match(/[\d.]+/g) ?? []).map(Number) : [0, 0, 0]);
@@ -407,7 +422,7 @@ async function ringOf(page: Page, target: Locator, label: string): Promise<RingS
       const nums = (part ?? '').replace(/rgba?\([^)]+\)/, '').trim().split(/\s+/).map(parseFloat);
       return nums[3] ?? 0;
     };
-    const r = el.getBoundingClientRect();
+    const r = host.getBoundingClientRect();
     return {
       label: name,
       rect: { x: r.x, y: r.y, w: r.width, h: r.height },
@@ -484,7 +499,7 @@ for (const scheme of SCHEMES) {
       await element.focus();
       await page.keyboard.press('Shift+Tab');
       await page.keyboard.press('Tab');
-      const sample = await ringOf(page, element, target.area);
+      const sample = await ringOf(element, target.area);
       expect(sample, `${target.area}: Tab으로 포커스를 줬을 때 :focus-visible이 켜져야 해요`).not.toBeNull();
       if (!sample) return;
       expect(sample.shadow, `${target.area}: 포커스 표시(box-shadow)가 있어야 해요`).not.toBe('none');

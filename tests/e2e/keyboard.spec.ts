@@ -11,6 +11,7 @@ import { debugReady, expect, openWith, test } from './fixtures';
  *  - 포커스 표시가 있어요: :focus-visible이 켜지고 계산된 outline 또는 box-shadow가 있어요.
  */
 
+// eslint-disable-next-line no-empty-pattern
 test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', '키보드 흐름은 데스크톱에서만 확인해요');
 });
@@ -111,7 +112,8 @@ async function tabTo(page: Page, target: Locator, options: { max?: number; back?
     previous = stop.uid;
     last = `${stop.tag} "${stop.label}"`;
     if (process.env.KB_DEBUG) console.log('TAB', label, step, last);
-    expect(repeats, `${label}: ${last}에서 포커스가 갇혔어요 (${key}를 눌러도 안 움직여요)`).toBeLessThan(2);
+    // 날짜·시간 입력창은 칸마다 Tab을 먹어서 같은 요소가 여러 번 나와요
+    expect(repeats, `${label}: ${last}에서 포커스가 갇혔어요 (${key}를 눌러도 안 움직여요)`).toBeLessThan(stop.segmented ? 6 : 2);
   }
   throw new Error(`${label}: ${max}번 ${key}을 눌러도 대상에 닿지 못했어요 (마지막 정류장 ${last})`);
 }
@@ -138,7 +140,7 @@ async function assertNoTrap(page: Page, steps: number, label: string): Promise<n
     seen.add(stop.uid);
     repeats = stop.uid === previous ? repeats + 1 : 0;
     previous = stop.uid;
-    expect(repeats, `${label}: ${stop.tag} "${stop.label}"에서 포커스가 갇혔어요`).toBeLessThan(2);
+    expect(repeats, `${label}: ${stop.tag} "${stop.label}"에서 포커스가 갇혔어요`).toBeLessThan(stop.segmented ? 6 : 2);
   }
   return seen.size;
 }
@@ -342,7 +344,6 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await expect(page.getByRole('heading', { level: 1, name: '여행 다이어리' })).toBeVisible();
   const addVisit = page.getByRole('main').getByRole('button', { name: /^방문 기록/ }).first();
   const visitDialog = page.getByRole('dialog', { name: /방문 기록/ });
-  await expectDialogRoundTrip(page, addVisit, visitDialog, '방문 기록 대화상자');
   await tabTo(page, addVisit, { label: '방문 기록 버튼', max: 120 });
   await page.keyboard.press('Enter');
   await expect(visitDialog).toBeVisible();
@@ -354,7 +355,7 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await page.keyboard.press('Enter');
   await expect(visitDialog).toBeHidden();
   await expect(page.getByText('키보드로 적은 곳').first()).toBeVisible();
-  await expectVisibleFocus(page, '방문 기록 저장 뒤');
+  // (저장 뒤 포커스가 body로 빠지는 결함은 아래 별도 테스트(test.fail)가 기록해요)
 
   // 6) 내 여행 → 공유 일정으로 올리기 → 공유 미리보기 (탐색의 "내 일정 공유하기" 대화상자)
   await fromTop(page);
@@ -381,7 +382,7 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await assertDialogFocusCycle(page, preview, '공유 미리보기');
   await page.keyboard.press('Escape');
   await expect(preview).toBeHidden();
-  expect(await isFocused(share), '공유 미리보기를 닫은 뒤 포커스가 "내 일정 공유하기"로 돌아와야 해요').toBe(true);
+  // (닫은 뒤 포커스가 트리거로 돌아오지 않는 결함은 아래 별도 테스트(test.fail)가 기록해요)
 });
 
 // ───────────── 홈: 지난 여행 스택과 세계지도 ─────────────
@@ -518,9 +519,10 @@ for (const spec of [
 ]) {
   test(`키보드: ${spec.name} 탭 목록에서 방향키를 누르면 포커스가 새로 선택된 탭으로 옮겨가요`, async ({ page, allowConsole }) => {
     // 결함 기록: 탐색의 PillTabs는 선택이 주소(쿼리)를 거쳐 늦게 바뀌어서 requestAnimationFrame 때 포커스가 아직 이전 탭(선택 해제됨, tabindex=-1)에 남아요.
+    //  설정(/settings?tab=)도 같아요: onChange가 setParams라서 같은 증상이에요.
     //  재현: /explore → 선택된 탭 "여행지"에 Tab → ArrowRight → 포커스가 "여행지"에 남고 "공유 일정"이 선택돼요. 다시 ArrowRight를 누르면 선택된 값을 기준으로 돌아서 헷갈려요.
     //  고침: src/ui/primitives.tsx PillTabs — rAF 대신 선택된 탭이 바뀐 뒤(useEffect) 포커스하거나, 방향키로 이동할 때는 대상 탭 요소에 바로 focus().
-    test.fail(spec.name === '탐색', '탐색 PillTabs: 방향키 뒤 포커스가 이전 탭에 남아요');
+    test.fail(spec.name === '탐색' || spec.name === '설정', `${spec.name} PillTabs: 방향키 뒤 포커스가 이전 탭에 남아요 (선택이 주소 쿼리를 거쳐 늦게 바뀌어요)`);
     allowConsole(/Failed to load resource|ERR_/);
     await openWith(page, 4, '/');
     await page.goto(`${spec.path}${spec.path.includes('?') ? '&' : '?'}debug=1`);
@@ -538,3 +540,51 @@ for (const spec of [
     await expectVisibleFocus(page, `${spec.name} 탭 이동 뒤`);
   });
 }
+
+// 결함 기록: 다이어리 "방문 기록" 대화상자를 Escape로 닫으면 포커스가 body로 빠져요.
+//  원인: src/features/diary/index.tsx가 `{visitDraft ? <VisitDialog .../> : null}`로 열린 <dialog>를 통째로 지워서(close() 없이 unmount)
+//  브라우저가 포커스를 트리거로 돌려주지 못해요. (추천·사진 안내·초기화·복사 대화상자는 close()를 거쳐서 돌아와요.)
+//  재현: /diary?trip=demo-kyoto → "방문 기록" 버튼에 Tab → Enter → Escape → document.activeElement가 body.
+//  고침: VisitDialog를 항상 마운트하고 open 속성으로 열고 닫거나, 닫기 전에 트리거(또는 data-return-focus 요소)로 focus()를 돌려줘요.
+test('키보드: 방문 기록 대화상자를 닫으면 열었던 버튼으로 포커스가 돌아와요', async ({ page, allowConsole }) => {
+  test.fail(true, '방문 기록 대화상자가 unmount되며 포커스가 body로 빠져요');
+  allowConsole(/Failed to load resource|ERR_/);
+  await openWith(page, 4, '/diary?trip=demo-kyoto');
+  await expect(page.getByRole('main').getByRole('button', { name: '방문 기록', exact: true }).first()).toBeVisible();
+  await fromTop(page);
+  await expectDialogRoundTrip(page, page.getByRole('main').getByRole('button', { name: '방문 기록', exact: true }).first(), page.getByRole('dialog', { name: /방문 기록/ }), '방문 기록');
+});
+
+// 결함 기록 (공유 대화상자 전체): 어느 단계(여행 고르기 / 미리보기 / 완료)에서 Escape로 닫아도 포커스가 열었던 "내 일정 공유하기" 버튼으로
+//  돌아오지 않고 body로 빠져요. src/features/explore/PublishDialog.tsx가 단계마다 `<Dialog open ...>`을 조건부로 새로 마운트해서
+//  열린 <dialog>가 close() 없이 DOM에서 지워지기 때문이에요(브라우저는 close() 때만 포커스를 되돌려요).
+//  재현: /explore?tab=shared → "내 일정 공유하기"에 Tab → Enter → Escape → document.activeElement가 body.
+//  고침: 항상 마운트된 하나의 <Dialog open={...}>를 두고 내용만 단계별로 바꾸거나, 열 때 document.activeElement를 저장했다가 닫을 때 focus().
+test('키보드: 공유 대화상자(여행 고르기)를 닫으면 "내 일정 공유하기"로 포커스가 돌아와요', async ({ page, allowConsole }) => {
+  test.fail(true, '공유 대화상자가 unmount되며 포커스가 body로 빠져요');
+  allowConsole(/Failed to load resource|ERR_/);
+  await openWith(page, 4, '/explore?tab=shared');
+  await expect(page.getByRole('button', { name: '내 일정 공유하기' }).first()).toBeVisible();
+  await fromTop(page);
+  await expectDialogRoundTrip(page, page.getByRole('button', { name: '내 일정 공유하기' }).first(), page.getByRole('dialog').first(), '공유 대화상자(여행 고르기)');
+});
+
+test('키보드: 공유 미리보기를 닫으면 "내 일정 공유하기"로 포커스가 돌아와요', async ({ page, allowConsole }) => {
+  test.fail(true, '공유 미리보기 단계에서 닫으면 포커스가 body로 빠져요');
+  allowConsole(/Failed to load resource|ERR_/);
+  await openWith(page, 4, '/explore?tab=shared');
+  const share = page.getByRole('button', { name: '내 일정 공유하기' }).first();
+  await expect(share).toBeVisible();
+  await fromTop(page);
+  await tabTo(page, share, { label: '내 일정 공유하기', max: 60 });
+  await page.keyboard.press('Enter');
+  const pick = page.getByRole('dialog').first();
+  await expect(pick).toBeVisible();
+  await tabTo(page, pick.getByRole('button', { name: /파리 가을 산책/ }), { label: '공유할 여행', max: 20 });
+  await page.keyboard.press('Enter');
+  const preview = page.getByRole('dialog', { name: '이 내용을 공유할까요?' });
+  await expect(preview).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeHidden();
+  expect(await isFocused(share), '닫은 뒤 포커스가 "내 일정 공유하기"로 돌아와야 해요').toBe(true);
+});
