@@ -56,7 +56,7 @@ function NavTrack() {
         {thumb ? <span className={styles.navThumb} style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w }} aria-hidden="true" /> : null}
         {NAV.map((item) => (
           <Link key={item.key} to={item.to} className={cx(styles.navItem, active === item.key && styles.navItemActive)} aria-current={active === item.key ? 'page' : undefined}>
-            <Icon icon={item.icon} size={18} className={styles.navIcon} />
+            <Icon icon={item.icon} size={20} className={styles.navIcon} />
             {item.label}
           </Link>
         ))}
