@@ -1,0 +1,38 @@
+/* 워드마크 색 (docs/brand/README.md): Trip = 연두(계획), Diary = 분홍(기록), 해 노랑, 물결 하늘색 */
+.logo {
+  --logo-trip: #5b831d;
+  --logo-diary: #c7469c;
+  --logo-spark: #f9cfee;
+  --logo-sun: #ffbe5c;
+  --logo-wave: #8ecbee;
+  display: block;
+  height: auto;
+}
+:root[data-theme='dark'] .logo,
+.onPhoto {
+  --logo-trip: #c9e680;
+  --logo-diary: #f5bcea;
+  --logo-spark: #ffffff;
+  --logo-sun: #ffd08a;
+  --logo-wave: #8ecbee;
+}
+.trip {
+  fill: var(--logo-trip);
+  stroke: var(--logo-trip);
+}
+.diary {
+  fill: var(--logo-diary);
+  stroke: var(--logo-diary);
+}
+.spark {
+  fill: var(--logo-spark);
+  stroke: var(--logo-spark);
+}
+.sun {
+  fill: var(--logo-sun);
+  stroke: var(--logo-sun);
+}
+.wave {
+  fill: var(--logo-wave);
+  stroke: var(--logo-wave);
+}

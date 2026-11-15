@@ -143,10 +143,6 @@
   display: block;
   width: 106px;
   height: 31px;
-  background: url('/img/brand/tripdiary-logo.svg') left center / contain no-repeat;
-}
-:root[data-theme='dark'] .logoMark {
-  background-image: url('/img/brand/tripdiary-logo-dark.svg');
 }
 .actions {
   justify-self: end;

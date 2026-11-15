@@ -8,6 +8,7 @@ import { useAppState } from '@/data/hooks';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { ThemeMenu } from '@/features/profile/ThemeMenu';
 import { Icon, IconLink, LinkButton, Note, cx } from '@/ui';
+import { Logo } from '@/ui/Logo';
 import styles from './Shell.module.css';
 
 const NAV = [
@@ -145,7 +146,7 @@ export function Shell({ children }: { children?: ReactNode }) {
       <div className={cx(styles.shell, fit && styles.shellFit)}>
         <header className={styles.topbar}>
           <Link to="/" className={styles.logo} aria-label="TripDiary 홈">
-            <span className={styles.logoMark} aria-hidden="true" />
+            <Logo className={styles.logoMark} decorative />
           </Link>
           <NavTrack />
           <div className={styles.actions}>

@@ -14,6 +14,7 @@ import {
 } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { Button, Card, Cover, LinkButton, Note, PillTabs, type TabItem, TextField, isImeComposing, useToast } from '@/ui';
+import { Logo } from '@/ui/Logo';
 import styles from './auth.module.css';
 
 type Mode = 'login' | 'signup' | 'reset' | 'update';
@@ -165,7 +166,7 @@ export default function AuthPage() {
           <Cover src="asset:/bg/sea-1280.webp" seed="TripDiary 바다" className={styles.photoImg} eager />
           <div className={styles.photoScrim} aria-hidden="true" />
           <div className={styles.photoCaption}>
-            <img className={styles.brand} src="/img/brand/tripdiary-logo-dark.svg" alt="TripDiary" width={190} height={56} />
+            <Logo className={styles.brand} onPhoto />
             <p className={styles.tagline}>계획은 가볍게, 추억은 오래.</p>
           </div>
         </div>
