@@ -3,14 +3,15 @@ import { ImageOff } from 'lucide-react';
 import { useAppState, useStore } from '@/data/hooks';
 import { PROFILE_PHOTO_TRIP_ID } from '@/domain/types';
 import { downloadPhotoBackupOf } from './backupBridge';
-import { Button, Card, CardHead, Dialog, Note, useToast } from '@/ui';
+import { Button, Dialog, Note, useToast } from '@/ui';
+import { Row } from './parts';
 import styles from './settings.module.css';
 
 /**
  * 앱에 저장한 사진(IndexedDB에 재인코딩해 둔 사본) 전부 지우기. 되돌릴 수 없어서 확인창을 거쳐요.
  * 여행·장소·일정·감상은 그대로 두고, 지운 사진을 가리키던 대표 사진(커버)만 비워요. 기기에 있는 원본 사진은 지워지지 않아요.
  */
-export function PhotoWipeCard() {
+export function PhotoWipeRow() {
   const store = useStore();
   const toast = useToast();
   const state = useAppState();
@@ -86,19 +87,16 @@ export function PhotoWipeCard() {
   };
 
   return (
-    <Card labelledBy="set-photo-wipe">
-      <CardHead title="앱에 저장한 사진" id="set-photo-wipe" />
-      <div className={styles.stack}>
-        <p className={styles.desc}>
-          다이어리에 가져온 사진은 이 기기의 앱 저장소에 작게 줄여서 저장돼요. 여기서 모두 지워도 여행·일정·감상은 그대로예요. 되돌릴 수 없어요.
-        </p>
-        <div className={styles.actions}>
-          <Button variant="danger" icon={ImageOff} onClick={() => setOpen(true)} disabled={count === 0}>
-            앱에 저장한 사진 모두 지우기
-          </Button>
-          {count === 0 ? <span className={styles.desc}>지울 사진이 없어요.</span> : <span className={styles.desc}>지금 {count}장</span>}
-        </div>
-      </div>
+    <>
+      <Row
+        wrap
+        title="앱에 저장한 사진"
+        desc={`${count === 0 ? '지울 사진이 없어요. ' : `지금 ${count}장. `}다이어리에 가져온 사진은 이 기기의 앱 저장소에 작게 줄여서 저장돼요. 모두 지워도 여행·일정·감상은 그대로예요. 되돌릴 수 없어요.`}
+      >
+        <Button variant="danger" icon={ImageOff} onClick={() => setOpen(true)} disabled={count === 0}>
+          앱에 저장한 사진 모두 지우기
+        </Button>
+      </Row>
       <Dialog
         open={open}
         onClose={close}
@@ -132,6 +130,6 @@ export function PhotoWipeCard() {
           {error ? <Note tone="error">{error}</Note> : null}
         </div>
       </Dialog>
-    </Card>
+    </>
   );
 }

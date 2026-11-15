@@ -4,8 +4,8 @@ import type { PermissionState } from '@/domain/types';
 import styles from './settings.module.css';
 
 /** 켜기/끄기 스위치 (44px 터치 영역) */
-export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={styles.switch} disabled={disabled} onClick={() => onChange(!checked)} />;
+export function Switch({ checked, onChange, label, disabled, controls }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean; /** 켜면 나타나는 영역의 id (aria-controls + aria-expanded) */ controls?: string }) {
+  return <button type="button" role="switch" aria-checked={checked} aria-label={label} aria-controls={controls} aria-expanded={controls ? checked : undefined} className={styles.switch} disabled={disabled} onClick={() => onChange(!checked)} />;
 }
 
 /** 하나만 고르는 선택지 */
@@ -21,9 +21,9 @@ export function Segmented<T extends string>({ items, value, onChange, label }: {
   );
 }
 
-export function Row({ title, desc, children, top }: { title: string; desc?: ReactNode; children?: ReactNode; top?: boolean }) {
+export function Row({ title, desc, children, top, wrap }: { title: string; desc?: ReactNode; children?: ReactNode; top?: boolean; wrap?: boolean }) {
   return (
-    <div className={cx(styles.row, top && styles.rowTop)}>
+    <div className={cx(styles.row, top && styles.rowTop, wrap && styles.rowWrap)}>
       <div className={styles.rowText}>
         <p className={styles.rowTitle}>{title}</p>
         {desc ? <p className={styles.desc}>{desc}</p> : null}

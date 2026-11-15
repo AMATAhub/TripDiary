@@ -73,10 +73,11 @@ function PolicyCard({ onPermission }: { onPermission: (state: PermissionState) =
       <CardHead icon={Bell} title="여행 알림" id="set-notif" />
       <div className={styles.stack}>
         <Row title="여행 알림 받기" desc={settings.enabled ? '출발 전과 여행 중 알릴 내용을 알림 화면에 모아 드려요.' : '꺼 두면 새 알림을 만들지 않아요. 고른 상세 설정은 그대로 남아 있어요.'}>
-          <Switch label="여행 알림 받기" checked={settings.enabled} onChange={(value) => void toggleEnabled(value)} />
+          <Switch label="여행 알림 받기" checked={settings.enabled} controls="set-notif-details" onChange={(value) => void toggleEnabled(value)} />
         </Row>
-        {settings.enabled ? (
-          <div className={styles.stack} id="set-notif-details">
+        <div className={styles.stack} id="set-notif-details" hidden={!settings.enabled}>
+          {settings.enabled ? (
+            <>
             <hr className={styles.divider} />
             <div className={styles.stack}>
               <p className={styles.rowTitle}>출발 며칠 전에 알릴까요</p>
@@ -112,8 +113,9 @@ function PolicyCard({ onPermission }: { onPermission: (state: PermissionState) =
                 {focus && zone ? ` 지금 ${focus.name}의 현지 시각은 방해 금지 시간${quietNow ? '이에요' : '이 아니에요'}.` : ''}
               </p>
             </div>
-          </div>
-        ) : null}
+            </>
+          ) : null}
+        </div>
         <Note>웹에서는 앱을 열었을 때 알림 화면에서 확인해요. 앱을 닫아 둔 동안 기기로 알림을 보내지는 않아요.</Note>
         <div className={styles.actions}>
           <LinkButton to="/notifications" size="sm" icon={Inbox}>

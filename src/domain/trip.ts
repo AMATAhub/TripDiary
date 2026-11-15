@@ -183,38 +183,39 @@ export function defaultTimelineStart(today: LocalDate): LocalDate {
   return startOfMonth(addMonths(today, -1));
 }
 
-/** 막대 안에 들어가는 내용 단계: 썸네일+이름+날짜 → 이름+날짜 → 이름 → 표시만(라벨은 막대 옆) */
-export type TimelineBarMode = 'full' | 'text' | 'name' | 'mark';
-
-export interface TimelineBar {
+export interface TimelineChip {
   trip: Trip;
   /** 겹침을 피하는 계단 줄 번호 (0부터) */
   lane: number;
-  /** 막대의 왼쪽 위치와 길이(px) — 실제 시작일·여행 기간에 비례해요 */
-  barLeft: number;
-  barWidth: number;
-  mode: TimelineBarMode;
-  /** 라벨 위치: 막대 안 / 막대 오른쪽 / 막대 왼쪽 */
-  labelSide: 'inside' | 'right' | 'left';
-  /** 라벨 바깥일 때 라벨이 쓸 수 있는 길이(px) */
-  labelWidth: number;
-  /** 막대+라벨이 차지하는 발자국(px) — 같은 줄의 다른 여행과 겹치지 않아요 */
+  /** 칩의 왼쪽 위치(px) — 실제 시작일 기준 (오른쪽 끝에서는 최소 폭이 보이게만 당겨요) */
   left: number;
+  /** 이 칩이 쓸 수 있는 최대 가로(px): 같은 줄의 다음 칩(또는 오른쪽 끝)까지 − 간격. 실제 폭은 `min(내용 폭, maxWidth)`예요. */
+  maxWidth: number;
+  /** 내용(썸네일+이름+날짜)의 자연 폭 추정(px) */
+  natural: number;
+  /** 예상 실제 폭(px) = min(natural, maxWidth) */
   width: number;
+  /** 썸네일을 보일 만큼 넓은지 (좁으면 썸네일부터 숨겨요) */
+  showThumb: boolean;
 }
 
-export interface TimelineBarOptions {
+export interface TimelineOptions {
   /** 타임라인 가로 길이(px) */
   width: number;
   /** 이름·날짜 글자의 예상 길이(px) */
   measure: (trip: Trip) => { name: number; date: number };
-  minBar?: number;
+  /** 같은 줄 칩 사이 간격(px) */
   gap?: number;
-  maxLabel?: number;
-  minLabel?: number;
-  /** 막대 안쪽 여백(좌우 합)과 썸네일(28px)+간격 */
+  /** 칩 최소 폭(px) — 이보다 좁아지지 않아요 */
+  minWidth?: number;
+  /** 한 줄에 겹쳐 줄여 넣어도 되는 최소 폭(px). 이보다 줄여야 하면 아래 줄로 내려요 */
+  comfortWidth?: number;
+  /** 칩 최대 폭(px) */
+  maxNatural?: number;
+  /** 좌우 안쪽 여백 합, 썸네일(28)+간격(8), 썸네일을 보이려면 필요한 칩 폭 */
   padding?: number;
   thumb?: number;
+  thumbMinWidth?: number;
 }
 
 /** 글자 폭 추정(px): 한글·전각은 글자 크기만큼, 영문·숫자는 약 0.58배. 넘치면 CSS 말줄임이 마무리해요. */
@@ -225,58 +226,39 @@ export function estimateTextWidth(text: string, size: number, bold = false): num
 }
 
 /**
- * 창과 겹치는 여행을 실제 날짜대로 놓아요: 막대의 왼쪽 = 시작일, 길이 = 창 안의 여행 기간(비례, 최소 `minBar`, 오른쪽 끝을 넘지 않음).
- * 막대가 넓으면 이름·날짜를 안에 쓰고(좁아지면 썸네일 → 날짜 순으로 줄여요), 좁으면 라벨을 막대 옆(오른쪽, 끝에 가까우면 왼쪽)에 놓아요.
- * 줄 쌓기는 막대+라벨의 발자국으로 해서 라벨끼리 겹치지 않아요.
+ * 창과 겹치는 여행을 실제 시작일 위치에 놓고, 가로 길이만 공간에 맞춰요.
+ * 자연 폭 = 썸네일+이름+날짜 내용, 실제 폭 = min(자연 폭, 같은 줄 다음 칩/오른쪽 끝까지 − 간격).
+ * 같은 줄 앞 칩을 `comfortWidth`까지 줄여서 들어가면 같은 줄에 두고, 아니면 아래 줄로 내려요.
  */
-export function layoutTimelineBars(trips: readonly Trip[], window: TimelineWindow, options: TimelineBarOptions): TimelineBar[] {
-  const { width: total, measure, minBar = 28, gap = 6, maxLabel = 190, minLabel = 56, padding = 16, thumb = 36 } = options;
+export function layoutTimeline(trips: readonly Trip[], window: TimelineWindow, options: TimelineOptions): TimelineChip[] {
+  const { width: total, measure, gap = 6, minWidth = 64, comfortWidth = 96, maxNatural = 240, padding = 16, thumb = 36, thumbMinWidth = 120 } = options;
   const visible = trips
     .filter((trip) => !trip.archived && rangesOverlap(trip.startDate, trip.endDate, window.start, window.end))
     .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.endDate.localeCompare(b.endDate));
-  const laneEnds: number[] = [];
-  const bars: TimelineBar[] = [];
+  const chips: TimelineChip[] = [];
+  const lastInLane: TimelineChip[] = [];
   for (const trip of visible) {
-    const first = maxDate(trip.startDate, window.start);
-    const last = minDate(trip.endDate, window.end);
-    const from = (diffDays(window.start, first) / window.totalDays) * total;
-    const to = ((diffDays(window.start, last) + 1) / window.totalDays) * total;
-    const barWidth = Math.min(Math.max(to - from, minBar), total);
-    const barLeft = Math.max(0, Math.min(from, total - barWidth));
     const text = measure(trip);
-    const natural = Math.min(maxLabel, Math.max(text.name, text.date));
-    let mode: TimelineBarMode = 'mark';
-    if (barWidth >= padding + thumb + Math.max(text.name, text.date)) mode = 'full';
-    else if (barWidth >= padding + Math.max(text.name, text.date)) mode = 'text';
-    else if (barWidth >= padding + text.name) mode = 'name';
-
-    let placed: Omit<TimelineBar, 'trip' | 'barLeft' | 'barWidth' | 'mode'> | null = null;
-    if (mode !== 'mark') {
-      let lane = laneEnds.findIndex((end) => end <= barLeft);
-      if (lane === -1) lane = laneEnds.length;
-      placed = { lane, labelSide: 'inside', labelWidth: 0, left: barLeft, width: barWidth };
-    } else {
-      for (let candidate = 0; candidate <= laneEnds.length && !placed; candidate += 1) {
-        const end = laneEnds[candidate] ?? 0;
-        const rightRoom = total - (barLeft + barWidth + gap);
-        const leftRoom = barLeft - gap - end;
-        if (barLeft >= end && rightRoom >= Math.min(natural, minLabel)) {
-          const labelWidth = Math.min(natural, rightRoom);
-          placed = { lane: candidate, labelSide: 'right', labelWidth, left: barLeft, width: barWidth + gap + labelWidth };
-        } else if (leftRoom >= Math.min(natural, minLabel) && barLeft + barWidth > end) {
-          const labelWidth = Math.min(natural, leftRoom);
-          placed = { lane: candidate, labelSide: 'left', labelWidth, left: barLeft - gap - labelWidth, width: barWidth + gap + labelWidth };
-        }
-      }
-      if (!placed) {
-        const labelWidth = Math.max(0, Math.min(natural, total - (barLeft + barWidth + gap)));
-        placed = { lane: laneEnds.length, labelSide: 'right', labelWidth, left: barLeft, width: barWidth + (labelWidth > 0 ? gap + labelWidth : 0) };
-      }
+    const natural = Math.min(maxNatural, padding + thumb + Math.max(text.name, text.date));
+    const anchor = maxDate(trip.startDate, window.start);
+    const raw = (diffDays(window.start, anchor) / window.totalDays) * total;
+    const left = Math.max(0, Math.min(raw, total - Math.min(natural, comfortWidth)));
+    // 앞 칩을 comfortWidth(자연 폭이 더 작으면 그만큼)까지 줄여 들어가는 첫 줄
+    let lane = lastInLane.findIndex((prev) => prev.left + Math.min(prev.natural, comfortWidth) + gap <= left);
+    if (lane === -1) lane = lastInLane.length;
+    const prev = lastInLane[lane];
+    if (prev) {
+      prev.maxWidth = Math.max(0, left - prev.left - gap);
+      prev.width = Math.min(prev.natural, prev.maxWidth);
+      prev.showThumb = prev.width >= thumbMinWidth;
     }
-    laneEnds[placed.lane] = placed.left + placed.width + 4;
-    bars.push({ trip, barLeft, barWidth, mode, ...placed });
+    const maxWidth = Math.max(Math.min(minWidth, total), total - left);
+    const width = Math.min(natural, maxWidth);
+    const chip: TimelineChip = { trip, lane, left, maxWidth, natural, width, showThumb: width >= thumbMinWidth };
+    lastInLane[lane] = chip;
+    chips.push(chip);
   }
-  return bars;
+  return chips;
 }
 
 // ───────────────────────── 통계 ─────────────────────────
