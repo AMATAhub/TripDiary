@@ -75,7 +75,8 @@ test.describe('계획 (F12·F15·F22)', () => {
   test('F12: 계획 화면에서 여행을 바꿔 보면 주소와 요약이 그 여행으로 바뀌어요', async ({ page }) => {
     await openWith(page, 4, '/plan?trip=demo-paris');
     // 데모 날짜는 기기 시간대의 "오늘"에 맞춰 하루쯤 달라질 수 있어서 날짜 모양만 봐요.
-    await expect(page.getByRole('main')).toContainText(/11월 2\d – \d{1,2}일/);
+    // (서울이 자정을 넘기면 데모 파리 여행이 11월 28일 – 12월 1일처럼 달을 넘어가요)
+    await expect(page.getByRole('main')).toContainText(/11월 2\d일? – (12월 )?\d{1,2}일/);
     await page.getByLabel('선택한 여행').selectOption({ label: '남프랑스 바다' });
     await page.waitForURL(/trip=demo-nice/);
     await expect(page.getByRole('main')).toContainText(/2월 \d+ – \d+일/);
