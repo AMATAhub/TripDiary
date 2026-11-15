@@ -91,6 +91,14 @@
   --scroll-track: transparent;
 }
 
+/* 디스플레이 서체 선택(설정 > 화면·데이터). gamja가 기본이라 위 :root 값을 그대로 써요. */
+:root[data-display-font='jua'] {
+  --font-display: 'Jua', 'Pretendard Variable', 'Pretendard Fallback', sans-serif;
+}
+:root[data-display-font='body'] {
+  --font-display: var(--font-body);
+}
+
 /* 다크 모드: 시안에 없어서 같은 토큰 이름으로 만들었어요 (NOTES.md 참고) */
 :root[data-theme='dark'] {
   color-scheme: dark;

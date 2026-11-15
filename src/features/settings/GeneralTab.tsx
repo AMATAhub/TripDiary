@@ -5,6 +5,7 @@ import { THEME_OPTIONS, isSignedIn, persistThemeChoice, useThemeChoice } from '@
 import { Button, Card, CardHead, Dialog, Note, useToast } from '@/ui';
 import { downloadBackupOf } from './backupBridge';
 import { PhotoWipeRow } from './PhotoWipeCard';
+import { DisplayFontPicker } from './DisplayFontPicker';
 import { Row, Segmented } from './parts';
 import styles from './settings.module.css';
 
@@ -19,6 +20,8 @@ function DisplayCard() {
         <Row wrap title="화면 테마" desc="고르면 바로 바뀌어요. 기기 설정 따르기는 휴대폰·컴퓨터의 라이트/다크를 따라가요. 위쪽 바의 테마 버튼으로도 바꿀 수 있어요. 로그인하지 않으면 다음 방문 때 기기 설정으로 돌아가요.">
           <Segmented label="화면 테마" items={THEME_OPTIONS} value={theme} onChange={(next) => persistThemeChoice(isSignedIn(), next, store)} />
         </Row>
+        <Row wrap title="이름 서체" desc="도시·나라·여행 이름처럼 크게 보이는 이름의 글꼴이에요. 이 기기에만 저장돼요. 글자가 헷갈리면 ‘본문과 같게’를 골라 보세요." />
+        <DisplayFontPicker />
       </div>
     </Card>
   );

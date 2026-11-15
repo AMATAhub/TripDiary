@@ -10,6 +10,7 @@ Full license texts for fonts, map data and photos are in `docs/licenses/`.
 | --- | --- | --- |
 | Pretendard | SIL Open Font License 1.1 | Copyright (c) 2021 Kil Hyung-jin. Text: `docs/licenses/Pretendard-OFL.txt` |
 | Gamja Flower | SIL Open Font License 1.1 | Copyright (c) YoonDesign Inc. Text: `docs/licenses/GamjaFlower-OFL.txt` |
+| Jua | SIL Open Font License 1.1 | Copyright 2018 The Jua Project Authors (from google/fonts `ofl/jua`). Text: `docs/licenses/Jua-OFL.txt` |
 
 ## Map data
 

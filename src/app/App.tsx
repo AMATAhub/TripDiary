@@ -1,13 +1,13 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react';
 import { BrowserRouter } from 'react-router';
-import { StoreProvider, useStore } from '@/data/hooks';
+import { StoreProvider, usePreferences, useStore } from '@/data/hooks';
 import type { AppStore, StoreNotice } from '@/data/store';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { getFaults, subscribeFaults } from '@/debug/faults';
 import { useThemeChoice } from '@/features/profile/theme';
 import { applyTheme, subscribeSystemDark } from '@/features/profile/themeSession';
 import { ToastProvider, useToast } from '@/ui';
-import { scheduleFontStylesheets } from './fonts';
+import { DEFAULT_DISPLAY_FONT, scheduleFontStylesheets, switchDisplayFont } from './fonts';
 import { openPriorityGateWhenSettled } from './idle';
 import { AppRoutes } from './routes';
 
@@ -24,6 +24,15 @@ function debugEnabled(): boolean {
   } catch {
     return false;
   }
+}
+
+/** 디스플레이 서체 선택(preferences.displayFont)을 <html>과 서체 CSS에 반영해요. 첫 화면은 boot.ts가 이 기기에 적어 둔 값으로 이미 맞춰 둬서 보통 아무것도 안 해요. */
+function DisplayFontSync() {
+  const font = usePreferences().displayFont ?? DEFAULT_DISPLAY_FONT;
+  useEffect(() => {
+    if (document.documentElement.dataset.displayFont !== font) switchDisplayFont(font);
+  }, [font]);
+  return null;
 }
 
 /** 테마(라이트·다크·기기 설정)와 유리 효과 스위치를 <html>에 반영해요. 손님은 방문마다 기기 설정에서 시작해요(profile/theme.ts). */
@@ -87,6 +96,7 @@ export function App({ store }: { store: AppStore }) {
         {/* 토스트는 라우터 안: 화면(경로)을 옮기면 일반 토스트를 걷으려고 useLocation을 써요. StoreNotices보다 바깥이어야 해요. */}
         <ToastProvider>
           <ThemeSync />
+          <DisplayFontSync />
           <StoreNotices />
           <AppRoutes />
           {debug ? (

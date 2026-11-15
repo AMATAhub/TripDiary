@@ -12,7 +12,7 @@
  * 무엇이든 실패하면 조용히 넘어가요 — 앱은 지금까지처럼 스스로 받아요.
  */
 import { applyTheme, getSessionTheme } from '../features/profile/themeSession';
-import { FONT_STYLESHEETS, fontsSeenBefore } from './fonts';
+import { applyDisplayFont, fontStylesheets, fontsSeenBefore, readDisplayFont } from './fonts';
 import { hintKey, hintsFor, preloadHints } from './lcpHint';
 import { ROUTE_FEATURES, featureForPath } from './routeTable';
 
@@ -60,6 +60,13 @@ try {
 }
 
 try {
+  // 디스플레이 서체: 이 기기에 적어 둔 선택(없으면 Gamja Flower)을 <html>에 반영해요 — 첫 화면부터 고른 서체로 그려요.
+  applyDisplayFont(readDisplayFont());
+} catch {
+  /* 기본 서체로 보여요 */
+}
+
+try {
   // 원본(해시 라우팅) 주소 `/#/plan?trip=…`는 main.tsx가 같은 경로로 바꿔요. 여기서도 그 경로로 봐요.
   const legacy = window.location.hash.startsWith('#/') ? new URL(window.location.hash.slice(1), window.location.origin) : null;
   const pathname = legacy?.pathname ?? window.location.pathname;
@@ -71,7 +78,7 @@ try {
     assets?.js?.forEach((href) => addLink('modulepreload', href));
   }
   preloadHints(hintsFor(hintKey(pathname, search)));
-  if (fontsSeenBefore()) FONT_STYLESHEETS.forEach(preloadStyle);
+  if (fontsSeenBefore()) fontStylesheets().forEach(preloadStyle);
 } catch {
   /* 미리 받기는 덤이에요 */
 }

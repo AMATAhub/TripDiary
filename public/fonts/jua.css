@@ -1,0 +1,1251 @@
+/* Jua (SIL OFL 1.1, docs/licenses/Jua-OFL.txt) — google/fonts ofl/jua의 Jua-Regular.ttf를 woff2로 바꿔 scripts/split-font.py로 20자씩 나눴어요.
+   굵게(700)로 써도 가짜 굵기가 생기지 않도록 400~700 범위로 등록해요. */
+/* jua-0 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-0.woff2) format('woff2');
+  unicode-range: U+30-39,U+41-4a;
+}
+
+/* jua-1 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-1.woff2) format('woff2');
+  unicode-range: U+4b-5a,U+61-64;
+}
+
+/* jua-2 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-2.woff2) format('woff2');
+  unicode-range: U+65-78;
+}
+
+/* jua-3 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-3.woff2) format('woff2');
+  unicode-range: U+79-7a,U+2605-2606,U+2661,U+2665,U+3131-313e;
+}
+
+/* jua-4 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-4.woff2) format('woff2');
+  unicode-range: U+313f-3152;
+}
+
+/* jua-5 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-5.woff2) format('woff2');
+  unicode-range: U+3153-3163,U+ac00-ac01,U+ac04;
+}
+
+/* jua-6 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-6.woff2) format('woff2');
+  unicode-range: U+ac07-ac0a,U+ac10-ac17,U+ac19-ac1d,U+ac20,U+ac24,U+ac2c;
+}
+
+/* jua-7 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-7.woff2) format('woff2');
+  unicode-range: U+ac2d,U+ac2f-ac31,U+ac38-ac39,U+ac3c,U+ac40,U+ac4b,U+ac4d,U+ac54,U+ac58,U+ac5c,U+ac70-ac71,U+ac74,U+ac77-ac78,U+ac7a,U+ac80;
+}
+
+/* jua-8 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-8.woff2) format('woff2');
+  unicode-range: U+ac81,U+ac83-ac86,U+ac89-ac8c,U+ac90,U+ac94,U+ac9c-ac9d,U+ac9f-aca1,U+aca8-acaa,U+acac;
+}
+
+/* jua-9 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-9.woff2) format('woff2');
+  unicode-range: U+acaf-acb0,U+acb8-acb9,U+acbb-acbd,U+acc1,U+acc4,U+acc8,U+accc,U+acd5,U+acd7,U+ace0-ace1,U+ace4,U+ace7-ace8,U+acea,U+acec;
+}
+
+/* jua-10 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-10.woff2) format('woff2');
+  unicode-range: U+acef-acf1,U+acf3,U+acf5-acf6,U+acfc-acfd,U+ad00,U+ad04,U+ad06,U+ad0c-ad0d,U+ad0f,U+ad11,U+ad18,U+ad1c,U+ad1e,U+ad20,U+ad29;
+}
+
+/* jua-11 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-11.woff2) format('woff2');
+  unicode-range: U+ad2c-ad2d,U+ad34-ad35,U+ad38,U+ad3c,U+ad44-ad45,U+ad47,U+ad49,U+ad50,U+ad54,U+ad58,U+ad61,U+ad63,U+ad65,U+ad6c-ad6d,U+ad70,U+ad73;
+}
+
+/* jua-12 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-12.woff2) format('woff2');
+  unicode-range: U+ad74-ad76,U+ad7b-ad7d,U+ad7f,U+ad81-ad82,U+ad88-ad89,U+ad8c,U+ad90,U+ad9c-ad9d,U+ada4,U+adb7,U+adc0-adc1,U+adc4;
+}
+
+/* jua-13 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-13.woff2) format('woff2');
+  unicode-range: U+adc8,U+add0-add1,U+add3,U+addc,U+ade0,U+ade4,U+adf8-adf9,U+adfc,U+adff-ae01,U+ae08-ae09,U+ae0b,U+ae0d,U+ae14,U+ae30-ae31;
+}
+
+/* jua-14 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-14.woff2) format('woff2');
+  unicode-range: U+ae34,U+ae37-ae38,U+ae3a,U+ae40-ae41,U+ae43,U+ae45-ae46,U+ae4a,U+ae4c-ae4e,U+ae50,U+ae54,U+ae56,U+ae5c-ae5d,U+ae5f-ae60;
+}
+
+/* jua-15 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-15.woff2) format('woff2');
+  unicode-range: U+ae61,U+ae65,U+ae68-ae69,U+ae6c,U+ae70,U+ae78-ae79,U+ae7b-ae7d,U+ae84-ae86,U+ae8c,U+aebc-aebe,U+aec0,U+aec4;
+}
+
+/* jua-16 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-16.woff2) format('woff2');
+  unicode-range: U+aecc-aecd,U+aecf-aed2,U+aed8-aed9,U+aedc,U+aee8,U+aeeb,U+aeed,U+aef4,U+aef8,U+aefc,U+af07-af08,U+af0d,U+af10,U+af2c;
+}
+
+/* jua-17 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-17.woff2) format('woff2');
+  unicode-range: U+af2d,U+af30,U+af32,U+af34,U+af3c-af3d,U+af3f,U+af41-af43,U+af48-af49,U+af50,U+af5c-af5d,U+af64-af65,U+af79,U+af80,U+af84;
+}
+
+/* jua-18 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-18.woff2) format('woff2');
+  unicode-range: U+af88,U+af90-af91,U+af95,U+af9c,U+afb8-afb9,U+afbc,U+afc0,U+afc7-afc9,U+afcb,U+afcd-afce,U+afd4,U+afdc,U+afe8-afe9,U+aff0;
+}
+
+/* jua-19 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-19.woff2) format('woff2');
+  unicode-range: U+aff1,U+aff4,U+aff8,U+b000-b001,U+b004,U+b00c,U+b010,U+b014,U+b01c-b01d,U+b028,U+b044-b045,U+b048,U+b04a,U+b04c,U+b04e,U+b053-b054;
+}
+
+/* jua-20 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-20.woff2) format('woff2');
+  unicode-range: U+b055,U+b057,U+b059,U+b05d,U+b07c-b07d,U+b080,U+b084,U+b08c-b08d,U+b08f,U+b091,U+b098-b09a,U+b09c,U+b09f-b0a2;
+}
+
+/* jua-21 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-21.woff2) format('woff2');
+  unicode-range: U+b0a8-b0a9,U+b0ab-b0af,U+b0b1,U+b0b3-b0b5,U+b0b8,U+b0bc,U+b0c4-b0c5,U+b0c7-b0c9,U+b0d0-b0d1;
+}
+
+/* jua-22 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-22.woff2) format('woff2');
+  unicode-range: U+b0d4,U+b0d8,U+b0e0,U+b0e5,U+b108-b109,U+b10b-b10c,U+b110,U+b112-b113,U+b118-b119,U+b11b-b11d,U+b123-b125,U+b128;
+}
+
+/* jua-23 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-23.woff2) format('woff2');
+  unicode-range: U+b12c,U+b134-b135,U+b137-b139,U+b140-b141,U+b144,U+b148,U+b150-b151,U+b154-b155,U+b158,U+b15c,U+b160,U+b178-b179,U+b17c;
+}
+
+/* jua-24 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-24.woff2) format('woff2');
+  unicode-range: U+b180,U+b182,U+b188-b189,U+b18b,U+b18d,U+b192-b194,U+b198,U+b19c,U+b1a8,U+b1cc,U+b1d0,U+b1d4,U+b1dc-b1dd,U+b1df,U+b1e8-b1e9;
+}
+
+/* jua-25 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-25.woff2) format('woff2');
+  unicode-range: U+b1ec,U+b1f0,U+b1f9,U+b1fb,U+b1fd,U+b204-b205,U+b208,U+b20b-b20c,U+b214-b215,U+b217,U+b219,U+b220,U+b234,U+b23c,U+b258,U+b25c,U+b260;
+}
+
+/* jua-26 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-26.woff2) format('woff2');
+  unicode-range: U+b268-b269,U+b274-b275,U+b27c,U+b284-b285,U+b289,U+b290-b291,U+b294,U+b298-b29a,U+b2a0-b2a1,U+b2a3,U+b2a5-b2a6,U+b2aa;
+}
+
+/* jua-27 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-27.woff2) format('woff2');
+  unicode-range: U+b2ac,U+b2b0,U+b2b4,U+b2c8-b2c9,U+b2cc,U+b2d0,U+b2d2,U+b2d8-b2d9,U+b2db,U+b2dd,U+b2e2,U+b2e4-b2e6,U+b2e8,U+b2eb-b2ed;
+}
+
+/* jua-28 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-28.woff2) format('woff2');
+  unicode-range: U+b2ee-b2ef,U+b2f3-b2f5,U+b2f7-b2fb,U+b2ff-b301,U+b304,U+b308,U+b310-b311,U+b313-b315;
+}
+
+/* jua-29 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-29.woff2) format('woff2');
+  unicode-range: U+b31c,U+b354-b356,U+b358,U+b35b-b35c,U+b35e-b35f,U+b364-b365,U+b367,U+b369,U+b36b,U+b36e,U+b370-b371,U+b374,U+b378,U+b380;
+}
+
+/* jua-30 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-30.woff2) format('woff2');
+  unicode-range: U+b381,U+b383-b385,U+b38c,U+b390,U+b394,U+b3a0-b3a1,U+b3a8,U+b3ac,U+b3c4-b3c5,U+b3c8,U+b3cb-b3cc,U+b3ce,U+b3d0,U+b3d4-b3d5;
+}
+
+/* jua-31 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-31.woff2) format('woff2');
+  unicode-range: U+b3d7,U+b3d9,U+b3db,U+b3dd,U+b3e0,U+b3e4,U+b3e8,U+b3fc,U+b410,U+b418,U+b41c,U+b420,U+b428-b429,U+b42b,U+b434,U+b450-b451,U+b454,U+b458;
+}
+
+/* jua-32 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-32.woff2) format('woff2');
+  unicode-range: U+b460-b461,U+b463,U+b465,U+b46c,U+b480,U+b488,U+b49d,U+b4a4,U+b4a8,U+b4ac,U+b4b5,U+b4b7,U+b4b9,U+b4c0,U+b4c4,U+b4c8,U+b4d0,U+b4d5,U+b4dc;
+}
+
+/* jua-33 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-33.woff2) format('woff2');
+  unicode-range: U+b4dd,U+b4e0,U+b4e3-b4e4,U+b4e6,U+b4ec-b4ed,U+b4ef,U+b4f1,U+b4f8,U+b514-b515,U+b518,U+b51b-b51c,U+b524-b525,U+b527-b529;
+}
+
+/* jua-34 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-34.woff2) format('woff2');
+  unicode-range: U+b52a,U+b530-b531,U+b534,U+b538,U+b540-b541,U+b543-b545,U+b54b-b54d,U+b550,U+b554,U+b55c-b55d,U+b55f-b561;
+}
+
+/* jua-35 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-35.woff2) format('woff2');
+  unicode-range: U+b5a0-b5a1,U+b5a4,U+b5a8,U+b5aa-b5ab,U+b5b0-b5b1,U+b5b3-b5b5,U+b5bb-b5bd,U+b5c0,U+b5c4,U+b5cc-b5cd,U+b5cf-b5d0;
+}
+
+/* jua-36 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-36.woff2) format('woff2');
+  unicode-range: U+b5d1,U+b5d8,U+b5ec,U+b610-b611,U+b614,U+b618,U+b625,U+b62c,U+b630,U+b634,U+b641,U+b648,U+b664,U+b668,U+b69c-b69d,U+b6a0,U+b6a4,U+b6ab;
+}
+
+/* jua-37 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-37.woff2) format('woff2');
+  unicode-range: U+b6ac,U+b6b1,U+b6d4,U+b6f0,U+b6f4,U+b6f8,U+b700-b701,U+b705,U+b728-b729,U+b72c,U+b72f-b730,U+b738-b739,U+b73b,U+b744,U+b748,U+b74c;
+}
+
+/* jua-38 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-38.woff2) format('woff2');
+  unicode-range: U+b754-b755,U+b760,U+b764,U+b768,U+b770-b771,U+b773,U+b775,U+b77c-b77d,U+b780,U+b784,U+b78c-b78d,U+b78f-b792,U+b796;
+}
+
+/* jua-39 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-39.woff2) format('woff2');
+  unicode-range: U+b797-b799,U+b79c,U+b7a0,U+b7a8-b7a9,U+b7ab-b7ad,U+b7b4-b7b5,U+b7b8,U+b7c7,U+b7c9,U+b7ec-b7ed,U+b7f0,U+b7f4,U+b7fc;
+}
+
+/* jua-40 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-40.woff2) format('woff2');
+  unicode-range: U+b7fd,U+b7ff-b801,U+b807-b809,U+b80c,U+b810,U+b818-b819,U+b81b,U+b81d,U+b824-b825,U+b828,U+b82c,U+b834-b835,U+b837;
+}
+
+/* jua-41 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-41.woff2) format('woff2');
+  unicode-range: U+b838-b839,U+b840,U+b844,U+b851,U+b853,U+b85c-b85d,U+b860,U+b864,U+b86c-b86d,U+b86f,U+b871,U+b878,U+b87c,U+b88d,U+b8a8,U+b8b0,U+b8b4;
+}
+
+/* jua-42 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-42.woff2) format('woff2');
+  unicode-range: U+b8b8,U+b8c0-b8c1,U+b8c3,U+b8c5,U+b8cc,U+b8d0,U+b8d4,U+b8dd,U+b8df,U+b8e1,U+b8e8-b8e9,U+b8ec,U+b8f0,U+b8f8-b8f9,U+b8fb,U+b8fd,U+b904;
+}
+
+/* jua-43 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-43.woff2) format('woff2');
+  unicode-range: U+b918,U+b920,U+b93c-b93d,U+b940,U+b944,U+b94c,U+b94f,U+b951,U+b958-b959,U+b95c,U+b960,U+b968-b969,U+b96b,U+b96d,U+b974-b975,U+b978;
+}
+
+/* jua-44 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-44.woff2) format('woff2');
+  unicode-range: U+b97c,U+b984-b985,U+b987,U+b989-b98a,U+b98d-b98e,U+b9ac-b9ad,U+b9b0,U+b9b4,U+b9bc-b9bd,U+b9bf,U+b9c1,U+b9c8-b9c9,U+b9cc,U+b9ce;
+}
+
+/* jua-45 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-45.woff2) format('woff2');
+  unicode-range: U+b9cf-b9d2,U+b9d8-b9d9,U+b9db,U+b9dd-b9de,U+b9e1,U+b9e3-b9e5,U+b9e8,U+b9ec,U+b9f4-b9f5,U+b9f7-b9f9;
+}
+
+/* jua-46 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-46.woff2) format('woff2');
+  unicode-range: U+b9fa,U+ba00-ba01,U+ba08,U+ba15,U+ba38-ba39,U+ba3c,U+ba40,U+ba42,U+ba48-ba49,U+ba4b,U+ba4d-ba4e,U+ba53-ba55,U+ba58,U+ba5c;
+}
+
+/* jua-47 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-47.woff2) format('woff2');
+  unicode-range: U+ba64-ba65,U+ba67-ba69,U+ba70-ba71,U+ba74,U+ba78,U+ba83-ba85,U+ba87,U+ba8c,U+baa8-baa9,U+baab-baac,U+bab0,U+bab2;
+}
+
+/* jua-48 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-48.woff2) format('woff2');
+  unicode-range: U+bab8-bab9,U+babb,U+babd,U+bac4,U+bac8,U+bad8-bad9,U+bafc,U+bb00,U+bb04,U+bb0d,U+bb0f,U+bb11,U+bb18,U+bb1c,U+bb20,U+bb29,U+bb2b,U+bb34;
+}
+
+/* jua-49 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-49.woff2) format('woff2');
+  unicode-range: U+bb35-bb36,U+bb38,U+bb3b-bb3e,U+bb44-bb45,U+bb47,U+bb49,U+bb4d,U+bb4f-bb50,U+bb54,U+bb58,U+bb61,U+bb63,U+bb6c,U+bb88;
+}
+
+/* jua-50 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-50.woff2) format('woff2');
+  unicode-range: U+bb8c,U+bb90,U+bba4,U+bba8,U+bbac,U+bbb4,U+bbb7,U+bbc0,U+bbc4,U+bbc8,U+bbd0,U+bbd3,U+bbf8-bbf9,U+bbfc,U+bbff-bc00,U+bc02,U+bc08-bc09;
+}
+
+/* jua-51 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-51.woff2) format('woff2');
+  unicode-range: U+bc0b-bc0d,U+bc0f,U+bc11,U+bc14-bc18,U+bc1b-bc1f,U+bc24-bc25,U+bc27,U+bc29,U+bc2d;
+}
+
+/* jua-52 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-52.woff2) format('woff2');
+  unicode-range: U+bc30-bc31,U+bc34,U+bc38,U+bc40-bc41,U+bc43-bc45,U+bc49,U+bc4c-bc4d,U+bc50,U+bc5d,U+bc84-bc85,U+bc88,U+bc8b-bc8c,U+bc8e;
+}
+
+/* jua-53 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-53.woff2) format('woff2');
+  unicode-range: U+bc94-bc95,U+bc97,U+bc99-bc9a,U+bca0-bca1,U+bca4,U+bca7-bca8,U+bcb0-bcb1,U+bcb3-bcb5,U+bcbc-bcbd,U+bcc0,U+bcc4,U+bccd;
+}
+
+/* jua-54 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-54.woff2) format('woff2');
+  unicode-range: U+bccf-bcd1,U+bcd5,U+bcd8,U+bcdc,U+bcf4-bcf6,U+bcf8,U+bcfc,U+bd04-bd05,U+bd07,U+bd09,U+bd10,U+bd14,U+bd24,U+bd2c,U+bd40;
+}
+
+/* jua-55 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-55.woff2) format('woff2');
+  unicode-range: U+bd48-bd49,U+bd4c,U+bd50,U+bd58-bd59,U+bd64,U+bd68,U+bd80-bd81,U+bd84,U+bd87-bd8a,U+bd90-bd91,U+bd93,U+bd95,U+bd99;
+}
+
+/* jua-56 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-56.woff2) format('woff2');
+  unicode-range: U+bd9a,U+bd9c,U+bda4,U+bdb0,U+bdb8,U+bdc0-bdc1,U+bdd4-bdd5,U+bdd8,U+bddc,U+bde9,U+bdf0,U+bdf4,U+bdf8,U+be00,U+be03,U+be05,U+be0c-be0d;
+}
+
+/* jua-57 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-57.woff2) format('woff2');
+  unicode-range: U+be10,U+be14,U+be1c-be1d,U+be1f,U+be44-be45,U+be48,U+be4c,U+be4e,U+be54-be55,U+be57,U+be59-be5b,U+be60-be61,U+be64,U+be68;
+}
+
+/* jua-58 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-58.woff2) format('woff2');
+  unicode-range: U+be6a,U+be70-be71,U+be73-be75,U+be7b-be7d,U+be80,U+be84,U+be8c-be8d,U+be8f-be91,U+be98-be99,U+bea8,U+bed0;
+}
+
+/* jua-59 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-59.woff2) format('woff2');
+  unicode-range: U+bed1,U+bed4,U+bed7-bed8,U+bee0,U+bee3-bee5,U+beec,U+bf01,U+bf08-bf09,U+bf18-bf19,U+bf1b-bf1d,U+bf40-bf41,U+bf44;
+}
+
+/* jua-60 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-60.woff2) format('woff2');
+  unicode-range: U+bf48,U+bf50-bf51,U+bf55,U+bf5c-bf5d,U+bf71,U+bf94,U+bfb0,U+bfc5,U+bfcc-bfcd,U+bfd0,U+bfd4,U+bfdc,U+bfdf,U+bfe1,U+c03c-c03d,U+c051;
+}
+
+/* jua-61 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-61.woff2) format('woff2');
+  unicode-range: U+c058,U+c05c,U+c060,U+c068-c069,U+c090-c091,U+c094,U+c098,U+c0a0-c0a1,U+c0a3,U+c0a5,U+c0ac-c0ad,U+c0af-c0b0,U+c0b3-c0b5;
+}
+
+/* jua-62 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-62.woff2) format('woff2');
+  unicode-range: U+c0b6,U+c0bc-c0bd,U+c0bf-c0c1,U+c0c5,U+c0c8-c0c9,U+c0cc,U+c0d0,U+c0d8-c0d9,U+c0db-c0dd,U+c0e4-c0e5,U+c0e8,U+c0ec;
+}
+
+/* jua-63 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-63.woff2) format('woff2');
+  unicode-range: U+c0f4-c0f5,U+c0f7,U+c0f9,U+c0fe,U+c100,U+c104,U+c108,U+c110,U+c115,U+c11c-c120,U+c123-c124,U+c126-c127,U+c12c;
+}
+
+/* jua-64 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-64.woff2) format('woff2');
+  unicode-range: U+c12d,U+c12f-c131,U+c136,U+c138-c139,U+c13c,U+c140,U+c148-c149,U+c14b-c14d,U+c154-c155,U+c158,U+c15c,U+c164-c165;
+}
+
+/* jua-65 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-65.woff2) format('woff2');
+  unicode-range: U+c167-c169,U+c170,U+c174,U+c178,U+c185,U+c18c-c18e,U+c190,U+c194,U+c196,U+c19c-c19d,U+c19f,U+c1a1,U+c1a5,U+c1a8-c1a9;
+}
+
+/* jua-66 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-66.woff2) format('woff2');
+  unicode-range: U+c1ac,U+c1b0,U+c1bd,U+c1c4,U+c1c8,U+c1cc,U+c1d4,U+c1d7-c1d8,U+c1e0,U+c1e4,U+c1e8,U+c1f0-c1f1,U+c1f3,U+c1fc-c1fd,U+c200,U+c204,U+c20c;
+}
+
+/* jua-67 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-67.woff2) format('woff2');
+  unicode-range: U+c20d,U+c20f,U+c211,U+c218-c219,U+c21c,U+c21f-c220,U+c228-c229,U+c22b,U+c22d,U+c22f,U+c231-c232,U+c234,U+c248,U+c250-c251,U+c254;
+}
+
+/* jua-68 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-68.woff2) format('woff2');
+  unicode-range: U+c258,U+c260,U+c265,U+c26c-c26d,U+c270,U+c274,U+c27c-c27d,U+c27f,U+c281,U+c288-c289,U+c290,U+c298,U+c29b,U+c29d,U+c2a4-c2a5,U+c2a8;
+}
+
+/* jua-69 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-69.woff2) format('woff2');
+  unicode-range: U+c2ac-c2ad,U+c2b4-c2b5,U+c2b7,U+c2b9,U+c2dc-c2dd,U+c2e0,U+c2e3-c2e4,U+c2eb-c2ed,U+c2ef,U+c2f1,U+c2f6,U+c2f8-c2f9,U+c2fb;
+}
+
+/* jua-70 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-70.woff2) format('woff2');
+  unicode-range: U+c2fc,U+c300,U+c308-c309,U+c30c-c30d,U+c313-c315,U+c318,U+c31c,U+c324-c325,U+c328-c329,U+c345,U+c368-c369,U+c36c,U+c370;
+}
+
+/* jua-71 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-71.woff2) format('woff2');
+  unicode-range: U+c372,U+c378-c379,U+c37c-c37d,U+c384,U+c388,U+c38c,U+c3c0,U+c3d8-c3d9,U+c3dc,U+c3df-c3e0,U+c3e2,U+c3e8-c3e9,U+c3ed,U+c3f4-c3f5;
+}
+
+/* jua-72 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-72.woff2) format('woff2');
+  unicode-range: U+c3f8,U+c408,U+c410,U+c424,U+c42c,U+c430,U+c434,U+c43c-c43d,U+c448,U+c464-c465,U+c468,U+c46c,U+c474-c475,U+c479,U+c480,U+c494,U+c49c;
+}
+
+/* jua-73 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-73.woff2) format('woff2');
+  unicode-range: U+c4b8,U+c4bc,U+c4e9,U+c4f0-c4f1,U+c4f4,U+c4f8,U+c4fa,U+c4ff-c501,U+c50c,U+c510,U+c514,U+c51c,U+c528-c529,U+c52c,U+c530,U+c538;
+}
+
+/* jua-74 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-74.woff2) format('woff2');
+  unicode-range: U+c539,U+c53b,U+c53d,U+c544-c545,U+c548-c54a,U+c54c-c54e,U+c553-c555,U+c557-c559,U+c55d-c55e,U+c560;
+}
+
+/* jua-75 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-75.woff2) format('woff2');
+  unicode-range: U+c561,U+c564,U+c568,U+c570-c571,U+c573-c575,U+c57c-c57d,U+c580,U+c584,U+c587,U+c58c-c58d,U+c58f,U+c591,U+c595,U+c597-c598;
+}
+
+/* jua-76 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-76.woff2) format('woff2');
+  unicode-range: U+c59c,U+c5a0,U+c5a9,U+c5b4-c5b5,U+c5b8-c5b9,U+c5bb-c5be,U+c5c4-c5ca,U+c5cc,U+c5ce;
+}
+
+/* jua-77 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-77.woff2) format('woff2');
+  unicode-range: U+c5d0-c5d1,U+c5d4,U+c5d8,U+c5e0-c5e1,U+c5e3,U+c5e5,U+c5ec-c5ee,U+c5f0,U+c5f4,U+c5f6-c5f7,U+c5fc-c600;
+}
+
+/* jua-78 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-78.woff2) format('woff2');
+  unicode-range: U+c601,U+c605-c608,U+c60c,U+c610,U+c618-c619,U+c61b-c61c,U+c624-c625,U+c628,U+c62c-c62e,U+c630,U+c633-c634;
+}
+
+/* jua-79 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-79.woff2) format('woff2');
+  unicode-range: U+c635,U+c637,U+c639,U+c63b,U+c640-c641,U+c644,U+c648,U+c650-c651,U+c653-c655,U+c65c-c65d,U+c660,U+c66c,U+c66f,U+c671,U+c678;
+}
+
+/* jua-80 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-80.woff2) format('woff2');
+  unicode-range: U+c679,U+c67c,U+c680,U+c688-c689,U+c68b,U+c68d,U+c694-c695,U+c698,U+c69c,U+c6a4-c6a5,U+c6a7,U+c6a9,U+c6b0-c6b1,U+c6b4,U+c6b8-c6b9;
+}
+
+/* jua-81 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-81.woff2) format('woff2');
+  unicode-range: U+c6ba,U+c6c0-c6c1,U+c6c3,U+c6c5,U+c6cc-c6cd,U+c6d0,U+c6d4,U+c6dc-c6dd,U+c6e0-c6e1,U+c6e8-c6e9,U+c6ec,U+c6f0,U+c6f8-c6f9,U+c6fd;
+}
+
+/* jua-82 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-82.woff2) format('woff2');
+  unicode-range: U+c704-c705,U+c708,U+c70c,U+c714-c715,U+c717,U+c719,U+c720-c721,U+c724,U+c728,U+c730-c731,U+c733,U+c735,U+c737,U+c73c-c73d,U+c740;
+}
+
+/* jua-83 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-83.woff2) format('woff2');
+  unicode-range: U+c744,U+c74a,U+c74c-c74d,U+c74f,U+c751-c758,U+c75c,U+c760,U+c768,U+c76b,U+c774-c775,U+c778;
+}
+
+/* jua-84 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-84.woff2) format('woff2');
+  unicode-range: U+c77c-c77e,U+c783-c785,U+c787-c78a,U+c78e,U+c790-c791,U+c794,U+c796-c798,U+c79a,U+c7a0-c7a1;
+}
+
+/* jua-85 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-85.woff2) format('woff2');
+  unicode-range: U+c7a3-c7a6,U+c7ac-c7ad,U+c7b0,U+c7b4,U+c7bc-c7bd,U+c7bf-c7c1,U+c7c8-c7c9,U+c7cc,U+c7ce,U+c7d0,U+c7d8,U+c7dd;
+}
+
+/* jua-86 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-86.woff2) format('woff2');
+  unicode-range: U+c7e4,U+c7e8,U+c7ec,U+c800-c801,U+c804,U+c808,U+c80a,U+c810-c811,U+c813,U+c815-c816,U+c81c-c81d,U+c820,U+c824,U+c82c-c82d,U+c82f;
+}
+
+/* jua-87 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-87.woff2) format('woff2');
+  unicode-range: U+c831,U+c838,U+c83c,U+c840,U+c848-c849,U+c84c-c84d,U+c854,U+c870-c871,U+c874,U+c878,U+c87a,U+c880-c881,U+c883,U+c885-c887;
+}
+
+/* jua-88 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-88.woff2) format('woff2');
+  unicode-range: U+c88b-c88d,U+c894,U+c89d,U+c89f,U+c8a1,U+c8a8,U+c8bc-c8bd,U+c8c4,U+c8c8,U+c8cc,U+c8d4-c8d5,U+c8d7,U+c8d9,U+c8e0-c8e1,U+c8e4;
+}
+
+/* jua-89 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-89.woff2) format('woff2');
+  unicode-range: U+c8f5,U+c8fc-c8fd,U+c900,U+c904-c906,U+c90c-c90d,U+c90f,U+c911,U+c918,U+c92c,U+c934,U+c950-c951,U+c954,U+c958,U+c960-c961;
+}
+
+/* jua-90 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-90.woff2) format('woff2');
+  unicode-range: U+c963,U+c96c,U+c970,U+c974,U+c97c,U+c988-c989,U+c98c,U+c990,U+c998-c999,U+c99b,U+c99d,U+c9c0-c9c1,U+c9c4,U+c9c7-c9c8,U+c9ca,U+c9d0;
+}
+
+/* jua-91 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-91.woff2) format('woff2');
+  unicode-range: U+c9d1,U+c9d3,U+c9d5-c9d6,U+c9d9-c9da,U+c9dc-c9dd,U+c9e0,U+c9e2,U+c9e4,U+c9e7,U+c9ec-c9ed,U+c9ef-c9f1,U+c9f8-c9f9,U+c9fc;
+}
+
+/* jua-92 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-92.woff2) format('woff2');
+  unicode-range: U+ca00,U+ca08-ca09,U+ca0b-ca0d,U+ca14,U+ca18,U+ca25,U+ca29,U+ca4c-ca4d,U+ca50,U+ca54,U+ca5c-ca5d,U+ca5f-ca61,U+ca68;
+}
+
+/* jua-93 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-93.woff2) format('woff2');
+  unicode-range: U+ca7d,U+ca84,U+ca98,U+cabc-cabd,U+cac0,U+cac4,U+cacc-cacd,U+cacf,U+cad1,U+cad3,U+cad8-cad9,U+cae0,U+caec,U+caf4,U+cb08,U+cb10,U+cb14;
+}
+
+/* jua-94 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-94.woff2) format('woff2');
+  unicode-range: U+cb18,U+cb20-cb21,U+cb41,U+cb48-cb49,U+cb4c,U+cb50,U+cb58-cb59,U+cb5d,U+cb64,U+cb78-cb79,U+cb9c,U+cbb8,U+cbd4,U+cbe4,U+cbe7,U+cbe9;
+}
+
+/* jua-95 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-95.woff2) format('woff2');
+  unicode-range: U+cc0c-cc0d,U+cc10,U+cc14,U+cc1c-cc1d,U+cc21-cc22,U+cc27-cc29,U+cc2c,U+cc2e,U+cc30,U+cc38-cc39,U+cc3b-cc3e;
+}
+
+/* jua-96 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-96.woff2) format('woff2');
+  unicode-range: U+cc44-cc45,U+cc48,U+cc4c,U+cc54-cc55,U+cc57-cc59,U+cc60,U+cc64,U+cc66,U+cc68,U+cc70-cc71,U+cc75,U+cc98-cc99,U+cc9c,U+cca0;
+}
+
+/* jua-97 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-97.woff2) format('woff2');
+  unicode-range: U+cca8-cca9,U+ccab-ccad,U+ccb4-ccb5,U+ccb8,U+ccbc,U+ccc4-ccc5,U+ccc7,U+ccc9,U+ccd0,U+ccd4,U+cce4,U+ccec,U+ccf0,U+cd01,U+cd08;
+}
+
+/* jua-98 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-98.woff2) format('woff2');
+  unicode-range: U+cd09,U+cd0c,U+cd10,U+cd18-cd19,U+cd1b,U+cd1d,U+cd24,U+cd28,U+cd2c,U+cd39,U+cd5c,U+cd60,U+cd64,U+cd6c-cd6d,U+cd6f,U+cd71,U+cd78,U+cd88;
+}
+
+/* jua-99 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-99.woff2) format('woff2');
+  unicode-range: U+cd94-cd95,U+cd98,U+cd9c,U+cda4-cda5,U+cda7,U+cda9,U+cdb0,U+cdc4,U+cdcc,U+cdd0,U+cde8,U+cdec,U+cdf0,U+cdf8-cdf9,U+cdfb,U+cdfd,U+ce04;
+}
+
+/* jua-100 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-100.woff2) format('woff2');
+  unicode-range: U+ce08,U+ce0c,U+ce14,U+ce19,U+ce20-ce21,U+ce24,U+ce28,U+ce30-ce31,U+ce33,U+ce35,U+ce58-ce59,U+ce5c,U+ce5f-ce61,U+ce68-ce69;
+}
+
+/* jua-101 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-101.woff2) format('woff2');
+  unicode-range: U+ce6b,U+ce6d,U+ce74-ce75,U+ce78,U+ce7c,U+ce84-ce85,U+ce87,U+ce89,U+ce90-ce91,U+ce94,U+ce98,U+cea0-cea1,U+cea3-cea5,U+ceac;
+}
+
+/* jua-102 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-102.woff2) format('woff2');
+  unicode-range: U+cead,U+cec1,U+cee4-cee5,U+cee8,U+ceeb-ceec,U+cef4-cef5,U+cef7-cef9,U+cf00-cf01,U+cf04,U+cf08,U+cf10-cf11,U+cf13,U+cf15;
+}
+
+/* jua-103 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-103.woff2) format('woff2');
+  unicode-range: U+cf1c,U+cf20,U+cf24,U+cf2c-cf2d,U+cf2f-cf31,U+cf38,U+cf54-cf55,U+cf58,U+cf5c,U+cf64-cf65,U+cf67,U+cf69,U+cf70-cf71,U+cf74;
+}
+
+/* jua-104 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-104.woff2) format('woff2');
+  unicode-range: U+cf78,U+cf80,U+cf85,U+cf8c,U+cfa1,U+cfa8,U+cfb0,U+cfc4,U+cfe0-cfe1,U+cfe4,U+cfe8,U+cff0-cff1,U+cff3,U+cff5,U+cffc,U+d000,U+d004,U+d011;
+}
+
+/* jua-105 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-105.woff2) format('woff2');
+  unicode-range: U+d018,U+d02d,U+d034-d035,U+d038,U+d03c,U+d044-d045,U+d047,U+d049,U+d050,U+d054,U+d058,U+d060,U+d06c-d06d,U+d070,U+d074,U+d07c-d07d;
+}
+
+/* jua-106 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-106.woff2) format('woff2');
+  unicode-range: U+d081,U+d0a4-d0a5,U+d0a8,U+d0ac,U+d0b4-d0b5,U+d0b7,U+d0b9,U+d0c0-d0c1,U+d0c4,U+d0c8-d0c9,U+d0d0-d0d1,U+d0d3-d0d5,U+d0dc;
+}
+
+/* jua-107 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-107.woff2) format('woff2');
+  unicode-range: U+d0dd,U+d0e0,U+d0e4,U+d0ec-d0ed,U+d0ef-d0f1,U+d0f8,U+d10d,U+d130-d131,U+d134,U+d138,U+d13a,U+d140-d141,U+d143-d145;
+}
+
+/* jua-108 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-108.woff2) format('woff2');
+  unicode-range: U+d14c-d14d,U+d150,U+d154,U+d15c-d15d,U+d15f,U+d161,U+d168,U+d16c,U+d17c,U+d184,U+d188,U+d1a0-d1a1,U+d1a4,U+d1a8,U+d1b0-d1b1,U+d1b3;
+}
+
+/* jua-109 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-109.woff2) format('woff2');
+  unicode-range: U+d1b5,U+d1ba,U+d1bc,U+d1c0,U+d1d8,U+d1f4,U+d1f8,U+d207,U+d209,U+d210,U+d22c-d22d,U+d230,U+d234,U+d23c-d23d,U+d23f,U+d241,U+d248,U+d25c;
+}
+
+/* jua-110 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-110.woff2) format('woff2');
+  unicode-range: U+d264,U+d280-d281,U+d284,U+d288,U+d290-d291,U+d295,U+d29c,U+d2a0,U+d2a4,U+d2ac,U+d2b1,U+d2b8-d2b9,U+d2bc,U+d2bf-d2c0,U+d2c2,U+d2c8;
+}
+
+/* jua-111 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-111.woff2) format('woff2');
+  unicode-range: U+d2c9,U+d2cb,U+d2d4,U+d2d8,U+d2dc,U+d2e4-d2e5,U+d2f0-d2f1,U+d2f4,U+d2f8,U+d300-d301,U+d303,U+d305,U+d30c-d30e,U+d310,U+d314;
+}
+
+/* jua-112 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-112.woff2) format('woff2');
+  unicode-range: U+d316,U+d31c-d31d,U+d31f-d321,U+d325,U+d328-d329,U+d32c,U+d330,U+d338-d339,U+d33b-d33d,U+d344-d345,U+d37c-d37d;
+}
+
+/* jua-113 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-113.woff2) format('woff2');
+  unicode-range: U+d380,U+d384,U+d38c-d38d,U+d38f-d391,U+d398-d399,U+d39c,U+d3a0,U+d3a8-d3a9,U+d3ab,U+d3ad,U+d3b4,U+d3b8,U+d3bc,U+d3c4-d3c5;
+}
+
+/* jua-114 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-114.woff2) format('woff2');
+  unicode-range: U+d3c8-d3c9,U+d3d0,U+d3d8,U+d3e1,U+d3e3,U+d3ec-d3ed,U+d3f0,U+d3f4,U+d3fc-d3fd,U+d3ff,U+d401,U+d408-d409,U+d41d,U+d440,U+d444,U+d45c;
+}
+
+/* jua-115 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-115.woff2) format('woff2');
+  unicode-range: U+d460,U+d464,U+d46d,U+d46f,U+d478-d479,U+d47c,U+d47f-d480,U+d482,U+d488-d489,U+d48b,U+d48d,U+d494,U+d4a9,U+d4cc,U+d4d0,U+d4d4,U+d4dc;
+}
+
+/* jua-116 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-116.woff2) format('woff2');
+  unicode-range: U+d4df,U+d4e8,U+d4ec,U+d4f0,U+d4f8,U+d4fb,U+d4fd,U+d504,U+d508,U+d50c,U+d514-d515,U+d517,U+d53c-d53d,U+d540,U+d544,U+d54c-d54d,U+d54f;
+}
+
+/* jua-117 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-117.woff2) format('woff2');
+  unicode-range: U+d551,U+d558-d559,U+d55c,U+d560-d561,U+d565,U+d568-d569,U+d56b,U+d56d,U+d574-d575,U+d578,U+d57c,U+d584-d585,U+d587-d589;
+}
+
+/* jua-118 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-118.woff2) format('woff2');
+  unicode-range: U+d590,U+d5a5,U+d5c8-d5c9,U+d5cc,U+d5d0,U+d5d2,U+d5d8-d5d9,U+d5db,U+d5dd,U+d5e4-d5e5,U+d5e8,U+d5ec,U+d5f4-d5f5,U+d5f7,U+d5f9,U+d600;
+}
+
+/* jua-119 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-119.woff2) format('woff2');
+  unicode-range: U+d601,U+d604,U+d608,U+d610-d611,U+d613-d615,U+d61c,U+d620,U+d624,U+d62d,U+d638-d639,U+d63c,U+d640,U+d645,U+d648-d649,U+d64b;
+}
+
+/* jua-120 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-120.woff2) format('woff2');
+  unicode-range: U+d64d,U+d651,U+d654-d655,U+d658,U+d65c,U+d667,U+d669,U+d670-d671,U+d674,U+d683,U+d685,U+d68c-d68d,U+d690,U+d694,U+d69d,U+d69f,U+d6a1;
+}
+
+/* jua-121 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-121.woff2) format('woff2');
+  unicode-range: U+d6a8,U+d6ac,U+d6b0,U+d6b9,U+d6bb,U+d6c4-d6c5,U+d6c8,U+d6cc,U+d6d1,U+d6d4,U+d6d7,U+d6d9,U+d6e0,U+d6e4,U+d6e8,U+d6f0,U+d6f5,U+d6fc-d6fd;
+}
+
+/* jua-122 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-122.woff2) format('woff2');
+  unicode-range: U+d700,U+d704,U+d711,U+d718-d719,U+d71c,U+d720,U+d728-d729,U+d72b,U+d72d,U+d734-d735,U+d738,U+d73c,U+d744,U+d747,U+d749,U+d750-d751;
+}
+
+/* jua-123 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-123.woff2) format('woff2');
+  unicode-range: U+d754,U+d756-d759,U+d760-d761,U+d763,U+d765,U+d769,U+d76c,U+d770,U+d774,U+d77c-d77d,U+d781,U+d788-d789,U+d78c,U+d790;
+}
+
+/* jua-124 */
+@font-face {
+  font-family: 'Jua';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/fonts/jua/jua-124.woff2) format('woff2');
+  unicode-range: U+d798-d799,U+d79b,U+d79d;
+}

@@ -37,6 +37,7 @@
 | `PhotoMeta.evidence` | 없음 | 문장 ≤5개·200자 | 자동 연결 근거. 직접 연결하면 비워요 |
 | `Preferences.photoMatch` | `{distanceM:150, minutes:90}` | 정수 10~2000m·1~720분. 숫자로 못 읽으면(NaN·null·빈 문자열) 기본값, 범위 밖이면 범위 안으로. 통째로 틀리면 기본값 | 사진 연결 기준 |
 | `Preferences.homeLayout` | 없음(= 기본 배치) | `{version, desktop[{id, visible, size: S·M·L}], mobile[{id, visible}]}`, 목록마다 ≤40개. 틀린 항목은 버리고, 통째로 틀리면 이 값만 버려요(다른 설정은 살아요). 모르는 id는 버리고 빠진 카드는 끝에 보이게 붙여요. 기본 배치와 같으면 저장하지 않아요(`undefined`) | 홈 편집 배치(이 기기, 5회차). 슬라이드쇼 속도·자동 재생·맞춤·고른 여행은 스키마가 아니라 localStorage `ttotteona:home-photos:v1`에 둬요 |
+| `Preferences.displayFont` | 없음(= `gamja`) | `gamja`·`jua`·`body`. 다른 값이면 이 값만 버려요(`undefined`, 다른 설정은 살아요) | 이름 서체(5회차, 이 기기). 첫 화면 깜빡임을 막으려고 localStorage `ttotteona:display-font`에도 같이 두고 `boot.ts`가 그리기 전에 읽어요 |
 | `Preferences.notifications.readIds` | `[]` | 문자열 ≤160자, 최근 300개 | 알림함에서 읽은 알림 id |
 | `SharedItinerary.tripId` | 없음 | id | 이 기기에서 내놓은 공유본의 원래 여행. 같은 여행을 다시 내놓으면 토큰을 유지하고 내용만 바꿔요. **서버로는 보내지 않아요**(클라우드 publish에서 빼고, 결과를 기기에 남길 때만 붙여요) |
 

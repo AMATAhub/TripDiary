@@ -285,6 +285,8 @@ export const preferencesSchema = z.object({
     .catch(() => ({ distanceM: PHOTO_MATCH_LIMITS.distanceM.default, minutes: PHOTO_MATCH_LIMITS.minutes.default })),
   /** 홈 카드 배치(홈 편집, 이 기기). 없으면 기본 배치. 형식이 통째로 틀리면 버리고 기본 배치로 봐요(설정의 나머지는 살려요). src/domain/homeLayout.ts */
   homeLayout: homeLayoutSchema.optional().catch(undefined),
+  /** 디스플레이 서체(고유명사). 없거나 모르는 값이면 기본(Gamja Flower). 이 기기의 선택이고, 앱 코드보다 먼저 읽도록 localStorage `ttotteona:display-font`에도 적어요. */
+  displayFont: z.enum(['gamja', 'jua', 'body']).optional().catch(undefined),
   updatedAt: zIso.default('1970-01-01T00:00:00.000Z'),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;

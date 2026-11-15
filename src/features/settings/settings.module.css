@@ -301,3 +301,45 @@
 .tabs [role="tab"] {
   min-height: 44px;
 }
+.fontPicker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.fontOption {
+  display: block;
+  position: relative;
+  cursor: pointer;
+}
+.fontCard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  height: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-field);
+  background: var(--nav-track);
+  border: 2px solid transparent;
+  color: var(--ink-2);
+}
+.fontOption input:checked + .fontCard {
+  background: var(--glass-chip);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.fontOption input:focus-visible + .fontCard {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.fontSample {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  text-transform: uppercase;
+}
+.fontName {
+  font-size: 13px;
+  font-weight: 700;
+}
