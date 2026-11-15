@@ -408,6 +408,7 @@
   gap: 5px;
 }
 .savedQuick {
+  flex-wrap: wrap;
   display: flex;
   align-items: flex-end;
   gap: 8px;

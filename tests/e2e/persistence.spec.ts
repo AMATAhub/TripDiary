@@ -1,5 +1,14 @@
 import { debugReady, expect, openDebug, openWith, test } from './fixtures';
 
+/** 좁은 화면에서는 홈 달력이 요약으로 접혀 있어요 → 여행 칩을 확인하기 전에 펼쳐요. 넓은 화면에서는 아무 일도 하지 않아요. */
+async function showCalendar(page: import('@playwright/test').Page): Promise<void> {
+  const section = page.locator('section[aria-labelledby="home-calendar"]');
+  await expect(section).toBeVisible();
+  const toggle = section.getByRole('button', { name: '달력 펼치기' });
+  if (await toggle.isVisible()) await toggle.click();
+}
+
+
 type Api = {
   store: {
     getState: () => { trips: { id: string; name: string }[]; photos: unknown[]; preferences: { theme: string } };
@@ -50,10 +59,12 @@ test.describe('저장과 새로고침', () => {
 
   test('다른 탭에서 바꾼 내용이 열려 있는 탭에 반영돼요 (BroadcastChannel)', async ({ page, context }) => {
     await openWith(page, 4);
+    await showCalendar(page);
     await expect(page.locator('section[aria-labelledby="home-calendar"]').getByRole('link', { name: /파리 가을 산책/ })).toBeVisible();
 
     const second = await context.newPage();
     await openDebug(second);
+    await showCalendar(second);
     await expect(second.locator('section[aria-labelledby="home-calendar"]').getByRole('link', { name: /파리 가을 산책/ })).toBeVisible();
 
     await second.evaluate(async () => {
@@ -61,6 +72,7 @@ test.describe('저장과 새로고침', () => {
       api.store.updateTrip('demo-paris', (t) => ({ ...t, name: '다른 탭에서 바꾼 이름' }));
       await api.store.flush();
     });
+    await showCalendar(page);
     await expect(page.locator('section[aria-labelledby="home-calendar"]').getByRole('link', { name: /다른 탭에서 바꾼 이름/ })).toBeVisible();
     await expect(page.getByText('다른 탭에서 바꾼 이름').first()).toBeVisible();
   });
@@ -74,6 +86,7 @@ test.describe('저장과 새로고침', () => {
       await api.store.clearAll();
       await api.store.repository.setMeta('first-run-done', true);
     });
+    await showCalendar(page);
     await expect(page.locator('section[aria-labelledby="home-calendar"]').getByRole('link', { name: '첫 여행 놓기' })).toBeVisible();
   });
 });
@@ -96,6 +109,7 @@ test.describe('저장 실패 장애 주입', () => {
     await debugReady(page);
     expect(await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips.find((t) => t.id === 'demo-paris')?.name)).toBe('파리 가을 산책');
     expect(await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips.length)).toBe(5);
+    await showCalendar(page);
     await expect(page.locator('section[aria-labelledby="home-calendar"]').getByRole('link', { name: /파리 가을 산책/ })).toBeVisible();
   });
 

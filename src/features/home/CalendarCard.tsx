@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
 import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { addMonths, dateInTimeZone, deviceTimeZone, formatDate, formatRangeShort, parseDate } from '@/domain/date';
 import { defaultTimelineStart, layoutTimeline, timelineWindow, tripCoverRef, tripStatus } from '@/domain/trip';
-import { Card, CardHead, Cover, IconButton, SelectField, cx } from '@/ui';
+import { Button, Card, CardHead, Cover, IconButton, SelectField, cx } from '@/ui';
 import styles from './home.module.css';
 
 const LANE_HEIGHT = 46;
@@ -62,6 +62,17 @@ export function CalendarCard() {
   // 좁은 화면에서는 칩이 더 넓은 비율을 차지해요 → 겹침 계산도 그 폭으로.
   // 데스크톱(1280)에서도 여행 이름이 잘리지 않게 한 칸의 31%를 써요(칸이 좁으면 사진 썸네일을 숨겨요 — home.module.css).
   const chipSpan = narrow ? 0.4 : 0.31;
+  // 좁은 화면에서는 기본으로 접어 요약만 보여 줘요(다음 여행 카드 같은 주요 동작이 먼저 보이게). 펼침은 이 화면에서만 기억해요.
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
+  const expanded = !narrow || open;
+  const upcoming = useMemo(
+    () => trips.filter((trip) => { const status = tripStatus(trip, now); return status === 'upcoming' || status === 'ongoing'; }).sort((a, b) => a.startDate.localeCompare(b.startDate)),
+    [trips, now],
+  );
+  const nextTrip = upcoming[0];
+  const nextStart = nextTrip ? parseDate(nextTrip.startDate) : null;
+  const summary = nextTrip && nextStart ? `다가오는 여행 ${upcoming.length}개 · 다음: ${nextTrip.name} ${nextStart.m}/${nextStart.d}` : '다가오는 여행이 없어요';
   const capacity = useLaneCapacity();
   const chips = useMemo(() => nudgeOverlaps(layoutTimeline(trips, window, chipSpan, capacity.lanes), chipSpan), [trips, window, chipSpan, capacity.lanes]);
   const first = window.months[0];
@@ -92,7 +103,7 @@ export function CalendarCard() {
         title="캘린더"
         id="home-calendar"
         right={
-          <SelectField
+          expanded ? <SelectField
             label="연도 선택"
             hideLabel
             className={styles.headSelect}
@@ -103,9 +114,18 @@ export function CalendarCard() {
               setStart(formatDate({ y: next, m: first?.month ?? 1, d: 1 }));
             }}
             options={yearOptions}
-          />
+          /> : null
         }
       />
+      {narrow ? (
+        <div className={styles.calendarSummary} data-collapsed={!expanded}>
+          {!expanded ? <p className={styles.calendarSummaryText}>{summary}</p> : null}
+          <Button variant="ghost" size="sm" icon={expanded ? ChevronUp : ChevronDown} aria-expanded={expanded} aria-controls={bodyId} onClick={() => setOpen(!expanded)}>
+            {expanded ? '달력 접기' : '달력 펼치기'}
+          </Button>
+        </div>
+      ) : null}
+      <div id={bodyId} hidden={!expanded} className={styles.calendarBody}>
       <div className={styles.period}>
         <IconButton icon={ChevronLeft} label="이전 6개월" variant="bare" size="sm" onClick={() => move(-6)} />
         <p className={styles.periodLabel} aria-live="polite">
@@ -155,6 +175,7 @@ export function CalendarCard() {
             날짜별 달력
           </Link>
         </div>
+      </div>
       </div>
     </Card>
   );

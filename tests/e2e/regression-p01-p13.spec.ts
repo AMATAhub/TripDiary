@@ -14,6 +14,15 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { debugReady, expect, flushStore, openDebug, openWith, pickDecemberRange, reset, settleLayout, test } from './fixtures';
 
+/** 좁은 화면에서는 홈 달력이 요약으로 접혀 있어요 → 여행 칩을 확인하기 전에 펼쳐요. 넓은 화면에서는 아무 일도 하지 않아요. */
+async function showCalendar(page: import('@playwright/test').Page): Promise<void> {
+  const section = page.locator('section[aria-labelledby="home-calendar"]');
+  await expect(section).toBeVisible();
+  const toggle = section.getByRole('button', { name: '달력 펼치기' });
+  if (await toggle.isVisible()) await toggle.click();
+}
+
+
 const PORT = Number(process.env.E2E_PORT ?? 4173);
 const DIST = join(process.cwd(), PORT === 4173 ? 'dist' : `.e2e/${PORT}`);
 
@@ -615,5 +624,6 @@ test('P13: 초기화 전에 기록 내려받기를 누르면 내 여행이 들�
 test('P13: 빈 여행장 초기화 뒤에는 홈이 다음 행동을 보여줘요', async ({ page }) => {
   await openDebug(page);
   await reset(page);
+  await showCalendar(page);
   await expect(page.locator('section[aria-labelledby="home-calendar"]').getByRole('link', { name: '첫 여행 놓기' })).toBeVisible();
 });

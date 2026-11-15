@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { CalendarPlus, ChevronDown, EyeOff, Lock, MapPin, Trash2, TriangleAlert } from 'lucide-react';
-import { type LocalDate, eachDate, formatMonthDay, weekdayKo, formatDayNumber } from '@/domain/date';
+import { CalendarPlus, ChevronDown, CornerUpRight, Repeat2, EyeOff, Lock, MapPin, Trash2, TriangleAlert } from 'lucide-react';
+import { type LocalDate, eachDate, formatMonthDay, parseDate, weekdayKo, formatDayNumber } from '@/domain/date';
 import { FAR_PLACE_CHIP, placesFarFromDestinations } from '@/domain/destinationFit';
 import { type UnplacedPlace, priorityLabel } from '@/domain/schedule';
 import { sortSchedule } from '@/domain/trip';
@@ -53,6 +53,13 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
   const detailsId = `place-details-${place.id}`;
   const dates = eachDate(trip.startDate, trip.endDate);
   const date = dates.includes(targetDate) ? targetDate : (dates[0] ?? trip.startDate);
+  // 이미 일정에 있는 장소: 어디에 있는지 보여 주고 '옮기기'(기존 일정의 날짜 변경)와 '한 번 더 넣기'(다시 들르기)를 나눠요
+  const first = items[0];
+  const slot = (value: { date: LocalDate; start: string }) => {
+    const { m, d } = parseDate(value.date);
+    return `${m}/${d} ${value.start}`;
+  };
+  const where = first ? `${slot(first)}${items.length > 1 ? ` 외 ${items.length - 1}` : ''}` : '';
 
   return (
     <li id={`place-${place.id}`} className={cx(styles.savedCard, selected && styles.savedCardSelected)}>
@@ -104,6 +111,7 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
         {place.lat === undefined ? <Chip variant="dashed">좌표 없음</Chip> : null}
       </div>
       {unplaced ? <p className={styles.unplacedInline}>{unplaced.message}</p> : null}
+      {first ? <p className={styles.fineNote}>이미 일정에 있어요: {where}</p> : null}
       <div className={styles.savedQuick}>
         <SelectField
           label={`${place.name} 넣을 날짜`}
@@ -113,9 +121,20 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
           options={dates.map((value, index) => ({ value, label: `${formatDayNumber(index + 1)} · ${formatMonthDay(value)} ${weekdayKo(value)}` }))}
           className={styles.quickSelect}
         />
-        <Button size="sm" icon={CalendarPlus} onClick={() => actions.addToSchedule(place.id, date)}>
-          일정에 넣기
-        </Button>
+        {first ? (
+          <>
+            <Button size="sm" icon={CornerUpRight} disabled={first.date === date} aria-label={`${place.name} ${slot(first)} 일정을 선택한 날짜로 옮기기`} onClick={() => actions.moveToDate(first.id, date)}>
+              옮기기
+            </Button>
+            <Button size="sm" variant="quiet" icon={Repeat2} aria-label={`${place.name} 선택한 날짜에 한 번 더 넣기`} onClick={() => actions.addToSchedule(place.id, date)}>
+              한 번 더 넣기
+            </Button>
+          </>
+        ) : (
+          <Button size="sm" icon={CalendarPlus} onClick={() => actions.addToSchedule(place.id, date)}>
+            일정에 넣기
+          </Button>
+        )}
       </div>
       {open ? (
         <div id={detailsId} className={styles.savedDetails}>

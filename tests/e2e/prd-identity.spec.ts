@@ -527,6 +527,7 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     const estimated = row(page, '메이지 신궁');
     await expect(estimated).toContainText(/이동 \d+분/);
     await expect(estimated.getByText('추정', { exact: true })).toBeVisible();
+    await expect(estimated.getByText('직선거리 기준')).toBeVisible();
     const user = row(page, '시부야 스카이');
     await expect(user).toContainText('이동 40분');
     await expect(user.getByText('직접 입력', { exact: true })).toBeVisible();

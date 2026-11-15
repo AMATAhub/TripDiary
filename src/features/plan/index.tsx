@@ -211,7 +211,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
 
         <div className={styles.side}>
           <PlanMap trip={trip} date={tab === 'schedule' ? date : null} selectedId={selectedPlaceId} onSelect={(id) => select(id, true)} />
-          <ConflictPanel conflicts={conflicts} onOpen={openConflict} far={far} destinationNames={trip.destinations.map((destination) => destination.city).join('·')} />
+          <ConflictPanel trip={trip} conflicts={conflicts} onOpen={openConflict} far={far} destinationNames={trip.destinations.map((destination) => destination.city).join('·')} />
           <UnplacedPanel trip={trip} unplaced={background.unplaced} actions={actions} defaultDate={defaultDate} onSelect={(id) => select(id, true)} />
           <p className={styles.fineNote}>
             <Chip variant="dashed" className={styles.fineChip}>추정</Chip> 이동 시간은 직선거리로 계산해요. 직접 정한 시간은 그대로 둬요.

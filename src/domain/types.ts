@@ -70,6 +70,8 @@ export const placeSchema = z.object({
   note: z.string().max(LIMITS.memo).default(''),
   url: z.string().max(500).optional(),
   source: z.enum(['sample', 'manual', 'shared', 'provider']).default('manual'),
+  /** 장소 공급자(내장 목록 등) 안에서의 id. 같은 장소를 두 번 담지 않게 비교해요. 직접 입력한 장소에는 없어요. */
+  providerId: z.string().max(120).optional(),
   /** 공유에서 빼기 (원본 "민감한 위치"). 켜면 공유 일정에 이 장소와 그 일정이 들어가지 않아요. 없으면 false로 봐요. */
   shareExclude: z.boolean().optional(),
   updatedAt: zIso,

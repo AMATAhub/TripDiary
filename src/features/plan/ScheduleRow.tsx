@@ -65,7 +65,14 @@ export function ScheduleRow({ trip, item, place, conflicts, actions, selected, o
           ) : (
             <>
               <span>이동 {travel.minutes}분</span>
-              <Chip variant={travel.source === 'user' ? 'light' : 'dashed'}>{travel.source === 'user' ? '직접 입력' : '추정'}</Chip>
+              {travel.source === 'user' ? (
+                <Chip variant="light" title="직접 입력한 이동 시간이에요.">직접 입력</Chip>
+              ) : (
+                <>
+                  <Chip variant="dashed" title="두 장소의 직선거리로 어림한 시간이에요. 실제 길찾기·교통 결과가 아니에요.">추정</Chip>
+                  <span className={styles.fineNote}>직선거리 기준</span>
+                </>
+              )}
             </>
           )}
         </div>

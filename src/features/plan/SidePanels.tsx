@@ -1,19 +1,21 @@
 import { CalendarPlus, CircleAlert, CircleCheck, MapPinOff, TriangleAlert } from 'lucide-react';
 import { type LocalDate, formatMonthDay } from '@/domain/date';
 import { type FarPlace, farPlacesMessage } from '@/domain/destinationFit';
-import type { Conflict, UnplacedPlace } from '@/domain/schedule';
+import { type Conflict, type UnplacedPlace, hoursUnconfirmed } from '@/domain/schedule';
 import type { Trip } from '@/domain/types';
 import { Card, CardHead, Chip, Icon, IconButton } from '@/ui';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
 
 /** 확인이 필요한 점 목록. 누르면 그 일정으로 가요. */
-export function ConflictPanel({ conflicts, onOpen, far = [], destinationNames = '' }: { conflicts: readonly Conflict[]; onOpen: (conflict: Conflict) => void; far?: readonly FarPlace[]; destinationNames?: string }) {
+export function ConflictPanel({ conflicts, onOpen, far = [], destinationNames = '', trip }: { conflicts: readonly Conflict[]; onOpen: (conflict: Conflict) => void; far?: readonly FarPlace[]; destinationNames?: string; trip?: Trip }) {
   const errors = conflicts.filter((conflict) => conflict.severity === 'error').length;
   const warns = conflicts.length - errors;
   // 목적지에서 먼 장소 안내(P17)도 확인할 점이에요: 머리 칩이 "없음"이라고 하지 않게 "알림 n"으로 세요
   const notices = far.length > 0 ? 1 : 0;
-  const summary = [errors > 0 ? `충돌 ${errors}` : '', warns > 0 ? `확인 필요 ${warns}` : '', notices > 0 ? `알림 ${notices}` : ''].filter(Boolean).join(' · ');
+  // 일정에 들어간 장소 중 영업시간을 모르는 곳(장소 수). 충돌·확인 필요와 따로 세요.
+  const unconfirmed = trip ? new Set(trip.schedule.filter((item) => hoursUnconfirmed(trip.places.find((place) => place.id === item.placeId))).map((item) => item.placeId)).size : 0;
+  const summary = [errors > 0 ? `충돌 ${errors}` : '', warns > 0 ? `확인 필요 ${warns}` : '', unconfirmed > 0 ? `영업시간 확인 ${unconfirmed}` : '', notices > 0 ? `알림 ${notices}` : ''].filter(Boolean).join(' · ');
   return (
     <Card labelledBy="plan-conflicts">
       <CardHead
@@ -23,7 +25,9 @@ export function ConflictPanel({ conflicts, onOpen, far = [], destinationNames = 
         right={summary ? <Chip variant="warn">{summary}</Chip> : <Chip variant="lime">없음</Chip>}
       />
       {conflicts.length === 0 ? (
-        <p className={styles.fineNote}>겹치는 일정, 모자란 이동 시간, 영업시간 밖 일정이 없어요.</p>
+        <p className={styles.fineNote}>
+          {unconfirmed > 0 ? `겹치는 일정·모자란 이동 시간은 없어요. 영업시간을 모르는 곳이 ${unconfirmed}곳 있어요.` : '겹치는 일정, 모자란 이동 시간, 영업시간 밖 일정이 없어요.'}
+        </p>
       ) : (
         <ul className={styles.conflictList}>
           {conflicts.map((conflict) => (
@@ -42,6 +46,7 @@ export function ConflictPanel({ conflicts, onOpen, far = [], destinationNames = 
           ))}
         </ul>
       )}
+      {conflicts.length > 0 && unconfirmed > 0 ? <p className={styles.fineNote}>영업시간을 모르는 곳이 {unconfirmed}곳 있어요.</p> : null}
       {far.length > 0 ? <p className={styles.fineNote}>{farPlacesMessage(far, destinationNames)}</p> : null}
     </Card>
   );

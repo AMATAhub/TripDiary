@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { cx } from './primitives';
 import styles from './ui.module.css';
 
@@ -11,8 +11,10 @@ export interface RoutePoint {
 /**
  * 경로선이 있는 미니 지도 (벡터, 타일 서버 없음).
  * 좌표를 카드 크기에 맞춰 놓고 점선 경로와 번호 점을 그려요.
+ * 실제 길·지형은 그리지 않는 도식이에요(계획 화면의 지도가 실제 길). 장소가 2곳 이상이면 그 사실을 작은 글씨로 밝혀요.
  */
 export function RouteMap({ points, className, label }: { points: readonly RoutePoint[]; className?: string; label: string }) {
+  const noteId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 200, h: 140 });
   useEffect(() => {
@@ -50,29 +52,13 @@ export function RouteMap({ points, className, label }: { points: readonly RouteP
     }));
   }, [points, W, H]);
 
+  const schematic = layout.length > 1;
   const path = layout.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
 
   return (
     <div className={cx(styles.mapWrap, className)} ref={wrapRef}>
-      <svg className={styles.mapSvg} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={label}>
+      <svg className={styles.mapSvg} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={label} aria-describedby={schematic ? noteId : undefined}>
         <rect width={W} height={H} fill="var(--map-land)" />
-        {/* 장식용 길 무늬 */}
-        <svg x="0" y="0" width={W} height={H} viewBox="0 0 200 140" preserveAspectRatio="none">
-        <g className={styles.routeStreet} strokeWidth="5" fill="none">
-          <path d="M-10 34 L210 58" />
-          <path d="M-10 104 L210 82" />
-          <path d="M46 -10 L70 150" />
-          <path d="M150 -10 L128 150" />
-        </g>
-        <g className={styles.routeStreet} strokeWidth="2" fill="none">
-          <path d="M-10 70 L210 20" />
-          <path d="M96 -10 L104 150" />
-          <path d="M-10 128 L210 120" />
-          <path d="M178 -10 L186 150" />
-          <path d="M14 -10 L22 150" />
-        </g>
-        <path d="M-10 122 C40 96 70 138 120 112 S190 100 210 130 L210 150 L-10 150 Z" fill="var(--map-sea)" opacity="0.8" />
-        </svg>
         {layout.length > 1 ? <path d={path} className={styles.routeLine} /> : null}
         {layout.map((point, index) => (
           <g key={`${point.name}-${index}`}>
@@ -83,6 +69,11 @@ export function RouteMap({ points, className, label }: { points: readonly RouteP
           </g>
         ))}
       </svg>
+      {schematic ? (
+        <p className={styles.routeNote} id={noteId}>
+          경로 도식 · 실제 길과 달라요
+        </p>
+      ) : null}
       {layout.length === 0 ? <div className={styles.mapState}>장소를 담으면 경로가 그려져요</div> : null}
     </div>
   );

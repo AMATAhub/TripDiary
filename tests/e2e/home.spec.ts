@@ -46,8 +46,9 @@ test.describe('홈 (여행 4개)', () => {
     await expect(card(page, 'home-next').getByText(/D-/).first()).toBeVisible();
   });
 
-  test('캘린더 카드에 여행 칩이 올라와요', async ({ page }) => {
+  test('캘린더 카드에 여행 칩이 올라와요', async ({ page }, testInfo) => {
     await openWith(page, 4);
+    if (testInfo.project.name === 'mobile') await card(page, 'home-calendar').getByRole('button', { name: '달력 펼치기' }).click();
     await expect(card(page, 'home-calendar').getByRole('link', { name: /파리 가을 산책/ })).toBeVisible();
   });
 
@@ -95,12 +96,58 @@ test.describe('홈 (여행 4개)', () => {
   });
 });
 
+test.describe('홈 (4회차: 도식·달력 접기)', () => {
+  test('경로 미니 지도는 도식이라고 밝히고 가짜 길 무늬를 그리지 않아요', async ({ page }) => {
+    await openWith(page, 4);
+    const next = card(page, 'home-next');
+    const note = next.getByText('경로 도식 · 실제 길과 달라요');
+    await expect(note).toBeVisible();
+    const diagram = next.getByRole('img', { name: /경로 미리보기/ });
+    await expect(diagram).toHaveAccessibleDescription('경로 도식 · 실제 길과 달라요');
+    await expect(diagram.locator('svg')).toHaveCount(0);
+  });
+
+  test('좁은 화면에서 달력은 요약으로 접혀 있고 펼치기·접기 버튼으로 바뀌어요', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', '좁은 화면 전용');
+    await openWith(page, 4);
+    const calendar = card(page, 'home-calendar');
+    const toggle = calendar.getByRole('button', { name: '달력 펼치기' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(calendar.getByText(/^다가오는 여행 \d+개 · 다음: /)).toBeVisible();
+    await expect(calendar.getByRole('list', { name: '이 기간의 여행' })).toBeHidden();
+    // 다음 여행 카드가 달력보다 위에 있어요
+    const nextBox = await card(page, 'home-next').boundingBox();
+    const calBox = await calendar.boundingBox();
+    expect(nextBox && calBox && nextBox.y < calBox.y).toBe(true);
+    await toggle.click();
+    const opened = calendar.getByRole('button', { name: '달력 접기' });
+    await expect(opened).toHaveAttribute('aria-expanded', 'true');
+    await expect(calendar.getByRole('list', { name: '이 기간의 여행' })).toBeVisible();
+    await opened.click();
+    await expect(calendar.getByRole('button', { name: '달력 펼치기' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('넓은 화면에서는 달력 접기 버튼이 없어요', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', '데스크톱 전용');
+    await openWith(page, 4);
+    await expect(card(page, 'home-calendar').getByRole('button', { name: /달력 (펼치기|접기)/ })).toHaveCount(0);
+    await expect(card(page, 'home-calendar').getByRole('list', { name: '이 기간의 여행' })).toBeVisible();
+  });
+
+  test('저장 표시는 "이 기기에 저장됨"을 보여 줘요 (넓은 화면)', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', '데스크톱 전용');
+    await openWith(page, 4);
+    await expect(page.getByRole('status').getByText('이 기기에 저장됨')).toBeVisible();
+  });
+});
+
 test.describe('홈 (여행 0개)', () => {
-  test('디자인된 빈 상태: 점선 칩, 이곳으로 계획, 겹친 빈 카드, 0 통계', async ({ page }) => {
+  test('디자인된 빈 상태: 점선 칩, 이곳으로 계획, 겹친 빈 카드, 0 통계', async ({ page }, testInfo) => {
     await openWith(page, 0);
     for (const id of CARDS) await expect(card(page, id)).toBeVisible();
 
     const calendar = card(page, 'home-calendar');
+    if (testInfo.project.name === 'mobile') await calendar.getByRole('button', { name: '달력 펼치기' }).click();
     const dashed = calendar.getByRole('link', { name: '첫 여행 놓기' });
     await expect(dashed).toBeVisible();
     await expect(dashed).toHaveAttribute('href', '/trips/new');

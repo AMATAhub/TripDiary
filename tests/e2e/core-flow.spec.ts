@@ -3,6 +3,15 @@ import path from 'node:path';
 import type { BrowserContext, Locator, Page, TestInfo } from '@playwright/test';
 import { test as base, debugReady, expect, flushStore, openWith, reset } from './fixtures';
 
+/** 좁은 화면에서는 홈 달력이 요약으로 접혀 있어요 → 여행 칩을 확인하기 전에 펼쳐요. 넓은 화면에서는 아무 일도 하지 않아요. */
+async function showCalendar(page: import('@playwright/test').Page): Promise<void> {
+  const section = page.locator('section[aria-labelledby="home-calendar"]');
+  await expect(section).toBeVisible();
+  const toggle = section.getByRole('button', { name: '달력 펼치기' });
+  if (await toggle.isVisible()) await toggle.click();
+}
+
+
 /**
  * 핵심 흐름 한 바퀴 (PROMPT_FINAL "검증 (반드시)"의 자동 시나리오).
  * 빈 여행장 → 여행 만들기(한글 이름·달력 드래그·Asia/Tokyo) → 장소 4곳 → 추천 일정 적용 → 고정·끌어서 순서 바꾸기 → 충돌 안내
@@ -236,6 +245,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await page.reload();
     await debugReady(page);
     await settle(page);
+    await showCalendar(page);
     await expect(homeCard(page, 'home-calendar').getByRole('link', { name: '첫 여행 놓기' })).toBeVisible();
     await expect(mapStat(page, '여행한 날')).toHaveText('0');
     await expect(mapStat(page, '다녀온 나라')).toHaveText('0');
@@ -314,6 +324,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
 
     // ⑧ 홈: 캘린더 칩과 다음 여행 카드 (여행지 날짜 기준 D-day)
     await goHome(page);
+    await showCalendar(page);
     const chip = homeCard(page, 'home-calendar').getByRole('link', { name: new RegExp(`${TRIP_NAME}.*${dates.month}\\.3 – 6`) });
     await expect(chip).toBeVisible();
     const next = homeCard(page, 'home-next');
@@ -446,6 +457,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     // ⑯ 빈 여행장으로 초기화
     await reset(page);
     await goHome(page);
+    await showCalendar(page);
     await expect(homeCard(page, 'home-calendar').getByRole('link', { name: '첫 여행 놓기' })).toBeVisible();
     await expect(mapStat(page, '여행한 날')).toHaveText('0');
     await shot('reset-empty');
@@ -479,6 +491,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
       const again = reopened.pages()[0] ?? (await reopened.newPage());
       await again.goto('/');
       await settle(again);
+      await showCalendar(again);
       await expect(homeCard(again, 'home-calendar').getByRole('link', { name: new RegExp(`${TRIP_NAME}.*${dates.month}\\.3 – 6`) })).toBeVisible();
       await again.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '내 여행' }).click();
       await expect(again.getByRole('main')).toContainText(TRIP_NAME);

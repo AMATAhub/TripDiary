@@ -50,6 +50,8 @@
   }
   .slotNext { order: 1; height: 318px; }
   .slotCalendar { order: 2; height: 236px; }
+  /* 접힌 달력은 요약 한 줄만큼만 */
+  .slotCalendar:has([data-collapsed='true']) { height: auto; }
   .slotPast { order: 3; height: 330px; }
   .slotMap { order: 4; height: 330px; }
   .slotAccount { order: 5; height: 200px; }
@@ -111,6 +113,32 @@
     min-height: 40px;
     font-size: 16px;
   }
+}
+.calendarBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.calendarBody[hidden] {
+  display: none;
+}
+.calendarSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+}
+.calendarSummaryText {
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .period {
   display: flex;

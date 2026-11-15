@@ -179,6 +179,9 @@
   background: var(--ink-2);
   animation: save-pulse 1s ease-in-out infinite;
 }
+.saveIdleText {
+  font-weight: 500;
+}
 @keyframes save-pulse {
   50% { opacity: 0.35; }
 }
@@ -344,7 +347,8 @@
   }
   /* 좁은 화면: 경고는 아이콘 원(글자는 화면 낭독기·툴팁), "저장 중…"은 점만 */
   .saveAlertText,
-  .saveBusyText {
+  .saveBusyText,
+  .saveIdleText {
     position: absolute;
     width: 1px;
     height: 1px;

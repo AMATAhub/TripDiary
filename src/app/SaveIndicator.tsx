@@ -10,7 +10,7 @@ export const SAVING_VISIBLE_AFTER_MS = 300;
 
 /**
  * 상단 바 저장 상태 (PRD AC-ID2-6, §6 "저장 상태 점").
- * - 다 저장됨: 조용한 점 하나 + 화면 낭독기·툴팁 "이 기기에 저장됨"
+ * - 다 저장됨: 점 + 작은 글씨 "이 기기에 저장됨" (좁은 화면에서는 점 + 툴팁·화면 낭독기). 서버 저장이 아니라 이 기기에만 저장된다는 뜻이라 "동기화"로 읽히지 않게 해요.
  * - 저장이 오래 걸리면(300ms 넘게): "저장 중…"
  * - 저장 실패: 눈에 띄는 경고 + 설정 › 계정·보안으로 가는 링크
  * 포커스를 빼앗지 않아요(role="status"는 조용히 읽혀요).
@@ -52,7 +52,7 @@ export function SaveIndicator() {
       ) : (
         <span className={styles.saveIdle} title="이 기기에 저장됨">
           <span className={styles.saveDot} aria-hidden="true" />
-          <span className="sr-only">이 기기에 저장됨</span>
+          <span className={styles.saveIdleText}>이 기기에 저장됨</span>
         </span>
       )}
     </div>

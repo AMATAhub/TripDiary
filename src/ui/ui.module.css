@@ -668,7 +668,20 @@ a.chip {
   text-anchor: middle;
   dominant-baseline: central;
 }
-.routeStreet {
-  stroke: rgb(255 255 255 / 0.9);
-  stroke-linecap: round;
+.routeNote {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  max-width: calc(100% - 12px);
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink-2);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
 }

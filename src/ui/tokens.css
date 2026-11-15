@@ -8,8 +8,8 @@
   /* 층: 바다 사진 → 셸 → 카드 → 칩 */
   --glass-shell: rgb(222 236 248 / 0.64);
   --glass-shell-filter: blur(26px) saturate(1.3);
-  --glass-card: rgb(236 244 250 / 0.72);
-  --glass-card-strong: rgb(244 247 252 / 0.86);
+  --glass-card: rgb(236 244 250 / 0.88);
+  --glass-card-strong: rgb(244 247 252 / 0.94);
   --glass-chip: rgb(255 255 255 / 0.92);
   --glass-on-photo: rgb(16 28 38 / 0.62);
   --nav-track: rgb(228 240 248 / 0.8);
@@ -90,8 +90,8 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --glass-shell: rgb(18 34 44 / 0.6);
-  --glass-card: rgb(28 46 58 / 0.7);
-  --glass-card-strong: rgb(36 56 70 / 0.82);
+  --glass-card: rgb(28 46 58 / 0.88);
+  --glass-card-strong: rgb(36 56 70 / 0.94);
   --glass-chip: rgb(52 74 90 / 0.92);
   --glass-on-photo: rgb(10 20 28 / 0.55);
   --nav-track: rgb(12 26 36 / 0.6);

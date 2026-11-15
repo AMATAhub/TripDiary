@@ -163,13 +163,34 @@ export function candidateToPlace(candidate: PlaceCandidate, stamp: string, id: s
     image: candidate.image,
     note: (candidate.note ?? '').slice(0, 1000),
     url: candidate.url && /^https?:\/\//.test(candidate.url) ? candidate.url : undefined,
+    // 직접 입력(`manual:이름`)은 공급자 id가 아니라서 저장하지 않아요: 같은 이름의 목록 장소와 이름으로 비교돼요
+    providerId: candidate.providerId.startsWith('manual:') ? undefined : candidate.providerId.slice(0, 120),
     source: candidate.source,
     updatedAt: stamp,
   };
 }
 
-/** 이미 담은 장소인지 (이름·좌표가 같으면 같은 장소로 봐요) */
+/** 같은 장소로 볼 최대 거리(km) */
+const SAME_PLACE_KM = 0.15;
+
+/** 띄어쓰기·문장부호를 없앤 비교용 이름 ("대나무 숲" = "대나무숲") */
+export function placeNameKey(value: string): string {
+  return normalizeQuery(value).replace(/[\s\p{P}\p{S}]/gu, '');
+}
+
+/**
+ * 이미 담은 장소인지.
+ * 1) 둘 다 공급자 id가 있으면 id가 같을 때만 같은 장소(다르면 이름이 같아도 다른 장소)
+ * 2) 없으면 띄어쓰기·문장부호를 뺀 이름이 같고, 둘 다 좌표가 있으면 150m 안일 때 같은 장소.
+ *    좌표가 한쪽이라도 없으면 이름만 봐요. 이름만 같고 먼 곳은 합치지 않아요.
+ */
 export function isSaved(candidate: PlaceCandidate, places: readonly Place[]): Place | undefined {
-  const name = normalizeQuery(candidate.name);
-  return places.find((place) => normalizeQuery(place.name) === name && (candidate.lat === undefined || place.lat === undefined || Math.abs(place.lat - candidate.lat) < 0.002));
+  const key = placeNameKey(candidate.name);
+  return places.find((place) => {
+    const savedId = place.providerId;
+    if (savedId && candidate.providerId && !candidate.providerId.startsWith('manual:')) return savedId === candidate.providerId;
+    if (placeNameKey(place.name) !== key) return false;
+    if (candidate.lat === undefined || candidate.lng === undefined || place.lat === undefined || place.lng === undefined) return true;
+    return haversineKm({ lat: candidate.lat, lng: candidate.lng }, { lat: place.lat, lng: place.lng }) <= SAME_PLACE_KM;
+  });
 }
