@@ -1,4 +1,4 @@
-/* 여행 다이어리 — 연두 = 계획(가려던 여행), 분홍 = 다녀온 기록 */
+/* 여행 다이어리 — 연두 = 계획(가려던 여행), 분홍 = 다녀온 기록. 하루 보기는 "그날의 이야기"(감상 → 사진 → 시간순 기록)가 먼저예요. */
 
 .page {
   position: relative;
@@ -319,7 +319,8 @@
   color: var(--pink-ink);
 }
 /* 분홍 바탕에서는 --muted가 4.5:1에 못 미쳐요 */
-.tlPlanDone .tlSub {
+.tlPlanDone .tlSub,
+.tlRecord .tlSub {
   color: var(--ink-2);
 }
 .tlCellHead {
@@ -495,9 +496,187 @@
   }
 }
 
+/* ───── 그날의 이야기 (하루 기록 탭) ───── */
+.story {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.storyTitle {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.storySection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.storyHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 32px;
+}
+.storyHeading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.storyCount {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--pink-soft);
+  color: var(--pink-ink);
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+.storyEmpty {
+  padding: 12px 14px;
+  border-radius: var(--radius-media);
+  border: 1.5px dashed var(--hairline-strong);
+  font-size: 12px;
+  color: var(--muted);
+}
+.storyEmptyState {
+  padding-block: 18px;
+  border-radius: var(--radius-media);
+  border: 1.5px dashed var(--hairline-strong);
+}
+.storyMore {
+  align-self: center;
+}
+.dayPhotos {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.dayPhotos .thumb {
+  border-radius: 12px;
+}
+/* 첫 장은 한 줄을 다 쓰는 큰 사진: 그날을 대표하는 장면 */
+.dayPhotos .dayPhotoLead {
+  grid-column: 1 / -1;
+  aspect-ratio: 2 / 1;
+  border-radius: var(--radius-media);
+}
+@media (max-width: 560px) {
+  .dayPhotos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .dayPhotos .dayPhotoLead {
+    aspect-ratio: 16 / 10;
+  }
+}
+.storyList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.storyRow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+/* 계획만 있는 줄: 연두 점선 (아직 다녀옴 아님) */
+.storyPlanned {
+  background: transparent;
+  border: 1.5px dashed var(--lime);
+}
+.storyRowTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.storyRowTools:empty {
+  display: none;
+}
+@media (max-width: 560px) {
+  .storyRow {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+
+/* 떠나기 전 카드: 연두 = 앞으로·계획 */
+.preTrip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: start;
+  padding: 14px 16px;
+  border-radius: var(--radius-media);
+  background: var(--lime-soft);
+}
+.preTripIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--on-lime);
+}
+.preTripText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.preTripTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.preTripSub {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.preTripActions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (min-width: 768px) {
+  .preTripActions {
+    grid-column: 2;
+  }
+}
+
+.shelfLink {
+  padding-inline: 10px 14px;
+}
+.compareToggle {
+  min-height: 36px;
+}
+
 /* ───── 감상 노트 ───── */
 .notes {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+}
+.notes > div:first-child {
+  margin-bottom: 0;
 }
 .notesDate {
   font-size: 12px;
@@ -505,7 +684,7 @@
 }
 .notesText {
   width: 100%;
-  min-height: 200px;
+  min-height: 132px;
   resize: vertical;
   padding: 12px 14px;
   border: 0;

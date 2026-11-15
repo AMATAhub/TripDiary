@@ -55,11 +55,49 @@ const STATUS_CLASS: Record<RowStatus, string | undefined> = {
 };
 
 /** 줄 상태 칩: 계획(연두 테두리) · 다녀옴(분홍 채움) · 계획 밖(분홍 테두리). 글자로도 구분해요. */
-function StatusChip({ status }: { status: RowStatus }) {
+export function StatusChip({ status }: { status: RowStatus }) {
   return (
     <Chip variant={status === 'visited' ? 'pink' : 'light'} className={cx(styles.statusChip, STATUS_CLASS[status])}>
       {ROW_STATUS_LABEL[status]}
     </Chip>
+  );
+}
+
+/** 방문 기록 한 건 (고치기·지우기) — 비교 보기와 이야기 보기가 같이 써요 */
+export function VisitEntry({ visit, onWriteVisit, onDeleteVisit }: { visit: Visit; onWriteVisit: (draft: VisitDraft) => void; onDeleteVisit: (visit: Visit) => void }) {
+  return (
+    <div className={styles.visit}>
+      <p className={styles.tlMeta}>
+        <Icon icon={Check} size={13} />
+        <span>다녀옴{visit.time ? ` ${visit.time}` : ''}</span>
+      </p>
+      <p className={styles.tlTitle}>{visit.title}</p>
+      {visit.memo ? <p className={styles.visitMemo}>{visit.memo}</p> : null}
+      <div className={styles.visitTools}>
+        <IconButton
+          icon={Pencil}
+          size="sm"
+          variant="bare"
+          label={`${visit.title} 기록 고치기`}
+          onClick={() => onWriteVisit({ id: visit.id, date: visit.date, title: visit.title, time: visit.time, placeId: visit.placeId, memo: visit.memo })}
+        />
+        <IconButton icon={Trash2} size="sm" variant="bare" label={`${visit.title} 기록 지우기`} onClick={() => onDeleteVisit(visit)} />
+      </div>
+    </div>
+  );
+}
+
+/** 아직 기록이 없는 계획 줄: "다녀왔어요" · "기록 쓰기" (지어내지 않고 사용자가 눌러야 다녀옴이 돼요) */
+export function PendingActions({ row, date, placeName, onMarkVisited, onWriteVisit }: { row: TimelineRow; date: LocalDate; placeName: string; onMarkVisited: (row: TimelineRow) => void; onWriteVisit: (draft: VisitDraft) => void }) {
+  return (
+    <div className={styles.pendingActions}>
+      <Button size="sm" variant="ghost" icon={CheckCheck} className={styles.markButton} onClick={() => onMarkVisited(row)} aria-label={`${placeName} 다녀왔어요로 표시`}>
+        다녀왔어요
+      </Button>
+      <Button size="sm" variant="quiet" onClick={() => onWriteVisit({ date, title: placeName, time: row.plan?.start, placeId: row.plan?.placeId, memo: '' })} aria-label={`${placeName} 방문 기록 쓰기`}>
+        기록 쓰기
+      </Button>
+    </div>
   );
 }
 
@@ -149,24 +187,7 @@ export function DayTimeline({ trip, date, today, photos, overlay, onOpenPhotos, 
                   </div>
                 ) : null}
                 {row.visits.map((visit) => (
-                  <div key={visit.id} className={styles.visit}>
-                    <p className={styles.tlMeta}>
-                      <Icon icon={Check} size={13} />
-                      <span>다녀옴{visit.time ? ` ${visit.time}` : ''}</span>
-                    </p>
-                    <p className={styles.tlTitle}>{visit.title}</p>
-                    {visit.memo ? <p className={styles.visitMemo}>{visit.memo}</p> : null}
-                    <div className={styles.visitTools}>
-                      <IconButton
-                        icon={Pencil}
-                        size="sm"
-                        variant="bare"
-                        label={`${visit.title} 기록 고치기`}
-                        onClick={() => onWriteVisit({ id: visit.id, date: visit.date, title: visit.title, time: visit.time, placeId: visit.placeId, memo: visit.memo })}
-                      />
-                      <IconButton icon={Trash2} size="sm" variant="bare" label={`${visit.title} 기록 지우기`} onClick={() => onDeleteVisit(visit)} />
-                    </div>
-                  </div>
+                  <VisitEntry key={visit.id} visit={visit} onWriteVisit={onWriteVisit} onDeleteVisit={onDeleteVisit} />
                 ))}
                 {row.visits.length === 0 && row.photos.length > 0 ? (
                   <p className={styles.tlMeta}>
@@ -179,19 +200,7 @@ export function DayTimeline({ trip, date, today, photos, overlay, onOpenPhotos, 
                   future ? (
                     <p className={styles.tlSub}>아직 다녀오기 전이에요</p>
                   ) : (
-                    <div className={styles.pendingActions}>
-                      <Button size="sm" variant="ghost" icon={CheckCheck} className={styles.markButton} onClick={() => onMarkVisited(row)} aria-label={`${placeName} 다녀왔어요로 표시`}>
-                        다녀왔어요
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="quiet"
-                        onClick={() => onWriteVisit({ date, title: placeName, time: row.plan?.start, placeId: row.plan?.placeId, memo: '' })}
-                        aria-label={`${placeName} 방문 기록 쓰기`}
-                      >
-                        기록 쓰기
-                      </Button>
-                    </div>
+                    <PendingActions row={row} date={date} placeName={placeName} onMarkVisited={onMarkVisited} onWriteVisit={onWriteVisit} />
                   )
                 ) : row.visits.length === 0 ? (
                   <Button size="sm" variant="quiet" onClick={() => onWriteVisit({ date, title: placeName, time: row.time, placeId: row.place?.id, memo: '' })}>

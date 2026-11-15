@@ -134,14 +134,16 @@ test.describe('캘린더 (F24)', () => {
 });
 
 test.describe('다이어리 (F26·F27·F29)', () => {
-  test('F26: "계획 겹쳐 보기"를 끄면 계획 열이 사라지고 다녀온 기록만 남아요', async ({ page }) => {
+  test('F26: 하루 보기는 그날의 이야기가 먼저이고, "계획과 비교"를 켜면 계획 열(가려던 여행)이 함께 보여요', async ({ page }) => {
     await openWithTrips(page, [tokyoDay()], '/diary?trip=prd-tokyo&date=2026-11-03');
-    const toggle = page.getByRole('button', { name: /^계획 겹쳐 보기/ });
+    const toggle = page.getByRole('button', { name: '계획과 비교' });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByText('가려던 여행', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('list', { name: '그날의 타임라인' })).toContainText('편의점');
+    await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('가려던 여행', { exact: true })).toBeVisible();
-    await toggle.click();
-    await expect(page.getByText('가려던 여행', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('list', { name: '다녀온 기록 타임라인' })).toContainText('편의점');
+    await expect(page.getByRole('list', { name: '계획과 기록 타임라인' })).toContainText('편의점');
   });
 
   test('F27: 방문 기록을 추가하면 그날 타임라인에 "다녀옴"으로 올라오고 지우면 되돌리기가 떠요', async ({ page }) => {

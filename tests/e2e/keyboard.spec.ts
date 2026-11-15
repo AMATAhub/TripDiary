@@ -188,7 +188,7 @@ async function expectDialogRoundTrip(page: Page, trigger: Locator, dialog: Locat
 const NAV = [
   { name: '홈', url: /\/$/, heading: '홈' },
   { name: '내 여행', url: /\/trips$/, heading: '내 여행' },
-  { name: '다이어리', url: /\/diary/, heading: '여행 다이어리' },
+  { name: '다이어리', url: /\/diary/, heading: '내 다이어리' },
   { name: '탐색', url: /\/explore/, heading: '탐색' },
   { name: '통계', url: /\/stats/, heading: '통계' },
   { name: '알림', url: /\/notifications$/, heading: '알림' },
@@ -344,6 +344,11 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await tabTo(page, topLink(page, '다이어리'), { label: '다이어리 메뉴', max: 30 });
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/diary/);
+  // 메뉴의 다이어리는 내 다이어리(책장)로 열려요 → 여행 표지 링크로 그 여행의 하루 보기에 들어가요
+  await expect(page.getByRole('heading', { level: 1, name: '내 다이어리' })).toBeVisible();
+  const cover = page.getByRole('link', { name: /^키보드 여행 다이어리/ });
+  await tabTo(page, cover, { label: '키보드 여행 다이어리 표지', max: 40 });
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: '여행 다이어리' })).toBeVisible();
   const addVisit = page.getByRole('main').getByRole('button', { name: /^방문 기록/ }).first();
   const visitDialog = page.getByRole('dialog', { name: /방문 기록/ });

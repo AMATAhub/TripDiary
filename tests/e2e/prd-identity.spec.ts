@@ -81,7 +81,7 @@ test.describe('ID-1 계획과 기록이 한 타임라인', () => {
     const before = (await apiOf(page).trip('prd-tokyo')) as { schedule: { id: string; date: string; start: string; end: string }[] };
     await expect(timelineRows(page).nth(0)).toContainText('다녀왔어요');
 
-    await page.locator('section[aria-label^="따로 남긴 사진"] button').first().click();
+    await page.getByRole('region', { name: /^그날의 사진/ }).getByRole('button', { name: /크게 보기$/ }).first().click();
     const dialog = page.getByRole('dialog');
     const select = dialog.getByLabel('연결한 곳');
     // 변경 이벤트(capture) 시각 → 줄 안에 "사진으로 남겼어요"가 처음 나타난 시각을 같은 페이지 시계로 재요.
@@ -116,7 +116,7 @@ test.describe('ID-1 계획과 기록이 한 타임라인', () => {
     const first = timelineRows(page).nth(0);
     await expect(first.getByText('계획', { exact: true })).toBeVisible(FAST);
     await expect(first.getByText('다녀옴', { exact: true })).toHaveCount(0);
-    await page.locator('section[aria-label^="따로 남긴 사진"] button').first().click();
+    await page.getByRole('region', { name: /^그날의 사진/ }).getByRole('button', { name: /크게 보기$/ }).first().click();
     const select = page.getByRole('dialog').getByLabel('연결한 곳');
     await page.evaluate(() => {
       const w = window as unknown as { __chip: { t0?: number; t1?: number } };

@@ -5,7 +5,7 @@ import { useSaveOnLeave } from '@/data/useSaveOnLeave';
 import { type LocalDate, formatMonthDay } from '@/domain/date';
 import { LIMITS, type Trip } from '@/domain/types';
 import { getNow } from '@/platform/clock';
-import { Card, CardHead, Icon } from '@/ui';
+import { CardHead, Icon } from '@/ui';
 import { upsertNote } from './model';
 import styles from './diary.module.css';
 
@@ -47,7 +47,7 @@ function dropDraft(tripId: string, date: string): void {
 }
 
 /**
- * 하루 감상. 입력하면 잠깐 뒤 자동 저장하고, 날짜·화면을 옮기거나 탭을 닫을 때는 바로 저장해요.
+ * 하루 감상 ("그날의 이야기"의 첫 칸). 입력하면 잠깐 뒤 자동 저장하고, 날짜·화면을 옮기거나 탭을 닫을 때는 바로 저장해요.
  * 날짜마다 key가 바뀌어 새로 그려지고, 이전 날짜의 남은 글은 사라지기 전에 저장돼요.
  * 한글 조합 중에는 바깥 변경(다른 탭)으로 글을 덮어쓰지 않아요.
  */
@@ -134,8 +134,8 @@ export function NotesCard({ trip, date, textareaRef, notStarted }: { trip: Trip;
           : '쓰는 대로 이 기기에 저장돼요';
 
   return (
-    <Card variant="strong" labelledBy={`${id}-title`} className={styles.notes}>
-      <CardHead id={`${id}-title`} icon={NotebookPen} title="감상 노트" right={<span className={styles.notesDate}>{formatMonthDay(date)}</span>} />
+    <section aria-labelledby={`${id}-title`} className={styles.notes}>
+      <CardHead id={`${id}-title`} icon={NotebookPen} title="감상 노트" level={3} right={<span className={styles.notesDate}>{formatMonthDay(date)}</span>} />
       <label htmlFor={`${id}-text`} className="sr-only">
         {formatMonthDay(date)}의 감상
       </label>
@@ -170,6 +170,6 @@ export function NotesCard({ trip, date, textareaRef, notStarted }: { trip: Trip;
         {statusText}
         {draft.length > LIMITS.note - 200 ? <span className={styles.notesCount}> · {draft.length}/{LIMITS.note}자</span> : null}
       </p>
-    </Card>
+    </section>
   );
 }

@@ -206,8 +206,18 @@ function EditorForm({ trip }: { trip: Trip | null }) {
       toast.show({ message: '여행 설정을 저장했어요.' });
       navigate('/trips');
     } else {
-      toast.show({ message: '여행을 만들었어요. 가고 싶은 곳을 골라 보세요.' });
-      navigate(`/plan?trip=${idRef.current}`);
+      // 다이어리 책장에서 왔으면(지난 여행 기록·사진으로 시작) 계획 대신 그 여행 다이어리로 이어가요
+      const intent = params.get('intent');
+      if (intent === 'photos') {
+        toast.show({ message: '여행을 만들었어요. 사진을 골라 기록을 시작해요.' });
+        navigate(`/diary?trip=${idRef.current}&import=1`);
+      } else if (intent === 'memory') {
+        toast.show({ message: '여행을 만들었어요. 그날의 이야기를 남겨 보세요.' });
+        navigate(`/diary?trip=${idRef.current}`);
+      } else {
+        toast.show({ message: '여행을 만들었어요. 가고 싶은 곳을 골라 보세요.' });
+        navigate(`/plan?trip=${idRef.current}`);
+      }
     }
   };
 

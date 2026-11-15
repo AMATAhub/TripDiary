@@ -363,6 +363,11 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await importDialog.getByRole('button', { name: '3장 적용' }).click();
     await expect(importDialog).toHaveCount(0, { timeout: 20_000 });
     await expect(toast(page, '사진 3장을 정리했어요. 예정 시간은 바꾸지 않았어요.')).toBeVisible();
+    // 하루 보기는 "그날의 이야기"(감상 → 사진 → 시간순 기록)가 먼저예요. 사진은 그날의 사진 칸에 모여요.
+    await expect(page.getByRole('region', { name: /^그날의 사진/ }).getByRole('button', { name: '10:30 사진 · 센소지 · 크게 보기' })).toBeVisible();
+    await expect(page.getByRole('list', { name: '그날의 타임라인' }).getByRole('listitem').filter({ hasText: '센소지' }).first()).toContainText('사진으로 남겼어요 · 센소지');
+    // 계획과 비교는 한 번 눌러서 켜요 → 예전 두 칸 비교(가려던 여행 / 다녀온 여행)
+    await page.getByRole('button', { name: '계획과 비교' }).click();
     const timeline = page.getByRole('list', { name: '계획과 기록 타임라인' });
     const sensojiRow = timeline.getByRole('listitem').filter({ hasText: '센소지' }).first();
     await expect(sensojiRow).toContainText('계획: 09:00–10:00');

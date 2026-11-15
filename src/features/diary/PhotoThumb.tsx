@@ -6,7 +6,7 @@ import { useVisible } from './useVisible';
 import styles from './diary.module.css';
 
 /** 화면 가까이 왔을 때만 썸네일을 불러오는 사진 버튼. 파일 없이 정보만 있는 사진은 "파일 없음" 자리 표시를 보여 줘요. */
-export function PhotoThumb({ photo, label, onOpen, className }: { photo: PhotoMeta; label: string; onOpen: () => void; className?: string }) {
+export function PhotoThumb({ photo, label, onOpen, className, large }: { photo: PhotoMeta; label: string; onOpen: () => void; className?: string; large?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null);
   const visible = useVisible(ref);
   const missing = photo.fileMissing === true;
@@ -18,7 +18,7 @@ export function PhotoThumb({ photo, label, onOpen, className }: { photo: PhotoMe
           <span>파일 없음</span>
         </>
       ) : visible ? (
-        <Cover src={`photo:${photo.id}`} seed={photo.id} variant="thumb" alt="" />
+        <Cover src={`photo:${photo.id}`} seed={photo.id} variant={large ? 'full' : 'thumb'} alt="" />
       ) : null}
     </button>
   );

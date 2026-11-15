@@ -1,24 +1,24 @@
-import { type DragEvent, useCallback, useMemo, useRef, useState } from 'react';
+import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { BookOpen, CalendarRange, ImagePlus, Layers, NotebookPen, Plus, Upload } from 'lucide-react';
+import { BookOpen, CalendarRange, ChevronLeft, GitCompareArrows, ImagePlus, Layers, NotebookPen, Plus, Upload } from 'lucide-react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { useAppState, useNow, usePhotos, usePreferences, useStore } from '@/data/hooks';
 import type { LocalDate } from '@/domain/date';
 import { tripStatus, tripToday } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { filesFromDataTransfer, isFileDrag, photoPlatform } from '@/platform/photos';
-import { Button, Card, CardHead, Chip, EmptyState, Icon, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, cx, useToast } from '@/ui';
+import { Button, Card, CardHead, Chip, Icon, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, cx, useToast } from '@/ui';
 import { DayNav } from './DayNav';
-import { DayTimeline } from './DayTimeline';
+import { DayStory } from './DayStory';
+import { DiaryShelf } from './DiaryShelf';
 import { DiaryMap } from './DiaryMap';
 import { ImportDialog } from './import/ImportDialog';
 import { PhotoConsentDialog } from './import/PhotoConsentDialog';
-import { NotesCard } from './NotesCard';
 import { PhotoAlbum } from './PhotoAlbum';
 import { PhotoLightbox } from './PhotoLightbox';
 import { TripBanner } from './TripBanner';
 import { VisitDialog } from './VisitDialog';
-import { defaultDiaryTrip, recordedDates, resolveDiaryDate, summarizeDay, tripDates } from './model';
+import { defaultDiaryTrip, diaryView, recordedDates, resolveDiaryDate, summarizeDay, tripDates } from './model';
 import { type VisitDraft, useDiaryActions } from './useDiaryActions';
 import styles from './diary.module.css';
 
@@ -48,6 +48,25 @@ function rememberDate(tripId: string, date: string): void {
   }
 }
 
+/** "계획과 비교" 켬/끔은 이 기기에 기억해요 (기본은 꺼짐 = 그날의 이야기 먼저) */
+const COMPARE_KEY = 'ttotteona:diary-compare';
+
+function readCompare(): boolean {
+  try {
+    return localStorage.getItem(COMPARE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberCompare(value: boolean): void {
+  try {
+    localStorage.setItem(COMPARE_KEY, value ? '1' : '0');
+  } catch {
+    /* 기억하지 못해도 이번 화면에서는 그대로 동작해요 */
+  }
+}
+
 function tripOptionLabel(trip: Trip): string {
   return `${trip.name} · ${trip.startDate.slice(2).replace(/-/g, '.')}${trip.isSample ? ' · 샘플' : ''}`;
 }
@@ -56,41 +75,30 @@ export default function DiaryPage() {
   const app = useAppState();
   const now = useNow();
   const [params] = useSearchParams();
+  const view = app.status === 'ready' && app.trips.length === 0 ? 'shelf' : diaryView(params);
+
+  // 책장 ↔ 여행 하루 보기는 같은 주소(/diary)의 쿼리만 바뀌어요. 셸은 경로가 바뀔 때만 포커스를 옮기니 여기서 본문으로 옮겨요.
+  const lastView = useRef<string | null>(null);
+  useEffect(() => {
+    if (app.status !== 'ready') return;
+    const previous = lastView.current;
+    lastView.current = view;
+    if (previous === null || previous === view) return;
+    window.scrollTo(0, 0);
+    document.getElementById('main')?.focus({ preventScroll: true });
+  }, [app.status, view]);
 
   if (app.status === 'loading') {
     return (
       <div aria-busy="true">
-        <PageHeader title="여행 다이어리" />
+        <PageHeader title={view === 'shelf' ? '내 다이어리' : '여행 다이어리'} />
         <Skeleton height={150} style={{ borderRadius: 'var(--radius-card)', marginBottom: 10 }} />
         <Skeleton height={420} style={{ borderRadius: 'var(--radius-card)' }} />
       </div>
     );
   }
 
-  if (app.trips.length === 0) {
-    return (
-      <>
-        <PageHeader title="여행 다이어리" />
-        <Card variant="strong">
-          <EmptyState
-            icon={NotebookPen}
-            title="기록할 여행을 먼저 골라 주세요"
-            body="다녀온 여행을 등록하면 사진이나 일정 없이도 감상을 남길 수 있어요."
-            actions={
-              <>
-                <LinkButton to="/trips/new?intent=memory" variant="primary" size="sm">
-                  지난 여행 기록하기
-                </LinkButton>
-                <LinkButton to="/trips/new" size="sm">
-                  새 여행 계획
-                </LinkButton>
-              </>
-            }
-          />
-        </Card>
-      </>
-    );
-  }
+  if (view === 'shelf') return <DiaryShelf trips={app.trips} now={now} />;
 
   const requested = params.get('trip');
   const found = requested ? app.trips.find((trip) => trip.id === requested) : undefined;
@@ -120,16 +128,25 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
   const notStarted = today < trip.startDate;
 
   const [tab, setTab] = useState<Tab>('day');
-  const [overlay, setOverlay] = useState(true);
+  const [compare, setCompare] = useState(readCompare);
+  // 사진으로 시작하기(?import=1): 여행을 만든 뒤 바로 사진 고르기 안내를 열어요
+  const [consentOpen, setConsentOpen] = useState(() => params.get('import') === '1');
   const [visitDraft, setVisitDraft] = useState<{ key: number; draft: VisitDraft } | null>(null);
   const [lightbox, setLightbox] = useState<{ ids: string[]; index: number } | null>(null);
   const [importFiles, setImportFiles] = useState<File[] | null>(null);
-  const [consentOpen, setConsentOpen] = useState(false);
   const [declined, setDeclined] = useState(false);
   const [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const draftCounter = useRef(0);
+  const focusNotesNext = useRef(false);
+
+  useEffect(() => {
+    if (params.get('import') !== '1') return;
+    const next = new URLSearchParams(params);
+    next.delete('import');
+    setParams(next, { replace: true });
+  }, [params, setParams]);
 
   const setDate = useCallback(
     (next: LocalDate) => {
@@ -215,10 +232,27 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
     draftCounter.current += 1;
     setVisitDraft({ key: draftCounter.current, draft });
   };
+  // 감상 칸은 하루 기록 탭에 있어요. 다른 탭에서 "감상 쓰기"를 누르면 하루 기록으로 돌아온 뒤 포커스해요.
   const focusNotes = () => {
-    notesRef.current?.focus({ preventScroll: true });
-    notesRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (tab !== 'day' || !notesRef.current) {
+      focusNotesNext.current = true;
+      setTab('day');
+      return;
+    }
+    notesRef.current.focus({ preventScroll: true });
+    notesRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
+  useEffect(() => {
+    if (tab !== 'day' || !focusNotesNext.current || !notesRef.current) return;
+    focusNotesNext.current = false;
+    notesRef.current.focus({ preventScroll: true });
+    notesRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [tab]);
+  const toggleCompare = () =>
+    setCompare((value) => {
+      rememberCompare(!value);
+      return !value;
+    });
   const closeLightbox = useCallback(() => setLightbox(null), []);
   const setLightboxIndex = useCallback((index: number) => setLightbox((current) => (current ? { ...current, index } : current)), []);
 
@@ -236,6 +270,9 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
         title="여행 다이어리"
         actions={
           <>
+            <LinkButton to="/diary" icon={ChevronLeft} variant="quiet" className={styles.shelfLink}>
+              내 다이어리
+            </LinkButton>
             {trips.length > 1 ? <SelectField label="다이어리 여행 선택" hideLabel value={trip.id} options={tripOptions} onChange={chooseTrip} className={styles.tripPicker} /> : null}
             <Button icon={NotebookPen} onClick={focusNotes}>
               감상 쓰기
@@ -251,11 +288,6 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
 
       <TripBanner trip={trip} status={status} photoCount={tripPhotos.length} visitCount={trip.visits.length} photos={tripPhotos} />
 
-      {notStarted ? (
-        <Note>
-          아직 떠나기 전이에요. 연두색 계획은 미리 볼 수 있고, 감상은 지금부터 적어 둘 수 있어요.
-        </Note>
-      ) : null}
       {declined ? <Note>사진 없이도 방문 기록과 감상은 그대로 남길 수 있어요. 마음이 바뀌면 &lsquo;사진 가져오기&rsquo;를 다시 눌러 주세요.</Note> : null}
 
       <div className={styles.layout}>
@@ -265,11 +297,9 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
             <PillTabs items={TABS} value={tab} onChange={setTab} label="다이어리 보기" />
             {tab === 'day' ? (
               <div className={styles.tabTools}>
-                {dayCounts.planned > 0 ? (
-                  <Chip icon={CalendarRange} variant={overlay ? 'lime' : 'light'} pressed={overlay} onClick={() => setOverlay((value) => !value)}>
-                    계획 겹쳐 보기 {dayCounts.planned}
-                  </Chip>
-                ) : null}
+                <Chip icon={GitCompareArrows} variant={compare ? 'lime' : 'light'} pressed={compare} onClick={toggleCompare} className={styles.compareToggle}>
+                  계획과 비교
+                </Chip>
                 <Button size="sm" icon={Plus} onClick={() => openVisit({ date, title: '', memo: '' })}>
                   방문 기록
                 </Button>
@@ -278,18 +308,21 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
           </div>
           <div role="tabpanel" aria-label={TABS.find((item) => item.value === tab)?.label} className={styles.tabPanel}>
             {tab === 'day' ? (
-              <DayTimeline
+              <DayStory
                 trip={trip}
                 date={date}
                 today={today}
                 photos={tripPhotos}
-                overlay={overlay && dayCounts.planned > 0}
+                compare={compare}
+                notStarted={notStarted}
+                notesRef={notesRef}
                 onOpenPhotos={(ids, index) => setLightbox({ ids, index })}
                 onWriteVisit={openVisit}
                 onMarkVisited={(row) => row.plan && actions.markVisited(row.plan, row.place?.name ?? '계획한 곳')}
                 onDeleteVisit={(visit) => actions.deleteVisit(visit, tripPhotos)}
                 onImport={requestImport}
                 onWriteNote={focusNotes}
+                onShowAlbum={() => setTab('album')}
               />
             ) : tab === 'album' ? (
               <PhotoAlbum trip={trip} date={date} photos={tripPhotos} onOpen={(ids, index) => setLightbox({ ids, index })} onImport={requestImport} />
@@ -299,8 +332,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
           </div>
         </Card>
 
-        <aside className={styles.aside} aria-label="이 날의 감상과 요약">
-          <NotesCard key={`${trip.id}|${date}`} trip={trip} date={date} textareaRef={notesRef} notStarted={notStarted} />
+        <aside className={styles.aside} aria-label="이 날 요약">
           <Card className={styles.summary} labelledBy="diary-day-summary">
             <CardHead id="diary-day-summary" icon={CalendarRange} title="이 날 한눈에" level={2} />
             <dl className={styles.summaryGrid}>
@@ -326,7 +358,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
                 <dd>{dayCounts.photos}</dd>
               </div>
             </dl>
-            {dayCounts.planned > 0 ? (
+            {dayCounts.planned > 0 && !notStarted ? (
               <p className={styles.summaryLine}>
                 계획한 {dayCounts.planned}곳 중 {dayCounts.plannedVisited}곳을 다녀왔어요.
                 {dayCounts.extraVisited > 0 ? ` 계획 밖 ${dayCounts.extraVisited}곳도 다녀왔어요.` : ''}

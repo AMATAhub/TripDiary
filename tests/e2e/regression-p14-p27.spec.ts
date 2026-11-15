@@ -446,8 +446,10 @@ test.describe('P21 여행 중 다이어리', () => {
     });
     // 11-25 01:00 JST = 11-24 11:00 (뉴욕) — 기기 시간대가 아니라 여행지 시간대로 오늘을 정해야 해요
     await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.setFakeNow(new Date('2026-11-24T16:00:00Z')));
+    // /diary는 내 다이어리(책장)로 열리고, 여행 중 칸의 "오늘 기록하기"가 여행지 기준 오늘로 열어요
     await page.goto('/diary?debug=1');
     await debugReady(page);
+    await page.getByRole('link', { name: '오늘 기록하기' }).click();
     await expect(page.getByText('4일 차', { exact: true })).toBeVisible();
     await expect(page.getByText(/^11월 25일/).first()).toBeVisible();
     await expect(page.getByText('1일 차', { exact: true })).toHaveCount(0);

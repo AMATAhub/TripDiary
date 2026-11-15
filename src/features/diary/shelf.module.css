@@ -1,0 +1,302 @@
+/* 내 다이어리 (책장) — 여행마다 책 표지 한 장. 분홍 = 기록한 날, 연두 = 떠나기 전 */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-card);
+  min-width: 0;
+}
+.page > :global(header) {
+  margin-bottom: 4px;
+}
+
+.section {
+  gap: 12px;
+}
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.hint {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lime-ink);
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -8px 0;
+  padding: 0 14px 0 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-pill);
+}
+.chevron {
+  color: var(--muted);
+  transition: transform var(--dur-nav) var(--ease);
+}
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+/* ───── 책 표지 격자 ───── */
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.grid[hidden] {
+  display: none;
+}
+@media (max-width: 767px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+.item {
+  min-width: 0;
+}
+.book {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+  background: var(--glass-chip);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform var(--dur-nav) var(--ease);
+}
+.book:hover {
+  transform: translateY(-2px);
+}
+.bookCover {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  color: var(--on-photo);
+}
+.coverImg {
+  position: absolute;
+  inset: 0;
+  filter: var(--photo-filter);
+}
+.coverScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 38%, rgb(16 32 40 / 0.62)), var(--photo-scrim);
+}
+/* 책등: 왼쪽 가장자리 그림자로 책처럼 */
+.bookCover::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 7px;
+  background: linear-gradient(90deg, rgb(16 32 40 / 0.28), transparent);
+  pointer-events: none;
+}
+.coverChips {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  right: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.coverText {
+  position: absolute;
+  left: 14px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bookName {
+  font-size: var(--fs-display-4);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.bookMeta {
+  font-size: 12px;
+  opacity: 0.95;
+}
+.bookBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+}
+.bookDates {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.bookProgress {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.bookFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.counts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.counts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.cta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pink-ink);
+}
+.tone_upcoming .cta {
+  color: var(--lime-ink);
+}
+.tone_archived .bookCover {
+  filter: grayscale(0.5);
+}
+
+.progress {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--hairline);
+  overflow: hidden;
+}
+.progressFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--pink);
+}
+.tone_upcoming .progressFill {
+  background: var(--lime);
+}
+
+/* ───── 여행 중 (큰 카드) ───── */
+.heroList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+.heroCover {
+  position: relative;
+  display: block;
+  min-height: 220px;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+}
+.heroBody {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+.heroChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.heroTitle {
+  margin: 0;
+}
+.heroName {
+  font-size: var(--fs-display-3);
+  line-height: 1.15;
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.heroName:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.heroMeta {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.heroProgress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 360px;
+}
+.heroCta {
+  align-self: flex-start;
+  min-height: 52px;
+  padding-inline: 26px;
+  font-size: 15px;
+  margin-top: 6px;
+}
+@media (max-width: 767px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .heroCover {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+  .heroCta {
+    align-self: stretch;
+  }
+}
+
+.start {
+  padding-block: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book,
+  .chevron {
+    transition: none;
+  }
+  .book:hover {
+    transform: none;
+  }
+}

@@ -5,8 +5,8 @@
  */
 import { type LocalDate, eachDate, isValidDate } from '@/domain/date';
 import { photoLocalMoment } from '@/domain/photoMatch';
-import { selectHome, tripToday } from '@/domain/trip';
-import type { PhotoMeta, Place, ScheduleItem, Trip, Visit } from '@/domain/types';
+import { selectHome, tripStatus, tripToday } from '@/domain/trip';
+import type { PhotoMeta, Place, ScheduleItem, Trip, TripStatus, Visit } from '@/domain/types';
 
 /** ?trip 이 없을 때: 여행 중 → 가장 최근에 다녀온 여행 → 다음 여행 (보관 제외, 없으면 아무 여행) */
 export function defaultDiaryTrip(trips: readonly Trip[], now: Date): Trip | undefined {
@@ -21,6 +21,88 @@ export function resolveDiaryDate(trip: Trip, now: Date, requested: string | null
   const today = tripToday(trip, now);
   if (today >= trip.startDate && today <= trip.endDate) return today;
   return trip.startDate;
+}
+
+/**
+ * /diary 주소를 어떻게 열지: ?trip= 이 있거나 예전 형식 딥링크(?date= 만 있음)면 여행 하루 보기, 아무것도 없으면 내 다이어리(책장).
+ * 예전 링크(`/diary?date=…`)는 여행 중 → 최근 다녀온 여행 → 다음 여행 순으로 고른 여행의 그날로 열어요.
+ */
+export function diaryView(params: URLSearchParams): 'shelf' | 'trip' {
+  return params.get('trip') || params.get('date') ? 'trip' : 'shelf';
+}
+
+// ───────────── 내 다이어리 (책장) ─────────────
+
+export interface ShelfEntry {
+  trip: Trip;
+  status: TripStatus;
+  /** 여행 일수 */
+  days: number;
+  /** 감상·방문·사진 중 하나라도 있는 여행 기간 안의 날 수 */
+  recordedDays: number;
+  photoCount: number;
+  noteCount: number;
+  /** 여행지 기준 오늘 (여행 중이면 "오늘 기록하기"가 여는 날) */
+  today: LocalDate;
+}
+
+export interface DiaryShelf {
+  /** 여행 중 (맨 위, "오늘 기록하기") */
+  ongoing: ShelfEntry[];
+  /** 다녀왔는데 아직 기록하지 않은 날이 있는 여행 (최근 것부터) */
+  tidy: ShelfEntry[];
+  /** 모든 날을 기록한 여행 (최근 것부터) */
+  complete: ShelfEntry[];
+  /** 떠나기 전 (가까운 것부터) */
+  upcoming: ShelfEntry[];
+  /** 보관한 여행 (최근 것부터) */
+  archived: ShelfEntry[];
+}
+
+export function shelfEntry(trip: Trip, photos: readonly PhotoMeta[], now: Date): ShelfEntry {
+  const own = photos.filter((photo) => photo.tripId === trip.id);
+  const dates = tripDates(trip);
+  const recorded = recordedDates(trip, own);
+  return {
+    trip,
+    status: tripStatus(trip, now),
+    days: dates.length,
+    recordedDays: dates.filter((date) => recorded.has(date)).length,
+    photoCount: own.length,
+    noteCount: trip.notes.filter((note) => note.text.trim()).length,
+    today: tripToday(trip, now),
+  };
+}
+
+/** 여행마다 표지 한 장: 여행 중 → 정리할 여행 → 완성한 다이어리 → 떠나기 전 → 보관한 여행 */
+export function buildDiaryShelf(trips: readonly Trip[], photos: readonly PhotoMeta[], now: Date): DiaryShelf {
+  const shelf: DiaryShelf = { ongoing: [], tidy: [], complete: [], upcoming: [], archived: [] };
+  for (const trip of trips) {
+    const entry = shelfEntry(trip, photos, now);
+    if (entry.status === 'ongoing') shelf.ongoing.push(entry);
+    else if (entry.status === 'upcoming') shelf.upcoming.push(entry);
+    else if (entry.status === 'archived') shelf.archived.push(entry);
+    else if (entry.days > 0 && entry.recordedDays >= entry.days) shelf.complete.push(entry);
+    else shelf.tidy.push(entry);
+  }
+  const recent = (a: ShelfEntry, b: ShelfEntry) => b.trip.endDate.localeCompare(a.trip.endDate) || a.trip.name.localeCompare(b.trip.name);
+  const soon = (a: ShelfEntry, b: ShelfEntry) => a.trip.startDate.localeCompare(b.trip.startDate) || a.trip.name.localeCompare(b.trip.name);
+  shelf.ongoing.sort(soon);
+  shelf.upcoming.sort(soon);
+  shelf.tidy.sort(recent);
+  shelf.complete.sort(recent);
+  shelf.archived.sort(recent);
+  return shelf;
+}
+
+/** "4일 중 2일 기록" */
+export function shelfProgressText(entry: Pick<ShelfEntry, 'days' | 'recordedDays'>): string {
+  return `${entry.days}일 중 ${entry.recordedDays}일 기록`;
+}
+
+/** 그날 계획한 곳 수 (떠나기 전 카드 "일정 n곳") */
+export function plannedCount(trip: Trip, date: LocalDate): number {
+  return trip.schedule.filter((item) => item.date === date).length;
 }
 
 /** 사진의 여행지 현지 시각 (없으면 undefined) */
