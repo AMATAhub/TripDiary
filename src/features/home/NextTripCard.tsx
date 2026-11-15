@@ -9,8 +9,9 @@ import { Button, Card, Chip, Cover, IconLink, LinkButton, RouteMap, cx } from '@
 import styles from './home.module.css';
 
 /**
- * 다음 여행 카드 사진 칸의 그려질 너비(object-fit: cover라 "높이 × 1.5"와 너비 중 큰 쪽).
- * 모바일 첫 화면 맨 위 사진이라 LCP 후보예요: 390~412px 화면에서 약 180×182px → 270px.
+ * 다음 여행 카드 사진 칸의 그려질 너비(object-fit: cover라 "높이 × 1.5"와 너비 중 큰 쪽): 390~412px 화면에서 약 180×182px → 270px.
+ * 첫 화면의 가장 큰 사진(LCP)은 사진 카드(PhotoReelCard)라서 이 사진은 우선순위 없이, 그 사진을 칠한 뒤에 받아요
+ * (우선순위 사진이 둘이면 첫 화면에서 대역폭을 나눠 써서 LCP가 늦어져요).
  */
 export const NEXT_MEDIA_SIZES = '(max-width: 767px) 270px, 250px';
 
@@ -95,7 +96,7 @@ function SuggestionCard({ now }: { now: Date }) {
           <RouteMap points={[{ name: guide.city, lat: guide.lat, lng: guide.lng }]} label={`${guide.city} 위치`} />
         </div>
         <div className={cx(styles.mediaBox, styles.dim)}>
-          <Cover src={guide.image} seed={guide.city} priority sizes={NEXT_MEDIA_SIZES} />
+          <Cover src={guide.image} seed={guide.city} sizes={NEXT_MEDIA_SIZES} />
           <p className={styles.caption}>
             {guide.summary}
           </p>
@@ -170,7 +171,7 @@ export function NextTripCard() {
           <RouteMap points={points} label={`${trip.name} 경로 미리보기, 장소 ${points.length}곳`} />
         </div>
         <div className={styles.mediaBox}>
-          <Cover src={trip.lodging?.image ?? firstPlace?.image ?? trip.cover} seed={captionTitle} priority sizes={NEXT_MEDIA_SIZES} />
+          <Cover src={trip.lodging?.image ?? firstPlace?.image ?? trip.cover} seed={captionTitle} sizes={NEXT_MEDIA_SIZES} />
           <p className={styles.caption}>
             {captionTitle}
             <span className={styles.captionSub}>{captionSub}</span>

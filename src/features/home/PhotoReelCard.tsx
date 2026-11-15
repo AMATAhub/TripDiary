@@ -380,7 +380,12 @@ function ReelSettingsPanel({ id, settings, update, tripFilter, options, reduced,
         <p className={styles.reelPanelTitle}>사진 보기 설정</p>
         <IconButton icon={X} label="설정 닫기" size="sm" onClick={onClose} />
       </div>
-      <SelectField label="보여 줄 여행" value={tripFilter} onChange={(trip) => update({ trip })} options={[{ value: ALL_TRIPS, label: `모든 여행 · ${total}장` }, ...options]} />
+      <div className={styles.reelPanelRow}>
+        <span className={styles.reelPanelLabel} aria-hidden="true">
+          보여 줄 여행
+        </span>
+        <SelectField label="보여 줄 여행" hideLabel className={styles.reelSelect} value={tripFilter} onChange={(trip) => update({ trip })} options={[{ value: ALL_TRIPS, label: `모든 여행 · ${total}장` }, ...options]} />
+      </div>
       <div className={styles.reelPanelRow}>
         <span className={styles.reelPanelLabel}>넘기는 속도</span>
         <PillTabs items={SPEED_ITEMS} value={settings.speed} onChange={(speed) => update({ speed })} label="넘기는 속도" />

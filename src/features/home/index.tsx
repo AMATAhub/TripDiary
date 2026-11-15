@@ -139,7 +139,7 @@ export default function HomePage() {
   const hidden = hiddenWidgets(layout, breakpoint);
   const desktop = useMemo(() => desktopPlaces(layout), [layout]);
 
-  const announce = (message: string) => setAnnouncement((previous) => (previous === message ? `${message} ` : message));
+  const announce = (message: string) => setAnnouncement((previous) => (previous === message ? `${message}\u00a0` : message));
   const nameOf = (id: HomeWidgetId) => CARD_BY_ID.get(id)?.name ?? id;
   const change = (next: HomeLayout, message: string, focus?: string[]) => {
     setDraft(next);

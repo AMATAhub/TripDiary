@@ -147,8 +147,9 @@ public/       fonts/, bg/(배경 사진), geo/(세계지도), img/, favicon.svg
 ### 새 홈 카드
 
 1. `src/features/home/`에 카드 컴포넌트를 만들어요 (예: `XxxCard.tsx`, `Card`/`CardHead` 사용).
-2. `src/features/home/index.tsx`의 `HOME_CARDS` 배열에 한 줄 더해요: `{ id, label, row: 1 | 2, slotClass: styles.slotXxx, Component: XxxCard }`. `label`은 실패했을 때 "…를 불러오지 못했어요"에 쓰여요.
-3. `src/features/home/home.module.css`에서 칸 비율을 정해요. 데스크톱 행 비율은 `.row1 { grid-template-columns: 1fr 1.7fr 1.35fr }`, `.row2 { 1fr 2.03fr }`이라, 카드를 넣고 빼면 이 값을 맞춰요. `.slotXxx` 클래스를 만들고 `max-width: 1199px`(2열)와 `767px`(1열) 블록에 `order`와 `height`도 추가해요.
+2. `src/features/home/index.tsx`의 `HOME_CARDS` 배열에 한 줄 더해요: `{ id, name, label, Component: XxxCard }`. `label`은 실패했을 때 "…를 불러오지 못했어요"에 쓰여요.
+3. `src/domain/homeLayout.ts`의 `HOME_WIDGET_IDS`에 id를 넣고, 데스크톱·모바일 기본 배치(순서·보이기·크기 S/M/L)에 자리를 정해요. 저장된 배치에 없는 새 카드는 끝에 보이게 붙어요.
+4. `src/features/home/home.module.css`의 `max-width: 1199px`(2열)와 `767px`(1열) 블록에서 `[data-slot-id='xxx']`의 높이를 정해요. 데스크톱에서는 크기 S/M/L이 칸 너비를 정해요.
 
 ## 디자인 토큰
 

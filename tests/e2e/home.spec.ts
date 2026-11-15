@@ -1,14 +1,17 @@
 import { expect, openWith, test, waitPastLoad } from './fixtures';
 
-const CARDS = ['home-account', 'home-calendar', 'home-next', 'home-region', 'home-map'] as const;
+const CARDS = ['home-account', 'home-calendar', 'home-next', 'home-region', 'home-photos', 'home-map'] as const;
 const card = (page: import('@playwright/test').Page, id: (typeof CARDS)[number]) => page.locator(`section[aria-labelledby="${id}"]`);
 
+/** 세계지도는 지도 칸이 화면 가까이 와야 불러와요(모바일은 사진 카드 아래라 스크롤해야 해요). 카드 머리 아이콘(svg)이 아니라 지도 svg를 기다려요. */
 async function waitForMap(page: import('@playwright/test').Page): Promise<void> {
-  await expect(page.locator('section[aria-labelledby="home-map"] svg path').first()).toBeVisible();
+  const map = page.locator('section[aria-labelledby="home-map"]');
+  await map.scrollIntoViewIfNeeded();
+  await expect(map.locator('svg[aria-label^="내 여행 지도"] path').first()).toBeAttached();
 }
 
 test.describe('홈 (여행 4개)', () => {
-  test('카드 5장이 모두 보이고 1280×800·1440×900에서 스크롤이 0이에요', async ({ page }, testInfo) => {
+  test('카드 6장이 모두 보이고 1280×800·1440×900에서 스크롤이 0이에요', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile', '데스크톱 전용');
     for (const size of [
       { width: 1280, height: 800 },
@@ -234,6 +237,7 @@ test.describe('홈 (여행 0개)', () => {
     await expect(region.getByRole('listitem').first().locator('img')).toHaveAttribute('src', /\/img\/kyoto-a\.webp$/);
 
     const map = card(page, 'home-map');
+    await map.scrollIntoViewIfNeeded();
     await expect(map.locator('dl dd')).toHaveText(['0', '0', '0']);
     await expect(map.getByText('아직 다녀오거나 계획한 나라가 없어요')).toBeAttached();
     await expect(card(page, 'home-account').getByText('첫 여행을 기다리는 중')).toBeVisible();

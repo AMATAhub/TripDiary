@@ -11,7 +11,7 @@ import styles from './home.module.css';
 const WorldMap = lazy(() => import('@/ui/WorldMap').then((module) => ({ default: module.WorldMap })));
 
 /**
- * 지도 칸이 화면 가까이 오고 첫 화면(사진·글자)이 다 그려진 뒤에야 지도 코드를 불러와요.
+ * 지도 칸이 화면 가까이(600px 안) 오고 첫 화면(사진·글자)이 다 그려진 뒤에야 지도 코드를 불러와요.
  * 그 전에는 같은 크기의 바다색 판을 보여 줘서 자리가 바뀌지 않아요.
  */
 function useDeferredMap() {
@@ -20,7 +20,8 @@ function useDeferredMap() {
   useEffect(() => {
     const element = ref.current;
     if (!element || ready) return;
-    return whenNearViewportAndSettled(element, () => setReady(true));
+    // 모바일은 사진 카드가 맨 위라 지도 칸이 첫 화면 아래 약 1.4화면에 있어요 → 600px 안이면(첫 화면이 다 그려진 뒤) 미리 불러요
+    return whenNearViewportAndSettled(element, () => setReady(true), '600px');
   }, [ready]);
   return { ref, ready };
 }
@@ -42,7 +43,7 @@ export function MapCard() {
   const deferred = useDeferredMap();
 
   return (
-    <Card labelledBy="home-map">
+    <Card labelledBy="home-map" className={styles.mapCard}>
       <CardHead
         icon={Earth}
         title="지도"
