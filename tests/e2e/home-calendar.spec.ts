@@ -30,6 +30,8 @@ for (const width of [360, 390, 768, 1280]) {
     await showCalendar(page);
     await expect(lanes(page)).toBeVisible();
     await expect(lanes(page).getByRole('link', { name: new RegExp(LONG.slice(0, 12)) })).toHaveCount(1);
+    // 펼친 직후 줄이 옆에서 미끄러져 들어와요(.lanes 애니메이션) → 끝난 뒤에 위치를 재요
+    await settleLayout(page);
     // 가로 넘침 없음
     const metrics = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
     expect(metrics.sw).toBeLessThanOrEqual(metrics.iw);
@@ -100,6 +102,7 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     const b = lanes(page).getByRole('link', { name: /둘째 여행/ });
     await expect(a).toBeVisible();
     await expect(b).toBeVisible();
+    await settleLayout(page);
     const listBox = (await lanes(page).boundingBox())!;
     const boxA = (await a.boundingBox())!;
     const boxB = (await b.boundingBox())!;
