@@ -14,6 +14,7 @@ function StorageCard() {
   const state = useAppState();
   const [persisted, setPersisted] = useState<boolean | null>(state.storage.persisted);
   const [asking, setAsking] = useState(false);
+  const [refused, setRefused] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const wasSaving = useRef(false);
 
@@ -30,9 +31,12 @@ function StorageCard() {
   const requestPersist = async () => {
     setAsking(true);
     try {
-      setPersisted(Boolean(await navigator.storage?.persist?.()));
+      const granted = Boolean(await navigator.storage?.persist?.());
+      setPersisted(granted);
+      setRefused(!granted);
     } catch {
       setPersisted(false);
+      setRefused(true);
     } finally {
       setAsking(false);
     }
@@ -55,11 +59,11 @@ function StorageCard() {
         <hr className={styles.divider} />
         <Row
           title="오래 보관"
-          desc={persisted === true ? '브라우저가 이 기록을 오래 보관하도록 설정됐어요.' : persisted === false ? '저장 공간이 부족하면 브라우저가 이 기록을 정리할 수 있어요. 오래 보관해 달라고 요청해 볼게요.' : '브라우저가 이 기록을 오래 보관하도록 요청해 볼게요.'}
+          desc={persisted === true ? '브라우저가 이 기록을 오래 보관하도록 설정됐어요.' : refused ? '브라우저가 지금은 요청을 받아들이지 않았어요. 사이트를 자주 쓰면 나중에 허용될 수 있어요. 그동안 기록 내려받기로 보관해 두세요.' : persisted === false ? '저장 공간이 부족하면 브라우저가 이 기록을 정리할 수 있어요. 오래 보관해 달라고 요청해 볼게요.' : '브라우저가 이 기록을 오래 보관하도록 요청해 볼게요.'}
         >
           {persisted === true || !durable ? null : (
             <Button size="sm" onClick={() => void requestPersist()} disabled={asking}>
-              {asking ? '요청 중…' : '요청하기'}
+              {asking ? '요청 중…' : refused ? '다시 요청하기' : '요청하기'}
             </Button>
           )}
         </Row>

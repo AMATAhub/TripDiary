@@ -85,7 +85,7 @@ export function usePlanActions(tripId: string) {
         }
         const place = candidateToPlace(candidate, stamp());
         update((current) => ({ ...current, places: [...current.places, place] }));
-        toast.show({ message: `${josa(place.name, '을/를')} 가고 싶은 곳에 담았어요.` });
+        toast.show({ message: `${josa(place.name, '을/를')} 가고 싶은 곳에 담았어요.`, key: 'place-added', durationMs: 2500 });
         return place;
       },
       updatePlace(placeId: string, patch: Partial<Place>) {

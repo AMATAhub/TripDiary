@@ -10,6 +10,8 @@ export interface ToastOptions {
   actionLabel?: string;
   onAction?: () => void;
   durationMs?: number;
+  /** 같은 key의 알림은 새것으로 바꿔요 (연달아 쌓이지 않게) */
+  key?: string;
 }
 
 interface ToastEntry extends ToastOptions {
@@ -36,7 +38,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback(
     (options: ToastOptions) => {
       const id = nextId.current++;
-      setToasts((list) => [...list.slice(-2), { ...options, id }]);
+      setToasts((list) => [...(options.key ? list.filter((toast) => toast.key !== options.key) : list).slice(-2), { ...options, id }]);
       setTimeout(() => dismiss(id), options.durationMs ?? (options.onAction ? 6000 : 3500));
     },
     [dismiss],

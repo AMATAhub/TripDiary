@@ -36,7 +36,7 @@ export function RecommendBanner({ report, undone, canUndo, onUndo, onClose }: Pr
       <Icon icon={undone ? Undo2 : CircleCheck} size={18} className={styles.resultIcon} />
       <div className={styles.resultBody}>
         <p className={styles.resultText} role="status">
-          {undone ? '추천 전 일정으로 되돌렸어요. 바뀐 것은 없어요.' : recommendationSentence(report)}
+          {undone ? '추천 전 일정으로 되돌렸어요.' : recommendationSentence(report)}
         </p>
         {undone ? null : (
           <ul className={styles.resultChips} aria-label="바뀐 점">
