@@ -14,9 +14,12 @@
     "lint": "eslint src tests",
     "test": "TZ=Asia/Seoul vitest run && TZ=America/New_York vitest run tests/unit/domain",
     "test:watch": "vitest",
-    "e2e": "playwright test",
+    "e2e": "bash scripts/e2e.sh",
     "perf": "node tests/perf/lighthouse.mjs",
-    "e2e:quick": "playwright test tests/e2e/shell.spec.ts tests/e2e/home.spec.ts tests/e2e/core-flow.spec.ts tests/e2e/persistence.spec.ts --project=desktop --trace off"
+    "e2e:quick": "bash scripts/e2e.sh tests/e2e/shell.spec.ts tests/e2e/home.spec.ts tests/e2e/core-flow.spec.ts tests/e2e/persistence.spec.ts --project=desktop",
+    "e2e:changed": "bash scripts/e2e.sh --project=desktop --repeat-each=3 --retries=0",
+    "e2e:full": "bash scripts/e2e.sh --retries=1",
+    "verify": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

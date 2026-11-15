@@ -1,5 +1,8 @@
 # 또떠나 — 구현 가이드 (모든 담당 에이전트 필독)
 
+> **먼저 `docs/PROCESS.md`를 읽어요.** 실행 예산, 담당 수명 규칙(작업 트리·백그라운드 금지·한 번 보고), 테스트 규칙이 여기 있고 이 문서보다 우선해요.
+
+
 여행 계획 → 여행 중 → 사진 다이어리 → 공유 일정까지 잇는 한국어 여행 플랫폼. 원본(`legacy/ttotteona-ux-review.html`)의 기능을 새 구조로 옮기면서 겉모습은 시안(`docs/reference/dashboard.png`)의 유리 대시보드 언어로 다시 입힌다.
 
 ## 읽을 자료
@@ -60,17 +63,6 @@ store 메서드 (전부 낙관적: 화면 먼저 바뀌고 뒤에서 저장, 실
 ## 작업 방식
 - **본인에게 배정된 폴더·파일만** 쓴다. 다른 에이전트가 같은 작업 트리에서 동시에 일한다. `git` 명령(commit/checkout/stash 등)은 쓰지 않는다. `package.json`은 건드리지 않는다.
 - 확인: `npx tsc --noEmit`(본인 파일의 오류 0; 남의 파일 오류는 무시하고 보고만), `npx eslint <본인 경로>`, 단위 테스트는 `npx vitest run <본인 테스트 파일>`.
-- 화면 확인: 개발 서버가 `http://localhost:5173`에 떠 있다(HMR). Playwright가 깔려 있다(`require('playwright')`, `chromium.launch()` 옵션 없이). `http://localhost:5173/?debug=1`로 열면 `window.__ttotteona.store`에 닿을 수 있고, `await import('/src/data/seed.ts')`의 `demoTrips(today, 4)`를 `store.importTrips()`에 넣어 데모 데이터를 채울 수 있다. 1440×900과 390×844에서 캡처해 직접 보고 고친다(캡처는 스크래치 폴더 `/tmp/claude-0/-home-user-TripDiary/a781c1af-e596-556a-9236-3b0d1b00a4b2/scratchpad/<본인 이름>/`에). 콘솔 에러·경고 0.
+- 화면 확인: 필요하면 각자 다른 포트로 개발 서버를 띄우고 끝나면 끈다(`docs/PROCESS.md` §7). Playwright가 깔려 있다(`require('playwright')`, `chromium.launch()` 옵션 없이). `http://localhost:5173/?debug=1`로 열면 `window.__ttotteona.store`에 닿을 수 있고, `await import('/src/data/seed.ts')`의 `demoTrips(today, 4)`를 `store.importTrips()`에 넣어 데모 데이터를 채울 수 있다. 1440×900과 390×844에서 캡처해 직접 보고 고친다(캡처는 스크래치 폴더 `/tmp/claude-0/-home-user-TripDiary/a781c1af-e596-556a-9236-3b0d1b00a4b2/scratchpad/<본인 이름>/`에). 콘솔 에러·경고 0.
 - 관련 스킬이 있으면 적극적으로 쓴다(Skill 도구): `frontend-patterns`, `coding-standards`, `tdd-workflow`(도메인 로직), `webapp-testing`(브라우저 확인), `web-security-checklist`(입력·인증·파일), `backend-patterns`(Supabase/SQL).
 - 최종 보고(간결하게): 만든·바꾼 파일, 구현한 기능 목록, 원본 대비 빠진 것과 이유, 확인한 것(타입·린트·테스트·캡처)과 **확인하지 못한 것**, 총괄에게 요청하는 공용 코드 변경.
-
-## 동시 작업 규칙 (2회차 추가)
-- E2E는 **본인에게 배정된 포트**로 돌린다: `E2E_PORT=<포트> npx playwright test <파일> --trace off`. 빌드는 `.e2e/<포트>/`에 따로 생겨서 다른 작업자와 겹치지 않는다. 포트 없이 `npx playwright test`나 `npm run build`(`dist/`)를 돌리지 않는다.
-- 개발 서버 `http://localhost:5173`은 모두가 같이 쓴다. 끄거나 다시 띄우지 않는다.
-- 테스트 담당은 `src/`를 고치지 않는다. 앱의 결함을 찾으면 테스트를 `test.fail(...)`로 두고 이유를 주석에 적은 뒤, 최종 보고에 재현 방법과 함께 적는다(수정은 다음 단계에서 담당자가 한다).
-- 작업 중 생긴 파일은 커밋하지 않는다(총괄이 커밋한다).
-
-## 빠른 진행 규칙 (2026-11-15, 우선 적용 — 위의 검증 지시보다 앞섬)
-- **전체 E2E를 돌리지 않는다.** 확인은 `npx tsc -b --noEmit`, 바꾼 파일의 eslint, 관련 단위 테스트, 그리고 바꾼 화면에 해당하는 spec 파일 + `E2E_PORT=<포트> npm run e2e:quick`(핵심 묶음, 데스크톱, 약 3~5분)까지만. 전체 E2E와 모바일 프로젝트는 총괄이 회차 끝에 한 번 돌린다.
-- 캡처는 바꾼 화면만, 데스크톱 1장(필요하면 모바일 1장). Lighthouse는 총괄이 회차 끝에 1회.
-- 최종 보고는 짧게: 바꾼 것(파일), 확인한 것(명령과 결과 숫자), 남은 것. 10~20줄.
