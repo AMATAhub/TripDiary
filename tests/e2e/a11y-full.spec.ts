@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { appendFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { debugReady, expect, openWith, settleLayout, test } from './fixtures';
+import { debugReady, expect, openWith, settleLayout, test, showCalendar } from './fixtures';
 
 /**
  * 전체 접근성 훑기 (axe 전 규칙, WCAG 2.2 AA).
@@ -466,11 +466,7 @@ const FOCUS_TARGETS: FocusTarget[] = [
   { area: '셸 · 본문으로 건너뛰기', path: '/', find: (p) => p.getByRole('link', { name: '본문으로 건너뛰기' }) },
   { area: '카드 · 홈 달력 카드 여행 칩', path: '/', find: (p) => p.getByRole('main').getByRole('link', { name: /파리 가을 산책/ }).first(),
     // 좁은 화면에서는 달력이 접혀 있어요
-    prepare: async (p) => {
-      const toggle = p.getByRole('button', { name: '달력 펼치기' });
-      await expect(p.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
-      if (await toggle.isVisible()) await toggle.click();
-    },
+    prepare: showCalendar,
   },
   { area: '카드 · 홈 지난 여행 이전 버튼', path: '/', find: (p) => p.getByRole('button', { name: '이전 여행' }) },
   { area: '카드 · 내 여행 필터 칩', path: '/trips', find: (p) => p.getByRole('button', { name: /^지난/ }) },

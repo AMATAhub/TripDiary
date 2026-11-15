@@ -148,3 +148,15 @@ export async function waitPastLoad(page: Page, ms: number): Promise<void> {
     return !!nav && nav.loadEventEnd > 0 && performance.now() - nav.loadEventEnd >= limit;
   }, ms);
 }
+
+/** 좁은 화면(767px 이하)에서는 홈 달력이 요약으로 접혀 있어요 → 여행 칩을 확인하기 전에 펼쳐요. 넓은 화면에서는 아무 일도 하지 않아요. */
+export async function showCalendar(page: Page): Promise<void> {
+  const section = page.locator('section[aria-labelledby="home-calendar"]');
+  await expect(section).toBeVisible();
+  if ((page.viewportSize()?.width ?? 1280) > 767) return;
+  // 같은 화면에서 두 번 불러도 되게: 이미 펼쳐져 있으면 그대로 둬요
+  const toggle = section.getByRole('button', { name: /^달력 (펼치기|접기)$/ });
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}

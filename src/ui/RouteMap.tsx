@@ -2,6 +2,9 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { cx } from './primitives';
 import styles from './ui.module.css';
 
+/** 도식 설명 글(최대 두 줄) 자리 */
+const NOTE_SPACE = 34;
+
 export interface RoutePoint {
   name: string;
   lat: number;
@@ -42,13 +45,15 @@ export function RouteMap({ points, className, label }: { points: readonly RouteP
     const spanX = Math.max((maxLng - minLng) * kx, 0.002);
     const spanY = Math.max(maxLat - minLat, 0.002);
     const pad = 26;
-    const scale = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanY);
+    // 도식 설명 글이 들어갈 아래쪽 자리는 비워 둬요(점을 가리지 않게)
+    const Hp = H - (points.length > 1 ? NOTE_SPACE : 0);
+    const scale = Math.min((W - pad * 2) / spanX, (Hp - pad * 2) / spanY);
     const offX = (W - spanX * scale) / 2;
-    const offY = (H - spanY * scale) / 2;
+    const offY = (Hp - spanY * scale) / 2;
     return points.map((point) => ({
       ...point,
       x: offX + (point.lng - minLng) * kx * scale,
-      y: H - (offY + (point.lat - minLat) * scale),
+      y: Hp - (offY + (point.lat - minLat) * scale),
     }));
   }, [points, W, H]);
 

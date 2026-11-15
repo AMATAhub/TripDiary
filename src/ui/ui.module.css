@@ -674,14 +674,11 @@ a.chip {
   bottom: 6px;
   max-width: calc(100% - 12px);
   margin: 0;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
+  padding: 3px 8px;
+  border-radius: 10px;
   background: var(--glass-chip);
   color: var(--ink-2);
   font-size: 11px;
-  line-height: 16px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 14px;
   pointer-events: none;
 }

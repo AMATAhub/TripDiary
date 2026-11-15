@@ -1,12 +1,4 @@
-import { debugReady, expect, openDebug, openWith, test } from './fixtures';
-
-/** 좁은 화면에서는 홈 달력이 요약으로 접혀 있어요 → 여행 칩을 확인하기 전에 펼쳐요. 넓은 화면에서는 아무 일도 하지 않아요. */
-async function showCalendar(page: import('@playwright/test').Page): Promise<void> {
-  const section = page.locator('section[aria-labelledby="home-calendar"]');
-  await expect(section).toBeVisible();
-  const toggle = section.getByRole('button', { name: '달력 펼치기' });
-  if (await toggle.isVisible()) await toggle.click();
-}
+import { debugReady, expect, openDebug, openWith, test, showCalendar } from './fixtures';
 
 
 type Api = {
