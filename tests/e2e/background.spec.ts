@@ -71,7 +71,8 @@ test.describe('배경 사진 번갈아 보이기', () => {
     await expect(backdrop(page)).toHaveAttribute('data-bg', 'blue');
     const kept = page.locator('[data-bg] > [data-keep]');
     await expect(kept).toHaveCount(1);
-    expect(await kept.evaluate((el) => getComputedStyle(el).backgroundImage)).toMatch(/\/bg\/sea-\d+\.webp/);
+    // 배경 사진은 첫 화면을 칠한 뒤(data-ready)에 붙어요 → 붙을 때까지 기다려요
+    await expect.poll(() => page.locator('[data-bg] > [data-keep]').evaluate((el) => getComputedStyle(el).backgroundImage)).toMatch(/\/bg\/sea-\d+\.webp/);
     await waitPastLoad(page, 4500);
     expect(warnings).toEqual([]);
   });
