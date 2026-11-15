@@ -958,11 +958,15 @@
 }
 .tags {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   overflow: hidden;
   justify-content: flex-end;
   flex: 1;
+}
+/* 칩 글자를 13px로 키운 만큼 좌우 여백을 줄여서 한 줄에 들어가는 칩 수를 그대로 둬요 */
+.tags > * {
+  padding: 0 9px;
 }
 .nextMedia {
   flex: 1;

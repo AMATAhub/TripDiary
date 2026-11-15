@@ -52,6 +52,14 @@
   background: transparent;
   border: 0;
 }
+/* 마커 바깥 테두리: 라이트에서는 밝은 지도 위 연두·분홍 점이 1.1:1이라(그래픽 기준 3:1 미달) 진한 선을 한 겹 더 둘러요.
+   다크는 어두운 지도 위라 연두·분홍 점 자체가 7:1 이상이에요. */
+.root {
+  --marker-ring: rgb(24 40 56 / 0.85);
+}
+:global(:root[data-theme='dark']) .root {
+  --marker-ring: var(--map-border);
+}
 /* 눌리는 칸은 32×32이고(가까운 마커는 화면에서 벌려 겹치지 않게 해요), 보이는 점은 그대로 가운데에 둬요 */
 .markerHost:global(.leaflet-marker-icon) {
   display: grid;
@@ -64,6 +72,7 @@
   height: 28px;
   border-radius: 50%;
   border: 2px solid var(--map-border);
+  box-shadow: 0 0 0 1.5px var(--marker-ring);
   font-size: 12px;
   font-weight: 700;
   line-height: 1;
@@ -135,7 +144,7 @@
   cursor: pointer;
 }
 .vectorPin circle {
-  stroke: var(--map-border);
+  stroke: var(--marker-ring);
   stroke-width: 1.5px;
 }
 .vectorPin text {

@@ -20,6 +20,12 @@
 .fineNote .fineChip {
   color: var(--on-shell);
 }
+/* 오른쪽 칸 맨 아래 안내는 카드 밖(셸 위)이라, 모바일 다크에서 밝은 배경 사진 위에 놓이면 3.4:1까지 떨어졌어요 → 카드 판을 깔아요 */
+.side > .fineNote {
+  padding: 8px 12px;
+  border-radius: var(--radius-field);
+  background: var(--glass-card);
+}
 .count {
   color: var(--lime-ink);
   margin-left: 2px;

@@ -47,25 +47,25 @@ describe('P2: 지도 타일 제공자는 설정으로 바꿀 수 있어요 (공�
   });
 });
 
-describe('P4: 소스에 11px 미만 글자 크기가 없어요', () => {
+describe('P4: 소스에 12px 미만 글자 크기가 없어요 (5회차: 11px → 12px)', () => {
   const cssFiles = walk(join(ROOT, 'src'), (file) => file.endsWith('.css'));
 
   it('CSS 파일을 찾았어요', () => {
     expect(cssFiles.length).toBeGreaterThan(5);
   });
 
-  it('font-size가 11px 미만인 선언이 없어요', () => {
+  it('font-size가 12px 미만인 선언이 없어요', () => {
     const offenders: string[] = [];
     for (const file of cssFiles) {
       stripComments(readFileSync(file, 'utf8'))
         .split('\n')
         .forEach((line, index) => {
           for (const match of line.matchAll(/font-size\s*:\s*([\d.]+)px/g)) {
-            if (Number(match[1]) < 11) offenders.push(`${relative(ROOT, file)}:${index + 1} ${match[0]}`);
+            if (Number(match[1]) < 12) offenders.push(`${relative(ROOT, file)}:${index + 1} ${match[0]}`);
           }
-          // 인라인 스타일 객체/최소값이 11 미만인 clamp·max도 잡아요
+          // 인라인 스타일 객체/최소값이 12 미만인 clamp·max도 잡아요
           for (const match of line.matchAll(/font-size\s*:\s*(?:clamp|max|min)\(([\d.]+)px/g)) {
-            if (Number(match[1]) < 11) offenders.push(`${relative(ROOT, file)}:${index + 1} ${match[0]}`);
+            if (Number(match[1]) < 12) offenders.push(`${relative(ROOT, file)}:${index + 1} ${match[0]}`);
           }
         });
     }

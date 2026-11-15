@@ -164,7 +164,7 @@ test.describe('홈 (여행 4개)', () => {
     await expect(map.locator('dl dd')).toHaveText([/^\d+$/, '3', '2']);
   });
 
-  test('글자는 어디서도 11px 미만이 아니에요', async ({ page }) => {
+  test('글자는 어디서도 12px 미만이 아니에요', async ({ page }) => {
     await openWith(page, 4);
     await waitForMap(page);
     expect(await smallTextSweep(page)).toEqual([]);
@@ -254,14 +254,14 @@ test.describe('홈 (여행 0개)', () => {
     expect(w.s).toBeLessThanOrEqual(w.w);
   });
 
-  test('빈 상태에서도 11px 미만 글자가 없어요', async ({ page }) => {
+  test('빈 상태에서도 12px 미만 글자가 없어요', async ({ page }) => {
     await openWith(page, 0);
     await waitForMap(page);
     expect(await smallTextSweep(page)).toEqual([]);
   });
 });
 
-/** 화면에 보이는 글자 중 계산된 크기가 11px 미만인 요소 목록 (디버그 패널 제외) */
+/** 화면에 보이는 글자 중 계산된 크기가 12px 미만인 요소 목록 (디버그 패널 제외) */
 async function smallTextSweep(page: import('@playwright/test').Page): Promise<string[]> {
   return page.evaluate(() => {
     const found = new Set<string>();
@@ -272,7 +272,7 @@ async function smallTextSweep(page: import('@playwright/test').Page): Promise<st
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden') continue;
       const size = parseFloat(style.fontSize);
-      if (size < 11) found.add(`${el.tagName.toLowerCase()}.${String(el.getAttribute('class') ?? '').slice(0, 40)} ${size}px "${(el.textContent ?? '').trim().slice(0, 20)}"`);
+      if (size < 12) found.add(`${el.tagName.toLowerCase()}.${String(el.getAttribute('class') ?? '').slice(0, 40)} ${size}px "${(el.textContent ?? '').trim().slice(0, 20)}"`);
     }
     return [...found];
   });

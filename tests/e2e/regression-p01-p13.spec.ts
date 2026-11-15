@@ -196,7 +196,7 @@ test('P2: 다이어리 지도 탭도 타일이 실패하면 안내와 핀이 있
   expect(await vector.locator('circle').count()).toBeGreaterThan(0);
 });
 
-// ───────────────────────── P4 11px 미만 글자 ─────────────────────────
+// ───────────────────────── P4 12px 미만 글자 (5회차: 11px → 12px) ─────────────────────────
 
 const SCREENS = [
   { name: '홈', path: '/' },
@@ -210,7 +210,7 @@ const SCREENS = [
   { name: '설정', path: '/settings?tab=notifications' },
 ] as const;
 
-test('P4: 어느 화면에도 보이는 글자 중 11px 미만이 없어요', async ({ page, allowConsole }) => {
+test('P4: 어느 화면에도 보이는 글자 중 12px 미만이 없어요', async ({ page, allowConsole }) => {
   allowConsole(/Failed to load resource|ERR_/);
   await openWith(page, 4);
   const tooSmall: string[] = [];
@@ -229,7 +229,7 @@ test('P4: 어느 화면에도 보이는 글자 중 11px 미만이 없어요', as
         if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0 || rect.width === 0 || rect.height === 0) continue;
         if (el.closest('.sr-only, [class*="srOnly"], [class*="visuallyHidden"]')) continue;
         const size = parseFloat(style.fontSize);
-        if (size < 11) out.push(`${size}px "${text.slice(0, 24)}" <${el.tagName.toLowerCase()} class="${String(el.getAttribute('class')).slice(0, 40)}">`);
+        if (size < 12) out.push(`${size}px "${text.slice(0, 24)}" <${el.tagName.toLowerCase()} class="${String(el.getAttribute('class')).slice(0, 40)}">`);
       }
       return out;
     });
