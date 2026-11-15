@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { ChevronDown } from 'lucide-react';
 import { Card, CardHead, Icon } from '@/ui';
 import pkg from '../../../package.json';
@@ -17,6 +18,17 @@ const PRIVACY: readonly string[] = [
   '로그인과 클라우드 동기화는 직접 켠 경우에만 쓰여요. 기본은 꺼짐이에요.',
   '광고나 추적용 도구를 쓰지 않아요.',
   '‘설정 > 프로필 > 빈 여행장으로 초기화’로 이 기기의 기록을 모두 지울 수 있어요.',
+];
+
+const CREDITS: readonly { name: string; license: string; note: string }[] = [
+  { name: 'Pretendard', license: 'SIL Open Font License 1.1', note: '본문 글꼴이에요.' },
+  { name: 'Gamja Flower', license: 'SIL Open Font License 1.1', note: '고유명사에 쓰는 손글씨 글꼴이에요.' },
+  { name: 'Natural Earth · world-atlas', license: '퍼블릭 도메인 · ISC', note: '세계지도 데이터예요.' },
+  { name: 'OpenStreetMap', license: 'ODbL 1.0', note: '지도 타일과 데이터 © OpenStreetMap 기여자.' },
+  { name: '배경 사진', license: 'Pexels License 등', note: '사진마다 작가와 출처를 저장소의 docs/licenses/background-photos.txt에 적어 뒀어요.' },
+  { name: 'Leaflet', license: 'BSD-2-Clause', note: '지도 화면이에요.' },
+  { name: 'd3-geo · topojson-client · idb · lucide-react', license: 'ISC', note: '지도 투영, 지도 데이터 읽기, 기기 저장소, 아이콘이에요.' },
+  { name: 'React · React DOM · React Router · Zod · exifr · Supabase JS', license: 'MIT', note: '화면, 경로, 데이터 검증, 사진 정보 읽기, 클라우드 연결 라이브러리예요.' },
 ];
 
 export function HelpTab() {
@@ -49,13 +61,22 @@ export function HelpTab() {
           <CardHead title="버전과 출처" id="help-about" />
           <div className={styles.stack}>
             <p className={styles.desc}>TripDiary 버전 {pkg.version}</p>
+            <p className={styles.desc}>© 2026 AMATAcop. All rights reserved.</p>
             <p className={styles.desc}>
-              <strong>지도 자료</strong> · 세계지도: Natural Earth (퍼블릭 도메인, world-atlas 패키지). 지도 데이터 © OpenStreetMap 기여자 (ODbL).
-            </p>
-            <p className={styles.desc}>
-              <strong>글꼴</strong> · Pretendard, Gamja Flower. 두 글꼴 모두 SIL Open Font License 1.1이에요. 라이선스 전문은 저장소의 docs/licenses 폴더에 있어요.
+              <Link to="/terms">이용약관</Link> · <Link to="/privacy">개인정보 처리방침</Link> (둘 다 초안이에요)
             </p>
           </div>
+        </Card>
+        <Card labelledBy="help-credits">
+          <CardHead title="출처·라이선스" id="help-credits" />
+          <ul className={styles.dialogList}>
+            {CREDITS.map((item) => (
+              <li key={item.name}>
+                <strong>{item.name}</strong> · {item.license}. {item.note}
+              </li>
+            ))}
+          </ul>
+          <p className={styles.desc}>라이선스 전문과 의존성 목록은 저장소의 docs/licenses 폴더와 THIRD_PARTY_NOTICES.md에 있어요.</p>
         </Card>
       </div>
     </>

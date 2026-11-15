@@ -11,7 +11,7 @@ function header(page: Page) {
 }
 
 function themeButton(page: Page) {
-  return page.getByRole('button', { name: /^화면 테마: .+ \(바꾸기\)$/ });
+  return page.getByRole('button', { name: /^(다크|라이트) 모드로 바꾸기$/ });
 }
 
 function bell(page: Page) {
@@ -76,59 +76,73 @@ test.describe('상단 바', () => {
 });
 
 test.describe('화면 테마 버튼', () => {
-  test('메뉴에서 라이트·다크·기기 설정 따르기를 고르고, 설정의 화면 테마와 같은 값을 써요', async ({ page }) => {
+  test('한 번 누르면 라이트 ↔ 다크로 바뀌고, 이름은 누르면 일어날 일을 말해요', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await openWith(page, 0, '/');
     const button = themeButton(page);
-    await expect(button).toHaveAccessibleName('화면 테마: 기기 설정 (바꾸기)');
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-
-    await button.click();
-    const menu = page.getByRole('menu', { name: '화면 테마' });
-    await expect(menu.getByRole('menuitemradio')).toHaveText(['라이트', '다크', '기기 설정 따르기']);
-    await expect(menu.getByRole('menuitemradio', { name: '기기 설정 따르기' })).toHaveAttribute('aria-checked', 'true');
-    await menu.getByRole('menuitemradio', { name: '다크' }).click();
-    await expect(menu).toHaveCount(0);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(button).toHaveAccessibleName('화면 테마: 다크 (바꾸기)');
-    await expect(button).toBeFocused();
-
-    // 설정의 화면 테마도 같은 값이에요. 거기서 바꾸면 상단 버튼도 따라와요.
-    await page.getByRole('link', { name: '설정', exact: true }).click();
-    await page.getByRole('tab', { name: '화면·데이터' }).click();
-    const radios = page.getByRole('radiogroup', { name: '화면 테마' });
-    await expect(radios.getByRole('radio', { name: '다크' })).toHaveAttribute('aria-checked', 'true');
-    await radios.getByRole('radio', { name: '라이트' }).click();
-    await expect(themeButton(page)).toHaveAccessibleName('화면 테마: 라이트 (바꾸기)');
+    await expect(button).toHaveAccessibleName('다크 모드로 바꾸기');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await button.click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(button).toHaveAccessibleName('라이트 모드로 바꾸기');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await button.click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(button).toHaveAccessibleName('다크 모드로 바꾸기');
+  });
 
-    // 새로고침해도 남아요
-    await flushStore(page);
-    await page.reload();
-    await expect(themeButton(page)).toHaveAccessibleName('화면 테마: 라이트 (바꾸기)');
+  test('기기가 다크이고 기기 설정 따르기 상태에서 누르면 라이트로 가요', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await openWith(page, 0, '/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(themeButton(page)).toHaveAccessibleName('라이트 모드로 바꾸기');
+    await themeButton(page).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });
 
-  test('키보드: ↓로 열고 방향키로 옮겨 Enter로 고르고, Esc로 닫으면 버튼으로 돌아와요', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await openWith(page, 0, '/');
-    const button = themeButton(page);
-    await button.focus();
-    await page.keyboard.press('ArrowDown');
-    const menu = page.getByRole('menu', { name: '화면 테마' });
-    await expect(menu.getByRole('menuitemradio', { name: '기기 설정 따르기' })).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(menu).toHaveCount(0);
-    await expect(button).toBeFocused();
+  test('설정의 화면 테마는 세 가지이고 상단 버튼과 같은 값이에요. 이번 방문 동안 남고 새로고침해도 유지돼요', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await openWith(page, 0, '/settings?tab=general');
+    const radios = page.getByRole('radiogroup', { name: '화면 테마' });
+    await expect(radios.getByRole('radio')).toHaveText(['라이트', '다크', '기기 설정 따르기']);
+    await expect(radios.getByRole('radio', { name: '기기 설정 따르기' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByText('로그인하지 않으면 다음 방문 때 기기 설정으로 돌아가요.')).toBeVisible();
 
-    await page.keyboard.press('Enter');
-    await expect(menu.getByRole('menuitemradio', { name: '기기 설정 따르기' })).toBeFocused();
-    await page.keyboard.press('Home');
-    await expect(menu.getByRole('menuitemradio', { name: '라이트' })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect(button).toHaveAccessibleName('화면 테마: 라이트 (바꾸기)');
-    await expect(button).toBeFocused();
+    await radios.getByRole('radio', { name: '다크' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(themeButton(page)).toHaveAccessibleName('라이트 모드로 바꾸기');
+
+    // 상단 버튼으로 바꾸면 설정의 선택도 따라와요
+    await themeButton(page).click();
+    await expect(radios.getByRole('radio', { name: '라이트' })).toHaveAttribute('aria-checked', 'true');
+
+    // 같은 방문(같은 탭)에서는 새로고침·화면 이동 뒤에도 남아요
+    await radios.getByRole('radio', { name: '다크' }).click();
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.getByRole('link', { name: '프로필', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+
+  test('새 방문(새 브라우저 창)은 저장된 값과 상관없이 기기 설정을 따라요. 선택은 저장소에 쓰지 않아요', async ({ page, browser }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await openWith(page, 0, '/');
+    await themeButton(page).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await flushStore(page);
+    // 저장된 설정에는 테마가 들어가지 않아요
+    expect(await page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { preferences: { theme: string } } } } }).__ttotteona.store.getState().preferences.theme)).toBe('system');
+
+    for (const scheme of ['dark', 'light'] as const) {
+      const context = await browser.newContext({ colorScheme: scheme });
+      try {
+        const fresh = await context.newPage();
+        await fresh.goto('/');
+        await expect(fresh.locator('html')).toHaveAttribute('data-theme', scheme);
+      } finally {
+        await context.close();
+      }
+    }
   });
 });
 

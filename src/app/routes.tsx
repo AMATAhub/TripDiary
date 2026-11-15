@@ -98,6 +98,7 @@ const settings = lazyRoute(() => import('@/features/settings'));
 const profile = lazyRoute(() => import('@/features/profile'));
 const notifications = lazyRoute(() => import('@/features/notifications'));
 const auth = lazyRoute(() => import('@/features/auth'));
+const legal = lazyRoute(() => import('@/features/legal'));
 
 const HomePage = home.Page;
 const TripsPage = trips.Page;
@@ -112,6 +113,7 @@ const SettingsPage = settings.Page;
 const ProfilePage = profile.Page;
 const NotificationsPage = notifications.Page;
 const AuthPage = auth.Page;
+const LegalPage = legal.Page;
 
 const LOADERS: Record<RouteFeature, () => Promise<PageModule>> = {
   home: home.preload,
@@ -127,6 +129,7 @@ const LOADERS: Record<RouteFeature, () => Promise<PageModule>> = {
   profile: profile.preload,
   notifications: notifications.preload,
   auth: auth.preload,
+  legal: legal.preload,
 };
 
 /** 주소에 맞는 화면 코드를 받는 함수 (아래 <Routes>와 같은 규칙, ./routeTable.ts). 없는 주소면 null. */
@@ -185,6 +188,8 @@ export function AppRoutes() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/auth" element={<AuthPage />} />
+            <Route path="/terms" element={<LegalPage />} />
+            <Route path="/privacy" element={<LegalPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

@@ -14,6 +14,7 @@ type Api = {
 
 test.describe('저장과 새로고침', () => {
   test('새로고침해도 여행과 설정이 그대로예요', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
     await openWith(page, 4);
     await page.evaluate(async () => {
       const api = (window as unknown as { __ttotteona: Api }).__ttotteona;
@@ -28,7 +29,8 @@ test.describe('저장과 새로고침', () => {
     });
     expect(state.ids).toEqual(['demo-barcelona', 'demo-kyoto', 'demo-nice', 'demo-paris', 'demo-rome']);
     expect(state.theme).toBe('dark');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // 손님에게는 예전에 저장된 테마 값이 화면을 정하지 않아요(값은 그대로 남아 있어요). 기기 설정(라이트)을 따라요.
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('section[aria-labelledby="home-next"]').getByRole('heading', { name: '파리, 프랑스' })).toBeVisible();
   });
 

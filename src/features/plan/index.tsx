@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Heart, MapPinned, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { useAppState, useStore } from '@/data/hooks';
 import { type LocalDate, dateInTimeZone } from '@/domain/date';
@@ -8,6 +8,7 @@ import { tripStatus } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import { Button, Card, Chip, EmptyState, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton } from '@/ui';
+import { useDayCollapse } from './dayCollapse';
 import { PlaceSearch } from './PlaceSearch';
 import { PlanMap } from './PlanMap';
 import { RecommendBanner } from './RecommendBanner';
@@ -88,11 +89,33 @@ export default function PlanPage() {
 
 function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { trip: Trip; trips: Trip[]; date: LocalDate | null; missingId: boolean; now: Date; onTrip: (id: string) => void; onDate: (date: LocalDate | null) => void }) {
   const store = useStore();
-  const actions = usePlanActions(trip.id);
+  const baseActions = usePlanActions(trip.id);
+  const collapse = useDayCollapse(trip.id);
+  const savedScroll = useRef(0);
+  // 접어 둔 날에 일정을 넣거나 옮기면 그 날을 펴요 (넣었다는 토스트가 날짜를 알려 줘요)
+  const expandDay = collapse.expand;
+  const actions = useMemo(
+    () => ({
+      ...baseActions,
+      addToSchedule: (placeId: string, day: LocalDate) => {
+        expandDay(day);
+        baseActions.addToSchedule(placeId, day);
+      },
+      moveToDate: (itemId: string, day: LocalDate) => {
+        expandDay(day);
+        baseActions.moveToDate(itemId, day);
+      },
+    }),
+    [baseActions, expandDay],
+  );
   const [tab, setTab] = useState<Tab>(() => (date || trip.schedule.length > 0 ? 'schedule' : 'places'));
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | undefined>();
   const [preview, setPreview] = useState<AutoScheduleResult | null>(null);
   const [applied, setApplied] = useState<AppliedRecommendation | null>(null);
+  // 주소의 ?date= 로 날짜를 골랐으면 그날은 펴 둬요
+  useEffect(() => {
+    if (date) expandDay(date);
+  }, [date, expandDay]);
   const currentSignature = useMemo(() => scheduleSignature(trip.schedule), [trip.schedule]);
 
   const conflicts = useMemo(() => detectConflicts(trip), [trip]);
@@ -119,10 +142,11 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
         scrollToId(`place-${placeId}`);
       } else {
         const item = trip.schedule.filter((entry) => entry.placeId === placeId && (!date || entry.date === date))[0];
+        if (item) expandDay(item.date);
         scrollToId(item ? `item-${item.id}` : `place-${placeId}`);
       }
     },
-    [tab, trip.schedule, date],
+    [tab, trip.schedule, date, expandDay],
   );
 
   const openConflict = (conflict: Conflict) => {
@@ -131,7 +155,10 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
     const placeId = conflict.placeIds[0];
     if (placeId) setSelectedPlaceId(placeId);
     const itemId = conflict.itemIds[0];
-    if (itemId) scrollToId(`item-${itemId}`);
+    if (itemId) {
+      expandDay(conflict.date ?? trip.schedule.find((item) => item.id === itemId)?.date ?? '');
+      scrollToId(`item-${itemId}`);
+    }
     else if (placeId) {
       setTab('places');
       scrollToId(`place-${placeId}`);
@@ -190,7 +217,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                   <h3 id="plan-saved-title" className={styles.blockTitle}>
                     내가 담은 장소 <span className={styles.count}>{trip.places.length}</span>
                   </h3>
-                  <SavedPlaces trip={trip} actions={actions} selectedId={selectedPlaceId} onSelect={(id) => select(id, false)} defaultDate={defaultDate} unplaced={background.unplaced} />
+                  <SavedPlaces trip={trip} actions={actions} selectedId={selectedPlaceId} onSelect={(id) => select(id, false)} defaultDate={defaultDate} unplaced={background.unplaced} scrollMemo={savedScroll} />
                 </section>
               </>
             ) : (
@@ -204,6 +231,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                 onSelect={(id) => select(id, false)}
                 onRecommend={recommend}
                 onGoPlaces={() => setTab('places')}
+                collapse={collapse}
               />
             )}
           </div>

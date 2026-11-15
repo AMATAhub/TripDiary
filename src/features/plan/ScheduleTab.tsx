@@ -1,10 +1,11 @@
-import { CalendarRange, MapPin, Sparkles } from 'lucide-react';
+import { CalendarRange, ChevronsDownUp, ChevronsUpDown, MapPin, Sparkles } from 'lucide-react';
 import { type LocalDate, eachDate, formatRangeShort, parseDate, weekdayKo } from '@/domain/date';
 import { type Conflict, sortItems } from '@/domain/schedule';
 import { tripDayNumber } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { Button, Chip, EmptyState, LinkButton } from '@/ui';
 import { DayTimeline } from './DayTimeline';
+import type { DayCollapse } from './dayCollapse';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
 
@@ -18,12 +19,16 @@ interface Props {
   onSelect: (placeId: string) => void;
   onRecommend: () => void;
   onGoPlaces: () => void;
+  collapse: DayCollapse;
 }
 
-export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPlaceId, onSelect, onRecommend, onGoPlaces }: Props) {
+export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPlaceId, onSelect, onRecommend, onGoPlaces, collapse }: Props) {
   const days = eachDate(trip.startDate, trip.endDate);
   const shownDays = date ? [date] : days;
   const outside = sortItems(trip.schedule.filter((item) => item.date < trip.startDate || item.date > trip.endDate));
+
+  const outsideDates = [...new Set(outside.map((item) => item.date))];
+  const allDates = [...shownDays, ...(date ? [] : outsideDates)];
 
   if (trip.places.length === 0) {
     return (
@@ -78,6 +83,16 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
         />
       ) : (
         <>
+          {allDates.length > 1 ? (
+            <div className={styles.dayBulk} role="group" aria-label="날짜별 일정 접기">
+              <Button size="sm" variant="quiet" icon={ChevronsDownUp} disabled={allDates.every((day) => collapse.isCollapsed(day))} onClick={() => collapse.setAll(allDates, true)}>
+                모두 접기
+              </Button>
+              <Button size="sm" variant="quiet" icon={ChevronsUpDown} disabled={allDates.every((day) => !collapse.isCollapsed(day))} onClick={() => collapse.setAll(allDates, false)}>
+                모두 펴기
+              </Button>
+            </div>
+          ) : null}
           {shownDays.map((day) => (
             <DayTimeline
               key={day}
@@ -89,10 +104,12 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
               actions={actions}
               selectedPlaceId={selectedPlaceId}
               onSelect={onSelect}
+              collapsed={collapse.isCollapsed(day)}
+              onToggle={() => collapse.toggle(day)}
             />
           ))}
           {!date && outside.length > 0
-            ? [...new Set(outside.map((item) => item.date))].map((day) => (
+            ? outsideDates.map((day) => (
                 <DayTimeline
                   key={day}
                   trip={trip}
@@ -103,6 +120,8 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
                   actions={actions}
                   selectedPlaceId={selectedPlaceId}
                   onSelect={onSelect}
+                  collapsed={collapse.isCollapsed(day)}
+                  onToggle={() => collapse.toggle(day)}
                 />
               ))
             : null}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type MutableRefObject, useLayoutEffect, useRef, useState } from 'react';
 import { CalendarPlus, ChevronDown, CornerUpRight, Repeat2, EyeOff, Lock, MapPin, Trash2, TriangleAlert } from 'lucide-react';
 import { type LocalDate, eachDate, formatMonthDay, parseDate, weekdayKo, formatDayNumber } from '@/domain/date';
 import { FAR_PLACE_CHIP, placesFarFromDestinations } from '@/domain/destinationFit';
@@ -17,16 +17,22 @@ interface Props {
   onSelect: (placeId: string) => void;
   defaultDate: LocalDate;
   unplaced: readonly UnplacedPlace[];
+  /** 탭을 오갈 때 목록 스크롤 위치를 기억해요 */
+  scrollMemo?: MutableRefObject<number>;
 }
 
 /** 내가 담은 장소: 체류·우선순위·예약·영업시간(확인)·메모·지우기·일정에 넣기 */
-export function SavedPlaces({ trip, actions, selectedId, onSelect, defaultDate, unplaced }: Props) {
+export function SavedPlaces({ trip, actions, selectedId, onSelect, defaultDate, unplaced, scrollMemo }: Props) {
+  const listRef = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    if (listRef.current && scrollMemo) listRef.current.scrollTop = scrollMemo.current;
+  }, [scrollMemo]);
   if (trip.places.length === 0) {
     return <EmptyState icon={MapPin} title="첫 장소를 담아 보세요" body="장소를 담으면 날짜와 시간을 직접 정하거나 추천 일정을 만들 수 있어요." />;
   }
   const farIds = new Set(placesFarFromDestinations(trip).map((entry) => entry.place.id));
   return (
-    <ul className={styles.savedList} aria-label="담은 장소">
+    <ul className={styles.savedList} aria-label="담은 장소" ref={listRef} onScroll={(event) => scrollMemo && (scrollMemo.current = event.currentTarget.scrollTop)}>
       {trip.places.map((place) => (
         <SavedPlaceCard
           key={place.id}

@@ -336,10 +336,16 @@
 }
 .savedList {
   list-style: none;
-  margin: 0;
-  padding: 0;
+  margin: -4px;
+  padding: 4px;
   display: grid;
+  align-content: start;
   gap: 8px;
+  /* 담은 장소가 늘어도 페이지가 끝없이 길어지지 않게: 지도 옆에서 화면 안에 들어오는 높이, 모바일은 화면의 60% */
+  max-height: max(360px, calc(100dvh - 300px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
 }
 .savedCard {
   display: grid;
@@ -470,7 +476,14 @@
   display: grid;
   gap: 8px;
 }
+.dayHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 .dayTitle {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   display: flex;
   align-items: center;
@@ -498,6 +511,20 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--muted);
+}
+.daySummary {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--glass-chip);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.dayBulk {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
 }
 .dayEmpty {
   margin: 0;
@@ -800,6 +827,9 @@
 
 /* ───── 반응형 ───── */
 @media (max-width: 1023px) {
+  .savedList {
+    max-height: 60dvh;
+  }
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }

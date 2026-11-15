@@ -48,6 +48,7 @@ export function useDayCollapse(tripId: string): DayCollapse {
     (update: (current: Set<LocalDate>) => Set<LocalDate>) => {
       setCollapsed((current) => {
         const next = update(new Set(current));
+        if (next.size === current.size && [...next].every((date) => current.has(date))) return current;
         try {
           if (next.size === 0) window.localStorage.removeItem(collapseKey(tripId));
           else window.localStorage.setItem(collapseKey(tripId), JSON.stringify([...next].sort()));
@@ -60,20 +61,20 @@ export function useDayCollapse(tripId: string): DayCollapse {
     [tripId],
   );
 
-  return useMemo(
+  // 바꾸는 함수들은 값이 달라져도 그대로라서, 효과(useEffect)의 의존성에 넣어도 다시 돌지 않아요
+  const changers = useMemo(
     () => ({
-      isCollapsed: (date) => collapsed.has(date),
-      toggle: (date) =>
+      toggle: (date: LocalDate) =>
         commit((set) => {
           if (!set.delete(date)) set.add(date);
           return set;
         }),
-      expand: (date) =>
+      expand: (date: LocalDate) =>
         commit((set) => {
           set.delete(date);
           return set;
         }),
-      setAll: (dates, value) =>
+      setAll: (dates: readonly LocalDate[], value: boolean) =>
         commit((set) => {
           for (const date of dates) {
             if (value) set.add(date);
@@ -82,6 +83,7 @@ export function useDayCollapse(tripId: string): DayCollapse {
           return set;
         }),
     }),
-    [collapsed, commit],
+    [commit],
   );
+  return useMemo(() => ({ ...changers, isCollapsed: (date: LocalDate) => collapsed.has(date) }), [changers, collapsed]);
 }

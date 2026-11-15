@@ -3,7 +3,8 @@ import { featureForPath, legacySettingsRedirect } from '@/app/routeTable';
 import type { Reminder } from '@/domain/notifications';
 import { preferencesSchema } from '@/domain/types';
 import { badgeText, bellLabel, groupReminders, uniqueReminders } from '@/features/notifications/model';
-import { THEME_OPTIONS, resolvedTheme, themeButtonLabel, themeChangedMessage, themeOption } from '@/features/profile/theme';
+import { THEME_OPTIONS, activeThemeChoice, persistThemeChoice, resolvedTheme, themeButtonLabel, themeChangedMessage, themeOption, toggledTheme } from '@/features/profile/theme';
+import { getSessionTheme, setSessionTheme } from '@/features/profile/themeSession';
 
 const reminder = (id: string, kind: Reminder['kind']): Reminder => ({ id, kind, tripId: 't', title: id, body: '', date: '2026-11-20', to: '/plan?trip=t' });
 
@@ -12,10 +13,32 @@ describe('화면 테마 버튼', () => {
     expect(THEME_OPTIONS.map((option) => option.value)).toEqual(['light', 'dark', 'system']);
     expect(themeOption('system').label).toBe('기기 설정 따르기');
   });
-  it('접근 이름이 지금 상태를 말해요', () => {
-    expect(themeButtonLabel('system')).toBe('화면 테마: 기기 설정 (바꾸기)');
-    expect(themeButtonLabel('dark')).toBe('화면 테마: 다크 (바꾸기)');
-    expect(themeButtonLabel('light')).toBe('화면 테마: 라이트 (바꾸기)');
+  it('접근 이름이 누르면 일어날 일을 말해요', () => {
+    expect(themeButtonLabel('light')).toBe('다크 모드로 바꾸기');
+    expect(themeButtonLabel('dark')).toBe('라이트 모드로 바꾸기');
+  });
+  it('한 번 누르면 지금 보이는 모드의 반대로 가요 (기기 설정이어도)', () => {
+    expect(toggledTheme('light', true)).toBe('dark');
+    expect(toggledTheme('dark', false)).toBe('light');
+    expect(toggledTheme('system', true)).toBe('light');
+    expect(toggledTheme('system', false)).toBe('dark');
+  });
+  it('손님은 저장된 값을 무시하고 이번 방문의 선택을 써요', () => {
+    expect(activeThemeChoice(false, 'dark', 'system')).toBe('system');
+    expect(activeThemeChoice(false, 'dark', 'light')).toBe('light');
+    expect(activeThemeChoice(true, 'dark', 'system')).toBe('dark');
+  });
+  it('손님의 선택은 이번 방문에만 남고 저장소에는 쓰지 않아요. 로그인 사용자는 저장소에 써요', () => {
+    const calls: unknown[] = [];
+    const store = { updatePreferences: (fn: (p: { theme: string }) => unknown) => calls.push(fn({ theme: 'system' })) };
+    persistThemeChoice(false, 'dark', store as never);
+    expect(calls).toEqual([]);
+    expect(getSessionTheme()).toBe('dark');
+    expect(sessionStorage.getItem('ttotteona:theme')).toBe('dark');
+    persistThemeChoice(true, 'light', store as never);
+    expect(calls).toEqual([{ theme: 'light' }]);
+    setSessionTheme('system');
+    expect(sessionStorage.getItem('ttotteona:theme')).toBeNull();
   });
   it('기기 설정이면 기기의 라이트/다크를 따라가요', () => {
     expect(resolvedTheme('system', true)).toBe('dark');
@@ -55,6 +78,8 @@ describe('주소', () => {
     expect(featureForPath('/profile')).toBe('profile');
     expect(featureForPath('/notifications/')).toBe('notifications');
     expect(featureForPath('/settings')).toBe('settings');
+    expect(featureForPath('/terms')).toBe('legal');
+    expect(featureForPath('/privacy/')).toBe('legal');
   });
   it('예전 /settings?tab=profile 은 /profile 로 옮기고 다른 쿼리는 남겨요', () => {
     expect(legacySettingsRedirect('?tab=profile')).toBe('/profile');

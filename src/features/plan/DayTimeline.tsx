@@ -113,34 +113,34 @@ export function DayTimeline({
       </div>
       {collapsed ? <p className={styles.daySummary}>{daySummary(items)}</p> : null}
       <div id={bodyId} hidden={collapsed}>
-      {items.length === 0 ? (
-        <p className={styles.dayEmpty}>이날은 아직 비어 있어요. 담은 장소에서 "일정에 넣기"를 눌러 보세요.</p>
-      ) : (
-        <ol className={cx(styles.timeline, drag && styles.timelineDragging)} ref={listRef} onPointerMove={onPointerMove} onPointerUp={(event) => finish(event, false)} onPointerCancel={(event) => finish(event, true)}>
-          {items.map((item, index) => {
-            const movableIndex = movable.findIndex((entry) => entry.id === item.id);
-            const place = placeById(trip, item.placeId);
-            return (
-              <ScheduleRow
-                key={item.id}
-                trip={trip}
-                item={item}
-                place={place}
-                conflicts={conflicts.get(item.id) ?? []}
-                actions={actions}
-                selected={!!place && place.id === selectedPlaceId}
-                onSelect={onSelect}
-                canUp={!item.fixed && movableIndex > 0}
-                canDown={!item.fixed && movableIndex >= 0 && movableIndex < movable.length - 1}
-                dragging={drag?.id === item.id}
-                dragOffset={drag?.id === item.id ? drag.dy : 0}
-                dropMark={dropMarkFor(index)}
-                onHandlePointerDown={onHandlePointerDown}
-              />
-            );
-          })}
-        </ol>
-      )}
+        {items.length === 0 ? (
+          <p className={styles.dayEmpty}>이날은 아직 비어 있어요. 담은 장소에서 "일정에 넣기"를 눌러 보세요.</p>
+        ) : (
+          <ol className={cx(styles.timeline, drag && styles.timelineDragging)} ref={listRef} onPointerMove={onPointerMove} onPointerUp={(event) => finish(event, false)} onPointerCancel={(event) => finish(event, true)}>
+            {items.map((item, index) => {
+              const movableIndex = movable.findIndex((entry) => entry.id === item.id);
+              const place = placeById(trip, item.placeId);
+              return (
+                <ScheduleRow
+                  key={item.id}
+                  trip={trip}
+                  item={item}
+                  place={place}
+                  conflicts={conflicts.get(item.id) ?? []}
+                  actions={actions}
+                  selected={!!place && place.id === selectedPlaceId}
+                  onSelect={onSelect}
+                  canUp={!item.fixed && movableIndex > 0}
+                  canDown={!item.fixed && movableIndex >= 0 && movableIndex < movable.length - 1}
+                  dragging={drag?.id === item.id}
+                  dragOffset={drag?.id === item.id ? drag.dy : 0}
+                  dropMark={dropMarkFor(index)}
+                  onHandlePointerDown={onHandlePointerDown}
+                />
+              );
+            })}
+          </ol>
+        )}
       </div>
     </section>
   );

@@ -2,9 +2,9 @@
  * 주소 → 화면 코드(기능 폴더) 규칙. 라우터(routes.tsx)와 첫 화면 미리 받기(boot.ts)가 같이 써요.
  * 이 파일은 아무것도 import하지 않아요(boot.ts가 앱 코드 없이 혼자 실행돼요).
  */
-export type RouteFeature = 'home' | 'trips' | 'trip-editor' | 'plan' | 'calendar' | 'diary' | 'explore' | 'shared' | 'stats' | 'settings' | 'profile' | 'notifications' | 'auth';
+export type RouteFeature = 'home' | 'trips' | 'trip-editor' | 'plan' | 'calendar' | 'diary' | 'explore' | 'shared' | 'stats' | 'settings' | 'profile' | 'notifications' | 'auth' | 'legal';
 
-export const ROUTE_FEATURES: readonly RouteFeature[] = ['home', 'trips', 'trip-editor', 'plan', 'calendar', 'diary', 'explore', 'shared', 'stats', 'settings', 'profile', 'notifications', 'auth'];
+export const ROUTE_FEATURES: readonly RouteFeature[] = ['home', 'trips', 'trip-editor', 'plan', 'calendar', 'diary', 'explore', 'shared', 'stats', 'settings', 'profile', 'notifications', 'auth', 'legal'];
 
 /** 주소에 맞는 기능 폴더 이름 (아래 <Routes>와 같은 규칙). 없는 주소면 null. */
 export function featureForPath(pathname: string): RouteFeature | null {
@@ -22,6 +22,7 @@ export function featureForPath(pathname: string): RouteFeature | null {
   if (path === '/profile') return 'profile';
   if (path === '/notifications') return 'notifications';
   if (path === '/auth') return 'auth';
+  if (path === '/terms' || path === '/privacy') return 'legal';
   return null;
 }
 

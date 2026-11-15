@@ -66,6 +66,20 @@ function NavTrack() {
   );
 }
 
+/** 저작권 표시와 약관·방침·출처 링크. 홈은 한 화면에 들어가야 해서 넣지 않고(설정 › 도움말에 같은 내용이 있어요), 나머지 화면의 맨 아래에 작게 둬요. */
+export function LegalFooter() {
+  return (
+    <footer className={styles.legal}>
+      <p className={styles.legalCopy}>© 2026 AMATAcop. All rights reserved.</p>
+      <nav className={styles.legalLinks} aria-label="약관과 출처">
+        <Link to="/terms">이용약관</Link>
+        <Link to="/privacy">개인정보 처리방침</Link>
+        <Link to="/settings?tab=help">출처·라이선스</Link>
+      </nav>
+    </footer>
+  );
+}
+
 function StorageBanner() {
   const { storage, status } = useAppState();
   if (status === 'loading') return null;
@@ -168,6 +182,7 @@ export function Shell({ children }: { children?: ReactNode }) {
           <StorageBanner />
           {children ?? <Outlet />}
         </main>
+        {fit ? null : <LegalFooter />}
       </div>
     </>
   );
