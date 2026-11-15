@@ -381,7 +381,7 @@ v1 = 이번 구현 범위(완료 조건). 각 항목의 수용 기준은 E2E 또
 | V1-26 | 권한 흐름 | 행동 직후 요청, 거절 시 대안 유지, 재요청 없음 | X04 |
 | V1-27 | 알림함 | 앱 내 알림(추천 적용·가져오기 결과·공유 복사됨), 모두 읽음. 웹 푸시 없음 | X05, F40 |
 | V1-28 | 접근성 | axe serious·critical 0, 대비 AA, 11px 미만 0, 키보드 완주, 포커스 링 | P4, P5 |
-| V1-29 | 다크 모드·서체 | §13-2, Pretendard·Gaegu self-host | P6, P7 |
+| V1-29 | 다크 모드·서체 | §13-2, Pretendard·Gamja Flower self-host | P6, P7 |
 | V1-30 | 성능 | §5-2 | P1 |
 | V1-31 | 디버그 `?debug=1` | 시드(1·4·50), 초기화, 장애 주입, 가짜 시각·시간대, 테스트 사진, 유리 끄기 | — |
 
@@ -472,7 +472,7 @@ v1 = 이번 구현 범위(완료 조건). 각 항목의 수용 기준은 E2E 또
 - 반경: 셸 28px · 카드 22px · 카드 안 사진·지도 16px · 칩·버튼·메뉴 알약 999px · 원형 아이콘 버튼 50%.
 - 간격(1440px): 셸 바깥 위아래 36px, 셸 폭 화면의 90% · 셸 안쪽 좌우 40px · 상단 바 88px · 카드 간격 10px · 카드 안쪽 18px.
 - 그림자: 셸만 `0 30px 80px rgb(30 80 110 / 0.18)`. 카드·칩 없음.
-- 서체: 본문 **Pretendard Variable** self-host(`public/fonts/`, woff2, 한글 subset, `font-display: swap`). 디스플레이 **Gaegu Bold**(OFL, 한글·영문), 영문은 `uppercase; letter-spacing: 0.04em`. 라이선스 경로 NOTES.md.
+- 서체: 본문 **Pretendard Variable** self-host(`public/fonts/`, woff2, 한글 subset, `font-display: swap`). 디스플레이 **Gamja Flower**(OFL, 한글·영문. 2026-11-15 Gaegu에서 변경: Gaegu는 ㅛ·ㅠ 두 획이 붙어 도쿄→도코처럼 읽혀서), 영문은 `uppercase; letter-spacing: 0.04em`. 라이선스 경로 NOTES.md.
 - 글자 크기(1440px): 디스플레이 30/26/24/20 · 큰 숫자 26 · 카드 제목 13 · 본문 13 · 라벨 11. **11px 미만 금지.**
 - 아이콘: lucide-react 1.5px 선, 16px(카드 제목)·18px(버튼).
 - `backdrop-filter` 미지원·`prefers-reduced-transparency`: 셸 `#dcebf6`, 카드 `#eef4f9` 불투명.

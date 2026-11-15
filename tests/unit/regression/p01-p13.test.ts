@@ -162,8 +162,8 @@ describe('P5: 글자 토큰의 대비가 4.5:1 이상이에요 (불투명한 대
 });
 
 describe('P6: 서체 파일은 앱에 포함돼 있어요 (외부 웹폰트 없음)', () => {
-  it('pretendard.css·gaegu.css에 @font-face가 있고 모두 같은 출처의 woff2예요', () => {
-    for (const name of ['pretendard', 'gaegu']) {
+  it('pretendard.css·gamja-flower.css에 @font-face가 있고 모두 같은 출처의 woff2예요', () => {
+    for (const name of ['pretendard', 'gamja-flower']) {
       const css = readFileSync(join(ROOT, 'public/fonts', `${name}.css`), 'utf8');
       expect((css.match(/@font-face/g) ?? []).length).toBeGreaterThan(0);
       for (const match of css.matchAll(/url\(([^)]+)\)/g)) {

@@ -53,7 +53,7 @@ export function HelpTab() {
               <strong>지도 자료</strong> · 세계지도: Natural Earth (퍼블릭 도메인, world-atlas 패키지). 지도 데이터 © OpenStreetMap 기여자 (ODbL).
             </p>
             <p className={styles.desc}>
-              <strong>글꼴</strong> · Pretendard, Gaegu. 두 글꼴 모두 SIL Open Font License 1.1이에요. 라이선스 전문은 저장소의 docs/licenses 폴더에 있어요.
+              <strong>글꼴</strong> · Pretendard, Gamja Flower. 두 글꼴 모두 SIL Open Font License 1.1이에요. 라이선스 전문은 저장소의 docs/licenses 폴더에 있어요.
             </p>
           </div>
         </Card>

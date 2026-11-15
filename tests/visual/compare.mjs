@@ -262,7 +262,7 @@ function measureColorsAndFont() {
       add('SVG채움', parse(cs.fill));
       add('SVG선', parse(cs.stroke));
     }
-    if (ownText && /Gaegu/i.test(cs.fontFamily.split(',')[0])) {
+    if (ownText && /Gamja Flower/i.test(cs.fontFamily.split(',')[0])) {
       const key = `${where(el)} | ${ownText.slice(0, 30)} | ${cs.fontSize}`;
       fonts.set(key, (fonts.get(key) || 0) + 1);
     }
@@ -275,7 +275,7 @@ function measureColorsAndFont() {
     tokens: Object.fromEntries(Object.entries(tok).map(([k, v]) => [k, v ? v.join(',') : null])),
     accentUses: [...uses.keys()].slice(0, 80),
     displayFont: [...fonts.keys()].slice(0, 60),
-    displayFontLoaded: document.fonts.check('16px Gaegu'),
+    displayFontLoaded: document.fonts.check("16px 'Gamja Flower'"),
     tinyText: tiny.slice(0, 10),
   };
 }

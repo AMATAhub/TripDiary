@@ -68,7 +68,7 @@
   /* 서체 */
   /* 'Pretendard Fallback' = 서체를 받기 전 한글 폭을 맞춘 시스템 서체 (index.html) */
   --font-body: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard Fallback', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
-  --font-display: 'Gaegu', 'Pretendard Variable', 'Pretendard Fallback', sans-serif;
+  --font-display: 'Gamja Flower', 'Pretendard Variable', 'Pretendard Fallback', sans-serif;
   --fs-display-1: 30px;
   --fs-display-2: 26px;
   --fs-display-3: 24px;

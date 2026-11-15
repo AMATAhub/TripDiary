@@ -155,7 +155,7 @@ public/       fonts/, bg/(배경 사진), geo/(세계지도), img/, favicon.svg
 - 위치: `src/ui/tokens.css`. 색·반경·간격·서체·모션 토큰이 모두 여기 있어요. 컴포넌트 CSS에는 값을 직접 쓰지 않고 `var(--…)`만 써요.
 - 모드: 기본 `:root`(라이트), `:root[data-theme='dark']`(다크, 같은 토큰 이름을 덮어써요), 그리고 불투명 대체 블록 세 가지(`@supports not (backdrop-filter…)`, `@media (prefers-reduced-transparency: reduce)`, `:root[data-glass='off']`)가 유리 토큰을 `--solid-shell`/`--solid-card`로 바꿔요. 색을 더하면 라이트와 다크 둘 다 정의하고, 유리 토큰이면 불투명 블록에도 넣어요.
 - 의미 규칙: **분홍(`--pink`, 글자 `--pink-ink`) = 다녀온 곳·주요 행동·확정**, **연두(`--lime`, `--lime-soft`, 글자 `--lime-ink`) = 계획 중·앞으로·나**. 다른 뜻으로 쓰지 않아요. 디스플레이 서체(`className="display"`)는 도시·나라·여행 이름·사용자 이름 같은 고유명사에만 써요.
-- 서체: 외부 웹폰트 없이 `public/fonts/`에 직접 담았어요. `pretendard.css`/`pretendard/*.woff2`(본문, `--font-body`), `gaegu.css`/`gaegu/*.woff2`(디스플레이, `--font-display`). 라이선스는 `docs/licenses/`에 있어요.
+- 서체: 외부 웹폰트 없이 `public/fonts/`에 직접 담았어요. `pretendard.css`/`pretendard/*.woff2`(본문, `--font-body`), `gamja-flower.css`/`gamja-flower/*.woff2`(디스플레이, `--font-display`). 라이선스는 `docs/licenses/`에 있어요.
 - 배경 사진: `public/bg/sea-768.webp`, `sea-1280.webp`, `sea-1920.webp`. 화면 폭별 선택은 `src/app/Shell.module.css`에서 해요. 바꿀 때는 세 파일을 같은 이름으로 교체하거나 그 CSS를 함께 고쳐요.
 
 ## Supabase 연결하기
@@ -196,7 +196,7 @@ VITE_SUPABASE_ANON_KEY=<anon(public) 키>
 5. CSP(`vercel.json`의 `Content-Security-Policy`): 지금은 `img-src`에 OpenStreetMap 타일(`tile.openstreetmap.org`, `*.tile.openstreetmap.org`), `connect-src`에 `https://*.supabase.co`와 `wss://*.supabase.co`만 허용해요. 다른 타일 호스트를 쓰면 `img-src`에 그 호스트를 더하고, Supabase를 커스텀 도메인으로 쓰면 `connect-src`에 그 호스트를 더해요.
 6. 배포 후 확인:
    - `/stats`, `/trips/<id>/edit`, `/shared/<token>`을 주소창에 직접 열어도 404가 아니에요.
-   - 글꼴(Pretendard, Gaegu)과 지도(홈의 세계지도, 계획·다이어리의 타일 지도)가 보여요.
+   - 글꼴(Pretendard, Gamja Flower)과 지도(홈의 세계지도, 계획·다이어리의 타일 지도)가 보여요.
    - 개발자 도구 네트워크 탭에 Supabase와 지도 타일 말고 외부 요청이 없어요 (CDN·웹폰트·외부 이미지 없음).
    - 콘솔에 CSP 위반이 없어요.
 
@@ -212,7 +212,7 @@ VITE_MAP_TILE_ATTRIBUTION_URL=<출처 링크>
 ```
 
   타일 설정은 `src/platform/mapTiles.ts` 한 곳에서 읽고, 바꾼 호스트는 `vercel.json` CSP의 `img-src`에도 넣어야 해요.
-- 서체: Pretendard (SIL OFL 1.1, `docs/licenses/Pretendard-OFL.txt`), Gaegu (SIL OFL 1.1, `docs/licenses/Gaegu-OFL.txt`).
+- 서체: Pretendard (SIL OFL 1.1, `docs/licenses/Pretendard-OFL.txt`), Gamja Flower (SIL OFL 1.1, `docs/licenses/GamjaFlower-OFL.txt`).
 
 ## 알려진 한계
 

@@ -1,7 +1,7 @@
 import { afterPriorityImages } from './idle';
 
 /** 서체 CSS (public/fonts) */
-export const FONT_STYLESHEETS = ['/fonts/pretendard.css', '/fonts/gaegu.css'] as const;
+export const FONT_STYLESHEETS = ['/fonts/pretendard.css', '/fonts/gamja-flower.css'] as const;
 
 /** 첫 방문이라도 window load 뒤 이만큼 지나면 붙여요. */
 const MAX_DEFER_AFTER_LOAD_MS = 2500;
