@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { geoMercator, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
@@ -8,6 +8,7 @@ import { countryByCode } from '@/domain/countries';
 import type { CountryInfo } from '@/domain/trip';
 import { whenPageSettled } from '@/app/idle';
 import { getFaults } from '@/debug/faults';
+import { MAP_HINT_TEXT, svgToView, useMapGestures } from './mapGestures';
 import { IconButton, cx } from './primitives';
 import styles from './ui.module.css';
 
@@ -193,6 +194,8 @@ export function mainClusterPoints<T extends GeoPoint>(points: readonly T[]): T[]
 
 const W = 800;
 const H = 440;
+/** 확대 한계 */
+const MAX_K = 8;
 /** 세계 전체를 W 폭에 맞췄을 때의 메르카토르 배율(경도 350°) — 확대 정도의 기준 */
 const WORLD_SCALE = W / ((350 * Math.PI) / 180);
 
@@ -227,7 +230,7 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   // preserveAspectRatio="slice": 칸을 꽉 채우는 쪽 배율로 그려지고 남는 쪽은 가운데 기준으로 잘려요.
   const renderScale = size ? Math.max(size.w / W, size.h / H) : 1;
@@ -348,7 +351,7 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
 
   const zoom = (factor: number) => {
     setView((current) => {
-      const k = Math.min(8, Math.max(minK, current.k * factor));
+      const k = Math.min(MAX_K, Math.max(minK, current.k * factor));
       const ratio = k / current.k;
       // 화면 가운데를 기준으로 확대
       const x = W / 2 - (W / 2 - current.x) * ratio;
@@ -371,28 +374,45 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
     event.preventDefault();
   };
 
-  const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
-    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  };
-  const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
-    const state = drag.current;
-    const wrap = wrapRef.current;
-    if (!state || state.id !== event.pointerId || !wrap) return;
-    const scaleX = W / wrap.clientWidth;
-    pan((event.clientX - state.x) * scaleX, (event.clientY - state.y) * scaleX);
-    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  };
-  const onPointerUp = () => {
-    drag.current = null;
-  };
+  // 휠·모아쥐기·끌기: 지도 칸 안에서만 (밖에서는 페이지가 스크롤돼요). 최소·최대 배율은 버튼과 같아요.
+  const { hint } = useMapGestures(wrapRef, {
+    minK,
+    maxK: MAX_K,
+    toView: (x, y) => svgToView(svgRef.current, x, y),
+    update: setView,
+  });
 
-  const showTip = (info: CountryInfo, target: Element) => {
+  const showTip = useCallback((info: CountryInfo, target: Element) => {
     const wrap = wrapRef.current;
     if (!wrap) return;
     const box = target.getBoundingClientRect();
     const base = wrap.getBoundingClientRect();
     setTip({ text: describe(info), x: box.left + box.width / 2 - base.left, y: box.top + box.height / 2 - base.top });
-  };
+  }, []);
+
+  // 나라 모양은 확대·이동(view)이 바뀌어도 다시 만들지 않아요.
+  const countryNodes = useMemo(
+    () =>
+      paths.map((item) => {
+        const info = byCode.get(item.id);
+        if (!info) return <path key={item.key} d={item.d} className={styles.mapCountry} />;
+        return (
+          <path
+            key={item.key}
+            d={item.d}
+            className={cx(styles.mapCountry, styles.mapCountryActive, info.status === 'visited' ? styles.mapVisited : styles.mapPlanned)}
+            tabIndex={0}
+            role="img"
+            aria-label={describe(info)}
+            onMouseEnter={(event) => showTip(info, event.currentTarget)}
+            onMouseLeave={() => setTip(null)}
+            onFocus={(event) => showTip(info, event.currentTarget)}
+            onBlur={() => setTip(null)}
+          />
+        );
+      }),
+    [paths, byCode, showTip],
+  );
 
   // 화면에 그려지는 배율을 되돌려서 도시 라벨이 항상 11px로 보이게 해요.
   const labelScale = 1 / (view.k * renderScale);
@@ -423,10 +443,7 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
         role="group"
         aria-label={`${label}. 더하기·빼기 키로 확대·축소, 화살표 키로 이동해요.`}
         tabIndex={0}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerLeave={onPointerUp}
+        ref={svgRef}
       >
         <defs>
           <pattern id="ttn-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -435,24 +452,7 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
           </pattern>
         </defs>
         <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-          {paths.map((item) => {
-            const info = byCode.get(item.id);
-            if (!info) return <path key={item.key} d={item.d} className={styles.mapCountry} />;
-            return (
-              <path
-                key={item.key}
-                d={item.d}
-                className={cx(styles.mapCountry, styles.mapCountryActive, info.status === 'visited' ? styles.mapVisited : styles.mapPlanned)}
-                tabIndex={0}
-                role="img"
-                aria-label={describe(info)}
-                onMouseEnter={(event) => showTip(info, event.currentTarget)}
-                onMouseLeave={() => setTip(null)}
-                onFocus={(event) => showTip(info, event.currentTarget)}
-                onBlur={() => setTip(null)}
-              />
-            );
-          })}
+          {countryNodes}
           {showCities
             ? labels.map((city) => {
                 const attrs = city.side ? labelAttrs(city.side) : null;
@@ -478,6 +478,12 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
         </div>
       ) : null}
 
+      {hint ? (
+        <div className={styles.mapHint} aria-hidden="true">
+          {MAP_HINT_TEXT}
+        </div>
+      ) : null}
+
       {tip ? (
         <div className={styles.mapTooltip} style={{ left: tip.x, top: tip.y }} role="tooltip">
           {tip.text}
@@ -500,7 +506,7 @@ export function WorldMap({ countries, scope = 'auto', fit = 'all', focusCode, sh
       </div>
 
       <div className={styles.mapZoom}>
-        <IconButton icon={Plus} label="지도 확대" size="sm" onClick={() => zoom(1.5)} disabled={view.k >= 8} />
+        <IconButton icon={Plus} label="지도 확대" size="sm" onClick={() => zoom(1.5)} disabled={view.k >= MAX_K} />
         <IconButton icon={Minus} label="지도 축소" size="sm" onClick={() => zoom(1 / 1.5)} disabled={view.k <= minK + 1e-6} />
       </div>
 

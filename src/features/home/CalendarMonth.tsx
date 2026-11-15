@@ -1,13 +1,31 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router';
 import { buildDateIndex, entryFor, monthWeeks } from '@/domain/calendar';
-import { type LocalDate, addDays, addMonths, formatDayNumber, formatMonthDayWeek, formatTimeKo, parseDate, weekday } from '@/domain/date';
+import { type LocalDate, addDays, addMonths, diffDays, endOfMonth, formatDayNumber, formatMonthDayWeek, formatTimeKo, minDate, parseDate, weekday } from '@/domain/date';
 import { tripDayNumber, tripStatus } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { cx } from '@/ui';
 import styles from './home.module.css';
 
 const WEEKDAY_HEAD = ['일', '월', '화', '수', '목', '금', '토'] as const;
+/** 한 날짜 칸에 나란히 쌓는 띠 수(넘치면 "+n") */
+const BAND_LANES = 2;
+
+/** 이 달에 걸친 여행마다 줄 번호를 정해요(여행이 이어지는 동안 같은 줄을 써서 띠가 끊기지 않아요). */
+function bandLanes(trips: readonly Trip[], firstDay: LocalDate, lastDay: LocalDate): Map<string, number> {
+  const lanes = new Map<string, number>();
+  const ends: string[] = [];
+  const visible = trips
+    .filter((trip) => !trip.archived && trip.startDate <= lastDay && trip.endDate >= firstDay)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || b.endDate.localeCompare(a.endDate));
+  for (const trip of visible) {
+    let lane = ends.findIndex((end) => end < trip.startDate);
+    if (lane === -1) lane = ends.length;
+    ends[lane] = trip.endDate;
+    lanes.set(trip.id, lane);
+  }
+  return lanes;
+}
 
 interface Props {
   trips: readonly Trip[];
@@ -27,6 +45,7 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
   const weeks = useMemo(() => monthWeeks(y, m), [y, m]);
   const index = useMemo(() => buildDateIndex(trips.filter((trip) => !trip.archived)), [trips]);
   const byId = useMemo(() => new Map(trips.map((trip) => [trip.id, trip] as const)), [trips]);
+  const laneOf = useMemo(() => bandLanes(trips, `${y}-${String(m).padStart(2, '0')}-01`, endOfMonth(`${y}-${String(m).padStart(2, '0')}-01`)), [trips, y, m]);
   const gridRef = useRef<HTMLDivElement>(null);
   const focusPending = useRef(false);
   useEffect(() => {
@@ -64,19 +83,21 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
             {label}
           </span>
         ))}
-        {weeks.flat().map((cell) => {
+        {weeks.flat().map((cell, cellIndex) => {
           if (!cell.inMonth) return <span key={cell.date} className={styles.dateBlank} aria-hidden="true" />;
           const { d } = parseDate(cell.date);
+          const column = cellIndex % 7;
           const dayEntry = entryFor(index, cell.date);
           const dayTrips = dayEntry.tripIds.map((id) => byId.get(id)).filter((trip): trip is Trip => !!trip);
-          const past = dayTrips.some((trip) => tripStatus(trip, now) === 'past');
-          const planned = dayTrips.some((trip) => tripStatus(trip, now) !== 'past');
           const parts = [`${m}월 ${d}일`];
           if (cell.date === today) parts.push('오늘');
           for (const trip of dayTrips) {
             const day = tripDayNumber(trip, cell.date);
             parts.push(`${trip.name}${day ? ` ${formatDayNumber(day)}` : ''}`);
           }
+          const monthEnd = endOfMonth(cell.date);
+          const bands = Array.from({ length: BAND_LANES }, (_, lane) => dayTrips.find((trip) => laneOf.get(trip.id) === lane));
+          const extra = dayTrips.filter((trip) => (laneOf.get(trip.id) ?? 0) >= BAND_LANES).length;
           return (
             <button
               key={cell.date}
@@ -92,11 +113,37 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
                 onSelect(cell.date);
               }}
             >
-              <span aria-hidden="true">{d}</span>
-              <span className={styles.dateMarks} aria-hidden="true">
-                {past ? <i className={cx(styles.dateMark, styles.dateMarkPast)} /> : null}
-                {planned ? <i className={cx(styles.dateMark, styles.dateMarkPlan)} /> : null}
-              </span>
+              <span className={styles.dateNumber} aria-hidden="true">{d}</span>
+              {extra > 0 ? (
+                <span className={styles.dateMore} aria-hidden="true">
+                  +{extra}
+                </span>
+              ) : null}
+              {bands.map((trip, lane) => {
+                if (!trip) return null;
+                const past = tripStatus(trip, now) === 'past';
+                const isStart = cell.date === trip.startDate;
+                const isEnd = cell.date === trip.endDate;
+                const roundLeft = isStart || column === 0;
+                const roundRight = isEnd || column === 6 || cell.date === monthEnd;
+                // 이 줄(주)에서 띠가 처음 보이는 날 — 여행 이름을 적어요
+                const firstInRow = isStart || column === 0 || parseDate(cell.date).d === 1;
+                const span = Math.min(diffDays(cell.date, minDate(trip.endDate, minDate(monthEnd, addDays(cell.date, 6 - column)))) + 1, 7);
+                return (
+                  <span
+                    key={trip.id}
+                    aria-hidden="true"
+                    className={cx(styles.band, past ? styles.bandPast : styles.bandPlan, roundLeft && styles.bandLeft, roundRight && styles.bandRight)}
+                    style={{ bottom: `calc(var(--band-gap) + ${lane} * (var(--band-h) + 2px))` }}
+                  >
+                    {firstInRow ? (
+                      <span className={styles.bandLabel} style={{ width: `calc(${span * 100}% + ${(span - 1) * 2}px - 8px)` }}>
+                        {trip.name}
+                      </span>
+                    ) : null}
+                  </span>
+                );
+              })}
             </button>
           );
         })}

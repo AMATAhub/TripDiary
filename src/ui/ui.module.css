@@ -555,11 +555,29 @@ a.chip {
   border-radius: var(--radius-media);
   overflow: hidden;
   background: var(--map-sea);
+  /* 한 손가락은 페이지 스크롤, 두 손가락은 지도(mapGestures가 처리) — 브라우저가 중복으로 다루지 않게 */
+  touch-action: pan-y;
 }
 .mapSvg {
   width: 100%;
   height: 100%;
-  touch-action: none;
+  touch-action: pan-y;
+}
+.mapHint {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: rgb(24 40 56 / 0.88);
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
 }
 .mapCountry {
   fill: var(--map-land);
@@ -650,6 +668,7 @@ a.chip {
   color: var(--ink-2);
 }
 .routeLine {
+  vector-effect: non-scaling-stroke;
   fill: none;
   stroke: #182838;
   stroke-width: 1.6px;
@@ -681,4 +700,30 @@ a.chip {
   font-size: 11px;
   line-height: 14px;
   pointer-events: none;
+}
+
+/* 경로 도식: 키보드로 초점을 받는 칸, 확대했을 때만 나오는 "원래 크기" */
+.routeFocus:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.routeReset {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  right: 6px;
+  min-height: 24px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+.routeReset:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }

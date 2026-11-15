@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, X } from 'lucide-react';
 import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { addMonths, dateInTimeZone, deviceTimeZone, formatDate, formatRangeShort, parseDate, startOfMonth } from '@/domain/date';
-import { defaultTimelineStart, layoutTimeline, timelineWindow, tripCoverRef, tripStatus } from '@/domain/trip';
+import { defaultTimelineStart, estimateTextWidth, layoutTimelineBars, timelineWindow, tripCoverRef, tripStatus } from '@/domain/trip';
 import { Button, Card, CardHead, Cover, IconButton, PillTabs, SelectField, cx } from '@/ui';
 import { CalendarMonth } from './CalendarMonth';
 import styles from './home.module.css';
@@ -14,8 +14,6 @@ const CHIP_HEIGHT = 36;
 const LANES_TOP = 22;
 /** 타임라인 아래 줄("+n 더 보기"·"크게 보기")이 차지하는 높이 */
 const FOOT_HEIGHT = 24;
-/** 겹치는 여행을 줄에 쌓는 최대 줄 수(보이는 줄을 넘는 것은 "+n 더 보기"로 모아요) */
-const MAX_STACK = 12;
 
 type CalendarView = 'six' | 'month';
 
@@ -23,17 +21,19 @@ type CalendarView = 'six' | 'month';
 function useLaneCapacity() {
   const ref = useRef<HTMLDivElement>(null);
   const [lanes, setLanes] = useState(3);
+  const [width, setWidth] = useState(340);
   useEffect(() => {
     const element = ref.current;
     if (!element || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
+      if (element.clientWidth > 0) setWidth(element.clientWidth);
       const height = element.clientHeight;
       if (height > 0) setLanes(Math.min(3, Math.max(1, Math.floor((height - LANES_TOP - CHIP_HEIGHT - FOOT_HEIGHT) / LANE_HEIGHT) + 1)));
     });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  return { ref, lanes };
+  return { ref, lanes, width };
 }
 
 /** ② 캘린더: 6개월 가로 타임라인. 여행 칩은 실제 시작일 위치에, 겹치면 계단식으로. */
@@ -52,9 +52,6 @@ export function CalendarCard() {
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  // 좁은 화면에서는 칩이 더 넓은 비율을 차지해요 → 겹침 계산도 그 폭으로.
-  // 데스크톱(1280)에서도 여행 이름이 잘리지 않게 한 칸의 31%를 써요(칸이 좁으면 사진 썸네일을 숨겨요 — home.module.css).
-  const chipSpan = narrow ? 0.4 : 0.31;
   // 좁은 화면에서는 기본으로 접어 요약만 보여 줘요(다음 여행 카드 같은 주요 동작이 먼저 보이게). 펼침은 이 화면에서만 기억해요.
   const [open, setOpen] = useState(false);
   const bodyId = useId();
@@ -67,7 +64,11 @@ export function CalendarCard() {
   const nextStart = nextTrip ? parseDate(nextTrip.startDate) : null;
   const summary = nextTrip && nextStart ? `다가오는 여행 ${upcoming.length}개 · 다음: ${nextTrip.name} ${nextStart.m}/${nextStart.d}` : '다가오는 여행이 없어요';
   const capacity = useLaneCapacity();
-  const stacked = useMemo(() => layoutTimeline(trips, window, chipSpan, MAX_STACK), [trips, window, chipSpan]);
+  // 막대 위치·길이는 실제 날짜에서, 라벨은 막대에 들어가면 안에 아니면 옆에(카드 폭이 바뀌면 다시 계산)
+  const stacked = useMemo(
+    () => layoutTimelineBars(trips, window, { width: capacity.width, measure: (trip) => ({ name: estimateTextWidth(trip.name, 12, true), date: estimateTextWidth(formatRangeShort(trip.startDate, trip.endDate), 11) }) }),
+    [trips, window, capacity.width],
+  );
   const chips = stacked.filter((chip) => chip.lane < capacity.lanes);
   const hiddenTrips = stacked.filter((chip) => chip.lane >= capacity.lanes);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -174,23 +175,32 @@ export function CalendarCard() {
                 ))}
               </div>
               <ul className={cx(styles.lanes, direction === 'prev' && styles.lanesBack)} key={start} aria-label="이 기간의 여행">
-                {chips.map(({ trip, offset, lane }) => {
+                {chips.map(({ trip, lane, barWidth, mode, labelSide, labelWidth, left, width }) => {
                   const status = tripStatus(trip, now);
                   const range = formatRangeShort(trip.startDate, trip.endDate);
+                  const label = (
+                    <span className={styles.tripChipText} style={labelSide === 'inside' ? undefined : { width: labelWidth }}>
+                      <span className={styles.tripChipName}>{trip.name}</span>{' '}
+                      <span className={cx(styles.tripChipDate, mode === 'name' && 'sr-only')}>{range}</span>
+                      {trip.isSample ? <span className="sr-only"> 샘플 여행</span> : null}
+                    </span>
+                  );
                   return (
                     <li key={trip.id}>
                       <Link
                         to={status === 'past' ? `/diary?trip=${trip.id}` : `/plan?trip=${trip.id}`}
-                        className={cx(styles.tripChip, status === 'past' && styles.tripChipPast)}
-                        style={{ left: `${offset * 100}%`, top: lane * LANE_HEIGHT, width: `${(chipSpan - 0.01) * 100}%` }}
+                        className={cx(styles.tripChip, status === 'past' ? styles.tripChipPast : styles.tripChipPlan, labelSide === 'left' && styles.tripChipLabelLeft)}
+                        style={{ left, top: lane * LANE_HEIGHT, width }}
+                        data-mode={mode}
+                        data-side={labelSide}
                         title={`${trip.name} · ${range}`}
                       >
-                        <span className={styles.tripChipText}>
-                          <span className={styles.tripChipName}>{trip.name}</span>{' '}
-                          <span className={styles.tripChipDate}>{range}</span>
-                          {trip.isSample ? <span className="sr-only"> 샘플 여행</span> : null}
+                        <span className={styles.tripBar} style={{ width: barWidth }}>
+                          {labelSide === 'inside' ? label : null}
+                          {mode === 'full' ? <Cover src={tripCoverRef(trip, photos)} seed={trip.name} variant="thumb" className={styles.tripChipThumb} /> : null}
+                          {mode === 'mark' ? <span className={styles.tripBarMark} aria-hidden="true" /> : null}
                         </span>
-                        <Cover src={tripCoverRef(trip, photos)} seed={trip.name} variant="thumb" className={styles.tripChipThumb} />
+                        {labelSide !== 'inside' ? label : null}
                       </Link>
                     </li>
                   );

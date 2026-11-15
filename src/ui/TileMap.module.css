@@ -307,3 +307,21 @@
     transition: none;
   }
 }
+
+/* 터치 화면에서 한 손가락으로 끌 때 잠깐 나오는 안내 */
+.touchHint {
+  position: absolute;
+  z-index: 1000;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: rgb(24 40 56 / 0.88);
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+}

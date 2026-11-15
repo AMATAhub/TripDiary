@@ -12,6 +12,7 @@ import 'leaflet/dist/leaflet.css';
 import { List, MapPin, RotateCw, X } from 'lucide-react';
 import { getFaults, subscribeFaults } from '@/debug/faults';
 import { getTileConfig } from '@/platform/mapTiles';
+import { MAP_HINT_TEXT } from './mapGestures';
 import { cx, Icon } from './primitives';
 import { MARKER_GAP, spreadPoints } from './spreadPoints';
 import styles from './TileMap.module.css';
@@ -78,6 +79,7 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
     onFailRef.current = onFail;
   });
   const config = useMemo(() => getTileConfig(), []);
+  const [hint, setHint] = useState(false);
 
   // 가까운 마커를 화면에서 벌려 놓기: 원래 좌표(origin)는 두고 보이는 위치만 옮겨요. 확대·크기 변경 때마다 다시 계산해요.
   const spreadMarkers = useCallback(() => {
@@ -98,7 +100,28 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const map = L.map(container, { zoomControl: false, attributionControl: false, scrollWheelZoom: true, touchZoom: true, doubleClickZoom: true, keyboard: true, worldCopyJump: true });
+    // 휠(커서 기준)·두 손가락 모아쥐기 확대는 지도 칸 안에서만 동작해요. 터치 화면에서는 한 손가락 끌기를 꺼서 페이지가 스크롤되고
+    // (leaflet-touch-drag가 빠져 touch-action이 pan-x pan-y가 돼요), 두 손가락은 Leaflet 확대 핸들러가 이동·확대를 맡아요. 마우스 끌기는 그대로예요.
+    const coarse = typeof window.matchMedia === 'function' ? window.matchMedia('(pointer: coarse)') : null;
+    const map = L.map(container, { zoomControl: false, attributionControl: false, scrollWheelZoom: true, touchZoom: true, doubleClickZoom: true, keyboard: true, worldCopyJump: true, dragging: !coarse?.matches });
+    const syncDragging = () => (coarse?.matches ? map.dragging.disable() : map.dragging.enable());
+    coarse?.addEventListener('change', syncDragging);
+    let hintTimer = 0;
+    let startTouch: { x: number; y: number } | null = null;
+    const onTouchStart = (event: TouchEvent) => {
+      const first = event.touches[0];
+      startTouch = event.touches.length === 1 && first ? { x: first.clientX, y: first.clientY } : null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const first = event.touches[0];
+      if (!coarse?.matches || !startTouch || event.touches.length !== 1 || !first) return;
+      if (Math.hypot(first.clientX - startTouch.x, first.clientY - startTouch.y) < 6) return;
+      setHint(true);
+      window.clearTimeout(hintTimer);
+      hintTimer = window.setTimeout(() => setHint(false), 1800);
+    };
+    container.addEventListener('touchstart', onTouchStart, { passive: true });
+    container.addEventListener('touchmove', onTouchMove, { passive: true });
     L.control.zoom({ zoomInTitle: '지도 확대', zoomOutTitle: '지도 축소' }).addTo(map);
     map.setView([25, 20], 2);
     const tiles = L.tileLayer(config.url, { maxZoom: config.maxZoom, subdomains: config.subdomains, className: styles.tiles, crossOrigin: false, referrerPolicy: 'strict-origin-when-cross-origin' });
@@ -134,6 +157,10 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
     const markers = markersRef.current;
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(hintTimer);
+      coarse?.removeEventListener('change', syncDragging);
+      container.removeEventListener('touchstart', onTouchStart);
+      container.removeEventListener('touchmove', onTouchMove);
       observer?.disconnect();
       markers.clear();
       map.remove();
@@ -198,7 +225,16 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
     }
   }, [selectedId, pointKey]);
 
-  return <div ref={containerRef} className={styles.leaflet} />;
+  return (
+    <>
+      <div ref={containerRef} className={styles.leaflet} />
+      {hint ? (
+        <div className={styles.touchHint} aria-hidden="true">
+          {MAP_HINT_TEXT}
+        </div>
+      ) : null}
+    </>
+  );
 }
 
 // ───────────────────────── 벡터 대체 지도 ─────────────────────────

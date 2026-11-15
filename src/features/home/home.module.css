@@ -212,22 +212,63 @@
   position: absolute;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: 36px;
-  width: 30%;
   min-width: 0;
-  max-width: 210px;
-  padding: 0 6px 0 10px;
-  border-radius: 12px;
-  background: var(--glass-chip);
   transition: transform 140ms var(--ease);
 }
 .tripChip:hover {
   transform: translateY(-2px);
 }
+.tripChipLabelLeft {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+/* 막대: 길이는 실제 여행 기간에 비례(인라인 width). 분홍 = 다녀온 여행, 라임 = 예정·진행 중 */
+.tripBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  box-sizing: border-box;
+  height: 36px;
+  min-width: 0;
+  padding: 0 6px 0 10px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.tripChipPast .tripBar {
+  background: var(--pink);
+  color: var(--pink-btn-text);
+}
+.tripChipPlan .tripBar {
+  background: var(--lime);
+  color: var(--on-lime);
+}
+.tripChip[data-mode='mark'] .tripBar {
+  padding: 0;
+  justify-content: center;
+  border-radius: 12px;
+}
+.tripBarMark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+  opacity: 0.55;
+}
+.tripChipPlan .tripBarMark {
+  border-radius: 2px;
+}
 .tripChipText {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+}
+.tripChip[data-side='left'] .tripChipText,
+.tripChip[data-side='right'] .tripChipText {
+  flex: none;
 }
 .tripChipName {
   display: block;
@@ -244,7 +285,16 @@
   font-size: 11px;
   color: var(--muted);
   line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.tripBar .tripChipName,
+.tripBar .tripChipDate {
+  color: inherit;
+}
+.tripBar .tripChipDate {
+  opacity: 0.8;
 }
 .tripChipThumb {
   width: 28px;
@@ -252,19 +302,9 @@
   border-radius: 8px;
   flex: none;
 }
-/* 칩이 좁으면(타임라인 450px 미만 — 1280 데스크톱·모바일) 썸네일을 숨기고 이름에 자리를 줘요(시안 대조 H-4). */
-@container (max-width: 449px) {
-  .tripChipThumb {
-    display: none;
-  }
-  .tripChip {
-    padding-right: 10px;
-  }
-}
-.tripChipPast .tripChipName {
-  color: var(--ink-2);
-}
 .tripChipDashed {
+  width: 30%;
+  border-radius: 12px;
   background: transparent;
   border: 1.5px dashed var(--hairline-strong);
   justify-content: center;
@@ -371,9 +411,11 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   grid-template-rows: 20px;
-  grid-auto-rows: 40px;
+  grid-auto-rows: 52px;
   gap: 2px;
   align-content: start;
+  --band-h: 14px;
+  --band-gap: 4px;
 }
 .dateHead {
   display: grid;
@@ -387,11 +429,7 @@
 }
 .dateCell {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
+  display: block;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -406,16 +444,86 @@
 .dateCell:hover {
   background: var(--glass-chip);
 }
-.dateToday {
+.dateNumber {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+.dateMore {
+  position: absolute;
+  top: 5px;
+  right: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+/* 오늘 표시는 띠 위에 보이도록 덧그려요 */
+.dateToday::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 10px;
   box-shadow: inset 0 0 0 1.5px var(--ink-2);
+  pointer-events: none;
 }
 .dateSelected,
 .dateSelected:hover {
   background: var(--ink);
   color: var(--solid-card);
 }
-.dateSelected.dateToday {
-  box-shadow: none;
+.dateSelected.dateToday::after {
+  box-shadow: inset 0 0 0 1.5px var(--solid-card);
+}
+/* 여행 띠: 날짜 선택 달력의 범위 표시처럼 이어지는 띠. 분홍(실선) = 다녀온 여행, 라임(점선 테두리) = 예정·진행 중 */
+.band {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  height: var(--band-h);
+  box-sizing: border-box;
+  color: var(--pink-btn-text);
+  pointer-events: none;
+}
+.bandLeft {
+  left: 2px;
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+.bandRight {
+  right: 2px;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+.bandPast {
+  background: var(--pink);
+}
+.bandPlan {
+  background: var(--lime);
+  border-top: 1.5px dashed rgb(42 38 48 / 0.6);
+  border-bottom: 1.5px dashed rgb(42 38 48 / 0.6);
+}
+.bandPlan.bandLeft {
+  border-left: 1.5px dashed rgb(42 38 48 / 0.6);
+}
+.bandPlan.bandRight {
+  border-right: 1.5px dashed rgb(42 38 48 / 0.6);
+}
+.bandLabel {
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  z-index: 2;
+  overflow: hidden;
+  transform: translateY(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
 }
 .dateMarks {
   display: flex;
@@ -498,14 +606,19 @@
 @media (min-width: 1200px) {
   /* 데스크톱: 카드 높이가 정해져 있어서 격자를 조금 낮추고, 넘치면 카드 안에서 스크롤해요 */
   .dateGrid {
-    grid-auto-rows: 24px;
+    grid-auto-rows: 38px;
+    --band-h: 11px;
+    --band-gap: 3px;
   }
   .calendarBody[data-view='month'] {
     overflow: hidden;
   }
-  .calendarBody[data-view='month'] .dateCell {
-    flex-direction: row;
-    gap: 3px;
+  .dateNumber {
+    top: 3px;
+    font-size: 12px;
+  }
+  .bandLabel {
+    font-size: 9px;
   }
 }
 

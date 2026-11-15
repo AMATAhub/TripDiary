@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   countryStatuses,
   defaultTimelineStart,
-  layoutTimeline,
+  layoutTimelineBars,
+  estimateTextWidth,
   placeById,
   placeCategoryCounts,
   realTrips,
@@ -20,7 +21,7 @@ import {
   tripTitlePlace,
   tripToday,
 } from '@/domain/trip';
-import { dateInTimeZone } from '@/domain/date';
+import { addDays, dateInTimeZone } from '@/domain/date';
 import { KYOTO, PARIS, TOKYO, makeItem, makePlace, makeTrip } from '../helpers/factories';
 
 afterEach(() => vi.useRealTimers());
@@ -193,60 +194,59 @@ describe('timeline window and layout', () => {
   });
 
   const window = timelineWindow('2026-10-01');
+  const addDaysStr = (days: number) => addDays('2026-10-01', days - 1);
 
-  it('anchors chips at their real start offset', () => {
-    const chips = layoutTimeline([makeTrip({ id: 'a', startDate: '2026-10-01', endDate: '2026-10-03' })], window);
-    expect(chips).toHaveLength(1);
-    expect(chips[0]).toMatchObject({ offset: 0, lane: 0 });
-    const mid = layoutTimeline([makeTrip({ id: 'b', startDate: '2026-11-01', endDate: '2026-11-03' })], window);
-    expect(mid[0]?.offset).toBeCloseTo(31 / window.totalDays, 6);
+  const measure = (trip: { name: string }) => ({ name: estimateTextWidth(trip.name, 12, true), date: estimateTextWidth('10.1 – 10.3', 11) });
+  const bars = (trips: Parameters<typeof layoutTimelineBars>[0], width = 600) => layoutTimelineBars(trips, window, { width, measure });
+
+  it('puts the bar at the real start and sizes it by the trip duration', () => {
+    const [short] = bars([makeTrip({ id: 'a', startDate: '2026-11-01', endDate: '2026-11-03' })]);
+    expect(short?.barLeft).toBeCloseTo((31 / window.totalDays) * 600, 6);
+    const [long] = bars([makeTrip({ id: 'b', startDate: '2026-11-01', endDate: '2026-11-30' })]);
+    expect(long?.barWidth).toBeCloseTo((30 / window.totalDays) * 600, 6);
+    expect(long!.barWidth).toBeGreaterThan(short!.barWidth);
   });
 
-  it('clamps offsets so the chip never leaves the window on the right', () => {
-    const chips = layoutTimeline([makeTrip({ id: 'late', startDate: '2027-03-30', endDate: '2027-03-31' })], window, 0.27);
-    expect(chips[0]?.offset).toBeCloseTo(1 - 0.27, 6);
+  it('keeps a readable minimum width and never passes the right edge', () => {
+    const [late] = bars([makeTrip({ id: 'late', startDate: '2027-03-31', endDate: '2027-03-31' })]);
+    expect(late?.barWidth).toBe(28);
+    expect(late!.barLeft + late!.barWidth).toBeLessThanOrEqual(600 + 1e-6);
+    expect(late?.labelSide).toBe('left');
+  });
+
+  it('degrades the bar content as it narrows: thumb, then date, then label outside', () => {
+    const modes = [200, 60, 40, 3].map((days) => bars([makeTrip({ id: 'x', name: '교토 산책', startDate: '2026-10-01', endDate: addDaysStr(days) })], 600)[0]?.mode);
+    expect(modes[0]).toBe('full');
+    expect(modes[3]).toBe('mark');
   });
 
   it('anchors a trip that began before the window at the left edge and drops outside/archived trips', () => {
-    const chips = layoutTimeline(
-      [
-        makeTrip({ id: 'began-before', startDate: '2026-09-25', endDate: '2026-10-05' }),
-        makeTrip({ id: 'before', startDate: '2026-09-01', endDate: '2026-09-30' }),
-        makeTrip({ id: 'after', startDate: '2027-04-01', endDate: '2027-04-02' }),
-        makeTrip({ id: 'arch', startDate: '2026-11-01', endDate: '2026-11-02', archived: true }),
-      ],
-      window,
-    );
-    expect(chips.map((c) => c.trip.id)).toEqual(['began-before']);
-    expect(chips[0]?.offset).toBe(0);
+    const result = bars([
+      makeTrip({ id: 'began-before', startDate: '2026-09-25', endDate: '2026-10-20' }),
+      makeTrip({ id: 'before', startDate: '2026-09-01', endDate: '2026-09-30' }),
+      makeTrip({ id: 'after', startDate: '2027-04-01', endDate: '2027-04-02' }),
+      makeTrip({ id: 'arch', startDate: '2026-11-01', endDate: '2026-11-02', archived: true }),
+    ]);
+    expect(result.map((c) => c.trip.id)).toEqual(['began-before']);
+    expect(result[0]?.barLeft).toBe(0);
+    expect(result[0]?.barWidth).toBeCloseTo((20 / window.totalDays) * 600, 6);
   });
 
-  it('keeps far-apart trips in lane 0 and stacks close ones into lanes', () => {
-    const far = layoutTimeline(
-      [
-        makeTrip({ id: 'a', startDate: '2026-10-01', endDate: '2026-10-02' }),
-        makeTrip({ id: 'b', startDate: '2027-01-01', endDate: '2027-01-02' }),
-      ],
-      window,
-    );
-    expect(far.map((c) => c.lane)).toEqual([0, 0]);
-
-    const close = layoutTimeline(
-      [
-        makeTrip({ id: 'a', startDate: '2026-10-01', endDate: '2026-10-02' }),
-        makeTrip({ id: 'b', startDate: '2026-10-05', endDate: '2026-10-06' }),
-        makeTrip({ id: 'c', startDate: '2026-10-10', endDate: '2026-10-11' }),
-      ],
-      window,
-    );
-    expect(close.map((c) => c.lane)).toEqual([0, 1, 2]);
-  });
-
-  it('wraps to the lane that frees up first when all lanes are busy', () => {
-    const trips = ['2026-10-01', '2026-10-03', '2026-10-05', '2026-10-07'].map((startDate, i) => makeTrip({ id: `t${i}`, startDate, endDate: startDate }));
-    const chips = layoutTimeline(trips, window, 0.27, 3);
-    expect(chips.map((c) => c.lane)).toEqual([0, 1, 2, 0]);
-    expect(Math.max(...chips.map((c) => c.lane))).toBeLessThanOrEqual(2);
+  it('stacks by the label footprint so labels never overlap', () => {
+    const result = bars([
+      makeTrip({ id: 'a', name: '첫 여행', startDate: '2026-10-01', endDate: '2026-10-02' }),
+      makeTrip({ id: 'b', name: '둘째 여행', startDate: '2026-10-05', endDate: '2026-10-06' }),
+      makeTrip({ id: 'c', name: '셋째 여행', startDate: '2027-03-01', endDate: '2027-03-02' }),
+    ]);
+    expect(result[0]?.lane).toBe(0);
+    expect(result[1]?.lane).toBe(1);
+    expect(result[2]?.lane).toBe(0);
+    const byLane = new Map<number, typeof result>();
+    for (const bar of result) byLane.set(bar.lane, [...(byLane.get(bar.lane) ?? []), bar]);
+    for (const list of byLane.values()) {
+      const sorted = [...list].sort((x, y) => x.left - y.left);
+      for (let i = 1; i < sorted.length; i += 1) expect(sorted[i]!.left).toBeGreaterThanOrEqual(sorted[i - 1]!.left + sorted[i - 1]!.width);
+    }
   });
 
   it('reuses a lane once the earlier chip has ended', () => {
@@ -255,14 +255,11 @@ describe('timeline window and layout', () => {
       makeTrip({ id: 'b', startDate: '2026-10-05', endDate: '2026-10-06' }),
       makeTrip({ id: 'c', startDate: '2026-12-15', endDate: '2026-12-16' }),
     ];
-    expect(layoutTimeline(trips, window).map((c) => c.lane)).toEqual([0, 1, 0]);
+    expect(bars(trips).map((c) => c.lane)).toEqual([0, 1, 0]);
   });
 
   it('returns chips ordered by start date', () => {
-    const chips = layoutTimeline(
-      [makeTrip({ id: 'z', startDate: '2026-12-01', endDate: '2026-12-02' }), makeTrip({ id: 'y', startDate: '2026-10-02', endDate: '2026-10-03' })],
-      window,
-    );
+    const chips = bars([makeTrip({ id: 'z', startDate: '2026-12-01', endDate: '2026-12-02' }), makeTrip({ id: 'y', startDate: '2026-10-02', endDate: '2026-10-03' })]);
     expect(chips.map((c) => c.trip.id)).toEqual(['y', 'z']);
   });
 });
