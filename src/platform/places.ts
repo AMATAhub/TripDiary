@@ -162,6 +162,7 @@ export function candidateToPlace(candidate: PlaceCandidate, stamp: string, id: s
     hoursVerified: false,
     image: candidate.image,
     note: (candidate.note ?? '').slice(0, 1000),
+    address: candidate.address ? candidate.address.slice(0, 200) : undefined,
     url: candidate.url && /^https?:\/\//.test(candidate.url) ? candidate.url : undefined,
     // 직접 입력(`manual:이름`)은 공급자 id가 아니라서 저장하지 않아요: 같은 이름의 목록 장소와 이름으로 비교돼요
     providerId: candidate.providerId.startsWith('manual:') ? undefined : candidate.providerId.slice(0, 120),

@@ -19,10 +19,11 @@ import {
   setItemTimeSource,
   setItemTravel,
 } from '@/domain/schedule';
-import type { Place, ScheduleItem, Trip } from '@/domain/types';
+import type { Place, PlaceLocal, ScheduleItem, Trip } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import { type PlaceCandidate, candidateToPlace, isSaved } from '@/platform/places';
 import { useToast } from '@/ui';
+import { type LocalField, LOCAL_FIELD_LABEL, applyLocalField, clearLocalField, droppedByLangChange } from './localText';
 
 const stamp = () => getNow().toISOString();
 
@@ -70,9 +71,24 @@ export function usePlanActions(tripId: string) {
       return true;
     };
 
+    /** 현지어 번역 전체를 바꿔요(없애려면 undefined). local 키 자체를 넣거나 빼요. */
+    const setLocal = (placeId: string, local: PlaceLocal | undefined) => {
+      update((trip) => ({
+        ...trip,
+        places: trip.places.map((place) => {
+          if (place.id !== placeId) return place;
+          const next: Place = { ...place, updatedAt: stamp() };
+          if (local) next.local = local;
+          else delete next.local;
+          return next;
+        }),
+      }));
+    };
+
     return {
       update,
       restoreItems,
+      setLocal,
 
       // ── 장소 ──
       addCandidate(candidate: PlaceCandidate): Place | null {
@@ -90,6 +106,23 @@ export function usePlanActions(tripId: string) {
       },
       updatePlace(placeId: string, patch: Partial<Place>) {
         update((trip) => ({ ...trip, places: trip.places.map((place) => (place.id === placeId ? { ...place, ...patch, updatedAt: stamp() } : place)) }));
+      },
+      /** 번역 한 칸을 저장해요. 다른 언어로 저장해 이전 번역이 지워지면 되돌리기를 알려요. */
+      saveLocalField(placeId: string, field: LocalField, lang: string, text: string, source: PlaceLocal['source']) {
+        const place = store.getTrip(tripId)?.places.find((entry) => entry.id === placeId);
+        if (!place) return;
+        const previous = place.local;
+        const dropped = droppedByLangChange(previous, lang, field);
+        setLocal(placeId, applyLocalField(previous, field, lang, text, source, stamp()));
+        if (dropped > 0) toast.undo(`다른 언어로 저장해서 이전 번역 ${dropped}칸을 지웠어요.`, () => setLocal(placeId, previous));
+      },
+      /** 번역 한 칸을 지워요. 한국어 원문은 그대로예요. */
+      clearLocalField(placeId: string, field: LocalField) {
+        const place = store.getTrip(tripId)?.places.find((entry) => entry.id === placeId);
+        if (!place?.local) return;
+        const previous = place.local;
+        setLocal(placeId, clearLocalField(previous, field));
+        toast.undo(`${LOCAL_FIELD_LABEL[field]} 번역을 지웠어요. 한국어 원문은 그대로예요.`, () => setLocal(placeId, previous));
       },
       removePlace(placeId: string) {
         const trip = store.getTrip(tripId);

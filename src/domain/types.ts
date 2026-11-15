@@ -5,6 +5,7 @@
 import './zodConfig';
 import { z } from 'zod';
 import { isValidDate, isValidTime, isValidTimeZone } from './date';
+import { homeLayoutSchema } from './homeLayout';
 
 export const SCHEMA_VERSION = 2; // 1 = 원본(localStorage), 2 = 개선판(IndexedDB)
 
@@ -47,6 +48,21 @@ export const destinationSchema = z.object({
 });
 export type Destination = z.infer<typeof destinationSchema>;
 
+/**
+ * 현지어(또는 영어) 번역. 한국어 원문(Place.name·address·note)은 그대로 두고 따로 저장해요.
+ * lang은 이 번역 전체의 언어 하나예요(다른 언어로 저장하면 이전 번역은 지워져요).
+ * source: machine = 번역 서비스(서버 함수)가 만든 것, user = 사람이 번역 사이트 결과를 붙여 넣었거나 고친 것(섞이면 user).
+ */
+export const placeLocalSchema = z.object({
+  lang: z.string().min(2).max(12),
+  name: z.string().max(200).optional(),
+  address: z.string().max(400).optional(),
+  note: z.string().max(2000).optional(),
+  source: z.enum(['machine', 'user']),
+  at: zIso,
+});
+export type PlaceLocal = z.infer<typeof placeLocalSchema>;
+
 export const placeSchema = z.object({
   id: zId,
   name: z.string().trim().min(1).max(LIMITS.placeName),
@@ -74,6 +90,10 @@ export const placeSchema = z.object({
   providerId: z.string().max(120).optional(),
   /** 공유에서 빼기 (원본 "민감한 위치"). 켜면 공유 일정에 이 장소와 그 일정이 들어가지 않아요. 없으면 false로 봐요. */
   shareExclude: z.boolean().optional(),
+  /** 주소 (한국어 원문). 없으면 비어 있는 거예요. 번역해서 현지인에게 보여 줄 때 써요. */
+  address: z.string().max(200).optional(),
+  /** 현지어·영어 번역. 한국어 원문은 건드리지 않아요. 공유 일정·공유 링크에는 들어가지 않아요. */
+  local: placeLocalSchema.optional(),
   updatedAt: zIso,
 });
 export type Place = z.infer<typeof placeSchema>;
@@ -263,6 +283,8 @@ export const preferencesSchema = z.object({
   photoMatch: photoMatchPrefsSchema
     .default(() => ({ distanceM: PHOTO_MATCH_LIMITS.distanceM.default, minutes: PHOTO_MATCH_LIMITS.minutes.default }))
     .catch(() => ({ distanceM: PHOTO_MATCH_LIMITS.distanceM.default, minutes: PHOTO_MATCH_LIMITS.minutes.default })),
+  /** 홈 카드 배치(홈 편집, 이 기기). 없으면 기본 배치. 형식이 통째로 틀리면 버리고 기본 배치로 봐요(설정의 나머지는 살려요). src/domain/homeLayout.ts */
+  homeLayout: homeLayoutSchema.optional().catch(undefined),
   updatedAt: zIso.default('1970-01-01T00:00:00.000Z'),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;

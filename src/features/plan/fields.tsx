@@ -108,3 +108,14 @@ export function MemoField({ label, value, onCommit }: { label: string; value: st
     />
   );
 }
+
+/** 한 줄 글자 칸: 다 쓰면(blur·Enter) 저장해요. 비우면 undefined. */
+export function TextDraftField({ label, value, maxLength, placeholder, onCommit }: { label: string; value: string | undefined; maxLength: number; placeholder?: string; onCommit: (value: string | undefined) => void }) {
+  const [draft, setDraft] = useDraft(value ?? '');
+  const commit = () => {
+    const next = draft.trim() || undefined;
+    if (next !== value) onCommit(next);
+  };
+  useSaveOnLeave(commit);
+  return <TextField label={label} value={draft} maxLength={maxLength} placeholder={placeholder} onChange={setDraft} onBlur={commit} onEnter={commit} />;
+}

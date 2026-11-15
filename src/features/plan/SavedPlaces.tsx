@@ -6,7 +6,8 @@ import { type UnplacedPlace, priorityLabel } from '@/domain/schedule';
 import { sortSchedule } from '@/domain/trip';
 import type { Place, Trip } from '@/domain/types';
 import { Button, Chip, EmptyState, IconButton, SelectField, cx } from '@/ui';
-import { DateField, MemoField, NumberDraftField, TimeField } from './fields';
+import { DateField, MemoField, NumberDraftField, TextDraftField, TimeField } from './fields';
+import { LocalNameLine, PlaceTranslations } from './PlaceTranslations';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
 
@@ -77,6 +78,7 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
         <IconButton icon={ChevronDown} size="sm" variant="bare" label={open ? `${place.name} 접기` : `${place.name} 자세히`} aria-expanded={open} aria-controls={detailsId} className={cx(styles.chevron, open && styles.chevronOpen)} onClick={() => setOpen((value) => !value)} />
         <IconButton icon={Trash2} size="sm" variant="bare" label={`${place.name} 지우기`} onClick={() => actions.removePlace(place.id)} />
       </div>
+      <LocalNameLine local={place.local} />
       <div className={styles.savedChips}>
         <Chip>{place.category}</Chip>
         <Chip>{priorityLabel(place.priority)}</Chip>
@@ -189,7 +191,9 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
               </span>
             </div>
           </fieldset>
+          <TextDraftField label="주소" value={place.address} maxLength={200} onCommit={(value) => actions.updatePlace(place.id, { address: value })} />
           <MemoField label="메모" value={place.note} onCommit={(value) => actions.updatePlace(place.id, { note: value })} />
+          <PlaceTranslations trip={trip} place={place} actions={actions} />
         </div>
       ) : null}
     </li>

@@ -895,3 +895,196 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* ───── 현지어 번역 ───── */
+.localLine {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+.localLang {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.localText {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--ink);
+}
+.localRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.localRow {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-field);
+  background: var(--glass-card);
+}
+.localRowHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.localLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.localOriginal {
+  font-size: 13px;
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.localBlock {
+  display: grid;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+.tdForm {
+  display: grid;
+  gap: 12px;
+}
+.tdLead {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.tdOriginal {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-field);
+  background: var(--glass-chip);
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.tdNoteLine {
+  margin: 0;
+}
+.tdNoteLine + .tdNoteLine {
+  margin-top: 4px;
+}
+.tdLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.extLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.extLink:hover {
+  filter: brightness(1.03);
+}
+.extLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* 현지인에게 보여 주기: 화면 전체, 큰 글씨, 가장 진한 글자색 */
+.showDialog {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--solid-card);
+  color: var(--ink);
+  overflow: hidden;
+}
+.showDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.showDialog::backdrop {
+  background: var(--solid-card);
+}
+.showBar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hairline-strong);
+}
+.showTitle {
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.showBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: center;
+  gap: clamp(20px, 5vh, 40px);
+  padding: 24px 20px 40px;
+}
+.showName {
+  margin: 0;
+  font-size: clamp(36px, 10vw, 72px);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.showAddress {
+  margin: 0;
+  font-size: clamp(24px, 6vw, 40px);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.showNote {
+  margin: 0;
+  font-size: clamp(22px, 5vw, 34px);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  .localRowHead {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .localRowHead > :last-child {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
