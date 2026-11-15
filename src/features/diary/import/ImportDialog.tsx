@@ -10,7 +10,20 @@ import { photoPlatform, yieldToUi } from '@/platform/photos';
 import { Button, Chip, Dialog, Note, SelectField, cx } from '@/ui';
 import { linkOptions, targetFromValue, tripDates, valueFromLink } from '../model';
 import { useVisible } from '../useVisible';
-import { GROUP_LABEL, GROUP_ORDER, type ImportChoice, type ImportItem, type ReviewGroup, applicable, groupItems, newItem, resolveItem, toPhotoMeta } from './importModel';
+import {
+  GROUP_LABEL,
+  GROUP_ORDER,
+  type ImportChoice,
+  type ImportItem,
+  type ReviewGroup,
+  applicable,
+  groupItems,
+  newItem,
+  pendingCandidates,
+  resolveItem,
+  toPhotoMeta,
+  unconfirmedSuggestions,
+} from './importModel';
 import styles from '../diary.module.css';
 
 interface Props {
@@ -27,7 +40,7 @@ type Phase = 'analysing' | 'review' | 'applying';
 
 const GROUP_HINT: Record<ReviewGroup, string> = {
   linked: '촬영 시각·위치로 날짜와 장소를 찾았어요. 필요하면 바꿀 수 있어요.',
-  choose: '어디에 붙일지 직접 골라 주세요. 고르지 않으면 날짜에만 담겨요.',
+  choose: '맞는 곳을 눌러 확인해 주세요. 확인하지 않으면 날짜에만 담겨요.',
   outside: '여행 기간 밖에 찍은 사진이에요. 날짜를 고르면 이 여행에 넣을 수 있어요.',
   duplicate: '이미 가져온 사진이라 다시 저장하지 않아요.',
   failed: '이 파일들은 가져오지 못했어요. 이유를 확인해 주세요.',
@@ -60,7 +73,8 @@ const ReviewRow = memo(function ReviewRow({ item, group, trip, currentDate, onCh
     [trip],
   );
   const needsDate = group === 'outside' || (group === 'choose' && match?.status === 'no-time');
-  const candidates: MatchCandidate[] = group === 'choose' && match?.status === 'ambiguous' ? match.candidates : [];
+  const candidates: MatchCandidate[] = group === 'choose' ? pendingCandidates(item) : [];
+  const suggested = match?.status === 'suggested';
 
   return (
     <li className={styles.reviewRow}>
@@ -74,11 +88,12 @@ const ReviewRow = memo(function ReviewRow({ item, group, trip, currentDate, onCh
         <p className={styles.reviewReason}>{item.failure?.message ?? (item.duplicateOf ? `이미 '${item.duplicateOf}'에 있는 사진이에요.` : match?.reason)}</p>
 
         {candidates.length > 0 ? (
-          <div className={styles.chipRow} role="group" aria-label={`${item.fileName} 연결할 곳 고르기`}>
+          <div className={styles.chipRow} role="group" aria-label={`${item.fileName} ${suggested ? '제안한 곳 확인하기' : '연결할 곳 고르기'}`}>
             {candidates.map((candidate) => {
               const selected = item.choice.target?.key === candidate.key;
               return (
                 <Chip key={candidate.key} variant={selected ? 'pink' : 'dashed'} pressed={selected} onClick={() => onChoice(item.id, { target: candidate, linkSource: 'user', include: true })}>
+                  {suggested && !selected ? '여기에 붙이기 · ' : ''}
                   {candidate.time ? `${candidate.time} ` : ''}
                   {candidate.label}
                   {candidate.distanceMeters !== undefined ? ` · ${candidate.distanceMeters}m` : ''}
@@ -202,6 +217,7 @@ export function ImportDialog({ trip, files, trips, allPhotos, currentDate, onClo
   const ready = useMemo(() => items.filter((item) => applicable(item, trip)), [items, trip]);
   const finished = items.filter((item) => item.state === 'done' || item.state === 'failed').length;
   const noTimeWaiting = groups.choose.filter((item) => item.match?.status === 'no-time' && !item.choice.date);
+  const suggestions = useMemo(() => unconfirmedSuggestions(items), [items]);
 
   const apply = async () => {
     if (applyingRef.current || ready.length === 0) return;
@@ -295,6 +311,18 @@ export function ImportDialog({ trip, files, trips, allPhotos, currentDate, onClo
                 ) : null,
               )}
             </div>
+            {suggestions.length > 1 ? (
+              <Button
+                size="sm"
+                onClick={() =>
+                  suggestions.forEach((item) => {
+                    if (item.match?.status === 'suggested') onChoice(item.id, { target: item.match.target, linkSource: 'user', include: true });
+                  })
+                }
+              >
+                제안한 곳에 {suggestions.length}장 모두 붙이기
+              </Button>
+            ) : null}
             {noTimeWaiting.length > 1 ? (
               <Button size="sm" onClick={() => noTimeWaiting.forEach((item) => onChoice(item.id, { date: currentDate, include: true, target: null, linkSource: 'none' }))}>
                 촬영 시각 없는 {noTimeWaiting.length}장 모두 {formatMonthDayWeek(currentDate)}에 담기

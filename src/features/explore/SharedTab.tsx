@@ -109,8 +109,8 @@ export function SharedTab({ shareTripId, publishOpen, onPublishOpen, onPublishCl
           <Card>
             <EmptyState
               icon={Search}
-              title={filtered ? '조건에 맞는 일정이 없어요' : '아직 공개된 일정이 없어요'}
-              body={filtered ? '조건을 바꾸거나 지워 보세요.' : '다녀온 여행을 공유하면 여기에 나타나요.'}
+              title={filtered ? '조건에 맞는 일정이 없어요' : catalog.blockedAuthors.length > 0 ? `차단한 작성자의 일정은 숨겼어요 (${catalog.blockedAuthors.length}명)` : '아직 공개된 여행이 없어요'}
+              body={filtered ? '조건을 바꾸거나 지워 보세요.' : catalog.blockedAuthors.length > 0 ? '아래에서 차단을 풀면 다시 보여요.' : '지난 여행을 처음으로 내놓아 보세요.'}
               actions={
                 filtered ? (
                   <Button onClick={() => setFilter(EMPTY_FILTER)}>조건 지우기</Button>
@@ -184,7 +184,7 @@ export function SharedTab({ shareTripId, publishOpen, onPublishOpen, onPublishCl
 
       {catalog.blockedAuthors.length > 0 ? (
         <Note>
-          차단한 작성자 {catalog.blockedAuthors.length}명의 일정은 보이지 않아요.{' '}
+          {list.length === 0 && !filtered ? '차단 관리' : `차단한 작성자의 일정은 숨겼어요 (${catalog.blockedAuthors.length}명)`}{' '}
           {catalog.blockedAuthors.map((author) => (
             <Button key={author.id} size="sm" variant="quiet" onClick={() => actions.unblockAuthor(author.id)}>
               {author.name} 차단 해제

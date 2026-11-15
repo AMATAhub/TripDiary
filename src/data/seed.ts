@@ -71,7 +71,7 @@ function buildTrip(input: {
     const slot = index % perDay;
     const previous = slot > 0 ? schedule[schedule.length - 1] : undefined;
     const previousPlace = slot > 0 ? places[index - 1] : undefined;
-    const travel = previousPlace ? estimateTravelMinutes(previousPlace as { lat: number; lng: number }, place as { lat: number; lng: number }) : 0;
+    const travel = previousPlace ? (estimateTravelMinutes(previousPlace as { lat: number; lng: number }, place as { lat: number; lng: number }) ?? 0) : 0;
     const start = previous ? addMinutes(previous.end, travel) : '09:30';
     schedule.push({
       id: `${input.id}-s${index + 1}`,

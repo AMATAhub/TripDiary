@@ -565,7 +565,7 @@ test.describe('P24 작성자 차단', () => {
     await flush(page);
     await page.goto('/explore?tab=shared&debug=1');
     await expect(page.getByText('차단 실험 일정')).toHaveCount(0);
-    await expect(page.getByText(/차단한 작성자 1명의 일정은 보이지 않아요/)).toBeVisible();
+    await expect(page.getByText('차단한 작성자의 일정은 숨겼어요 (1명)')).toBeVisible();
     await page.getByRole('button', { name: '여행작가 차단 해제' }).click();
     await expect(page.getByText('차단 실험 일정')).toBeVisible();
     expect(await blocked()).toBe(0);

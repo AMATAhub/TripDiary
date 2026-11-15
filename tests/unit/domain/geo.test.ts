@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateTravelMinutes, haversineKm, hasCoords } from '@/domain/geo';
+import { MAX_ESTIMATE_KM, estimateTravelMinutes, haversineKm, hasCoords } from '@/domain/geo';
 
 const KM_PER_DEGREE_EQUATOR = (2 * Math.PI * 6371) / 360;
 /** 적도 위에서 원하는 직선거리(km)만큼 떨어진 점 */
@@ -35,10 +35,10 @@ describe('haversineKm', () => {
 describe('estimateTravelMinutes', () => {
   const origin = { lat: 0, lng: 0 };
 
-  it('falls back to 20 minutes when a coordinate is missing', () => {
-    expect(estimateTravelMinutes(undefined, origin)).toBe(20);
-    expect(estimateTravelMinutes(origin, undefined)).toBe(20);
-    expect(estimateTravelMinutes(undefined, undefined)).toBe(20);
+  it('does not invent a time when a coordinate is missing (null = 이동시간 확인 필요, AC-ID3-1)', () => {
+    expect(estimateTravelMinutes(undefined, origin)).toBeNull();
+    expect(estimateTravelMinutes(origin, undefined)).toBeNull();
+    expect(estimateTravelMinutes(undefined, undefined)).toBeNull();
   });
 
   it('is 0 when both points are essentially the same place', () => {
@@ -49,8 +49,8 @@ describe('estimateTravelMinutes', () => {
   it('is at least 5 minutes for any real move, rounded up to 5-minute steps', () => {
     expect(estimateTravelMinutes(origin, eastOf(origin, 0.1))).toBe(5);
     expect(estimateTravelMinutes(origin, eastOf(origin, 0.5))).toBe(10); // 0.65km 걷기 ≈ 8.7분
-    for (const km of [0.1, 0.5, 0.9, 2, 7, 33, 120]) {
-      expect(estimateTravelMinutes(origin, eastOf(origin, km)) % 5).toBe(0);
+    for (const km of [0.1, 0.5, 0.9, 2, 7, 33, 49]) {
+      expect((estimateTravelMinutes(origin, eastOf(origin, km)) ?? -1) % 5).toBe(0);
     }
   });
 
@@ -58,16 +58,19 @@ describe('estimateTravelMinutes', () => {
     expect(estimateTravelMinutes(origin, eastOf(origin, 5))).toBe(30); // 6.5km → 21.7 + 8 = 29.7 → 30
   });
 
-  it('caps at 4 hours', () => {
-    expect(estimateTravelMinutes(origin, eastOf(origin, 5000))).toBe(240);
-    expect(estimateTravelMinutes({ lat: 37.5, lng: 127 }, { lat: 40.7, lng: -74 })).toBe(240);
+  it(`does not estimate intercity hops beyond ${MAX_ESTIMATE_KM}km straight-line (train·flight)`, () => {
+    expect(estimateTravelMinutes(origin, eastOf(origin, 49))).toBe(225); // 63.7km → 212.3 + 8 = 220.3 → 225
+    expect(estimateTravelMinutes(origin, eastOf(origin, 51))).toBeNull();
+    expect(estimateTravelMinutes({ lat: 35.68, lng: 139.76 }, { lat: 34.69, lng: 135.5 })).toBeNull(); // 도쿄 ↔ 오사카
+    expect(estimateTravelMinutes(origin, eastOf(origin, 5000))).toBeNull();
+    expect(estimateTravelMinutes({ lat: 37.5, lng: 127 }, { lat: 40.7, lng: -74 })).toBeNull();
   });
 
   it('never gets shorter as the distance grows', () => {
     let previous = 0;
     const offenders: string[] = [];
     for (let km = 0; km <= 40; km += 0.01) {
-      const minutes = estimateTravelMinutes(origin, eastOf(origin, km));
+      const minutes = estimateTravelMinutes(origin, eastOf(origin, km)) ?? Infinity;
       if (minutes < previous) offenders.push(`${km.toFixed(2)}km: ${minutes}분 < ${previous}분`);
       previous = Math.max(previous, minutes);
     }

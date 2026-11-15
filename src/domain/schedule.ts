@@ -71,11 +71,34 @@ export function openingWindow(place: Pick<Place, 'openTime' | 'closeTime'> | und
   return { start, end };
 }
 
-/** 두 장소 사이 추정 이동 시간(분). 같은 장소면 0, 좌표가 없으면 geo의 기본값(20분). */
-export function travelBetween(from: Place | undefined, to: Place | undefined): number {
+/**
+ * 두 장소 사이 추정 이동 시간(분). 같은 장소면 0.
+ * 추정할 수 없으면(좌표가 없거나 너무 멀어요) `null` — 시간을 지어내지 않아요 (PRD AC-ID3-1).
+ */
+export function travelBetween(from: Place | undefined, to: Place | undefined): number | null {
   if (!from || !to) return 0;
   if (from.id === to.id) return 0;
   return estimateTravelMinutes(hasCoords(from) ? from : undefined, hasCoords(to) ? to : undefined);
+}
+
+/** 시각을 정할 때 쓰는 이동 시간: 모르는 이동은 0분으로 두고(앞 일정 바로 뒤), 화면이 "이동시간 확인 필요"로 알려요. */
+function travelForTiming(from: Place | undefined, to: Place | undefined): number {
+  return travelBetween(from, to) ?? 0;
+}
+
+/** 모르는 이동의 배치 비용: 좌표가 없으면 보통 거리처럼(20분), 너무 멀면 다른 날로 가도록 크게(240분) */
+const UNKNOWN_TRAVEL_COST = 20;
+const FAR_TRAVEL_COST = 240;
+function travelCost(from: Place | undefined, to: Place | undefined): number {
+  const minutes = travelBetween(from, to);
+  if (minutes !== null) return minutes;
+  return hasCoords(from) && hasCoords(to) ? FAR_TRAVEL_COST : UNKNOWN_TRAVEL_COST;
+}
+
+/** 영업시간을 믿을 수 없는 장소: 영업시간이 없거나 확인 안 됨 (숙소는 영업시간을 따지지 않아요). PRD AC-ID3-2 */
+export function hoursUnconfirmed(place: Pick<Place, 'openTime' | 'closeTime' | 'hoursVerified' | 'category'> | undefined): boolean {
+  if (!place || place.category === '숙소') return false;
+  return !place.openTime || !place.closeTime || !place.hoursVerified;
 }
 
 function itemDuration(item: ScheduleItem): number {
@@ -178,7 +201,10 @@ interface Timed {
   entry: Entry;
   start: number;
   end: number;
+  /** 시각에 쓴 이동 시간(모르면 0) */
   travel: number;
+  /** 배치 비용으로 쓰는 이동 시간 (모르는 이동도 값을 둬서 먼 곳이 같은 날에 모이지 않게) */
+  cost: number;
 }
 
 /**
@@ -189,13 +215,14 @@ function timeDay(entries: readonly Entry[], window: MinuteRange, earliest: numbe
   const out: Timed[] = [];
   let prev: Timed | null = null;
   for (const entry of entries) {
-    const travel = prev ? (entry.userTravel ?? travelBetween(prev.entry.place, entry.place)) : 0;
+    const travel = prev ? (entry.userTravel ?? travelForTiming(prev.entry.place, entry.place)) : 0;
+    const cost = prev ? (entry.userTravel ?? travelCost(prev.entry.place, entry.place)) : 0;
     if (entry.anchor) {
       const start = toMin(entry.anchor.start);
       const end = toMin(entry.anchor.end);
       // 옮길 수 있는 일정이 고정 일정과 겹치거나 이동 시간이 모자라면 이 순서는 안 돼요.
       if (prev && !prev.entry.anchor && prev.end + travel > start) return null;
-      const timed: Timed = { entry, start, end, travel };
+      const timed: Timed = { entry, start, end, travel, cost };
       out.push(timed);
       prev = prev && prev.end > end ? prev : timed;
       continue;
@@ -212,14 +239,14 @@ function timeDay(entries: readonly Entry[], window: MinuteRange, earliest: numbe
     const end = start + entry.stay;
     if (end > window.end || end > LAST_MINUTE) return null;
     if (hours && (start < hours.start || end > hours.end)) return null;
-    const timed: Timed = { entry, start, end, travel };
+    const timed: Timed = { entry, start, end, travel, cost };
     out.push(timed);
     prev = timed;
   }
   return out;
 }
 
-const totalTravel = (timed: readonly Timed[]) => timed.reduce((sum, item) => sum + item.travel, 0);
+const totalTravel = (timed: readonly Timed[]) => timed.reduce((sum, item) => sum + item.cost, 0);
 
 /**
  * 추천 일정.
@@ -495,8 +522,11 @@ export interface Conflict {
   message: string;
 }
 
-/** 앞 일정에서 이 일정까지 필요한 이동 시간과 근거 */
-export function requiredTravel(trip: Trip, prev: ScheduleItem, item: ScheduleItem): { minutes: number; source: 'user' | 'estimated' } {
+/**
+ * 앞 일정에서 이 일정까지 필요한 이동 시간과 근거.
+ * 추정할 수 없으면 `minutes: null` (좌표가 없거나 너무 멀어요) — 화면은 "이동시간 확인 필요"로 보여 줘요.
+ */
+export function requiredTravel(trip: Trip, prev: ScheduleItem, item: ScheduleItem): { minutes: number | null; source: 'user' | 'estimated' } {
   if (item.travelSource === 'user') return { minutes: item.travelMinutes, source: 'user' };
   const places = placeMap(trip);
   return { minutes: travelBetween(places.get(prev.placeId), places.get(item.placeId)), source: 'estimated' };
@@ -578,7 +608,8 @@ export function detectConflicts(trip: Trip): Conflict[] {
       const gap = toMin(next.start) - toMin(a.end);
       if (gap < 0) continue; // 겹침으로 이미 알려요
       const need = requiredTravel(trip, a, next);
-      if (gap < need.minutes) {
+      // 모르는 이동으로 충돌을 지어내지 않아요 (겹침은 위에서 그대로 알려요)
+      if (need.minutes !== null && gap < need.minutes) {
         add({
           code: 'travel-short',
           severity: need.source === 'user' ? 'error' : 'warn',
@@ -668,12 +699,12 @@ function flow(trip: Trip, date: LocalDate, frozen: readonly ScheduleItem[], orde
     let start = base;
     let travel = 0;
     for (let guard = 0; guard <= anchors.length + 1; guard += 1) {
-      travel = cursorEnd === null ? 0 : item.travelSource === 'user' ? item.travelMinutes : travelBetween(prevPlace, place);
+      travel = cursorEnd === null ? 0 : item.travelSource === 'user' ? item.travelMinutes : travelForTiming(prevPlace, place);
       start = cursorEnd === null ? base : Math.max(base, ceilGrid(cursorEnd + travel));
       const end = start + duration;
       const blocking = anchors.find((anchor) => {
         const anchorPlace = places.get(anchor.placeId);
-        return toMin(anchor.start) < end + travelBetween(place, anchorPlace) && toMin(anchor.end) + travelBetween(anchorPlace, place) > start;
+        return toMin(anchor.start) < end + travelForTiming(place, anchorPlace) && toMin(anchor.end) + travelForTiming(anchorPlace, place) > start;
       });
       if (!blocking) break;
       cursorEnd = Math.max(cursorEnd ?? 0, toMin(blocking.end));
@@ -759,18 +790,18 @@ export function findSlot(trip: Trip, date: LocalDate, placeId: string, stayMinut
   const candidates: { from: number; prev?: ScheduleItem }[] = [{ from: window.start }];
   for (const item of items) candidates.push({ from: toMin(item.end), prev: item });
   for (const candidate of candidates) {
-    const travel = candidate.prev ? travelBetween(places.get(candidate.prev.placeId), place) : 0;
+    const travel = candidate.prev ? travelForTiming(places.get(candidate.prev.placeId), place) : 0;
     const start = ceilGrid(Math.max(candidate.from + travel, window.start, hours?.start ?? 0));
     const end = start + stayMinutes;
     if (end > window.end || (hours && end > hours.end)) continue;
     const clash = items.some((item) => {
       const other = places.get(item.placeId);
-      return toMin(item.start) < end + travelBetween(place, other) && toMin(item.end) + travelBetween(other, place) > start;
+      return toMin(item.start) < end + travelForTiming(place, other) && toMin(item.end) + travelForTiming(other, place) > start;
     });
     if (!clash) return { start, travel, fits: true };
   }
   const last = items[items.length - 1];
-  const travel = last ? travelBetween(places.get(last.placeId), place) : 0;
+  const travel = last ? travelForTiming(places.get(last.placeId), place) : 0;
   let start = last ? ceilGrid(toMin(last.end) + travel) : window.start;
   if (start + stayMinutes > LAST_MINUTE) start = Math.max(0, floorGrid(LAST_MINUTE - stayMinutes));
   return { start, travel, fits: false };
@@ -888,7 +919,7 @@ function pushFollowing(trip: Trip, itemId: string, stamp: string): { updates: Sc
       if (toMin(entry.end) > toMin(prev.end)) prev = entry;
       continue;
     }
-    const travel = entry.travelSource === 'user' ? entry.travelMinutes : travelBetween(places.get(prev.placeId), places.get(entry.placeId));
+    const travel = entry.travelSource === 'user' ? entry.travelMinutes : travelForTiming(places.get(prev.placeId), places.get(entry.placeId));
     const need = ceilGrid(toMin(prev.end) + travel);
     if (toMin(entry.start) >= need) break; // 이미 충분히 떨어져 있으면 더 밀지 않아요
     const duration = itemDuration(entry);
@@ -912,7 +943,7 @@ export function setItemTravel(trip: Trip, itemId: string, minutes: number | null
     const index = day.findIndex((entry) => entry.id === itemId);
     const prev = index > 0 ? day[index - 1] : undefined;
     const places = placeMap(trip);
-    const estimate = prev ? travelBetween(places.get(prev.placeId), places.get(item.placeId)) : 0;
+    const estimate = prev ? travelForTiming(places.get(prev.placeId), places.get(item.placeId)) : 0;
     return replaceItems(trip, [{ ...item, travelMinutes: estimate, travelSource: 'estimated', updatedAt: stamp }]);
   }
   const clamped = Math.max(0, Math.min(1440, Math.round(minutes)));
@@ -935,11 +966,58 @@ export function setItemFixed(trip: Trip, itemId: string, fixed: boolean, options
 /**
  * 화면에 보일 이동 시간: 그날 바로 앞 일정 기준. 첫 일정이면 null.
  * 저장된 추정치가 순서가 바뀌어 낡았을 수 있어서, 추정은 늘 다시 계산해요.
+ * 추정할 수 없는 이동은 `{ minutes: null, source: 'estimated' }` → "이동시간 확인 필요".
  */
-export function displayTravel(trip: Trip, item: ScheduleItem): { minutes: number; source: 'user' | 'estimated' } | null {
+export function displayTravel(trip: Trip, item: ScheduleItem): { minutes: number | null; source: 'user' | 'estimated' } | null {
   const day = sortItems(trip.schedule.filter((entry) => entry.date === item.date));
   const index = day.findIndex((entry) => entry.id === item.id);
   const prev = index > 0 ? day[index - 1] : undefined;
   if (!prev) return item.travelSource === 'user' && item.travelMinutes > 0 ? { minutes: item.travelMinutes, source: 'user' } : null;
   return requiredTravel(trip, prev, item);
+}
+
+// ───────────────────────── 추천 결과 요약 (배너) ─────────────────────────
+
+export interface RecommendationReport {
+  /** 추천이 새로 넣거나 시각을 정한 일정 수 (added + moved) */
+  placed: number;
+  added: number;
+  moved: number;
+  /** 그대로 둔 일정 수 (고정·직접 정한 시각·예약·지난 일정 포함) */
+  kept: number;
+  removed: number;
+  /** 앞 일정에서 오는 이동이 추정인 일정 수 */
+  estimatedTravel: number;
+  /** 이동 시간을 추정할 수 없는 일정 수 ("이동시간 확인 필요") */
+  unknownTravel: number;
+  /** 영업시간이 없거나 확인 안 된 장소 수 */
+  unconfirmedHours: number;
+  /** 넣지 못한 장소 수 */
+  unplaced: number;
+}
+
+/** 추천을 적용한 뒤 배너에 쓸 숫자 (PRD AC-ID3-6). 결과 일정 기준이에요. */
+export function recommendationReport(trip: Trip, result: AutoScheduleResult): RecommendationReport {
+  const applied: Trip = { ...trip, schedule: result.schedule };
+  const places = placeMap(trip);
+  let estimatedTravel = 0;
+  let unknownTravel = 0;
+  for (const item of result.schedule) {
+    const travel = displayTravel(applied, item);
+    if (!travel || travel.source === 'user') continue;
+    if (travel.minutes === null) unknownTravel += 1;
+    else if (travel.minutes > 0) estimatedTravel += 1;
+  }
+  const unconfirmedHours = new Set(result.schedule.filter((item) => hoursUnconfirmed(places.get(item.placeId))).map((item) => item.placeId)).size;
+  return {
+    placed: result.summary.added + result.summary.moved,
+    added: result.summary.added,
+    moved: result.summary.moved,
+    kept: result.summary.unchanged,
+    removed: result.summary.removed,
+    estimatedTravel,
+    unknownTravel,
+    unconfirmedHours,
+    unplaced: result.summary.unplaced,
+  };
 }

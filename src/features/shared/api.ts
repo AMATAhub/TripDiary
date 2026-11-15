@@ -204,7 +204,7 @@ export function useSharedActions(): SharedActions {
         } catch {
           // 저장하지 못해도 신고 흐름은 이어가요
         }
-        toast.show({ message: '신고를 남겼어요. 확인하는 동안 이 일정은 차단하면 보이지 않아요.' });
+        toast.show({ message: '신고를 보냈어요. 확인 후 처리할게요.' });
       },
       linkFor: sharedLink,
     }),

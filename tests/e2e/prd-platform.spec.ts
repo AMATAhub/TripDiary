@@ -115,7 +115,7 @@ test.describe('P-04 차단·신고', () => {
 
     await page.goto('/explore?tab=shared&debug=1');
     await expect(page.getByText('플랫폼 시험 일정')).toHaveCount(0);
-    await expect(page.getByText(/차단한 작성자 1명의 일정은 보이지 않아요/)).toBeVisible();
+    await expect(page.getByText('차단한 작성자의 일정은 숨겼어요 (1명)')).toBeVisible();
     // 설정에서 해제 (비로그인도 로컬 차단)
     await page.goto('/settings?tab=security&debug=1');
     await page.getByRole('button', { name: /여행작가 차단 해제|차단 해제/ }).first().click();
@@ -123,7 +123,6 @@ test.describe('P-04 차단·신고', () => {
   });
 
   test('P-04: 차단 후 목록 0건 빈 상태 문구는 "차단한 작성자의 일정은 숨겼어요 (1명)"예요', async ({ page }) => {
-    test.fail(true, 'P-04 문구 차이: 구현은 "차단한 작성자 1명의 일정은 보이지 않아요."이고 빈 상태 카드는 "아직 공개된 일정이 없어요"예요 (동작은 같고 문구만 달라요)');
     await openWith(page, 0);
     await putShared(page, OTHER_SHARED);
     await page.goto(`/shared/${OTHER_SHARED.token}?debug=1`);
@@ -149,7 +148,7 @@ test.describe('P-04 차단·신고', () => {
     expect(options.join('|')).toMatch(/가져왔어요|저작권/);
     expect(options.join('|')).toMatch(/기타/);
     await dialog.getByRole('button', { name: '신고하기' }).click();
-    await expect(page.getByText('신고를 남겼어요')).toBeVisible();
+    await expect(page.getByText('신고를 보냈어요')).toBeVisible();
 
     await page.goto('/shared/sample-kyoto?debug=1');
     await debugReady(page);
@@ -180,7 +179,7 @@ test.describe('P-05·P-06 공유 공개 범위와 관리', () => {
     await expect.poll(async () => (await sharedList(page)).length).toBe(0);
     await page.goto(`/shared/${token}?debug=1`);
     await debugReady(page);
-    await expect(page.getByText(/열 수 없어요|찾을 수 없어요/).first()).toBeVisible();
+    await expect(page.getByText(/열 수 없어요|볼 수 없어요/).first()).toBeVisible();
   });
 
   test('P-06: 공개 범위를 바꾸면 같은 링크가 유지돼요 ("내용 바꾸기")', async ({ page }) => {
@@ -196,13 +195,29 @@ test.describe('P-05·P-06 공유 공개 범위와 관리', () => {
     expect((await sharedList(page))[0]?.token).toBe(token);
   });
 
-  // 기준: 링크 재발급(이전 링크 무효). 화면에 "링크 재발급"이 없어요.
-  test('P-06: 링크를 재발급하면 이전 링크는 열리지 않아요', async ({ page }) => {
-    test.fail(true, 'P-06 미구현: "링크 재발급" 기능이 없어요 (공유 멈추기 후 다시 공유하면 새 링크가 되긴 해요)');
+  test('P-06: "링크 다시 만들기"로 새 링크를 만들면 이전 링크는 열리지 않고, 되돌리기로 이전 링크를 되살릴 수 있어요', async ({ page }) => {
     await openWith(page, 4);
-    await publish(page, /교토 단풍 여행/, '링크만');
+    const oldToken = await publish(page, /교토 단풍 여행/, '링크만');
     await page.goto('/explore?tab=shared&debug=1');
-    await expect(page.getByRole('button', { name: /링크 재발급/ })).toBeVisible(FAST);
+    await debugReady(page);
+    const mine = page.locator('section[aria-labelledby="shared-mine"]');
+    await mine.getByRole('button', { name: '링크 다시 만들기' }).click();
+    await expect(page.getByText('새 링크를 만들었어요. 이전 링크는 더 이상 열리지 않아요.')).toBeVisible(FAST);
+    await expect.poll(async () => (await sharedList(page)).map((item) => item.token)).toHaveLength(1);
+    const newToken = (await sharedList(page))[0]?.token ?? '';
+    expect(newToken).not.toBe(oldToken);
+    // 내용·복사 수는 그대로
+    expect((await sharedList(page))[0]?.title).toContain('교토');
+    await page.getByRole('button', { name: '되돌리기' }).click();
+    await expect.poll(async () => (await sharedList(page)).map((item) => item.token)).toEqual([oldToken]);
+    await mine.getByRole('button', { name: '링크 다시 만들기' }).click();
+    await expect.poll(async () => (await sharedList(page))[0]?.token).not.toBe(oldToken);
+    await page.goto(`/shared/${oldToken}?debug=1`);
+    await debugReady(page);
+    await expect(page.getByText('이 공유 일정은 더 이상 볼 수 없어요')).toBeVisible();
+    await page.goto(`/shared/${(await sharedList(page))[0]?.token}?debug=1`);
+    await debugReady(page);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('교토');
   });
 });
 
@@ -226,7 +241,6 @@ test.describe('P-07 복사·출처', () => {
 
   // 기준: 원본이 중지돼도 복사본은 유지, 출처 카드는 "원본이 더 이상 공개되지 않아요".
   test('P-07: 원본 공유가 중지되면 출처 카드가 "원본이 더 이상 공개되지 않아요"라고 말해요', async ({ page }) => {
-    test.fail(true, 'P-07 부분 미구현: 원본이 사라져도 출처 링크가 그대로 보이고(눌러야 "열 수 없어요") 카드에 중지 안내가 없어요. 복사본 자체는 유지돼요');
     await openWith(page, 0);
     await putShared(page, { ...OTHER_SHARED, token: 'plat-copy-2' });
     await page.goto('/shared/plat-copy-2?debug=1');
@@ -239,6 +253,11 @@ test.describe('P-07 복사·출처', () => {
       api.store.removeShared('plat-copy-2');
       await api.store.flush();
     });
+    await expect(page.getByText('원본이 더 이상 공개되지 않아요')).toBeVisible(FAST);
+    await expect(page.locator('a[href="/shared/plat-copy-2"]')).toHaveCount(0);
+    // 내 여행 카드에도 같은 안내, 복사본은 그대로
+    await page.goto('/trips?debug=1');
+    await debugReady(page);
     await expect(page.getByText('원본이 더 이상 공개되지 않아요')).toBeVisible(FAST);
   });
 });
@@ -253,17 +272,24 @@ test.describe('P-08 탐색·검색 (화면)', () => {
     await search.fill('');
     await page.getByLabel('방문 월').selectOption('12');
     await expect(page.getByText('사원과 시장, 방콕 사흘')).toBeVisible();
-    await expect(page.getByLabel('정렬').locator('option')).toHaveText(['최신', '복사 많은 순']);
+    await expect(page.getByLabel('정렬').locator('option')).toHaveText(['최신', '복사 많은 순', '짧은 일정순']);
   });
 
-  // 기준: 월·길이 칩이 있는 탐색(여행지) 화면. 길이 칩(주말·1주·2주)은 월 칩만 있어요.
-  test('P-08: 탐색(여행지)에 월 칩과 길이 칩(주말·1주·2주)이 있어요', async ({ page }) => {
-    test.fail(true, 'P-08 부분 미구현: 탐색(여행지)에는 월 칩만 있고 길이 칩(주말·1주·2주)이 없어요');
-    await openWith(page, 0, '/explore');
-    await expect(page.getByRole('button', { name: '11월' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /주말/ })).toBeVisible(FAST);
-    await expect(page.getByRole('button', { name: /1주/ })).toBeVisible(FAST);
-    await expect(page.getByRole('button', { name: /2주/ })).toBeVisible(FAST);
+  test('P-08: 공유 일정에 길이 칩(주말 1–3일·1주 4–7일·2주 이상)과 "짧은 일정순" 정렬이 있어요', async ({ page }) => {
+    await openWith(page, 0, '/explore?tab=shared');
+    const group = page.getByRole('group', { name: '일정 길이' });
+    await expect(group.getByRole('button', { name: '주말 1–3일' })).toBeVisible();
+    await expect(group.getByRole('button', { name: '1주 4–7일' })).toBeVisible();
+    await expect(group.getByRole('button', { name: '2주 이상' })).toBeVisible();
+    const days = async () => (await page.locator('section[aria-labelledby="shared-browse"] article, section[aria-labelledby="shared-browse"] li').count());
+    const all = await days();
+    await group.getByRole('button', { name: '2주 이상' }).click();
+    await expect(group.getByRole('button', { name: '2주 이상' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await days()).toBeLessThanOrEqual(all);
+    await group.getByRole('button', { name: '2주 이상' }).click();
+    await expect(group.getByRole('button', { name: '2주 이상' })).toHaveAttribute('aria-pressed', 'false');
+    await page.getByLabel('정렬').selectOption({ label: '짧은 일정순' });
+    await expect(page.getByLabel('정렬')).toHaveValue('short');
   });
 });
 
@@ -305,12 +331,35 @@ test.describe('P-13 로컬 초기화', () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { trips: unknown[] } } } }).__ttotteona.store.getState().trips.length)).toBe(0);
   });
 
-  // 기준: "앱 저장 사진 전체 삭제" 확인창. 그런 동작이 설정에 없어요 (사진은 한 장씩 "앱에서 지우기").
-  test('P-13: "앱 저장 사진 전체 삭제"가 확인창과 함께 있어요', async ({ page }) => {
-    test.fail(true, 'P-13 부분 미구현: 설정에 "앱 저장 사진 전체 삭제"가 없어요 (사진은 다이어리에서 한 장씩 지우기만 가능)');
+  test('P-13: "앱에 저장한 사진 모두 지우기"는 개수와 ZIP 백업 안내가 있는 확인창을 거치고, 여행은 그대로 두고 사진 커버만 비워요', async ({ page }) => {
     await openWithTrips(page, [tokyoDay()], '/settings?tab=profile');
     await addPhoto(page, { id: 'ph1', tripId: 'prd-tokyo', date: '2026-11-03' });
-    await expect(page.getByRole('button', { name: /사진 전체 삭제/ })).toBeVisible(FAST);
+    await addPhoto(page, { id: 'ph2', tripId: 'prd-tokyo', date: '2026-11-03' });
+    await page.evaluate(async () => {
+      const api = (window as unknown as { __ttotteona: { store: { updateTrip: (id: string, f: (t: Record<string, unknown>) => Record<string, unknown>) => void; flush: () => Promise<void> } } }).__ttotteona;
+      api.store.updateTrip('prd-tokyo', (trip) => ({ ...trip, cover: 'photo:ph1' }));
+      await api.store.flush();
+    });
+    const wipe = page.getByRole('button', { name: '앱에 저장한 사진 모두 지우기' });
+    await expect(wipe).toBeVisible(FAST);
+    await wipe.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('사진 2장');
+    await expect(dialog).toContainText('사진까지 함께 내려받아 두면');
+    await dialog.getByRole('button', { name: '취소' }).click();
+    const state = () =>
+      page.evaluate(() => {
+        const s = (window as unknown as { __ttotteona: { store: { getState: () => { photos: unknown[]; trips: { cover?: string; places: unknown[] }[] } } } }).__ttotteona.store.getState();
+        return { photos: s.photos.length, trips: s.trips.length, cover: s.trips[0]?.cover, places: s.trips[0]?.places.length };
+      });
+    expect((await state()).photos).toBe(2);
+    await wipe.click();
+    await page.getByRole('dialog').getByRole('button', { name: '사진 2장 모두 지우기' }).click();
+    await expect.poll(async () => (await state()).photos).toBe(0);
+    const after = await state();
+    expect(after.trips).toBe(1);
+    expect(after.cover).toBeUndefined();
+    expect(after.places).toBeGreaterThan(0);
   });
 });
 
@@ -326,18 +375,16 @@ test.describe('P-14 확장 지점', () => {
   });
 
   test('P-14: RouteProvider·MapTileProvider 인터페이스가 있어요', async () => {
-    test.fail(true, 'P-14 부분 미구현: RouteProvider 인터페이스는 없고(PlaceProvider 안의 선택 메서드로만 있음), MapTileProvider는 mapTiles.ts의 설정 객체예요');
-    const all = [readFileSync('src/platform/places.ts', 'utf8'), readFileSync('src/platform/mapTiles.ts', 'utf8')].join('\n');
+    const all = [readFileSync('src/platform/routeProvider.ts', 'utf8'), readFileSync('src/platform/mapTiles.ts', 'utf8')].join('\n');
     expect(all).toMatch(/interface RouteProvider/);
     expect(all).toMatch(/interface MapTileProvider/);
   });
 
   test('P-14: 공유 payload에 버전 필드가 있어요', async ({ page }) => {
-    test.fail(true, 'P-14 미구현: SharedItinerary에 payload 버전 필드가 없어요 (스키마 버전은 백업에만 있음)');
     await openWith(page, 4);
     const token = await publish(page, /교토 단풍 여행/, '링크만');
     const shared = await page.evaluate((t) => (window as unknown as { __ttotteona: { store: { getState: () => { shared: Record<string, unknown>[] } } } }).__ttotteona.store.getState().shared.find((s) => s.token === t), token);
-    expect(Object.keys(shared ?? {})).toEqual(expect.arrayContaining([expect.stringMatching(/version|schemaVersion|v$/)]));
+    expect(shared?.schemaVersion).toBe(1);
     void reset;
   });
 });

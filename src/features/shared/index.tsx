@@ -64,8 +64,8 @@ function OriginAttribution({ origin }: { origin: NonNullable<SharedItinerary['or
 function NotFound() {
   return (
     <StateCard
-      title="이 공유 일정을 찾을 수 없어요."
-      body="주소가 바뀌었거나 공유가 끝났어요."
+      title="이 공유 일정은 더 이상 볼 수 없어요"
+      body="공유가 중지됐거나 주소가 바뀌었어요. 내 여행은 그대로예요."
       actions={
         <LinkButton to="/explore?tab=shared" variant="primary">
           공유 일정 둘러보기

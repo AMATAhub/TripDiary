@@ -10,9 +10,11 @@ import {
   detectConflicts,
   displayTravel,
   findSlot,
+  hoursUnconfirmed,
   josa,
   moveItem,
   moveItemToDate,
+  recommendationReport,
   removeItem,
   reorderDay,
   setItemFixed,
@@ -429,5 +431,79 @@ describe('편집 도우미', () => {
     expect(displayTravel(user, user.schedule.find((entry) => entry.id === 'b')!)).toEqual({ minutes: 25, source: 'user' });
     const estimated = setItemTravel(user, 'b', null);
     expect(estimated.schedule.find((entry) => entry.id === 'b')?.travelSource).toBe('estimated');
+  });
+});
+
+describe('모르는 이동 시간 (AC-ID3-1: 시간을 지어내지 않아요)', () => {
+  const noCoords = (id: string) => place(id, { lat: undefined, lng: undefined });
+  const osaka = place('osaka', { lat: 34.69, lng: 135.5 });
+  const tokyo = place('tokyo', { lat: 35.68, lng: 139.76 });
+
+  it('좌표가 없거나 50km를 넘으면 displayTravel은 minutes: null (추정)', () => {
+    const t = trip({ places: [noCoords('a'), noCoords('b')], schedule: [item('s1', 'a', '2026-11-22', '09:00', '10:00'), item('s2', 'b', '2026-11-22', '11:00', '12:00')] });
+    expect(displayTravel(t, t.schedule[1]!)).toEqual({ minutes: null, source: 'estimated' });
+    const far = trip({ places: [tokyo, osaka], schedule: [item('s1', 'tokyo', '2026-11-22', '09:00', '10:00'), item('s2', 'osaka', '2026-11-22', '15:00', '16:00')] });
+    expect(displayTravel(far, far.schedule[1]!)).toEqual({ minutes: null, source: 'estimated' });
+  });
+
+  it('직접 입력한 이동은 좌표가 없어도 그 값을 써요', () => {
+    const t = trip({ places: [noCoords('a'), noCoords('b')], schedule: [item('s1', 'a', '2026-11-22', '09:00', '10:00'), item('s2', 'b', '2026-11-22', '10:10', '11:00', { travelMinutes: 30, travelSource: 'user' })] });
+    expect(displayTravel(t, t.schedule[1]!)).toEqual({ minutes: 30, source: 'user' });
+    expect(detectConflicts(t)).toMatchObject([{ code: 'travel-short', severity: 'error' }]);
+  });
+
+  it('모르는 이동으로 "이동 시간 부족"을 지어내지 않고, 실제 겹침은 그대로 알려요', () => {
+    const backToBack = trip({ places: [noCoords('a'), noCoords('b')], schedule: [item('s1', 'a', '2026-11-22', '09:00', '10:00'), item('s2', 'b', '2026-11-22', '10:00', '11:00')] });
+    expect(detectConflicts(backToBack)).toEqual([]);
+    const overlapping = trip({ places: [noCoords('a'), noCoords('b')], schedule: [item('s1', 'a', '2026-11-22', '09:00', '10:30'), item('s2', 'b', '2026-11-22', '10:00', '11:00')] });
+    expect(detectConflicts(overlapping).map((c) => c.code)).toEqual(['overlap']);
+    const far = trip({ places: [tokyo, osaka], schedule: [item('s1', 'tokyo', '2026-11-22', '09:00', '10:00'), item('s2', 'osaka', '2026-11-22', '10:00', '11:00')] });
+    expect(detectConflicts(far)).toEqual([]);
+  });
+
+  it('배치에서는 0분으로 보고 바로 다음 격자에 놓아요 (화면이 확인 필요로 알려요)', () => {
+    const t = trip({ places: [noCoords('a'), { ...noCoords('b'), name: 'b' }], schedule: [] });
+    const result = autoSchedule(t, undefined, { makeId: (() => { let n = 0; return () => `n${n++}`; })() });
+    const day = result.schedule.filter((entry) => entry.date === result.schedule[0]?.date);
+    if (day.length === 2) expect(timeToMinutes(day[1]!.start)).toBe(timeToMinutes(day[0]!.end));
+    expect(result.schedule.every((entry) => entry.travelMinutes === 0)).toBe(true);
+  });
+
+  it('먼 곳(도쿄·오사카)은 비용이 커서 가능하면 다른 날로 나눠요', () => {
+    const result = autoSchedule(trip({ places: [tokyo, osaka], schedule: [] }), undefined, { makeId: (() => { let n = 0; return () => `n${n++}`; })() });
+    const dates = result.schedule.map((entry) => entry.date);
+    expect(new Set(dates).size).toBe(2);
+  });
+});
+
+describe('영업시간 확인 안 됨 (AC-ID3-2)', () => {
+  it('영업시간이 없거나 확인 안 됐으면 true, 확인된 영업시간이나 숙소는 false', () => {
+    expect(hoursUnconfirmed(place('a'))).toBe(true);
+    expect(hoursUnconfirmed(place('a', { openTime: '09:00', closeTime: '18:00', hoursVerified: false }))).toBe(true);
+    expect(hoursUnconfirmed(place('a', { openTime: '09:00', closeTime: '18:00', hoursVerified: true }))).toBe(false);
+    expect(hoursUnconfirmed(place('a', { category: '숙소' }))).toBe(false);
+    expect(hoursUnconfirmed(undefined)).toBe(false);
+  });
+});
+
+describe('recommendationReport (AC-ID3-6 배너 숫자)', () => {
+  it('배치·추정 이동·이동 확인 필요·영업시간 확인 안 됨·못 넣은 곳을 세요', () => {
+    const t = trip({
+      places: [
+        place('a', { lat: 35.0, lng: 135.77, openTime: '08:00', closeTime: '20:00', hoursVerified: true }),
+        place('b', { lat: 35.001, lng: 135.771 }),
+        place('c', { lat: undefined, lng: undefined, openTime: '09:00', closeTime: '18:00', hoursVerified: true }),
+        place('long', { stayMinutes: 600 }),
+      ],
+      startDate: '2026-11-22',
+      endDate: '2026-11-22',
+      dayEnd: '18:00',
+      schedule: [],
+    });
+    const result = autoSchedule(t, undefined, { makeId: (() => { let n = 0; return () => `n${n++}`; })() });
+    const report = recommendationReport(t, result);
+    expect(report).toMatchObject({ placed: 3, added: 3, moved: 0, kept: 0, unplaced: 1, unconfirmedHours: 1 });
+    expect(report.estimatedTravel + report.unknownTravel).toBe(2);
+    expect(report.unknownTravel).toBeGreaterThanOrEqual(1);
   });
 });

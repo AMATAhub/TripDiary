@@ -7,10 +7,11 @@
  *   - offset이 없으면 벽시계 시각을 여행지 현지 시각으로 보고 `assumedLocal: true`로 알려요.
  *     기기 시간대나 파일 수정일로 추측하지 않아요.
  * - 여행 기간 밖이면 `outside-trip` (사용자가 직접 붙일 수는 있어요).
- * - 장소 연결:
- *   1) 사진 GPS가 기준 거리 안에 있는 담은 장소가 정확히 하나 → `gps`로 연결
- *      (여러 곳이면 그중 시간까지 맞는 곳이 정확히 하나일 때만 연결, 아니면 `ambiguous`)
- *   2) 아니면 촬영 시각이 기준 시간 안에 드는 그날 일정·방문 기록이 정확히 하나 → `time`으로 연결
+ * - 장소 연결 (PRD §10-6, AC-ID3-5: 자동은 "UTC 확정 + GPS + 단일 후보"일 때만):
+ *   1) 사진 GPS가 기준 거리 안에 있는 담은 장소가 정확히 하나
+ *      (여러 곳이면 그중 시간까지 맞는 곳이 정확히 하나) →
+ *      촬영 시각에 offset이 있으면(UTC 확정) `matched`(자동 연결), 없으면 `suggested`(한 번 눌러 확인)
+ *   2) 아니면 촬영 시각이 기준 시간 안에 드는 그날 일정·방문 기록이 정확히 하나 → `suggested` (위치로 확인되지 않았어요)
  *   3) 후보가 여럿 → `ambiguous` (자동으로 고르지 않아요)
  *   4) 없으면 날짜에만 담아요 (`day-only`)
  * - 예정 일정의 시간은 절대 바꾸지 않아요. 이 모듈은 아무것도 고치지 않고 결과만 돌려줘요.
@@ -83,7 +84,10 @@ export interface LocalMoment {
 export type PhotoMatch =
   | { status: 'no-time'; reason: string }
   | { status: 'outside-trip'; moment: LocalMoment; reason: string }
+  /** 자동 연결: UTC 확정 시각 + GPS + 단일 후보 */
   | { status: 'matched'; moment: LocalMoment; by: 'gps' | 'time'; target: MatchCandidate; reason: string }
+  /** 맞는 곳은 하나지만 확신할 수 없어요(시각만 맞음 또는 시간대 정보 없음) — 사용자가 한 번 눌러 확인해요 */
+  | { status: 'suggested'; moment: LocalMoment; by: 'gps' | 'time'; target: MatchCandidate; reason: string }
   | { status: 'ambiguous'; moment: LocalMoment; by: 'gps' | 'time'; candidates: MatchCandidate[]; reason: string }
   | { status: 'day-only'; moment: LocalMoment; reason: string };
 
@@ -337,15 +341,20 @@ export function matchPhoto(facts: PhotoFacts, trip: MatchTrip, thresholds: Match
       .filter((entry) => entry.meters <= radius)
       .map((entry) => enrichPlace(trip, entry.place, moment.date, minute, entry.meters))
       .sort(byCloseness);
+    // 시간대 정보가 없으면 위치가 맞아도 자동으로 붙이지 않아요 (그날이 맞는지 확신할 수 없어요)
+    const gpsResult = (target: MatchCandidate, reason: string): PhotoMatch =>
+      moment.assumedLocal
+        ? { status: 'suggested', moment, by: 'gps', target, reason: `${reason} 촬영 시각에 시간대 정보가 없어 한 번 확인해 주세요.` }
+        : { status: 'matched', moment, by: 'gps', target, reason };
     const [only] = near;
     if (near.length === 1 && only) {
-      return { status: 'matched', moment, by: 'gps', target: only, reason: `사진 위치가 ${only.label}에서 ${radius}m 안이에요.` };
+      return gpsResult(only, `사진 위치가 ${only.label}에서 ${radius}m 안이에요.`);
     }
     if (near.length > 1) {
       const timed = near.filter((candidate) => candidate.minutesApart !== undefined && candidate.minutesApart <= window);
       const [single] = timed;
       if (timed.length === 1 && single) {
-        return { status: 'matched', moment, by: 'gps', target: single, reason: `가까운 곳 중 ${single.label}만 촬영 시각(${window}분 안)과 맞아요.` };
+        return gpsResult(single, `가까운 곳 중 ${single.label}만 촬영 시각(${window}분 안)과 맞아요.`);
       }
       return { status: 'ambiguous', moment, by: 'gps', candidates: near, reason: '사진 주변에 담은 장소가 여러 곳이에요. 위치만으로 정하지 않을게요.' };
     }
@@ -361,7 +370,9 @@ export function matchPhoto(facts: PhotoFacts, trip: MatchTrip, thresholds: Match
   const timed = timeCandidates(trip, moment.date, minute, window, allowPlace).sort(byCloseness);
   const [only] = timed;
   if (timed.length === 1 && only) {
-    return { status: 'matched', moment, by: 'time', target: only, reason: `촬영 시각이 ${only.label} 시간과 ${window}분 안이에요.` };
+    // 시각만 맞아요 → 자동으로 붙이지 않고 제안해요
+    const why = hasGps ? '사진 위치로는 확인되지 않아요' : '사진에 위치 정보가 없어요';
+    return { status: 'suggested', moment, by: 'time', target: only, reason: `촬영 시각이 ${only.label} 시간과 ${window}분 안이에요. ${why}. 맞으면 눌러 붙여 주세요.` };
   }
   if (timed.length > 1) {
     return { status: 'ambiguous', moment, by: 'time', candidates: timed, reason: '촬영 시각에 맞는 일정이 여러 개예요. 어디에 붙일지 골라 주세요.' };
@@ -370,7 +381,7 @@ export function matchPhoto(facts: PhotoFacts, trip: MatchTrip, thresholds: Match
   return { status: 'day-only', moment, reason: hasGps ? '맞는 장소가 없어 이 날짜에만 담아요.' : '사진에 위치 정보가 없고 맞는 시각의 일정도 없어 이 날짜에만 담아요.' };
 }
 
-/** 결과에서 바로 붙일 대상 (matched만). ambiguous는 사용자가 골라야 해요. */
+/** 결과에서 바로 붙일 대상 (matched만). suggested·ambiguous는 사용자가 확인하거나 골라야 해요. */
 export function autoTarget(match: PhotoMatch): MatchCandidate | null {
   return match.status === 'matched' ? match.target : null;
 }

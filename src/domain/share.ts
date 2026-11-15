@@ -197,7 +197,7 @@ export function sharedToTrip(shared: SharedItinerary, startDate: LocalDate, now:
       );
     }
     const sameDay = previous !== null && previous.day === item.day ? previous : null;
-    const travel = sameDay && sameDay.lat !== undefined && item.lat !== undefined ? estimateTravelMinutes(sameDay as { lat: number; lng: number }, item as { lat: number; lng: number }) : 0;
+    const travel = sameDay && sameDay.lat !== undefined && item.lat !== undefined ? (estimateTravelMinutes(sameDay as { lat: number; lng: number }, item as { lat: number; lng: number }) ?? 0) : 0;
     const start = item.start ?? (sameDay ? addMinutes(sameDay.end, travel) : defaultDayStart);
     const end = addMinutes(start, item.stayMinutes);
     schedule.push({

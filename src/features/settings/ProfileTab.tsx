@@ -9,6 +9,7 @@ import { Button, Card, CardHead, Chip, Cover, Dialog, Icon, Note, TextField, use
 import { downloadBackupOf } from './backupBridge';
 import { ProfileImageError, resizeProfileImage } from './imageResize';
 import { Segmented } from './parts';
+import { PhotoWipeCard } from './PhotoWipeCard';
 import styles from './settings.module.css';
 
 const THEME_ITEMS = [
@@ -326,6 +327,7 @@ export function ProfileTab() {
       <AvatarCard />
       <ThemeCard />
       <SampleCard />
+      <PhotoWipeCard />
       <div className={styles.span2}>
         <ResetCard />
       </div>

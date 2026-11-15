@@ -106,8 +106,8 @@ describe('ID-3 정직한 일정', () => {
     expect(autoSecond && displayTravel(auto, autoSecond)?.source).toBe('estimated');
   });
 
-  // R-SC4: 경로를 추정할 수 없으면(좌표 없음 등) 시간을 만들지 않고 "이동시간 확인 필요". 지금은 좌표가 없으면 20분을 만들어 내요.
-  it.fails('AC-ID3-1: 경로를 추정할 수 없으면(좌표 없음) 이동 시간을 만들어 내지 않아요', () => {
+  // R-SC4: 경로를 추정할 수 없으면(좌표 없음 등) 시간을 만들지 않고 "이동시간 확인 필요".
+  it('AC-ID3-1: 경로를 추정할 수 없으면(좌표 없음) 이동 시간을 만들어 내지 않아요', () => {
     const places = [makePlace('a'), makePlace('b')];
     const trip = makeTrip({ places, schedule: [makeItem('s1', 'a', '2026-11-20', '09:00', '10:00'), makeItem('s2', 'b', '2026-11-20', '11:00', '12:00')] });
     const second = trip.schedule.find((item) => item.id === 's2');
@@ -115,7 +115,7 @@ describe('ID-3 정직한 일정', () => {
     expect(shown === null || shown?.minutes === null || shown?.minutes === undefined, `표시될 이동 시간: ${JSON.stringify(shown)}`).toBe(true);
   });
 
-  it.fails('AC-ID3-1: 도보 15km를 넘는 먼 거리도 시간을 만들어 내지 않아요 (도쿄 ↔ 오사카)', () => {
+  it('AC-ID3-1: 도보 15km를 넘는 먼 거리도 시간을 만들어 내지 않아요 (도쿄 ↔ 오사카)', () => {
     const places = [makePlace('a', { lat: 35.68, lng: 139.76 }), makePlace('b', { lat: 34.69, lng: 135.5 })];
     const trip = makeTrip({ places, schedule: [makeItem('s1', 'a', '2026-11-20', '09:00', '10:00'), makeItem('s2', 'b', '2026-11-20', '15:00', '16:00')] });
     const second = trip.schedule.find((item) => item.id === 's2');

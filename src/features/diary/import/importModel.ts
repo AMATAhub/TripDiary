@@ -52,8 +52,9 @@ export function resolveItem(item: ImportItem, photo: AnalysedPhoto, trip: Trip, 
       return { ...base, choice: { include: true, date: match.moment.date, target: match.target, linkSource: match.by } };
     case 'day-only':
       return { ...base, choice: { include: true, date: match.moment.date, target: null, linkSource: 'none' } };
+    case 'suggested':
     case 'ambiguous':
-      // 자동으로 고르지 않아요: 고르기 전에는 날짜에만 담겨요
+      // 자동으로 붙이지 않아요 (PRD AC-ID3-5): 확인하거나 고르기 전에는 날짜에만 담겨요
       return { ...base, choice: { include: true, date: match.moment.date, target: null, linkSource: 'none' } };
     case 'outside-trip':
       return { ...base, choice: { include: false, target: null, linkSource: 'none' } };
@@ -70,6 +71,7 @@ export function groupOf(item: ImportItem): ReviewGroup | null {
     case 'matched':
     case 'day-only':
       return 'linked';
+    case 'suggested':
     case 'ambiguous':
     case 'no-time':
       return 'choose';
@@ -85,6 +87,20 @@ export function groupItems(items: readonly ImportItem[]): Record<ReviewGroup, Im
     if (group) out[group].push(item);
   }
   return out;
+}
+
+/** 확인을 기다리는 곳 (suggested = 한 곳, ambiguous = 여러 곳). 고르기 전에는 날짜에만 담겨요. */
+export function pendingCandidates(item: ImportItem): MatchCandidate[] {
+  const match = item.match;
+  if (!match || item.duplicateOf) return [];
+  if (match.status === 'suggested') return [match.target];
+  if (match.status === 'ambiguous') return match.candidates;
+  return [];
+}
+
+/** 제안(suggested)을 아직 확인하지 않은 항목 — "제안대로 모두 붙이기"에 써요 */
+export function unconfirmedSuggestions(items: readonly ImportItem[]): ImportItem[] {
+  return items.filter((item) => item.state === 'done' && !item.duplicateOf && item.match?.status === 'suggested' && item.choice.target === null);
 }
 
 /** 실제로 저장할 수 있는 항목 */
