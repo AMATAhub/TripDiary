@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { lowContrastText } from './contrast';
+import { lowContrastTextScrolled } from './contrast';
 import { expect, openWith, settleLayout, test } from './fixtures';
 
 async function settle(page: Page, filled: boolean): Promise<void> {
@@ -76,11 +76,31 @@ for (const scheme of ['light', 'dark'] as const) {
         await settleLayout(page);
         const axe = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'] }).withRules(['color-contrast']).exclude('[data-debug-root]').analyze();
         for (const violation of axe.violations) for (const node of violation.nodes) problems.push(`[${screen.name}] axe ${node.target.join(' ')}`);
-        for (const item of await lowContrastText(page)) problems.push(`[${screen.name}] ${item}`);
+        for (const item of await lowContrastTextScrolled(page)) problems.push(`[${screen.name}] ${item}`);
       }
       expect(problems).toEqual([]);
     });
   }
+}
+
+// 계획의 "날짜별 일정" 탭(데모 데이터, 하루 펼침)은 첫 화면 밖에 글자가 많아서 따로, 맨 아래까지 훑어요.
+for (const scheme of ['light', 'dark'] as const) {
+  test(`대비: 계획 "날짜별 일정" 탭 전체 스크롤 (${scheme})`, async ({ page, allowConsole }) => {
+    test.setTimeout(90_000);
+    allowConsole(/Failed to load resource|ERR_/);
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await openWith(page, 4, '/plan?trip=demo-paris');
+    await page.getByRole('tab', { name: /날짜별 일정/ }).click();
+    await expect(page.getByRole('tabpanel', { name: '날짜별 일정' })).toBeVisible();
+    await page.getByRole('button', { name: '모두 펴기' }).click();
+    await expect(page.getByRole('button', { name: /일정 접기$/ }).first()).toBeVisible();
+    await settleLayout(page);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+    const axe = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'] }).withRules(['color-contrast']).exclude('[data-debug-root]').analyze();
+    const problems = axe.violations.flatMap((violation) => violation.nodes.map((node) => `axe ${node.target.join(' ')}`));
+    problems.push(...(await lowContrastTextScrolled(page)));
+    expect(problems).toEqual([]);
+  });
 }
 
 test('접근성: 계획 날짜 칩의 이름이 보이는 글자로 시작하고 레이블 불일치가 없어요', async ({ page }) => {

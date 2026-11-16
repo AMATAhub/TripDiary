@@ -29,11 +29,16 @@ export async function lowContrastText(page: Page): Promise<string[]> {
         const ar = anc.getBoundingClientRect();
         box = { l: Math.max(box.l, ar.left), t: Math.max(box.t, ar.top), r: Math.min(box.r, ar.right), b: Math.min(box.b, ar.bottom) };
       }
+      // 화면 밖으로 걸친 글자는 보이는 부분만 재요 (스크롤하며 잴 때 위·아래에 걸치는 일이 많아요)
+      box = { l: Math.max(box.l, 0), t: Math.max(box.t, 0), r: Math.min(box.r, innerWidth), b: Math.min(box.b, innerHeight) };
       if (box.r - box.l < 1 || box.b - box.t < 1) continue;
       if (rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth) continue;
       // 아래 메뉴 같은 다른 요소에 가려진 글자는 사용자에게 보이지 않으니 건너뛰어요
-      const hit = document.elementFromPoint((box.l + box.r) / 2, (box.t + box.b) / 2);
-      if (hit && !el.contains(hit) && !hit.contains(el)) continue;
+      // (가운데와 네 모서리 안쪽을 모두 봐요: 스크롤하며 재면 글자가 아래 메뉴에 반쯤 걸치는 일이 있고, 다음 스크롤에서 온전히 보일 때 다시 재요)
+      const cx = (box.l + box.r) / 2;
+      const cy = (box.t + box.b) / 2;
+      const probes: [number, number][] = [[cx, cy], [box.l + 1, box.t + 1], [box.r - 1, box.t + 1], [box.l + 1, box.b - 1], [box.r - 1, box.b - 1]];
+      if (probes.some(([px, py]) => { const hit = document.elementFromPoint(px, py); return !!hit && !el.contains(hit) && !hit.contains(el); })) continue;
       let op = 1;
       for (let e: Element | null = el; e; e = e.parentElement) op *= Number(getComputedStyle(e).opacity);
       if (op === 0) continue;
@@ -90,4 +95,43 @@ export async function lowContrastText(page: Page): Promise<string[]> {
     },
     { b64: shot.toString('base64'), list: items, scale },
   );
+}
+
+/**
+ * 첫 화면만이 아니라 맨 아래까지 한 화면 높이씩 내려가며 lowContrastText를 다시 재요 (중복 결과는 합쳐요).
+ * 창이 아니라 안쪽 칸이 스크롤되는 화면도 가장 큰 스크롤 칸을 찾아 같이 처리해요. 끝나면 맨 위로 돌려놔요.
+ */
+export async function lowContrastTextScrolled(page: Page): Promise<string[]> {
+  const found = new Set<string>();
+  // 부드러운 스크롤이 켜져 있으면 재는 도중 화면이 움직여 글자 위치와 스크린샷이 어긋나요
+  const noSmooth = await page.addStyleTag({ content: '*{scroll-behavior:auto!important}' });
+  const scrollTo = (top: number) =>
+    page.evaluate((y) => {
+      const root = document.scrollingElement;
+      let target: Element | null = root && root.scrollHeight > root.clientHeight + 1 ? root : null;
+      if (!target) {
+        let best = 0;
+        for (const el of Array.from(document.querySelectorAll('*'))) {
+          const oy = getComputedStyle(el).overflowY;
+          if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1 && el.scrollHeight > best) {
+            best = el.scrollHeight;
+            target = el;
+          }
+        }
+      }
+      if (!target) return { max: 0, step: innerHeight };
+      target.scrollTop = y;
+      return { max: target.scrollHeight - target.clientHeight, step: Math.max(200, Math.floor(target.clientHeight * 0.6)) };
+    }, top);
+  let top = 0;
+  for (let i = 0; i < 40; i += 1) {
+    const { max, step } = await scrollTo(top);
+    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    for (const item of await lowContrastText(page)) found.add(item);
+    if (top >= max) break;
+    top = Math.min(max, top + step);
+  }
+  await scrollTo(0);
+  await noSmooth.evaluate((node) => (node as Element).remove());
+  return [...found];
 }
