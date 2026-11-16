@@ -138,7 +138,15 @@ export async function settleLayout(page: Page): Promise<void> {
     () =>
       document.fonts.status === 'loaded' &&
       Array.from(document.images).every((image) => image.complete || image.loading === 'lazy') &&
-      document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity),
+      // 스크롤에 묶인 애니메이션(예: 날짜 칩 줄 끝 흐림)은 시간이 지나도 끝나지 않아서 빼요. 시간으로 도는 애니메이션만 기다려요.
+      document
+        .getAnimations()
+        .every(
+          (animation) =>
+            animation.playState !== 'running' ||
+            animation.effect?.getComputedTiming().iterations === Infinity ||
+            !(animation.timeline instanceof DocumentTimeline),
+        ),
   );
   await nextFrames(page);
 }
