@@ -35,7 +35,7 @@ const scenarios = [
   { id: 'new-home-first', url: `${NEW}/` },
   { id: 'new-home-demo', url: `${NEW}/`, seed: true },
   { id: 'new-plan-demo', url: `${NEW}/plan`, seed: true },
-  { id: 'new-diary-demo', url: `${NEW}/diary`, seed: true },
+  { id: 'new-diary-demo', url: `${NEW}${process.env.PERF_PATH ?? '/diary'}`, seed: true },
   { id: 'new-stats-demo', url: `${NEW}/stats`, seed: true },
   { id: 'new-plan-first', url: `${NEW}/plan` },
   { id: 'new-diary-first', url: `${NEW}/diary` },
@@ -72,6 +72,12 @@ async function runOne(sc, i) {
         await w.store.importTrips(w.demoTrips(4), [], { overwrite: true });
         await w.store.flush();
       });
+      // PERF_WARM=1: 같은 화면을 한 번 열어 첫 화면 사진 힌트(src/app/lcpHint.ts)를 적어 둬요 = "다시 찾아온 사용자" 측정
+      if (process.env.PERF_WARM) {
+        await page.goto(sc.url);
+        await page.waitForFunction(() => !!localStorage.getItem('ttotteona:lcp'), null, { timeout: 20000 });
+      }
+      if (process.env.PERF_NOFONTSEEN) await page.evaluate(() => localStorage.removeItem('ttotteona:fonts'));
       // 저장 데이터는 남기고 HTTP 캐시만 비워서 전송량이 콜드 로드 기준이 되게 해요.
       const cdp = await ctx.newCDPSession(page);
       await cdp.send('Network.clearBrowserCache');
