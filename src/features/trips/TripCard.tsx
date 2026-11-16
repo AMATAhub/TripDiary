@@ -60,7 +60,7 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
         <p className={cx('display', styles.place)}>{place}</p>
       </div>
       <div className={styles.body}>
-        <h3 className={styles.name} id={titleId}>
+        <h3 className={cx('display', styles.name)} id={titleId}>
           {trip.name}
         </h3>
         <p className={styles.meta}>

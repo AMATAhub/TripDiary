@@ -112,8 +112,9 @@ test.describe('계획: 담은 장소 스크롤', () => {
     await expect(last.getByText(/이미 일정에 있어요/)).toBeVisible();
   });
 
-  test('다른 탭에 갔다 와도 스크롤 위치를 기억해요', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
+  test('다른 탭에 갔다 와도 스크롤 위치를 기억해요 (스크롤 상자가 있는 태블릿·데스크톱 폭)', async ({ page }) => {
+    // 폰(≤767px)에서는 목록이 페이지와 함께 늘어나서 안쪽 스크롤이 없어요(r55-fixes.spec.ts)
+    await page.setViewportSize({ width: 1024, height: 800 });
     await open(page);
     await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
     const list = page.getByRole('list', { name: '담은 장소', exact: true });

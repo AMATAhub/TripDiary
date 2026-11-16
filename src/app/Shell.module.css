@@ -131,6 +131,10 @@
 }
 .logo {
   justify-self: start;
+  /* 그림은 그대로 두고 누르는 영역만 24px 이상으로(WCAG 2.5.8) */
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
   white-space: nowrap;
   font-size: 21px;
   font-weight: 800;

@@ -167,7 +167,15 @@ function Reel({ slides, settings, update, tripFilter, options }: { slides: ReelS
     setPosition((current) => ({ key: tripFilter, index: wrapIndex((current.key === tripFilter ? current.index : 0) + (direction === 'next' ? 1 : -1), count) }));
   };
   const go = (direction: Exclude<Phase, 'idle'>) => {
-    if (count < 2 || phase !== 'idle') return;
+    if (count < 2) return;
+    if (phase !== 'idle') {
+      // 넘어가는 중에 또 누르면 그 움직임을 바로 마치고 한 장 더 넘겨요(눌린 클릭이 버려지지 않게)
+      clearTimeout(settleTimer.current);
+      setPhase('idle');
+      setDrag(0);
+      setIndex(index + (phase === 'next' ? 1 : -1) + (direction === 'next' ? 1 : -1));
+      return;
+    }
     if (reduced) {
       setDrag(0);
       setIndex(index + (direction === 'next' ? 1 : -1));

@@ -426,8 +426,9 @@
   gap: 8px;
 }
 .quickSelect {
-  flex: 1;
-  min-width: 0;
+  /* 좁으면 날짜 선택이 한 줄을 다 차지해 선택한 날짜가 읽혀요 */
+  flex: 1 1 180px;
+  min-width: min(180px, 100%);
 }
 .savedDetails {
   display: grid;
@@ -455,12 +456,46 @@
   display: grid;
   gap: 16px;
 }
+@property --day-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --day-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes dayChipsFade {
+  0% {
+    --day-fade-start: 0px;
+    --day-fade-end: 32px;
+  }
+  6%,
+  94% {
+    --day-fade-start: 32px;
+    --day-fade-end: 32px;
+  }
+  100% {
+    --day-fade-start: 32px;
+    --day-fade-end: 0px;
+  }
+}
 .dayChips {
   display: flex;
   gap: 6px;
   overflow-x: auto;
   padding: 2px 2px 6px;
   scrollbar-width: thin;
+  /* 옆으로 더 있는 쪽 가장자리를 흐리게(마스크라서 밝은·어두운 테마 모두 맞아요). 넘치지 않으면 효과가 없어요 */
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--day-fade-start), #000 calc(100% - var(--day-fade-end)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--day-fade-start), #000 calc(100% - var(--day-fade-end)), transparent 100%);
+}
+@supports (animation-timeline: scroll()) {
+  .dayChips {
+    animation: dayChipsFade linear both;
+    animation-timeline: scroll(self inline);
+  }
 }
 .dayChips > * {
   flex: none;
@@ -847,6 +882,12 @@
   }
 }
 @media (max-width: 767px) {
+  /* 폰에서는 목록이 페이지와 함께 늘어나요(중첩 스크롤에 스와이프가 갇히지 않게) */
+  .savedList {
+    max-height: none;
+    overflow-y: visible;
+    overscroll-behavior: auto;
+  }
   .summary {
     flex-wrap: wrap;
     align-items: flex-start;
@@ -1061,8 +1102,14 @@
   overflow-y: auto;
   display: grid;
   align-content: center;
+  /* 폰을 상대에게 내밀어 보여 주니까 번역문을 가운데에 놓아요 */
+  justify-items: center;
+  text-align: center;
   gap: clamp(20px, 5vh, 40px);
   padding: 24px 20px 40px;
+}
+.showBody > * {
+  max-width: 100%;
 }
 .showName {
   margin: 0;
