@@ -11,6 +11,7 @@
 | [ANALYSIS.md](ANALYSIS.md) | 벤치마킹과 빈틈 분석 |
 | NOTES.md | 진행 기록: 결정과 이유, 확인한 것, 아직 확인하지 못한 것 |
 | [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md) | 구현 규칙, 공용 부품, 스토어 API (코드 쓰기 전 필독) |
+| [docs/PLATFORMS.md](docs/PLATFORMS.md) | 웹·앱 동시 개발 규칙: 파일 영역, 옛 앱 호환, 브랜치·배포, 진행 중 작업판 |
 | [docs/DATA_MIGRATIONS.md](docs/DATA_MIGRATIONS.md) | 데이터 스키마 버전과 옮기기 규칙 |
 | [supabase/README.md](supabase/README.md) | Supabase 설정 상세 |
 
