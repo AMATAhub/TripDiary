@@ -56,13 +56,7 @@ test.describe('탐색 여행지: 월별 추천 TOP 10', () => {
     await expect(dialog).toBeHidden();
     await expect(opener).toBeFocused();
     // 카드 아무 곳이나 눌러도 열려요
-    // 카드를 덮은 버튼이 눌림을 받아요 (제목 자리를 눌러도 열려요)
-    const box = await page.getByRole('heading', { level: 3 }).first().boundingBox();
-    console.log('DBGZ', await page.evaluate(() => { const out: string[] = []; for (const [x, y] of [[157, 399], [180, 408], [400, 450], [160, 600]]) out.push(`${x},${y}:${document.elementFromPoint(x!, y!)?.tagName}.${document.elementFromPoint(x!, y!)?.className.slice(0, 20)}`); return out.join(' | ') + ' scroll=' + window.scrollY; }));
-    console.log('DBGX', JSON.stringify(box), await page.evaluate(() => { const b = document.querySelector('[class*=detailBtn]') as HTMLElement; const r = b.getBoundingClientRect(); const a = getComputedStyle(b, '::after'); const bp = getComputedStyle(b).position; return [r.x, r.y, r.width, r.height, a.position, a.width, a.height, bp, document.elementFromPoint(160, 400)?.tagName].join(' '); }));
-    await page.mouse.click((box?.x ?? 0) + 4, (box?.y ?? 0) + 4);
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 400)));
-    console.log('DBGY', await page.evaluate(() => [...document.querySelectorAll('dialog')].map((d) => d.open + ':' + d.innerHTML.length + ':' + document.activeElement?.outerHTML.slice(0, 60)).join(' ')));
+    await page.getByRole('heading', { level: 3 }).first().click();
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: '닫기' }).click();
     await expect(dialog).toBeHidden();
@@ -108,12 +102,4 @@ test.describe('탐색 여행지: 월별 추천 TOP 10', () => {
       expect(await axeSerious(page)).toEqual([]);
     });
   }
-});
-
-test('TMP mouse', async ({ page }) => {
-  await openWith(page, 0, '/explore');
-  await page.getByRole('button', { name: '1월', exact: true }).click();
-  const box = await page.getByRole('heading', { level: 3 }).first().boundingBox();
-  await page.mouse.click((box?.x ?? 0) + 4, (box?.y ?? 0) + 4);
-  await expect(page.getByRole('dialog')).toBeVisible();
 });

@@ -62,16 +62,17 @@
   padding: 0;
   list-style: none;
 }
-.pick {
+.pickCard {
   position: relative;
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: 26px minmax(0, 1fr);
   gap: 10px;
   min-width: 0;
   padding: var(--pad-card);
   border-radius: var(--radius-card);
   background: var(--glass-card);
   color: var(--ink-2);
+  cursor: pointer;
 }
 .rank {
   font-size: var(--fs-display-2);
@@ -91,7 +92,7 @@
   justify-content: space-between;
   gap: 10px;
 }
-.pickName {
+.pickTitle {
   min-width: 0;
 }
 .destCity {
@@ -154,23 +155,6 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: auto;
-}
-/* 카드 어디를 눌러도 열리도록 "점수 자세히" 버튼이 카드를 덮어요 (키보드 초점은 이 버튼 하나) */
-.pickActions .detailBtn {
-  position: static;
-}
-.detailBtn::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-card);
-}
-.detailBtn:focus-visible::after {
-  box-shadow: var(--focus-ring);
-}
-.destAction {
-  position: relative;
-  z-index: 1;
 }
 .chips {
   display: flex;

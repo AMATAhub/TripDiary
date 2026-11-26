@@ -43,13 +43,14 @@ function ScoreBar({ pick }: { pick: MonthlyPick }) {
 
 function PickCard({ pick, rank, showMonth, onOpen }: { pick: MonthlyPick; rank: number; showMonth: boolean; onOpen: (pick: MonthlyPick) => void }) {
   return (
-    <li className={styles.pick}>
+    // 카드 빈 곳을 눌러도 열려요 (마우스 편의). 키보드·스크린리더는 "점수 자세히" 버튼을 써요.
+    <li className={styles.pickCard} onClick={(event) => !(event.target as HTMLElement).closest('a, button') && onOpen(pick)}>
       <span className={`display ${styles.rank}`} aria-hidden="true">
         {rank}
       </span>
       <div className={styles.pickMain}>
         <div className={styles.pickHead}>
-          <div className={styles.pickName}>
+          <div className={styles.pickTitle}>
             <h3 className={`display ${styles.destCity}`}>
               <span className="sr-only">{rank}위 </span>
               {pick.city}
@@ -74,10 +75,10 @@ function PickCard({ pick, rank, showMonth, onOpen }: { pick: MonthlyPick; rank: 
         </div>
         <p className={styles.cost}>예상 1인 {costText(pick)}</p>
         <div className={styles.pickActions}>
-          <Button className={styles.detailBtn} onClick={() => onOpen(pick)} aria-label={`${pick.city} 점수 자세히`}>
+          <Button onClick={() => onOpen(pick)} aria-label={`${pick.city} 점수 자세히`}>
             점수 자세히
           </Button>
-          <LinkButton to={`/trips/new?city=${encodeURIComponent(pick.city)}`} variant="primary" className={styles.destAction}>
+          <LinkButton to={`/trips/new?city=${encodeURIComponent(pick.city)}`} variant="primary">
             이곳으로 여행 계획 만들기
           </LinkButton>
         </div>
