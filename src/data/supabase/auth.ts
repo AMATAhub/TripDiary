@@ -208,6 +208,18 @@ export function signIn(email: string, password: string): Promise<AuthResult> {
   });
 }
 
+/**
+ * 구글 계정으로 로그인(처음이면 가입)해요. 구글 화면으로 넘어갔다가 /auth 로 돌아오면
+ * SDK가 주소의 ?code= 를 읽어 세션으로 바꿔요(PKCE). 돌아올 주소는 Supabase Redirect URLs에 있어야 해요.
+ */
+export function signInWithGoogle(): Promise<AuthResult> {
+  return withClient(async (client) => {
+    const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authRedirectUrl() } });
+    if (error) return { ok: false, error: friendlyError(error, '구글로 로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.') };
+    return { ok: true, message: '구글 로그인 화면으로 이동해요.' };
+  });
+}
+
 /** 이 기기에서만 로그아웃해요. 기기에 저장된 여행 기록은 지우지 않아요. */
 export function signOut(): Promise<AuthResult> {
   return withClient(async (client) => {
