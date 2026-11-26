@@ -83,6 +83,6 @@ N.5회차 재진단 → (문제 있음) 수정 → 해당 범위 검증 + 추가
 - 이 컨테이너의 크롬은 **한글이 들어간 경로의 파일을 업로드하지 못해요** → 테스트 파일은 ASCII 임시 경로나 버퍼로 넘겨요.
 - 공유 개발 서버(5173)는 컨테이너가 쉬면 꺼질 수 있어요. 필요하면 각자 다른 포트로 띄우고 끝나면 꺼요.
 - `vite preview`는 `vercel.json` 헤더를 적용하지 않아요(CSP 확인은 테스트가 직접 헤더를 붙여서).
-- Vercel 배포: 무료 플랜은 조직 비공개 저장소 연결이 안 돼서, 총괄이 빌드 결과를 API로 올려요(토큰은 환경 비밀값, `api.vercel.com`). Node `fetch`는 `NODE_USE_ENV_PROXY=1`이어야 프록시(토큰 주입)를 거쳐요. 올리는 `dist/vercel.json`에서는 `buildCommand`·`outputDirectory`·`framework`를 빼야 해요(남기면 Vercel이 빌드 결과를 다시 빌드하려다 실패).
+- Vercel 배포: 무료 플랜은 조직 비공개 저장소 연결이 안 돼서, 총괄이 빌드 결과를 API로 올려요(토큰은 환경 비밀값, `api.vercel.com`). Node `fetch`는 `NODE_USE_ENV_PROXY=1`이어야 프록시(토큰 주입)를 거쳐요. 올리는 `dist/vercel.json`에서는 `buildCommand`·`outputDirectory`·`framework`를 빼야 해요(남기면 Vercel이 빌드 결과를 다시 빌드하려다 실패). 무료 플랜은 파일 업로드가 하루 5000개라서, 배포를 먼저 만들어 Vercel이 `missing_files`로 돌려준 파일만 올려요(매번 전부 올리면 900개씩 써서 몇 번 만에 막혀요). 클라우드 빌드는 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY`를 빌드 명령에만 넣어요(소스에는 넣지 않아요, supabase/README.md).
 - 커밋 훅: 총괄이 응답을 마칠 때 작업 트리에 커밋 안 된 변경이 있으면 커밋을 요구해요 → 담당 진행 중에는 `WIP:` 체크포인트로 올리고, 끝나면 정식 커밋을 해요.
 - 작업 트리 분리(`isolation: worktree`)는 main에서 만들어지고, 담당의 `git merge`는 권한 검사에서 막혀요 → 쓰지 않아요.
