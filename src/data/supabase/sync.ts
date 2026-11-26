@@ -1,9 +1,9 @@
 /**
  * 클라우드 동기화 (CloudSync).
  *
- * 내 기기가 먼저: 기기(IndexedDB) 기록이 원본이고, 클라우드는 사용자가 설정에서
- * `preferences.cloudSync`를 켰고 로그인했을 때만 쓰는 사본이에요. 오프라인·비로그인에서도
- * 기기 기록은 그대로 동작해요.
+ * 내 기기가 먼저: 기기(IndexedDB) 기록이 원본이고, 클라우드는 로그인했을 때 쓰는 사본이에요.
+ * 로그인하면 저절로 동기화해요(받기·올리기). 이 기기에서 설정으로 끈 경우(`preferences.cloudSyncOff`)만 쉬어요.
+ * 오프라인·비로그인에서도 기기 기록은 그대로 동작해요.
  *
  * 여행 단위 규칙 (base = 마지막으로 양쪽이 일치했던 상태, 계정별로 기기에 기록):
  *   - 기기만 바뀜(rev/updatedAt이 base와 다름)  → 올려요(push)
@@ -29,10 +29,10 @@ import { useSyncExternalStore } from 'react';
 import { keepSchedulePlaces, mergeTrips, topFieldsOf } from '@/domain/merge';
 import type { MergeConflict, TripTopFields } from '@/domain/merge';
 import { type TombstoneKind, applyTombstones, isBuried, isEmptyTombstones, mergeTombstones } from '@/domain/tombstones';
-import type { DayNote, Place, ScheduleItem, Tombstones, Trip, Visit } from '@/domain/types';
+import type { DayNote, Place, Preferences, ScheduleItem, Tombstones, Trip, Visit } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import type { AppStore } from '../store';
-import { getAuthState, initAuth, subscribeAuth } from './auth';
+import { type AuthState, getAuthState, initAuth, subscribeAuth } from './auth';
 import { isCloudConfigured } from './config';
 import type { PushInput, RemoteTripRecord, RemoteTrips } from './remoteTrips';
 
@@ -665,6 +665,15 @@ function deactivate(): void {
 }
 
 /**
+ * 지금 동기화할 계정 id. 로그인했고 이 기기에서 동기화를 직접 끄지 않았으면 그 계정이에요.
+ * 로그인하면 따로 켜지 않아도 바로 받아 오고(pull), 이후 고친 것은 저절로 올려요.
+ */
+export function cloudSyncTarget(auth: AuthState, preferences: Preferences): string | null {
+  if (auth.status !== 'signed-in' || !auth.user) return null;
+  return preferences.cloudSyncOff ? null : auth.user.id;
+}
+
+/**
  * 앱 시작 때 한 번 불러요 (App.tsx). 돌려주는 함수로 멈춰요.
  * 클라우드가 설정되지 않은 빌드에서는 아무것도 하지 않아요 (SDK도 불러오지 않아요).
  */
@@ -677,7 +686,7 @@ export function startCloudSync(store: AppStore): () => void {
   const evaluate = () => {
     if (!controller) return;
     const auth = getAuthState();
-    const wanted = auth.status === 'signed-in' && auth.user && store.getState().preferences.cloudSync ? auth.user.id : null;
+    const wanted = cloudSyncTarget(auth, store.getState().preferences);
     if (wanted === controller.userId) return;
     deactivate();
     if (!wanted) return;
@@ -760,7 +769,7 @@ export async function resolveAccountSwitch(choice: 'merge' | 'local-only'): Prom
   const current = controller;
   if (!current?.userId || status.issue !== 'account-switch') return;
   if (choice === 'local-only') {
-    current.store.updatePreferences((prefs) => ({ ...prefs, cloudSync: false }));
+    current.store.updatePreferences((prefs) => ({ ...prefs, cloudSyncOff: true }));
     return;
   }
   await storeSyncMeta(current.store).set(DEVICE_OWNER_KEY, current.userId);

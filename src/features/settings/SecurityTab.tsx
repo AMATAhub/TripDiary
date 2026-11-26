@@ -168,8 +168,8 @@ function AccountCard() {
   const syncReason = !configured
     ? '이 앱에는 아직 서버가 연결되어 있지 않아서 켤 수 없어요. 기록은 이 기기에만 저장돼요.'
     : signedIn
-      ? '켜면 여러 기기에서 기록을 이어 볼 수 있어요. 기본은 꺼짐이에요. 끄면 클라우드에 올린 기록은 그대로 두고 더 올리지 않아요.'
-      : '로그인한 뒤에 켤 수 있어요. 기록은 지금 이 기기에만 저장돼요.';
+      ? '로그인하면 저절로 동기화해서 여러 기기에서 기록을 이어 볼 수 있어요. 끄면 이 기기에서는 클라우드에 올린 기록을 그대로 두고 더 주고받지 않아요.'
+      : '로그인하면 저절로 켜져요. 기록은 지금 이 기기에만 저장돼요.';
 
   return (
     <Card labelledBy="set-account">
@@ -204,9 +204,9 @@ function AccountCard() {
         <Row title="클라우드 동기화" desc={syncReason}>
           <Switch
             label="클라우드 동기화"
-            checked={preferences.cloudSync && configured && signedIn}
+            checked={!preferences.cloudSyncOff && configured && signedIn}
             disabled={!configured || !signedIn}
-            onChange={(cloudSync) => store.updatePreferences((p) => ({ ...p, cloudSync }))}
+            onChange={(on) => store.updatePreferences((p) => ({ ...p, cloudSyncOff: !on }))}
           />
         </Row>
         {cloud.enabled ? (
