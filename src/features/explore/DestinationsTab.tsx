@@ -1,8 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
 import { useNow } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
-import { bestPerCity, picksForMonth, SCORE_KEYS, SCORE_LABEL, SCORE_MAX, SOURCE_KIND_LABEL, SOURCE_KINDS, type MonthlyPick, type ScoreKey } from '@/domain/monthlyPicks';
+import { bestPerCity, loadAllCandidates, picksForMonth, type CandidatePick, SCORE_KEYS, SCORE_LABEL, SCORE_MAX, SOURCE_KIND_LABEL, SOURCE_KINDS, type MonthlyPick, type ScoreKey } from '@/domain/monthlyPicks';
 import typhoonNow from '@/domain/typhoonNow.json';
 import { profileFor, PROFILE_SOURCE_KINDS, type CityProfile, type ProfileSourceKind } from '@/domain/cityProfiles';
 import { Button, Card, Chip, Dialog, EmptyState, LinkButton, PillTabs, TextField } from '@/ui';
@@ -315,6 +315,7 @@ function PickDetail({ pick }: { pick: MonthlyPick }) {
     <div className={styles.detail}>
       <p className={styles.detailLead}>
         {pick.country} · {pick.month}월 · 100점 만점에 <strong>{pick.total}점</strong> · 추천 {pick.days}일
+        {'inTop10' in pick && pick.inTop10 === false ? ' · 이 달 TOP 10 밖(같은 기준으로 매긴 점수)' : ''}
       </p>
       <ul className={styles.criteria} aria-label="항목별 점수">
         {SCORE_KEYS.map((key) => (
@@ -373,6 +374,22 @@ function PickDetail({ pick }: { pick: MonthlyPick }) {
   );
 }
 
+/** 검색어가 생기면 그때 한 번 전체 후보를 불러와요. */
+function useAllCandidates(enabled: boolean): CandidatePick[] {
+  const [all, setAll] = useState<CandidatePick[]>([]);
+  useEffect(() => {
+    if (!enabled || all.length > 0) return;
+    let alive = true;
+    void loadAllCandidates().then((rows) => {
+      if (alive) setAll(rows);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [enabled, all.length]);
+  return all;
+}
+
 /** 여행지 탭: 달을 고르면 그 달의 추천 TOP 10을 100점 만점 점수순으로 보여 줘요. 카드를 열면 점수 근거를 대화상자로 보여 줘요. */
 export function DestinationsTab() {
   const now = useNow();
@@ -384,6 +401,13 @@ export function DestinationsTab() {
   const base = useMemo(() => (month === null ? bestPerCity() : picksForMonth(month)), [month]);
   const list = base.filter((pick) => matches(pick, normalized));
   const sourceCount = new Set(list.flatMap((pick) => pick.sources.map((source) => source.url))).size;
+  const all = useAllCandidates(normalized.length > 0);
+  const outside = useMemo(() => {
+    if (!normalized || all.length === 0) return [];
+    const listed = new Set(list.map((pick) => pick.city));
+    const pool = month === null ? bestPerCity(all) : all.filter((pick) => pick.month === month);
+    return (pool as CandidatePick[]).filter((pick) => !listed.has(pick.city) && matches(pick, normalized)).sort((a, b) => b.total - a.total);
+  }, [all, list, month, normalized]);
   const noData = month !== null && base.length === 0;
 
   return (
@@ -444,6 +468,21 @@ export function DestinationsTab() {
           </ol>
         )}
       </section>
+      {outside.length > 0 ? (
+        <section aria-labelledby="dest-outside-title">
+          <div className={styles.sectionHead}>
+            <h2 className={styles.sectionTitle} id="dest-outside-title">
+              {month === null ? '순위 밖 여행지' : `${month}월 TOP 10 밖 여행지`}
+            </h2>
+            <span className={styles.sectionCount}>검색한 도시 {outside.length}곳 · 같은 기준으로 매긴 점수예요</span>
+          </div>
+          <ol className={styles.picks}>
+            {outside.map((pick) => (
+              <PickCard key={`out-${pick.month}-${pick.city}`} pick={pick} rank={pick.rank} showMonth={month === null} onOpen={setSelected} />
+            ))}
+          </ol>
+        </section>
+      ) : null}
       <PickDialog pick={selected} onClose={() => setSelected(null)} />
     </div>
   );

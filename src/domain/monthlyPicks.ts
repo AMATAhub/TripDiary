@@ -98,3 +98,35 @@ export function bestPerCity(picks: readonly MonthlyPick[] = MONTHLY_PICKS): Mont
 export function monthsOfCity(city: string, picks: readonly MonthlyPick[] = MONTHLY_PICKS): number[] {
   return picks.filter((pick) => pick.city === city).map((pick) => pick.month);
 }
+
+/** 순위 밖까지 포함한 전체 후보 한 줄. rank는 그 달 전체 후보 중 순위(rankInMonth), inTop10은 TOP 10에 실렸는지예요. */
+export type CandidatePick = MonthlyPick & { inTop10: boolean };
+
+/** 전체 후보(monthlyAll.json)를 검사해요. 자르지 않고, 순위는 자료의 rankInMonth(없으면 점수순)를 써요. */
+export function parseAllCandidates(input: unknown): CandidatePick[] {
+  if (!Array.isArray(input)) return [];
+  const out: CandidatePick[] = [];
+  const seen = new Set<string>();
+  for (const row of input as unknown[]) {
+    const parsed = pickSchema.safeParse(row);
+    if (!parsed.success) continue;
+    const key = `${parsed.data.month}:${parsed.data.city}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const extra = row as { rankInMonth?: unknown; inTop10?: unknown };
+    const rank = typeof extra.rankInMonth === 'number' && Number.isInteger(extra.rankInMonth) && extra.rankInMonth > 0 ? extra.rankInMonth : parsed.data.rank;
+    out.push({ ...parsed.data, rank, inTop10: extra.inTop10 === true });
+  }
+  return out;
+}
+
+let allCandidates: Promise<CandidatePick[]> | null = null;
+
+/** 검색할 때만 전체 후보를 따로 받아요(탐색 화면 첫 로딩을 가볍게). */
+export function loadAllCandidates(): Promise<CandidatePick[]> {
+  allCandidates ??= import('./monthlyAll.json').then((mod) => parseAllCandidates(mod.default)).catch(() => {
+    allCandidates = null;
+    return [];
+  });
+  return allCandidates;
+}

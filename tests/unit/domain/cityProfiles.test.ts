@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import raw from '@/domain/cityProfiles.json';
 import { parseProfiles } from '@/domain/cityProfiles';
-import { MONTHLY_PICKS } from '@/domain/monthlyPicks';
+import allRaw from '@/domain/monthlyAll.json';
+import { MONTHLY_PICKS, parseAllCandidates } from '@/domain/monthlyPicks';
 
 const good = {
   city: '테스트시',
@@ -39,11 +40,11 @@ describe('여행지 자세히(cityProfiles)', () => {
     expect(parseProfiles({}).size).toBe(0);
   });
 
-  it('파일의 모든 줄이 검사를 통과하고, 이름이 추천 목록의 도시와 맞아요', () => {
+  it('파일의 모든 줄이 검사를 통과하고, 이름이 추천 목록(순위 밖 후보 포함)의 도시와 맞아요', () => {
     const rows = raw as unknown[];
     const map = parseProfiles(rows);
     expect(map.size).toBe(rows.length);
-    const pickCities = new Set(MONTHLY_PICKS.map((p) => p.city));
+    const pickCities = new Set([...MONTHLY_PICKS, ...parseAllCandidates(allRaw)].map((p) => p.city));
     for (const city of map.keys()) expect(pickCities.has(city), city).toBe(true);
   });
 });

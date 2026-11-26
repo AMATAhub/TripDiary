@@ -62,3 +62,16 @@ describe('월별 추천 자료', () => {
     expect(urls.filter((url) => !url.startsWith('https://'))).toEqual([]);
   });
 });
+
+describe('전체 후보(순위 밖 검색용)', () => {
+  it('자르지 않고, rankInMonth와 inTop10을 읽어요', async () => {
+    const { parseAllCandidates, MONTHLY_PICKS: picks } = await import('@/domain/monthlyPicks');
+    const base = picks[0]!;
+    const rows = Array.from({ length: 12 }, (_, i) => ({ ...base, city: `도시${i}`, rank: 1, rankInMonth: i + 1, inTop10: i < 10 }));
+    const out = parseAllCandidates(rows);
+    expect(out).toHaveLength(12);
+    expect(out[11]!.rank).toBe(12);
+    expect(out[11]!.inTop10).toBe(false);
+    expect(out[0]!.inTop10).toBe(true);
+  });
+});
