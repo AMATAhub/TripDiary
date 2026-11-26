@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import raw from '@/domain/cityProfiles.json';
 import { parseProfiles } from '@/domain/cityProfiles';
-import allRaw from '@/domain/monthlyAll.json';
+import { readdirSync, readFileSync } from 'node:fs';
 import { MONTHLY_PICKS, parseAllCandidates } from '@/domain/monthlyPicks';
 
 const good = {
@@ -44,7 +44,7 @@ describe('여행지 자세히(cityProfiles)', () => {
     const rows = raw as unknown[];
     const map = parseProfiles(rows);
     expect(map.size).toBe(rows.length);
-    const pickCities = new Set([...MONTHLY_PICKS, ...parseAllCandidates(allRaw)].map((p) => p.city));
+    const pickCities = new Set([...MONTHLY_PICKS, ...readdirSync('src/domain/monthlyAll').flatMap((f) => parseAllCandidates(JSON.parse(readFileSync(`src/domain/monthlyAll/${f}`, 'utf8'))))].map((p) => p.city));
     for (const city of map.keys()) expect(pickCities.has(city), city).toBe(true);
   });
 });

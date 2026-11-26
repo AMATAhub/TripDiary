@@ -66,6 +66,7 @@ export const COUNTRY_LANGUAGES: Readonly<Record<string, readonly string[]>> = {
   '860': ['uz', 'ru'],
   '398': ['kk', 'ru'],
   '580': ['en'],
+  '316': ['en'],
   '704': ['vi'],
   '764': ['th'],
   '702': ['en', 'zh-CN', 'ms'],

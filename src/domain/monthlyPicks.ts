@@ -108,25 +108,43 @@ export function parseAllCandidates(input: unknown): CandidatePick[] {
   const out: CandidatePick[] = [];
   const seen = new Set<string>();
   for (const row of input as unknown[]) {
-    const parsed = pickSchema.safeParse(row);
+    if (!row || typeof row !== 'object') continue;
+    const extra = row as { rank?: unknown; rankInMonth?: unknown; inTop10?: unknown };
+    // 순위 밖 줄은 rank가 비어 있고 rankInMonth만 있어요.
+    const withRank = typeof extra.rank === 'number' && extra.rank >= 1 ? row : { ...row, rank: extra.rankInMonth };
+    const parsed = pickSchema.safeParse(withRank);
     if (!parsed.success) continue;
     const key = `${parsed.data.month}:${parsed.data.city}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const extra = row as { rankInMonth?: unknown; inTop10?: unknown };
     const rank = typeof extra.rankInMonth === 'number' && Number.isInteger(extra.rankInMonth) && extra.rankInMonth > 0 ? extra.rankInMonth : parsed.data.rank;
     out.push({ ...parsed.data, rank, inTop10: extra.inTop10 === true });
   }
   return out;
 }
 
-let allCandidates: Promise<CandidatePick[]> | null = null;
+/** 달별로 나눈 전체 후보(파일 하나가 1MB를 넘지 않게). 검색할 때 고른 달만 받아요. */
+const ALL_BY_MONTH = import.meta.glob<{ default: unknown }>('./monthlyAll/*.json');
+const loaded = new Map<number, Promise<CandidatePick[]>>();
 
-/** 검색할 때만 전체 후보를 따로 받아요(탐색 화면 첫 로딩을 가볍게). */
-export function loadAllCandidates(): Promise<CandidatePick[]> {
-  allCandidates ??= import('./monthlyAll.json').then((mod) => parseAllCandidates(mod.default)).catch(() => {
-    allCandidates = null;
-    return [];
-  });
-  return allCandidates;
+function loadMonth(month: number): Promise<CandidatePick[]> {
+  const cached = loaded.get(month);
+  if (cached) return cached;
+  const loader = ALL_BY_MONTH[`./monthlyAll/${String(month).padStart(2, '0')}.json`];
+  const promise = loader
+    ? loader()
+        .then((mod) => parseAllCandidates(mod.default))
+        .catch(() => {
+          loaded.delete(month);
+          return [] as CandidatePick[];
+        })
+    : Promise.resolve([] as CandidatePick[]);
+  loaded.set(month, promise);
+  return promise;
+}
+
+/** 검색할 때만 전체 후보를 따로 받아요(탐색 화면 첫 로딩을 가볍게). month가 null이면 12달 모두. */
+export async function loadAllCandidates(month: number | null): Promise<CandidatePick[]> {
+  const months = month === null ? Array.from({ length: 12 }, (_, i) => i + 1) : [month];
+  return (await Promise.all(months.map(loadMonth))).flat();
 }

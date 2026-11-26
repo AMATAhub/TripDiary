@@ -30,6 +30,21 @@ test.describe('탐색 여행지: 월별 추천 TOP 10', () => {
     await expect(page.getByRole('main')).not.toContainText('샘플 정보');
   });
 
+  test('TOP 10 밖 도시도 검색하면 그 달 점수와 여행지 자세히를 볼 수 있어요', async ({ page }) => {
+    await openWith(page, 0, '/explore');
+    await page.getByRole('button', { name: '2월', exact: true }).click();
+    await page.getByLabel('여행지 검색').fill('보홀');
+    const outside = page.getByRole('region', { name: '2월 TOP 10 밖 여행지' }).or(page.locator('section[aria-labelledby="dest-outside-title"]'));
+    await expect(outside).toBeVisible();
+    const card = outside.getByRole('listitem').filter({ hasText: '보홀' }).first();
+    await expect(card).toContainText('점');
+    await card.getByRole('button', { name: /점수 자세히/ }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('TOP 10 밖');
+    await dialog.getByRole('tab', { name: '여행지 자세히' }).click();
+    await expect(dialog.getByRole('heading', { name: '액티비티' })).toBeVisible();
+  });
+
   test('카드의 세부 점수는 글로도 읽혀요', async ({ page }) => {
     await openWith(page, 0, '/explore');
     await page.getByRole('button', { name: '1월', exact: true }).click();

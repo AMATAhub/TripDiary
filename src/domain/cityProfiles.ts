@@ -4,7 +4,6 @@
  * 이름은 monthlyPicks.json의 city와 똑같이 맞춰요.
  */
 import { z } from 'zod';
-import raw from './cityProfiles.json';
 
 const text = z.string().trim().min(1);
 const months = z.array(z.number().int().min(1).max(12));
@@ -57,9 +56,13 @@ export function parseProfiles(input: unknown): Map<string, CityProfile> {
   return out;
 }
 
-const PROFILES = parseProfiles(raw);
+let profiles: Promise<Map<string, CityProfile>> | null = null;
 
-/** 추천 카드의 도시 이름으로 소개를 찾아요. 없으면 null. */
-export function profileFor(city: string): CityProfile | null {
-  return PROFILES.get(city) ?? null;
+/** 소개 자료는 커서 대화상자를 열 때만 따로 받아요(탐색 화면 첫 로딩을 가볍게). */
+export function loadProfiles(): Promise<Map<string, CityProfile>> {
+  profiles ??= import('./cityProfiles.json').then((mod) => parseProfiles(mod.default)).catch(() => {
+    profiles = null;
+    return new Map<string, CityProfile>();
+  });
+  return profiles;
 }

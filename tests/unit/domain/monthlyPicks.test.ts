@@ -67,11 +67,25 @@ describe('전체 후보(순위 밖 검색용)', () => {
   it('자르지 않고, rankInMonth와 inTop10을 읽어요', async () => {
     const { parseAllCandidates, MONTHLY_PICKS: picks } = await import('@/domain/monthlyPicks');
     const base = picks[0]!;
-    const rows = Array.from({ length: 12 }, (_, i) => ({ ...base, city: `도시${i}`, rank: 1, rankInMonth: i + 1, inTop10: i < 10 }));
+    const rows = Array.from({ length: 12 }, (_, i) => ({ ...base, city: `도시${i}`, rank: i < 10 ? i + 1 : null, rankInMonth: i + 1, inTop10: i < 10 }));
     const out = parseAllCandidates(rows);
     expect(out).toHaveLength(12);
     expect(out[11]!.rank).toBe(12);
     expect(out[11]!.inTop10).toBe(false);
     expect(out[0]!.inTop10).toBe(true);
+  });
+});
+
+describe('전체 후보 파일', () => {
+  it('파일의 모든 줄이 검사를 통과해요(순위 밖 줄 포함)', async () => {
+    const { parseAllCandidates } = await import('@/domain/monthlyPicks');
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const dir = 'src/domain/monthlyAll';
+    const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
+    expect(files).toHaveLength(12);
+    for (const file of files) {
+      const rows = JSON.parse(readFileSync(`${dir}/${file}`, 'utf8')) as unknown[];
+      expect(parseAllCandidates(rows), file).toHaveLength(rows.length);
+    }
   });
 });

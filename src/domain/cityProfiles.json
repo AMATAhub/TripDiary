@@ -1,5 +1,1185 @@
 [
  {
+  "city": "괌",
+  "nameEn": "Guam",
+  "summary": "비행 4시간대의 미국령 열대 섬으로 투몬만 해변 호텔과 면세 쇼핑이 중심이에요. 아이 동반 가족, 짧은 휴양·쇼핑 여행에 잘 맞아요.",
+  "activities": [
+   {
+    "name": "돌핀 크루즈·스노클링",
+    "desc": "오전에 배를 타고 돌고래를 보고 바다에서 스노클링·낚시를 해요.",
+    "bestMonths": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "priceKrw": "약 3.8~4만원(판매가)"
+   },
+   {
+    "name": "투몬만 스노클링·패들보드",
+    "desc": "호텔 앞 얕은 산호 바다에서 바로 즐겨요."
+   },
+   {
+    "name": "남부 렌터카 드라이브",
+    "desc": "우마탁 마을·솔레다드 요새·이나라한 자연풀장을 하루에 돌아요."
+   },
+   {
+    "name": "피시아이 해중전망대",
+    "desc": "바닷속 전망탑에서 열대어를 봐요(요금 확인 필요)."
+   },
+   {
+    "name": "차모로 빌리지 수요 야시장",
+    "desc": "하갓냐 수요일 밤 야시장에서 바비큐와 공연을 즐겨요."
+   },
+   {
+    "name": "면세·아웃렛 쇼핑",
+    "desc": "T 갤러리아·마이크로네시아 몰·괌 프리미어 아웃렛을 돌아요."
+   },
+   {
+    "name": "코코스섬·리티디안 해변 투어",
+    "desc": "남쪽 작은 섬이나 북쪽 야생 해변에서 하루를 보내요.",
+    "bestMonths": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "투몬 비치",
+    "desc": "호텔이 늘어선 잔잔한 산호초 해변이에요."
+   },
+   {
+    "name": "사랑의 절벽(투 러버스 포인트)",
+    "desc": "투몬만이 내려다보이는 절벽 전망대예요."
+   },
+   {
+    "name": "이파오 비치 공원",
+    "desc": "현지인이 즐겨 찾는 스노클링 해변이에요."
+   },
+   {
+    "name": "하갓냐 스페인 광장·성모 마리아 대성당",
+    "desc": "스페인 통치 시절 유적이 있는 수도 중심이에요."
+   },
+   {
+    "name": "이나라한 자연 풀장",
+    "desc": "용암 바위로 둘러싸인 천연 수영장이에요."
+   },
+   {
+    "name": "우마탁 마을·솔레다드 요새",
+    "desc": "마젤란 상륙지로 알려진 남부 마을과 언덕 요새예요."
+   },
+   {
+    "name": "리티디안 비치",
+    "desc": "북단의 한적한 국립 야생보호구역 해변이에요."
+   }
+  ],
+  "scenery": "산호초가 둘러싼 에메랄드빛 라군과 남부의 초록 언덕이 대표 풍경이에요. 사랑의 절벽, 솔레다드 요새, 아산 전망대에서 바다가 잘 보여요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "타무닝·투몬 외곽",
+    "priceManwon": {
+     "min": 12,
+     "max": 20
+    },
+    "note": "1박 객실 기준. 괌 플라자 리조트 $89.9(약 12만원)~, 타노 호텔 약 18.2만원~(세금 포함). 괌은 저가 숙소가 드물어요."
+   },
+   {
+    "tier": "중급",
+    "area": "투몬 중심·타무닝",
+    "priceManwon": {
+     "min": 20,
+     "max": 30
+    },
+    "note": "1박 객실 기준. 힐튼 괌 약 21만원~(2026-08 특정일), 크라운 플라자 $191(약 25.6만원), 타무닝 20~30만원대(블로그)."
+   },
+   {
+    "tier": "고급",
+    "area": "투몬만 오션프런트",
+    "priceManwon": {
+     "min": 30,
+     "max": 50
+    },
+    "note": "1박 객실 기준. 투몬 중심 리조트 30~50만원대(블로그), 부킹닷컴 투몬 평균 $230(약 31만원). 연말·여름 성수기엔 더 올라요."
+   }
+  ],
+  "food": [
+   "차모로 바비큐(레드라이스·치킨 켈라구엔)",
+   "미국식 스테이크·버거",
+   "피시아이·호텔 디너쇼 뷔페",
+   "해산물 포케",
+   "코코넛 디저트·쉐이브아이스"
+  ],
+  "safety": {
+   "summary": "외교부 기준 미국은 하와이를 뺀 지역이 1단계(여행유의)이고, 괌·사이판은 별도 경보 단계가 표기돼 있지 않아요. 괌은 주차 차량 털이, 객실 침입 도난, 해변 익사 사고가 주요 위험이에요. 7~11월은 태풍 시즌이라 결항이 생길 수 있어요.",
+   "tips": [
+    "렌터카 안에 가방·귀중품을 보이게 두지 마요.",
+    "파도가 높은 날과 안전요원이 없는 리프 바깥에서는 수영하지 마요.",
+    "입국은 괌·북마리아나 비자면제나 ESTA 조건을 출발 전 확인해요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "직항이 있어요. 인천(대한항공·제주항공·진에어·티웨이 등)과 김해(대한항공 등)에서 약 4시간 20분이에요. 공항→투몬은 차로 10~15분, 택시 약 25~35달러(약 3.4~4.7만원, 블로그 기준)이고 호텔 픽업 상품도 많아요.",
+   "local": "투몬 안은 걸어 다니거나 쇼핑몰 셔틀버스를 타요. 남부·북부 관광은 렌터카(하루 약 26달러~)나 투어를 써요."
+  },
+  "bestMonths": {
+   "text": "건기인 1~5월이 가장 좋아요. 7~11월은 우기·태풍 시즌이에요.",
+   "months": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    12
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – 괌(API로 원문 조회)",
+    "url": "https://en.wikivoyage.org/wiki/Guam",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 미국 안전정보(하와이 제외 여행유의, 괌·사이판 유의사항)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/69/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(경보 라벨 직접 확인, 2026-11-26)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "safety"
+   },
+   {
+    "title": "트립스토어 – 괌 지도 3구역 숙소 위치 비교(투몬·타무닝·건비치) (검색 결과)",
+    "url": "https://www.tripstore.kr/blog/%EA%B4%8C-%EC%A7%80%EB%8F%84-%EC%88%99%EC%86%8C-%EC%9C%84%EC%B9%98-%EC%B6%94%EC%B2%9C",
+    "kind": "stay"
+   },
+   {
+    "title": "Booking.com – 투몬 비치 호텔(평균 요금) (검색 결과)",
+    "url": "https://www.booking.com/beach/city/gu/tumon.html",
+    "kind": "stay"
+   },
+   {
+    "title": "괌 투몬비치 가성비 호텔 Best 10(troubleshooter) (검색 결과)",
+    "url": "https://troubleshooter.co.kr/guam-tumon-beach-best-value-hotels/",
+    "kind": "stay"
+   },
+   {
+    "title": "트립스토어 – 괌 공항 입국·교통편(택시 25~35달러) (검색 결과)",
+    "url": "https://www.tripstore.kr/blog/%EA%B4%8C-%EA%B3%B5%ED%95%AD-%EC%9E%85%EA%B5%AD-%EA%B5%90%ED%86%B5%ED%8E%B8",
+    "kind": "transport"
+   },
+   {
+    "title": "와그 – 괌 돌핀크루즈 투어 (검색 결과)",
+    "url": "https://www.waug.com/ko/activities/128958",
+    "kind": "activity"
+   },
+   {
+    "title": "Expedia – 타무닝 렌터카 요금 (검색 결과)",
+    "url": "https://www.expedia.com/Car-Rentals-In-Tamuning.d8471.Car-Rental-Guide",
+    "kind": "transport"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "사이판",
+  "nameEn": "Saipan",
+  "summary": "북마리아나 제도의 조용한 휴양 섬으로 맑은 라군과 섬 투어가 매력이에요. 괌보다 한적한 리조트 휴식, 가족·커플 여행에 맞아요.",
+  "activities": [
+   {
+    "name": "마나가하섬 투어",
+    "desc": "가라판 앞바다 작은 섬에서 스노클링·해수욕을 해요. 태풍 피해 후 입도 통제가 있었으니 운영 여부를 확인해요.",
+    "bestMonths": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   {
+    "name": "호핑·패러세일링",
+    "desc": "라군 호핑과 패러세일링을 묶은 상품이 많아요.",
+    "priceKrw": "약 8.3만원(판매가)~"
+   },
+   {
+    "name": "그로토 다이빙·스노클링",
+    "desc": "바다와 이어진 석회암 동굴 수중을 탐험해요(경험자 권장)."
+   },
+   {
+    "name": "월드리조트 웨이브정글 워터파크",
+    "desc": "아이 동반 가족이 많이 가는 리조트 워터파크예요."
+   },
+   {
+    "name": "가라판 목요 야시장",
+    "desc": "목요일 저녁 노점 음식과 공연이 열려요."
+   },
+   {
+    "name": "티니안·로타 당일 여행",
+    "desc": "경비행기나 페리로 이웃 섬의 해변과 유적을 둘러봐요(운항 확인 필요).",
+    "bestMonths": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   {
+    "name": "버드아일랜드 일몰 감상",
+    "desc": "북쪽 전망대에서 바다 위 바위섬과 노을을 봐요."
+   }
+  ],
+  "sights": [
+   {
+    "name": "마나가하섬",
+    "desc": "산호 모래 해변의 무인도 같은 섬이에요."
+   },
+   {
+    "name": "마이크로 비치",
+    "desc": "가라판 앞 잔잔한 해변이에요."
+   },
+   {
+    "name": "만세절벽(반자이 클리프)",
+    "desc": "태평양전쟁 비극의 현장인 북쪽 절벽이에요."
+   },
+   {
+    "name": "새섬(버드아일랜드) 전망대",
+    "desc": "바다 위 바위섬과 새 서식지가 보여요."
+   },
+   {
+    "name": "그로토",
+    "desc": "푸른 물빛의 해식동굴이에요."
+   },
+   {
+    "name": "한국인 위령평화탑",
+    "desc": "징용 희생자를 기리는 탑이에요."
+   },
+   {
+    "name": "타포차우산 전망대",
+    "desc": "섬 최고봉에서 라군과 티니안섬이 보여요."
+   }
+  ],
+  "scenery": "서쪽은 산호초 라군이 잔잔하고 동쪽은 거친 절벽 해안이에요. 타포차우산, 버드아일랜드 전망대, 만세절벽에서 바다가 시원하게 보여요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "가라판 시내 소형 호텔",
+    "priceManwon": {
+     "min": 8,
+     "max": 15
+    },
+    "note": "1박 객실 기준. 가라판 중소형 호텔 기준(세부 요금 확인 필요). 사이판은 리조트 위주라 저가 선택지가 적어요."
+   },
+   {
+    "tier": "중급",
+    "area": "가라판·수수페 리조트",
+    "priceManwon": {
+     "min": 18,
+     "max": 27
+    },
+    "note": "1박 객실 기준. 사이판 월드리조트 $134(약 18만원)~, 켄싱턴 $150~200(약 20~27만원)(호텔스컴바인·아고다)."
+   },
+   {
+    "tier": "고급",
+    "area": "산로케 켄싱턴·가라판 오션뷰",
+    "priceManwon": {
+     "min": 27,
+     "max": 40
+    },
+    "note": "1박 객실 기준. 켄싱턴 성수기 예상 최저가 약 40.3만원(올스테이, 실시간가 아님)."
+   }
+  ],
+  "food": [
+   "차모로식 바비큐·레드라이스",
+   "코코넛크랩·해산물 요리",
+   "가라판 야시장 꼬치",
+   "일본·한국식 식당(가라판)",
+   "열대 과일 스무디"
+  ],
+  "safety": {
+   "summary": "외교부 기준 미국은 하와이를 뺀 지역이 1단계(여행유의)이고, 괌·사이판은 별도 경보 단계가 표기돼 있지 않아요. 사이판은 치안이 무난하지만 동쪽 해안 파도·이안류, 그로토 다이빙 사고, 7~11월 태풍(2023년 등 큰 피해로 장기 결항)이 위험해요.",
+   "tips": [
+    "사이판은 비전자여권(긴급여권 등)으로 입국할 수 없어요.",
+    "그로토·동쪽 해안은 파도 높은 날 입수하지 마요.",
+    "태풍 시즌엔 귀국편 지연에 대비해 여유 일정과 보험을 챙겨요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "직항이 있어요. 인천·김해에서 제주항공·아시아나 등이 다니고 비행은 약 4시간 20분이에요. 공항→가라판은 차로 약 20분이고 대중교통이 거의 없어 호텔·여행사 픽업이나 택시를 써요(택시 요금 확인 필요).",
+   "local": "섬 일주는 렌터카가 편하고, 가라판 일대는 걸어 다녀요. 일부 리조트는 무료 셔틀을 운영해요."
+  },
+  "bestMonths": {
+   "text": "건기인 12~5월이 가장 좋아요. 7~11월은 우기·태풍 시즌이에요.",
+   "months": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    12
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – 사이판(API로 원문 조회)",
+    "url": "https://en.wikivoyage.org/wiki/Saipan",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 미국 안전정보(하와이 제외 여행유의, 괌·사이판 유의사항)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/69/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(경보 라벨 직접 확인, 2026-11-26)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "safety"
+   },
+   {
+    "title": "호텔스컴바인 – 켄싱턴 호텔 사이판 요금(2026-09 갱신) (검색 결과)",
+    "url": "https://www.hotelscombined.com/Hotel/Kensington_Hotel_Saipan.htm",
+    "kind": "stay"
+   },
+   {
+    "title": "호텔스컴바인 – 사이판 월드리조트 요금(2026-07 갱신) (검색 결과)",
+    "url": "https://www.hotelscombined.com/Hotel/Saipan_World_Resort.htm",
+    "kind": "stay"
+   },
+   {
+    "title": "올스테이 – 켄싱턴 호텔 사이판 후기·가격 (검색 결과)",
+    "url": "https://allstay.com/saipan/kensington-hotel-saipan",
+    "kind": "stay"
+   },
+   {
+    "title": "트립스토어 – 사이판 가격·리조트·일정 총정리 (검색 결과)",
+    "url": "https://www.tripstore.kr/blog/%EC%82%AC%EC%9D%B4%ED%8C%90-%EA%B0%80%EA%B2%A9-%EB%A6%AC%EC%A1%B0%ED%8A%B8-%EC%9D%BC%EC%A0%95-%EC%B4%9D%EC%A0%95%EB%A6%AC",
+    "kind": "general"
+   },
+   {
+    "title": "마이리얼트립 – 마나가하섬 투어(입도 통제 공지) (검색 결과)",
+    "url": "https://www.myrealtrip.com/offers/24584",
+    "kind": "activity"
+   },
+   {
+    "title": "와그 – 사이판 호핑·스노클링·패러세일링 투어 (검색 결과)",
+    "url": "https://www.waug.com/rentalcar/activities/120174",
+    "kind": "activity"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "코타키나발루",
+  "nameEn": "Kota Kinabalu",
+  "summary": "보르네오섬 사바주의 해변 도시로 섬 호핑, 반딧불 투어, 키나발루산을 함께 즐겨요. 물가가 싸서 리조트 휴양과 자연 체험을 묶은 가족 여행에 맞아요.",
+  "activities": [
+   {
+    "name": "툰쿠압둘라만 해양공원 호핑",
+    "desc": "제셀턴 포인트에서 배로 마무틱·사피·마누칸 섬을 돌며 스노클링해요.",
+    "bestMonths": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "priceKrw": "약 0.8만원(왕복 배 RM23, 입장료 별도)"
+   },
+   {
+    "name": "클리아스 반딧불·긴코원숭이 투어",
+    "desc": "늦은 오후 맹그로브 강에서 긴코원숭이와 반딧불을 봐요.",
+    "priceKrw": "약 11만원~(호핑+반딧불 묶음 판매가)"
+   },
+   {
+    "name": "키나발루 국립공원·포링 온천",
+    "desc": "해발 1,500m 고원 식물원과 캐노피 워크, 온천을 하루에 돌아요.",
+    "bestMonths": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   {
+    "name": "키나발루산 등반",
+    "desc": "1박 2일로 해발 4,095m 정상을 올라요(등반 허가·가이드 필수, 요금 확인 필요).",
+    "bestMonths": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   {
+    "name": "탄중아루 해변 일몰",
+    "desc": "남중국해로 지는 노을 명소예요."
+   },
+   {
+    "name": "가야 스트리트 일요 시장",
+    "desc": "일요일 아침 노점 시장이에요."
+   },
+   {
+    "name": "시그널 힐 전망대",
+    "desc": "도심과 섬들이 내려다보이는 언덕이에요."
+   }
+  ],
+  "sights": [
+   {
+    "name": "툰쿠압둘라만 해양공원",
+    "desc": "시내 앞바다 다섯 개 섬으로 이뤄진 해양공원이에요."
+   },
+   {
+    "name": "키나발루 국립공원",
+    "desc": "동남아 최고봉이 있는 세계자연유산이에요."
+   },
+   {
+    "name": "사바 주립 모스크·시티 모스크",
+    "desc": "물 위에 떠 있는 듯한 '수상 모스크'가 시티 모스크예요."
+   },
+   {
+    "name": "탄중아루 해변",
+    "desc": "공항 가까운 일몰 해변이에요."
+   },
+   {
+    "name": "필리피노 마켓(야시장)",
+    "desc": "해산물 바비큐 노점이 모인 해안 야시장이에요."
+   },
+   {
+    "name": "마리마리 문화마을",
+    "desc": "사바 원주민 전통 가옥과 생활을 체험해요."
+   },
+   {
+    "name": "시그널 힐 전망대",
+    "desc": "시내 전망 언덕이에요."
+   }
+  ],
+  "scenery": "남중국해 앞 작은 섬들과 그 뒤로 솟은 키나발루산이 대표 풍경이에요. 탄중아루 해변 일몰, 시그널 힐, 키나발루 공원 가는 길 전망대에서 잘 보여요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "시내(가야 스트리트·이마고 주변)",
+    "priceManwon": {
+     "min": 2,
+     "max": 5
+    },
+    "note": "1박 객실 기준. 3성급 1박 약 1.6만원~(스카이스캐너), 더 세라야 호텔 약 4.4만원(호텔스컴바인)."
+   },
+   {
+    "tier": "중급",
+    "area": "시내 해안(워터프런트)",
+    "priceManwon": {
+     "min": 5,
+     "max": 12
+    },
+    "note": "1박 객실 기준. 호텔 캐피탈 약 5.5만원, 힐튼 $72(약 9.6만원)~, 메리어트 $90(약 12만원)~(예약 사이트)."
+   },
+   {
+    "tier": "고급",
+    "area": "탄중아루·수트라하버·라사리아 리조트",
+    "priceManwon": {
+     "min": 15,
+     "max": 36
+    },
+    "note": "1박 객실 기준. 해변 리조트 기준. 2026년 2월 특정일 5성 약 36만원 사례가 있어요. 샹그릴라 탄중아루 요금은 확인 필요."
+   }
+  ],
+  "food": [
+   "필리피노 마켓 해산물 바비큐",
+   "사바식 락사·아삼 피시",
+   "생선국수(삼판 누들)",
+   "나시르막·사테",
+   "망고·두리안 등 열대과일"
+  ],
+  "safety": {
+   "summary": "외교부 기준 코타키나발루가 있는 사바 서해안은 1단계(여행유의)예요. 참고로 사바주 동부 해안은 2단계, 동부 도서 지역은 3단계(출국권고)로 경보가 더 높아요(납치 위험). 시내는 오토바이 날치기·소지품 절도를 조심하고, 10~2월 북동 몬순 집중호우와 해양 사고에 유의해요.",
+   "tips": [
+    "셈포르나·라하드다투 등 동부 지역 투어는 경보 단계를 꼭 확인해요.",
+    "택시는 Grab을 쓰고, 가방은 차도 반대쪽으로 메요.",
+    "입국 전 말레이시아 디지털 입국카드(MDAC)를 작성해요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "직항이 있어요. 인천(에어아시아 매일·제주항공·진에어·대한항공 등)과 김해(에어부산 등)에서 약 4시간 30분~5시간이에요. 공항→시내는 차로 15~20분이고 Grab 약 RM10~15(약 3~5천원), 택시 약 RM30(약 1만원)이에요(Wikivoyage 기준).",
+   "local": "시내는 Grab이 가장 편해요. 섬은 제셀턴 포인트 페리, 키나발루 공원은 투어나 전세차를 써요."
+  },
+  "bestMonths": {
+   "text": "비가 적고 바다가 잔잔한 3~9월이 좋아요. 11~1월은 몬순 영향으로 비가 많아요.",
+   "months": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – 코타키나발루(API로 원문 조회)",
+    "url": "https://en.wikivoyage.org/wiki/Kota_Kinabalu",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 말레이시아 안전정보(사바 동부 해안 2·3단계, 동부 도서 3단계)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/56/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(경보 라벨 직접 확인, 2026-11-26)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "safety"
+   },
+   {
+    "title": "호텔스컴바인 – 코타키나발루 4성급 호텔 (검색 결과)",
+    "url": "https://www.hotelscombined.co.kr/Place/Kota-Kinabalu-4-Star-Hotels.4sr.28359.ksp",
+    "kind": "stay"
+   },
+   {
+    "title": "스카이스캐너 – 코타키나발루 호텔 등급별 최저가 (검색 결과)",
+    "url": "https://www.skyscanner.co.kr/hotels/malaysia/kota-kinabalu-hotels/ci-27539444",
+    "kind": "stay"
+   },
+   {
+    "title": "트립닷컴 – 코타키나발루 5성급 호텔 (검색 결과)",
+    "url": "https://us.trip.com/hotels/star5/city/my/kota-kinabalu.html",
+    "kind": "stay"
+   },
+   {
+    "title": "트립스토어 – 코타키나발루 반딧불 투어 상품 (검색 결과)",
+    "url": "https://www.tripstore.kr/packages/kota-kinabalu/firefly-tour",
+    "kind": "activity"
+   },
+   {
+    "title": "Sabah Travel – Tunku Abdul Rahman Park rates (검색 결과)",
+    "url": "https://sabahtravel.com/tunku-abdul-rahman-park-rates",
+    "kind": "activity"
+   },
+   {
+    "title": "국제뉴스 – 에어아시아 인천-코타키나발루 운항시간 변경 (검색 결과)",
+    "url": "https://www.gukjenews.com/news/articleView.html?idxno=3457559",
+    "kind": "transport"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "푸껫",
+  "nameEn": "Phuket",
+  "summary": "안다만해의 태국 최대 섬으로 해변 리조트와 풀빌라, 피피섬·팡아만 투어가 유명해요. 신혼여행, 가족 휴양, 활기찬 밤문화까지 폭넓게 맞아요.",
+  "activities": [
+   {
+    "name": "피피섬·마야베이 스피드보트 투어",
+    "desc": "하루 동안 피피섬·카이섬을 돌며 스노클링해요. 마야베이는 매년 8/1~10/1 휴장이에요.",
+    "bestMonths": [
+     11,
+     12,
+     1,
+     2,
+     3,
+     4
+    ],
+    "priceKrw": "약 8~16만원(US$61~117)"
+   },
+   {
+    "name": "팡아만 카누·제임스본드섬 투어",
+    "desc": "석회암 섬 사이를 카누로 지나요(가격 업체별).",
+    "bestMonths": [
+     11,
+     12,
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   {
+    "name": "빅부다·왓찰롱 사원",
+    "desc": "언덕 위 대불에서 섬 남부를 내려다봐요."
+   },
+   {
+    "name": "올드타운 푸껫 산책",
+    "desc": "시노-포르투갈풍 건물과 일요 야시장이 있는 구시가지예요."
+   },
+   {
+    "name": "프롬텝곶 일몰",
+    "desc": "섬 남단 곶에서 노을을 봐요."
+   },
+   {
+    "name": "시밀란 제도 다이빙",
+    "desc": "국립공원이 열리는 10월 중순~5월 중순에만 가요.",
+    "bestMonths": [
+     11,
+     12,
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   {
+    "name": "빠통 방라로드 밤문화·쇼",
+    "desc": "바·클럽 거리와 카바레 쇼를 즐겨요."
+   }
+  ],
+  "sights": [
+   {
+    "name": "빠통 비치",
+    "desc": "가장 번화한 해변과 유흥가예요."
+   },
+   {
+    "name": "까타·까론 비치",
+    "desc": "빠통보다 조용한 가족형 해변이에요."
+   },
+   {
+    "name": "빅부다",
+    "desc": "나카켓 언덕의 45m 대리석 불상이에요."
+   },
+   {
+    "name": "왓찰롱",
+    "desc": "푸껫에서 가장 큰 불교 사원이에요."
+   },
+   {
+    "name": "푸껫 올드타운",
+    "desc": "탈랑 로드 일대 구시가지예요."
+   },
+   {
+    "name": "프롬텝곶",
+    "desc": "일몰 전망 명소예요."
+   },
+   {
+    "name": "피피섬·마야베이",
+    "desc": "배로 가는 근교 섬의 대표 해변이에요."
+   }
+  ],
+  "scenery": "서해안을 따라 반달 모양 해변이 이어지고, 앞바다엔 석회암 섬들이 솟아 있어요. 까론 뷰포인트, 프롬텝곶, 빅부다에서 해변과 섬이 잘 보여요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "빠통 뒷골목·푸껫 타운",
+    "priceManwon": {
+     "min": 2,
+     "max": 5
+    },
+    "note": "1박 객실 기준. 게스트하우스·3성 기준(세부 요금 확인 필요)."
+   },
+   {
+    "tier": "중급",
+    "area": "빠통·까론",
+    "priceManwon": {
+     "min": 5,
+     "max": 12
+    },
+    "note": "1박 객실 기준. 빠통 비치 4성급 5~12만원(트립스토어 2026-04 정리)."
+   },
+   {
+    "tier": "고급",
+    "area": "까타·까론 5성, 라구나 풀빌라",
+    "priceManwon": {
+     "min": 15,
+     "max": 60
+    },
+    "note": "1박 객실 기준. 까론·까타 5성 리조트 15~30만원, 라구나 단지 풀빌라 30~60만원(트립스토어). 반얀트리 약 55만원~."
+   }
+  ],
+  "food": [
+   "똠얌꿍·뿌팟퐁커리",
+   "남부식 카놈찐(쌀국수 커리)",
+   "올드타운 미홍끼안(호키엔 국수)",
+   "해산물 바비큐(라와이)",
+   "망고 찰밥"
+  ],
+  "safety": {
+   "summary": "외교부 기준 푸껫은 1단계(여행유의)예요(남부 말레이 국경 4개 주·캄보디아 국경 50km는 3단계). 소매치기·오토바이 날치기, 우기(5~10월) 높은 파도·이안류 익사, 제트스키 사기에 주의해요. 2026년 4월 대마가 다시 마약으로 지정돼 관련 제품은 사면 안 돼요.",
+   "tips": [
+    "붉은 깃발 해변과 우기엔 입수하지 말고 구명조끼를 꼭 입어요.",
+    "대마(Cannabis·Kancha 표기) 들어간 음식·음료는 피해요.",
+    "입국 전 태국 디지털 입국카드(TDAC)를 72시간 안에 작성해요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "직항이 있어요. 인천에서 대한항공·아시아나·티웨이(2026-06 취항) 등이 다니고 약 6시간 15분이에요(김해 출발편은 시즌별 확인 필요). 공항→빠통은 차로 약 1시간, 택시 700~900바트(약 2.8~3.6만원, 공항 할증 100바트 포함)예요. 스마트버스 공항 노선은 100바트예요.",
+   "local": "섬 안 이동은 Grab·Bolt 앱 차량이나 툭툭(흥정)이 일반적이에요. 해변 간 이동이 길어 투어 픽업을 활용해요."
+  },
+  "bestMonths": {
+   "text": "건기인 11~4월이 가장 좋아요(12~2월이 성수기). 5~10월은 우기로 파도가 높지만 숙소가 싸요.",
+   "months": [
+    1,
+    2,
+    3,
+    4,
+    11,
+    12
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – 푸껫(API로 원문 조회)",
+    "url": "https://en.wikivoyage.org/wiki/Phuket",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 태국 안전정보(남부 국경 3단계·딱 주 2단계, 해양사고·대마 재지정)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/260/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(경보 라벨 직접 확인, 2026-11-26)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "safety"
+   },
+   {
+    "title": "트립스토어 – 푸켓 숙소 BEST 3 지역과 호텔 가격 (검색 결과)",
+    "url": "https://www.tripstore.kr/blog/%ED%91%B8%EC%BC%93-%EC%88%99%EC%86%8C-%EC%A7%80%EC%97%AD%EB%B3%84-%EB%B9%84%EA%B5%90-%EC%B6%94%EC%B2%9C",
+    "kind": "stay"
+   },
+   {
+    "title": "지비라이프 – 파통·카론·카타 지역별 호텔 비교 (검색 결과)",
+    "url": "https://www.gybelife.com/2025/10/phuket-hotel-recommendation-patong-karon-kata-beach-comparison.html",
+    "kind": "stay"
+   },
+   {
+    "title": "Travelocity – Phi Phi Islands Maya Bay tour(US$61, 마야베이 8~10월 휴장) (검색 결과)",
+    "url": "https://www.travelocity.com/things-to-do/phi-phi-islands-maya-bay-premium-service-all-day-food.a2150418.activity-details",
+    "kind": "activity"
+   },
+   {
+    "title": "Phuket 101 – Phuket Airport Transfer (검색 결과)",
+    "url": "https://www.phuket101.net/phuket-airport-transfer/",
+    "kind": "transport"
+   },
+   {
+    "title": "인사이트 – 티웨이항공 인천-푸껫 신규 취항(2026-06) (검색 결과)",
+    "url": "https://www.insight.co.kr/news/233265",
+    "kind": "transport"
+   },
+   {
+    "title": "TDAC.info – 태국 입국 규정 2026 (검색 결과)",
+    "url": "https://tdac.info/ko/blog/thailand-visa-immigration-rules-2026",
+    "kind": "safety"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "베이징",
+  "nameEn": "Beijing",
+  "summary": "자금성·만리장성·천단 같은 세계유산이 모인 중국의 수도예요. 역사 유적을 집중해서 보는 3~4일 여행, 부모님 동반 여행에 잘 맞아요.",
+  "activities": [
+   {
+    "name": "무톈위 만리장성·케이블카",
+    "desc": "덜 붐비는 복원 구간을 케이블카로 오르고 썰매로 내려와요.",
+    "bestMonths": [
+     4,
+     5,
+     9,
+     10
+    ],
+    "priceKrw": "약 3.7만원(입장 45위안+케이블카 왕복 140위안)"
+   },
+   {
+    "name": "자금성(고궁박물원) 관람",
+    "desc": "7일 전 저녁 8시(베이징 시간) 실명 예약이 열려요. 월요일 휴관이에요.",
+    "bestMonths": [
+     4,
+     5,
+     9,
+     10
+    ],
+    "priceKrw": "약 0.8~1.2만원(40~60위안)"
+   },
+   {
+    "name": "후퉁 인력거·자전거 투어",
+    "desc": "스차하이 주변 옛 골목과 사합원을 둘러봐요."
+   },
+   {
+    "name": "천단 공원 아침 산책",
+    "desc": "기년전과 현지인 태극권·합창을 봐요."
+   },
+   {
+    "name": "798 예술구",
+    "desc": "옛 공장 지대의 갤러리·카페 단지예요."
+   },
+   {
+    "name": "이화원 쿤밍호 유람",
+    "desc": "황실 정원 호수에서 배를 타요(요금 확인 필요).",
+    "bestMonths": [
+     4,
+     5,
+     9,
+     10
+    ]
+   },
+   {
+    "name": "베이징 덕 디너",
+    "desc": "전취덕·사합원 식당에서 오리구이를 먹어요."
+   }
+  ],
+  "sights": [
+   {
+    "name": "자금성",
+    "desc": "명·청 황궁, 세계 최대 목조 궁궐 단지예요."
+   },
+   {
+    "name": "톈안먼 광장",
+    "desc": "자금성 정문 앞 광장이에요(신분 확인·보안검색)."
+   },
+   {
+    "name": "만리장성(무톈위·바다링)",
+    "desc": "시내에서 1~2시간 거리 장성 구간이에요."
+   },
+   {
+    "name": "천단",
+    "desc": "황제가 하늘에 제사를 지낸 제단이에요."
+   },
+   {
+    "name": "이화원",
+    "desc": "호수와 회랑이 아름다운 황실 정원이에요."
+   },
+   {
+    "name": "징산 공원",
+    "desc": "자금성 뒤 언덕에서 궁궐 지붕이 한눈에 보여요."
+   },
+   {
+    "name": "난뤄구샹·스차하이",
+    "desc": "후퉁 골목과 호숫가 바 거리예요."
+   }
+  ],
+  "scenery": "평지 도심에 황궁과 넓은 대로가 격자로 펼쳐지고, 북쪽 산 능선을 따라 장성이 이어져요. 징산 공원 정상에서 자금성 지붕, 무톈위 망루에서 장성 능선이 잘 보여요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "둥즈먼·첸먼 이코노미 체인",
+    "priceManwon": {
+     "min": 4,
+     "max": 8
+    },
+    "note": "1박 객실 기준. 이코노미 체인·후퉁 객잔 기준(세부 요금 확인 필요)."
+   },
+   {
+    "tier": "중급",
+    "area": "왕푸징·첸먼",
+    "priceManwon": {
+     "min": 10,
+     "max": 15
+    },
+    "note": "1박 객실 기준. 라이브포추나 약 9.9만원, 선월드 왕푸징 약 11.7만원, 파크 플라자 왕푸징 $101(약 13.5만원)~."
+   },
+   {
+    "tier": "고급",
+    "area": "왕푸징·궈마오",
+    "priceManwon": {
+     "min": 20,
+     "max": 30
+    },
+    "note": "1박 객실 기준. 르네상스 왕푸징 약 22.3만원, 그랜드 하얏트 동방광장 $179(약 24만원)~."
+   }
+  ],
+  "food": [
+   "베이징 카오야(오리구이)",
+   "자장몐(작장면)",
+   "양고기 훠궈(솬양러우)",
+   "자오쯔(물만두)",
+   "탕후루·완두황 등 전통 간식"
+  ],
+  "safety": {
+   "summary": "외교부 기준 베이징은 1단계(여행유의)예요(중국은 티베트·신장만 특별여행주의보). 왕푸징·우다오커우 일대 소매치기, 관광지 '찻집·전시회' 호객 사기, 봄 황사·겨울 스모그와 여름 폭우에 주의해요. 한국 일반여권 30일 무비자는 2026-12-31까지라 2027년 이후는 연장 여부를 확인해요.",
+   "tips": [
+    "톈안먼·자금성은 여권 실명 예약·검색이 있으니 여권을 꼭 지참해요.",
+    "알리페이·위챗페이에 해외카드를 연결해 두고 현금도 조금 챙겨요.",
+    "숙소에서 주숙등기(24시간 내)가 되는지 확인해요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "직항이 많아요. 인천·김포→서우두(PEK)·다싱(PKX), 김해→서우두가 있고 약 2시간이에요(대한항공·아시아나·중국국제항공 등). 서우두공항은 공항철도(25위안)로 둥즈먼까지 약 30분, 다싱공항은 다싱공항선(10~35위안)으로 차오차오(草桥)역까지 약 20분이에요. 택시는 서우두→시내 약 200위안(톨 포함)이에요.",
+   "local": "지하철이 촘촘해서 알리페이 '베이징 교통' QR로 타요(3~10위안). 장성은 투어 버스·전세차가 편해요."
+  },
+  "bestMonths": {
+   "text": "맑고 선선한 9~10월이 가장 좋고 4~5월도 괜찮아요(봄 황사 주의). 여름은 덥고 비가 많고, 겨울은 건조하고 추워요.",
+   "months": [
+    4,
+    5,
+    9,
+    10
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – 베이징(API로 원문 조회)",
+    "url": "https://en.wikivoyage.org/wiki/Beijing",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 중국 안전정보(전역 여행유의, 티베트·신장 특별여행주의보, 무사증 2026-12-31까지)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/189/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(경보 라벨 직접 확인, 2026-11-26)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "safety"
+   },
+   {
+    "title": "2026 중국 직항 노선 – 부산·대구·인천 출발 항공사 비교(make2t)",
+    "url": "https://www.make2t.kr/2026/09/china-direct-flights-busan-daegu-incheon.html",
+    "kind": "transport"
+   },
+   {
+    "title": "여기어때 – 베이징 추천 숙소 (검색 결과)",
+    "url": "https://www.yeogi.com/accommodation/cn/city-beijing",
+    "kind": "stay"
+   },
+   {
+    "title": "트립닷컴 – 왕푸징 호텔 (검색 결과)",
+    "url": "https://us.trip.com/hotels/beijing-wangfujing/hotels-c1m4189410/",
+    "kind": "stay"
+   },
+   {
+    "title": "East China Trip – Great Wall of China 2026(무톈위 요금) (검색 결과)",
+    "url": "https://www.eastchinatrip.com/great-wall-of-china-tours-travel-guide/",
+    "kind": "activity"
+   },
+   {
+    "title": "Wander in China – 자금성 2026 외국인 여행자 가이드 (검색 결과)",
+    "url": "https://wanderinchina.com/ko/destinations/beijing/forbidden-city/",
+    "kind": "activity"
+   },
+   {
+    "title": "마이리얼트립 – 무텐위 만리장성 & 케이블카 티켓 (검색 결과)",
+    "url": "https://experiences.myrealtrip.com/products/5542854",
+    "kind": "activity"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "보홀(팡라오)",
+  "nameEn": "Bohol (Panglao)",
+  "summary": "세부 남동쪽의 섬이에요. 팡라오섬 알로나 비치에 숙소가 모여 있고, 인천에서 팡라오(TAG)까지 직항으로 4시간 40분 안팎 걸려요. 바다 액티비티(호핑·다이빙·돌고래)와 초콜릿 힐·안경원숭이 같은 내륙 투어를 함께 할 수 있어요.",
+  "activities": [
+   {
+    "name": "발리카삭 호핑·스노클링",
+    "desc": "바다거북과 산호벽을 보는 반나절 호핑이에요. 스노클 장비가 포함되고, 현지 가이드비가 따로 붙어요.",
+    "bestMonths": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "priceKrw": "약 2.5~3.5만원(₱800~1,200 + 가이드비 ₱250~300)"
+   },
+   {
+    "name": "파밀라칸 돌고래·고래 관찰",
+    "desc": "스피너 돌고래는 거의 연중 보이고, 브라이드고래는 3~6월에 가장 자주 나와요. 오전 8시 전에 출발하는 게 좋아요.",
+    "bestMonths": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   {
+    "name": "발리카삭 다이빙",
+    "desc": "시정 15~35m의 벽 다이빙 포인트예요. 2~5월이 최적기이고, 6~11월은 조류와 비가 늘어요.",
+    "bestMonths": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   {
+    "name": "로복 강 크루즈",
+    "desc": "정글 강을 따라 1시간 정도 떠가며 필리핀식 뷔페 점심을 먹어요.",
+    "priceKrw": "약 2~2.4만원(₱850~1,000)"
+   },
+   {
+    "name": "아바탄 강 반딧불 투어",
+    "desc": "저녁에 카약이나 전통 배(반동)로 1시간 정도 강을 돌아요. 달이 없는 맑은 밤이 좋고, 운영사들은 12~5월 건기를 추천해요.",
+    "bestMonths": [
+     12,
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "초콜릿 힐",
+    "desc": "원뿔형 언덕이 모여 있는 보홀 대표 경관이에요. 입장료는 ₱100~150(약 2,500~3,500원)이에요."
+   },
+   {
+    "name": "필리핀 안경원숭이 보호구역(코렐라)",
+    "desc": "입장료 ₱120~180이에요. 로복 길가에서 사진용으로 나뭇가지에 올려 두는 곳은 피하고, 코렐라 보호구역을 이용하세요."
+   },
+   {
+    "name": "알로나 비치",
+    "desc": "팡라오섬 남쪽의 숙소·식당 밀집 해변이에요."
+   },
+   {
+    "name": "파밀라칸섬",
+    "desc": "고래·돌고래 관찰 투어의 거점이 되는 작은 섬이에요."
+   }
+  ],
+  "scenery": "초콜릿 힐의 언덕 지형, 알로나 비치의 백사장과 투명한 바다, 로복 강 주변 정글이 대표 풍경이에요. 호핑 코스의 모래톱 '버진 아일랜드'는 이번 조사에서 출처를 확인하지 못했어요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "알로나 비치",
+    "priceManwon": {
+     "min": 5,
+     "max": 7
+    },
+    "note": "Alona Beach Side Inn·Harmony Hotel 등 US$35~50/박(2026-09~11 조회 기준 최저가)"
+   },
+   {
+    "tier": "중급",
+    "area": "알로나 비치",
+    "priceManwon": {
+     "min": 9,
+     "max": 12
+    },
+    "note": "Alona Vida Beach Resort US$67~72, Henann Resort Alona Beach US$83~(Klook·Traveloka)"
+   },
+   {
+    "tier": "고급",
+    "area": "팡라오",
+    "priceManwon": {
+     "min": 17,
+     "max": 24
+    },
+    "note": "Best Western Plus Ivywall US$123, 성수기 Henann US$130, 럭셔리는 ₱10,000 이상"
+   }
+  ],
+  "food": [
+   "알로나 비치 해산물 바비큐",
+   "로복 강 크루즈 필리핀식 뷔페",
+   "호핑 투어 섬 점심(해산물)"
+  ],
+  "safety": {
+   "summary": "외교부 기준 보홀섬은 1단계(여행유의)예요. 다만 약 70km 떨어진 세부 본섬 등 주변 지역은 2단계, 민다나오 일부는 3·4단계예요(2026-11-26 조회). 관광지 강력범죄는 드문 편이라는 평가가 많아요.",
+   "tips": [
+    "트라이시클·오토바이 택시는 외국인에게 부풀린 요금을 부르기도 해서, 타기 전에 요금을 정하세요.",
+    "알로나·두말루안 해변은 이안류가 있어 수영 구역을 지키세요.",
+    "10~12월은 태풍 위험이 남아 있어요. 2021년 12월 태풍 오데트로 보홀에서만 107명이 숨졌어요.",
+    "출발 전 외교부 해외안전여행(0404.go.kr) 필리핀 안전정보를 확인하세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천→팡라오(보홀-팡라오 국제공항, TAG) 직항이 있고(제주항공·진에어·에어서울 등, 약 4시간 40분), KAYAK 기준 최근 직항 왕복 최저가는 35.1만원(2026-11)이에요. 부산 출발 직항은 이번 조사에서 확인하지 못했어요.",
+   "local": "공항에서 알로나 비치까지 차로 20분 안팎이에요. 내륙 투어는 밴·트라이시클 전세를 많이 쓰고, 세부와는 타그빌라란항에서 고속 페리로 이어져요."
+  },
+  "bestMonths": {
+   "text": "2~5월이 건기·다이빙 적기이고, 3~6월엔 고래도 볼 수 있어요. 7월 산두고 축제도 볼거리예요. 10~12월은 강수와 태풍 위험이 커요.",
+   "months": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "sources": [
+   {
+    "title": "bohol-philippines.com – Pamilacan Island(고래 3~6월, 돌고래 연중)",
+    "url": "https://www.bohol-philippines.com/destinations/pamilacan-island/",
+    "kind": "activity"
+   },
+   {
+    "title": "Scubago – Balicasag(다이빙 적기 2~5월)",
+    "url": "https://www.scubago.com/en/explore/destination/balicasag-9753636",
+    "kind": "activity"
+   },
+   {
+    "title": "Bohol 관광청 – Abatan River Firefly Tour",
+    "url": "https://tourism.bohol.gov.ph/?p=8221",
+    "kind": "activity"
+   },
+   {
+    "title": "Civitatis – Abatan River Firefly Boat Tour",
+    "url": "https://www.civitatis.com/en/bohol/abatan-river-firefly-boat-tour/",
+    "kind": "activity"
+   },
+   {
+    "title": "Stoked to Travel – 20 Best Things to Do in Bohol(초콜릿 힐·안경원숭이·로복 요금, 2026)",
+    "url": "https://www.stokedtotravel.com/top-things-bohol-island/",
+    "kind": "sight"
+   },
+   {
+    "title": "Digilamon – Bohol Travel Guide 2026",
+    "url": "https://digilamon.com/destinations/philippines/bohol/bohol-travel-guide/",
+    "kind": "sight"
+   },
+   {
+    "title": "Klook – Henann Resort Alona Beach",
+    "url": "https://www.klook.com/hotels/detail/275317-henann-resort-alona-beach/",
+    "kind": "stay"
+   },
+   {
+    "title": "Traveloka – Alona Beach hotels 2026",
+    "url": "https://www.traveloka.com/en-en/hotel/philippines/area/alona-beach-30017828",
+    "kind": "stay"
+   },
+   {
+    "title": "Booking.com – Hotels near Alona Beach",
+    "url": "https://www.booking.com/landmark/ph/alona-beach.html",
+    "kind": "stay"
+   },
+   {
+    "title": "외교부 필리핀 안전정보(보홀섬 1단계)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/252/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "Before You Go Travels – Bohol Scams to Avoid 2026",
+    "url": "https://beforeyougotravels.com/destinations/bohol",
+    "kind": "safety"
+   },
+   {
+    "title": "Inquirer – Odette death toll in Bohol climbs to 107",
+    "url": "https://newsinfo.inquirer.net/1532339/odette-death-toll-in-bohol-climbs-to-107",
+    "kind": "safety"
+   },
+   {
+    "title": "투어5 – 한국에서 보홀 가는 법(직항·경유편)",
+    "url": "https://www.tour5.co.kr/bohol-flight-info-airport-pickup-tour5",
+    "kind": "transport"
+   },
+   {
+    "title": "KAYAK – 인천→필리핀(팡라오 직항 35.1만원~)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/필리핀-PH0",
+    "kind": "transport"
+   },
+   {
+    "title": "Wikipedia – List of Bohol festivals",
+    "url": "https://en.wikipedia.org/wiki/List_of_Bohol_festivals",
+    "kind": "general"
+   },
+   {
+    "title": "Wikipedia – Tagbilaran(PAGASA 기후값)",
+    "url": "https://en.wikipedia.org/wiki/Tagbilaran",
+    "kind": "general"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
   "city": "서울",
   "nameEn": "Seoul",
   "summary": "궁궐과 한옥, 최신 카페·쇼핑가가 지하철로 촘촘히 이어진 도시예요. 짧은 주말 여행, 맛집·전시·공연 위주 여행에 잘 맞아요.",
@@ -4763,6 +5943,187 @@
   "checkedAt": "2026-11"
  },
  {
+  "city": "푸꾸옥",
+  "nameEn": "Phu Quoc",
+  "summary": "베트남 최남단 섬으로 맑은 바다와 대형 리조트·테마파크가 모여 있어요. 휴양·호캉스·가족 여행에 맞고, 섬만 가면 30일 무비자 특례가 있어요.",
+  "activities": [
+   {
+    "name": "혼똠 해상 케이블카",
+    "desc": "세계 최장급 해상 케이블카로 남부 섬과 워터파크에 가요.",
+    "bestMonths": [
+     11,
+     12,
+     1,
+     2,
+     3,
+     4
+    ],
+    "priceKrw": "약 5만원 (성인 약 85만동, 2026년 표시가)"
+   },
+   {
+    "name": "남부 섬 스노클링 투어",
+    "desc": "보트·장비·점심 포함 호핑투어예요. 산호는 기대보다 적을 수 있어요.",
+    "bestMonths": [
+     11,
+     12,
+     1,
+     2,
+     3,
+     4
+    ],
+    "priceKrw": "약 2만원부터 (약 15달러부터)"
+   },
+   {
+    "name": "빈원더스·빈펄 사파리",
+    "desc": "북부 그랜드월드 일대의 놀이공원·사파리예요."
+   },
+   {
+    "name": "즈엉동 야시장",
+    "desc": "18시쯤부터 해산물 노점과 기념품 가게가 열려요."
+   },
+   {
+    "name": "선셋 타운·키스 브릿지",
+    "desc": "남부 선셋 타운에서 노을과 야간 쇼를 봐요.",
+    "bestMonths": [
+     11,
+     12,
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   {
+    "name": "후추 농장·피시소스 공장 견학",
+    "desc": "섬 특산물인 후추와 느억맘 생산지를 둘러봐요."
+   }
+  ],
+  "sights": [
+   {
+    "name": "사오 비치",
+    "desc": "섬 남동쪽, 가장 예쁜 해변으로 꼽히는 하얀 모래 해변이에요."
+   },
+   {
+    "name": "옹랑 비치",
+    "desc": "서해안 노을 명소예요."
+   },
+   {
+    "name": "롱 비치",
+    "desc": "서해안을 따라 리조트가 늘어선 긴 해변이에요."
+   },
+   {
+    "name": "푸꾸옥 감옥 역사박물관",
+    "desc": "전쟁 시기 포로수용소 유적이에요. 무료예요."
+   },
+   {
+    "name": "그랜드월드",
+    "desc": "베네치아풍 운하와 야간 쇼가 있는 복합 단지예요."
+   },
+   {
+    "name": "수오이 짠 폭포",
+    "desc": "비 온 뒤가 좋아요. 11~4월 건기엔 말라요."
+   }
+  ],
+  "scenery": "서해안은 바다로 지는 노을이, 남부는 작은 섬들이 이어진 에메랄드빛 바다가 인상적이에요. 혼똠 케이블카와 선셋 타운, 옹랑 비치가 대표 전망 포인트예요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "즈엉동 타운·롱비치 북쪽",
+    "priceManwon": {
+     "min": 3,
+     "max": 7
+    },
+    "note": "1박 객실 기준. 수영장 있는 3~4성급도 이 가격대가 있어요 (베트남가이드 가성비 목록)."
+   },
+   {
+    "tier": "중급",
+    "area": "롱비치·옹랑",
+    "priceManwon": {
+     "min": 8,
+     "max": 15
+    },
+    "note": "1박 객실 기준. 4성급 평균 약 80달러 (스카이스캐너 평균)."
+   },
+   {
+    "tier": "고급",
+    "area": "바이켐·남부 안터이·북부 바이다이",
+    "priceManwon": {
+     "min": 20,
+     "max": 50
+    },
+    "note": "1박 객실 기준. 5성급 평균 약 212달러, 풀빌라·럭셔리 리조트는 더 비싸요."
+   }
+  ],
+  "food": [
+   "해산물 바비큐(야시장)",
+   "분꾸아이(푸꾸옥식 쌀국수)",
+   "고이까 쯔엉(생선 회 샐러드)",
+   "후추 소스 요리",
+   "성게 구이"
+  ],
+  "safety": {
+   "summary": "외교부 기준 베트남은 '여행유의' 국가예요. 섬은 치안이 비교적 좋지만 오토바이 사고·질병이 주요 위험이고, 7~9월 우기엔 파도가 높아 투어가 취소되기도 해요.",
+   "tips": [
+    "오토바이를 빌리면 헬멧을 꼭 쓰고 국제면허 적용 여부를 확인하세요.",
+    "공항 이동은 요금이 앱에 나오는 그랩·싼SM을 쓰세요.",
+    "무비자 섬 특례는 섬에만 머물 때 적용되니 본토 이동 일정이면 비자 조건을 확인하세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천·김해에서 직항이 있어요. 인천 출발 약 5시간 25분~6시간, 김해 약 5시간 20~35분이에요. 공항에서 즈엉동·롱비치까지 그랩 약 10만~15만동(약 6천~8천원)이고 15~20분 걸려요. 빈버스 17·19번 공항 노선도 있지만 요금·무료 조건이 바뀌니 앱에서 확인하세요.",
+   "local": "택시(그랩·싼SM)와 리조트 셔틀이 주 수단이에요. 남북 거리가 50km 넘으니 지역 간 이동은 차량을 예약하세요."
+  },
+  "bestMonths": {
+   "text": "11~4월 건기가 가장 맑고 바다가 좋아요. 7~9월은 우기예요.",
+   "months": [
+    11,
+    12,
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – Phu Quoc",
+    "url": "https://en.wikivoyage.org/wiki/Phu_Quoc",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 해외안전여행 – 베트남",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/86/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "베트남가이드 – 푸꾸옥 가성비 리조트 (검색 결과)",
+    "url": "https://vietnamguide.co.kr/city/phuquoc/hotels/resort-cheap/",
+    "kind": "stay"
+   },
+   {
+    "title": "Skyscanner – 푸꿕 호텔 (검색 결과)",
+    "url": "https://www.skyscanner.com/hotels/vietnam/phu-quoc-hotels/ci-39563609",
+    "kind": "stay"
+   },
+   {
+    "title": "베트남가이드 – 한국-푸꾸옥 직항 정리 (검색 결과)",
+    "url": "https://vietnamguide.co.kr/한국-베트남-푸꾸옥-직항-항공권/",
+    "kind": "transport"
+   },
+   {
+    "title": "Grab – Phu Quoc International Airport (검색 결과)",
+    "url": "https://www.grab.com/global/ko/airport-rides/phu-quoc-international-airport/",
+    "kind": "transport"
+   },
+   {
+    "title": "Hon Thom cable car tickets – vietnamtourism.com (검색 결과)",
+    "url": "https://www.vietnamtourism.com/en/hon-thom-cable-car-in-phu-quoc-tickets-prices",
+    "kind": "activity"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
   "city": "하노이",
   "nameEn": "Hanoi",
   "summary": "호안끼엠 호수와 36거리 구시가지에 천년 고도의 분위기가 남아 있는 베트남 수도예요. 길거리 음식과 하롱베이·닌빈 근교 투어를 좋아하는 사람에게 맞아요.",
@@ -7367,6 +8728,1613 @@
    {
     "title": "Asiae – Incheon~Calgary Flight Launches (검색 결과)",
     "url": "https://www.asiae.co.kr/en/article/2024052010400154422",
+    "kind": "transport"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "트롬쇠",
+  "nameEn": "Tromsø",
+  "summary": "북극권 안쪽 노르웨이 북부의 항구 도시로, 오로라 관측과 극야·백야를 경험하는 대표 거점이에요. 오로라·개썰매·피오르 풍경을 원하는 겨울 여행자에게 맞지만 물가가 매우 높아요.",
+  "activities": [
+   {
+    "name": "오로라 추적 투어",
+    "desc": "가이드 차량으로 구름 없는 곳을 찾아 밤새 오로라를 쫓아요.",
+    "bestMonths": [
+     12,
+     1,
+     2,
+     3
+    ],
+    "priceKrw": "약 33만원 (소그룹 추적 투어 2,450크로네 예시, 업체별 상이)"
+   },
+   {
+    "name": "피엘헤이센 케이블카",
+    "desc": "스토르스테이넨 산 위 전망대에서 시내와 피오르를 내려다봐요. 걸어서 1시간 이내로도 올라요.",
+    "priceKrw": "약 7.4만원 (왕복 545크로네)"
+   },
+   {
+    "name": "허스키 개썰매",
+    "desc": "트롬쇠 빌마르크센터 등에서 썰매 개와 설원을 달려요.",
+    "bestMonths": [
+     12,
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "name": "고래 관찰 크루즈",
+    "desc": "청어를 따라온 범고래·혹등고래를 보러 피오르로 나가요.",
+    "bestMonths": [
+     11,
+     12,
+     1
+    ]
+   },
+   {
+    "name": "백야 하이킹",
+    "desc": "5월 중순~7월 말 해가 지지 않는 밤에 산과 해안을 걸어요.",
+    "bestMonths": [
+     6,
+     7
+    ]
+   },
+   {
+    "name": "사미 문화·순록 체험",
+    "desc": "순록 썰매와 사미족 전통 텐트(라부) 식사를 체험해요.",
+    "bestMonths": [
+     11,
+     12,
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "북극 대성당",
+    "desc": "삼각형 유리 파사드가 인상적인 현대식 교회예요. 입장 90크로네예요."
+   },
+   {
+    "name": "폴라리아",
+    "desc": "북극 바다를 다룬 수족관·전시관이에요."
+   },
+   {
+    "name": "극지 박물관",
+    "desc": "북극 탐험과 사냥의 역사를 보여줘요. 입장 120크로네예요."
+   },
+   {
+    "name": "트롬쇠 대교",
+    "desc": "시내 섬과 북극 대성당을 잇는 다리로 야경이 좋아요."
+   },
+   {
+    "name": "스토르토르게트 광장·항구",
+    "desc": "목조 건물과 카페가 모인 구시가 중심이에요."
+   },
+   {
+    "name": "트롬쇠 식물원",
+    "desc": "세계 최북단급 식물원이에요. 무료예요."
+   }
+  ],
+  "scenery": "눈 덮인 산과 피오르에 둘러싸인 섬 도시예요. 겨울엔 푸른빛 극야와 오로라, 여름엔 자정의 태양이 비쳐요. 피엘헤이센 전망대와 크발뢰야·솜마뢰이 해안이 대표 포인트예요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "시내 중심 호스텔·버짓 호텔",
+    "priceManwon": {
+     "min": 16,
+     "max": 27
+    },
+    "note": "1박 객실 기준. 2월 초~3월 초 1,200~2,000크로네, 호스텔 도미토리는 약 400크로네부터예요."
+   },
+   {
+    "tier": "중급",
+    "area": "항구·스토르가타 거리",
+    "priceManwon": {
+     "min": 32,
+     "max": 51
+    },
+    "note": "1박 객실 기준. 겨울 3성급 약 2,400~3,800크로네 (트롬쇠 여행 블로그 종합)."
+   },
+   {
+    "tier": "고급",
+    "area": "항구 앞 4성급·시외 유리 오두막",
+    "priceManwon": {
+     "min": 54,
+     "max": 81
+    },
+    "note": "1박 객실 기준. 4성급 약 4,000~6,000크로네, 크리스마스·연말엔 더 올라요."
+   }
+  ],
+  "food": [
+   "대구 요리(겨울 스크레이 대구)",
+   "피스케수페(크림 생선 수프)",
+   "순록 스튜(뵈스)",
+   "킹크랩",
+   "타코볼레(트롬쇠식 타코빵)"
+  ],
+  "safety": {
+   "summary": "외교부 해외안전여행 국가 목록에서 노르웨이는 여행경보 표시가 없어요. 범죄보다 추위와 겨울 도로가 주된 위험이고, 눈보라로 도로가 잠시 폐쇄되기도 해요. 식당·역 주변 소매치기와 높은 과속 벌금(30km 초과 약 120만원)에 주의해요.",
+   "tips": [
+    "겨울엔 방한 내복·방수 부츠·아이젠을 꼭 챙기세요.",
+    "렌터카 운전 전 노르웨이 도로청(vegvesen) 실시간 도로 상황을 확인하세요.",
+    "빙하 걷기는 반드시 가이드와 함께 하세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "한국 직항은 없어요. 오슬로·헬싱키 등 1~2회 경유로 총 약 19~27시간 걸려요(카약 기준). 2026년 11월부터 헬싱키–트롬쇠 직항(노르웨지안, 주 2회)이 생겼어요. 공항에서 시내까지 공항버스(플뤼부센) 편도 125크로네(약 1.7만원, 약 15분)나 시내버스 48크로네, 택시 약 260크로네예요.",
+   "local": "스비페르 시내버스 90분권 50크로네, 24시간권 140크로네예요. 2026년 5월부터 버스 현금 결제가 안 되니 앱을 쓰세요."
+  },
+  "bestMonths": {
+   "text": "오로라는 12~3월(특히 2~3월 맑은 날), 고래는 11~1월이에요. 5월 중순~7월 말은 백야 시즌이에요.",
+   "months": [
+    12,
+    1,
+    2,
+    3,
+    6,
+    7
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – Tromsø",
+    "url": "https://en.wikivoyage.org/wiki/Troms%C3%B8",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 해외안전여행 – 노르웨이",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/23/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "Tromsø Blog – Is Tromsø expensive? 2026 budget (검색 결과)",
+    "url": "https://tromso.blog/is-tromso-expensive-a-realistic-2026-daily-budget-guide/",
+    "kind": "stay"
+   },
+   {
+    "title": "Norway Tourism – Where to Stay in Tromsø (검색 결과)",
+    "url": "https://www.norwaytourism.org/where-to-stay-in-tromso/",
+    "kind": "stay"
+   },
+   {
+    "title": "Finavia – New direct route Helsinki Airport–Tromsø (검색 결과)",
+    "url": "https://www.finavia.fi/en/newsroom/2026/new-direct-route-helsinki-airport-tromso",
+    "kind": "transport"
+   },
+   {
+    "title": "Kayak – 대한민국-트롬쇠 항공권 (검색 결과)",
+    "url": "https://www.kayak.co.kr/항공권/대한민국-KR0/트롬쇠공항-TOS",
+    "kind": "transport"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "베르겐",
+  "nameEn": "Bergen",
+  "summary": "알록달록한 브뤼겐 목조 창고가 늘어선 노르웨이 서해안 항구 도시이자 피오르 여행의 관문이에요. 송네·하르당에르 피오르 투어와 산책을 원하는 자연·사진 여행자에게 맞아요.",
+  "activities": [
+   {
+    "name": "송네피오르·네뢰위피오르 크루즈",
+    "desc": "세계유산 피오르 사이를 배로 지나는 당일 코스예요.",
+    "bestMonths": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "name": "노르웨이 인 어 넛셸",
+    "desc": "베르겐선 기차·플롬 산악열차·피오르 페리·버스를 묶은 하루 일주예요.",
+    "bestMonths": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "name": "플뢰이바넨 푸니쿨라",
+    "desc": "플뢰엔산 전망대까지 몇 분 만에 올라 항구를 내려다봐요."
+   },
+   {
+    "name": "울리켄 케이블카·능선 하이킹",
+    "desc": "베르겐 최고봉에 올라 일곱 산을 둘러봐요.",
+    "bestMonths": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "name": "어시장 해산물",
+    "desc": "항구 앞 피스케토르게에서 새우·연어·킹크랩을 맛봐요. 6~8월엔 매일 열어요.",
+    "bestMonths": [
+     6,
+     7,
+     8
+    ]
+   },
+   {
+    "name": "베르겐선 기차 여행",
+    "desc": "오슬로–베르겐 약 7시간 고원 철도예요. 일찍 예매하면 199크로네부터예요.",
+    "priceKrw": "약 2.7만원부터 (조기 예매 199크로네)"
+   }
+  ],
+  "sights": [
+   {
+    "name": "브뤼겐",
+    "desc": "한자동맹 시대 목조 상관 건물이 남은 세계유산이에요."
+   },
+   {
+    "name": "플뢰엔산 전망대",
+    "desc": "항구와 시내가 한눈에 보이는 대표 전망 포인트예요."
+   },
+   {
+    "name": "KODE 미술관",
+    "desc": "뭉크 작품을 포함한 미술관 단지예요. 성인 130크로네예요."
+   },
+   {
+    "name": "베르겐후스 요새·호콘 홀",
+    "desc": "항구 입구의 중세 요새와 왕의 연회장이에요."
+   },
+   {
+    "name": "트롤하우겐",
+    "desc": "작곡가 그리그의 집과 공연장이에요."
+   },
+   {
+    "name": "어시장(피스케토르게)",
+    "desc": "항구 앞 수산시장으로 요즘은 기념품 가게도 많아요."
+   }
+  ],
+  "scenery": "일곱 산에 둘러싸인 항구에 형형색색 목조 집이 이어져요. 플뢰엔산과 울리켄 정상, 브뤼겐 맞은편 부두가 대표 전망이고, 근교 피오르의 절벽 폭포도 장관이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "역 주변 호스텔·게스트하우스",
+    "priceManwon": {
+     "min": 11,
+     "max": 15
+    },
+    "note": "1박 객실 기준. 버짓 2인실 약 800~1,100크로네, 도미토리는 350~600크로네예요."
+   },
+   {
+    "tier": "중급",
+    "area": "브뤼겐·항구·시내 중심",
+    "priceManwon": {
+     "min": 20,
+     "max": 30
+    },
+    "note": "1박 객실 기준. 중심가 3성급 약 1,500~2,200크로네, 7월엔 1,800~2,600크로네예요."
+   },
+   {
+    "tier": "고급",
+    "area": "항구 앞 4~5성급",
+    "priceManwon": {
+     "min": 34,
+     "max": 61
+    },
+    "note": "1박 객실 기준. 약 2,500~4,500크로네 이상이에요 (베르겐 여행 예산 가이드)."
+   }
+  ],
+  "food": [
+   "피스케수페(베르겐식 생선 수프)",
+   "어시장 새우·킹크랩",
+   "스킬링스볼레(시나몬 롤)",
+   "훈제 연어",
+   "클리프피스크(염건 대구) 요리"
+  ],
+  "safety": {
+   "summary": "외교부 해외안전여행 국가 목록에서 노르웨이는 여행경보 표시가 없어요. 치안은 좋지만 식당·호텔·역 주변 소매치기와 가방 절도 사례가 있어요. 1년에 약 240일 비가 오고, 해빙기엔 산사태로 도로가 통제되기도 해요.",
+   "tips": [
+    "방수 재킷과 우산은 1년 내내 챙기세요.",
+    "피오르 투어 날엔 도로·페리 운항 상황을 미리 확인하세요.",
+    "식당에서 가방을 의자에 걸어두지 마세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "한국 직항은 없어요. 암스테르담·코펜하겐·헬싱키·오슬로 등 1회 경유가 일반적이에요(소요시간 확인 필요). 공항(플레스란, 시내 남쪽 19km)에서 경전철 비바넨 49크로네(약 45분), 공항버스 179크로네(30~40분), 택시 약 300~350크로네예요.",
+   "local": "시내는 걸어서 20분이면 가로질러요. 버스·경전철 1회 49크로네, 24시간권 123크로네예요."
+  },
+  "bestMonths": {
+   "text": "가장 건조한 5월과 따뜻한 6~8월이 좋아요. 9월도 피오르 투어가 가능하지만 비가 늘어요.",
+   "months": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – Bergen",
+    "url": "https://en.wikivoyage.org/wiki/Bergen",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 해외안전여행 – 노르웨이",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/23/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "Bergen travel budget: real costs in NOK (2025–2026) (검색 결과)",
+    "url": "https://www.bergen-trip.com/guides/bergen-travel-budget/",
+    "kind": "stay"
+   },
+   {
+    "title": "Bergen on a budget – real NOK numbers (검색 결과)",
+    "url": "https://www.bergen-trip.com/blog/bergen-on-a-budget/",
+    "kind": "stay"
+   },
+   {
+    "title": "Hotelscombined – Bergen hotels (검색 결과)",
+    "url": "https://www.hotelscombined.com/Place/Bergen.htm",
+    "kind": "stay"
+   },
+   {
+    "title": "The Hidden North – Where to stay in Bergen (검색 결과)",
+    "url": "https://thehiddennorth.com/where-to-stay-in-bergen-from-a-locals-perspective/",
+    "kind": "stay"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "레이캬비크",
+  "nameEn": "Reykjavík",
+  "summary": "아이슬란드 수도이자 골든서클·남부 해안·오로라 투어의 출발점이에요. 화산·빙하·온천 같은 대자연을 렌터카나 투어로 누비려는 사람에게 맞고, 물가는 매우 높아요.",
+  "activities": [
+   {
+    "name": "골든서클 투어",
+    "desc": "싱벨리어 국립공원·게이시르 간헐천·굴포스 폭포를 하루에 돌아요.",
+    "bestMonths": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "name": "오로라 투어",
+    "desc": "호텔 픽업 후 도시 불빛을 벗어나 오로라를 찾아요.",
+    "bestMonths": [
+     9,
+     10,
+     11,
+     12,
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "name": "고래 관찰",
+    "desc": "옛 항구에서 약 3시간 크루즈로 고래를 찾아요.",
+    "bestMonths": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "priceKrw": "약 8~10만원 (7,000~9,000크로나, 위키보야주 기준. 현재 더 비쌀 수 있어요)"
+   },
+   {
+    "name": "블루라군·스카이라군 온천",
+    "desc": "공항 근처 블루라군이나 시내 가까운 스카이라군에서 노천 지열 온천을 즐겨요."
+   },
+   {
+    "name": "남부 해안 투어",
+    "desc": "셀랴란즈포스·스코가포스 폭포와 레이니스피아라 검은 모래 해변을 봐요.",
+    "bestMonths": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "name": "퍼핀 사파리",
+    "desc": "보트로 근처 섬의 퍼핀(바다오리) 서식지를 봐요.",
+    "bestMonths": [
+     5,
+     6,
+     7,
+     8
+    ],
+    "priceKrw": "약 6만원 (약 5,000크로나, 위키보야주 기준)"
+   },
+   {
+    "name": "로이가르달스로이그 공공 수영장",
+    "desc": "현지인처럼 지열 야외 수영장을 즐겨요.",
+    "priceKrw": "약 1.6만원 (1,380크로나)"
+   }
+  ],
+  "sights": [
+   {
+    "name": "할그림스키르캬",
+    "desc": "주상절리를 본뜬 교회로 탑 전망대가 있어요. 성인 1,300크로나예요."
+   },
+   {
+    "name": "하르파 콘서트홀",
+    "desc": "유리 벌집 외관의 항구 앞 공연장이에요. 로비는 무료예요."
+   },
+   {
+    "name": "선 보이저 조각",
+    "desc": "바닷가 산책로의 바이킹선 모양 조각이에요."
+   },
+   {
+    "name": "페를란",
+    "desc": "언덕 위 돔 건물로 전망대와 빙하 전시가 있어요."
+   },
+   {
+    "name": "라우가베구르 거리",
+    "desc": "상점과 카페가 모인 메인 쇼핑 거리예요."
+   },
+   {
+    "name": "치외르닌 호수·시청",
+    "desc": "시내 중심의 작은 호수와 시청이에요."
+   }
+  ],
+  "scenery": "알록달록한 지붕 너머로 에샤산과 바다가 펼쳐진 작은 수도예요. 할그림스키르캬 탑, 페를란 전망대, 해안 산책로에서 보는 노을과 오로라가 좋아요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "흘리드아르·시내 게스트하우스",
+    "priceManwon": {
+     "min": 16,
+     "max": 25
+    },
+    "note": "1박 객실 기준. 2성급 평균 약 110달러, 12월 평균 약 134달러로 가장 싸요 (예약사이트 집계)."
+   },
+   {
+    "tier": "중급",
+    "area": "라우가베구르·101 시내",
+    "priceManwon": {
+     "min": 27,
+     "max": 35
+    },
+    "note": "1박 객실 기준. 3성급 평균 약 198달러 (부킹닷컴 기준)."
+   },
+   {
+    "tier": "고급",
+    "area": "항구·하르파 주변",
+    "priceManwon": {
+     "min": 45,
+     "max": 70
+    },
+    "note": "1박 객실 기준. 4성급 평균 약 310달러, 7월엔 평균이 400달러를 넘기도 해요."
+   }
+  ],
+  "food": [
+   "아이슬란드 양고기 수프(퀴트수파)",
+   "핫도그(퓔사)",
+   "스퀴르(요거트)",
+   "대구·랍스터(랑구스틴) 수프",
+   "호밀빵 아이스크림"
+  ],
+  "safety": {
+   "summary": "외교부 해외안전여행 국가 목록에서 아이슬란드는 '유의'로 표시돼요. 상세 페이지 기준 여행유의 지역은 화산 폭발이 진행 중인 내륙 지역이에요(레이캬비크 별도 경보는 없음). 범죄는 적지만 렌터카 사고·사기, 겨울 폭설로 인한 도로 고립, 강풍이 주된 위험이에요.",
+   "tips": [
+    "렌터카 인수 시 차량 손상을 영상으로 남기고 보험 조건을 확인하세요.",
+    "운전 전 road.is와 기상 예보(바람)를 꼭 확인하세요.",
+    "남부 해안 검은 모래 해변에선 파도에 바짝 다가가지 마세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "한국 직항은 없어요. 헬싱키·코펜하겐·런던·암스테르담 등 유럽 도시 1회 경유가 일반적이에요(소요시간 확인 필요). 케플라비크 공항은 시내에서 약 50km예요. 공항버스(레이캬비크 익스커션스·그레이라인)가 다니고 택시는 매우 비싸요(요금 확인 필요).",
+   "local": "시내는 걸어 다닐 수 있어요. 스트래토 버스 1회 670크로나, 75분 환승이에요. 시티카드 24시간권 4,770크로나(2023년 12월)예요."
+  },
+  "bestMonths": {
+   "text": "백야와 투어가 활발한 6~8월이 여행하기 좋고, 오로라는 9~3월이에요.",
+   "months": [
+    6,
+    7,
+    8,
+    9,
+    2,
+    3
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – Reykjavík",
+    "url": "https://en.wikivoyage.org/wiki/Reykjav%C3%ADk",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 해외안전여행 – 아이슬란드",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/139/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "Reykjavik Tours – How Much Are Hotels in Iceland? (2026 Data) (검색 결과)",
+    "url": "https://reykjavik.tours/research/iceland-hotel-prices/",
+    "kind": "stay"
+   },
+   {
+    "title": "Booking.com – Reykjavík hotels (검색 결과)",
+    "url": "https://www.booking.com/city/is/reykjavik.html",
+    "kind": "stay"
+   },
+   {
+    "title": "hotelharbour – Reykjavik Hotels 2026 (검색 결과)",
+    "url": "https://hotelharbour.co.uk/guides/reykjavik-hotels-2026-areas-prices/",
+    "kind": "stay"
+   },
+   {
+    "title": "Budget Your Trip – Reykjavik trip cost (검색 결과)",
+    "url": "https://www.budgetyourtrip.com/iceland/reykjavik/trip-cost-3413829",
+    "kind": "stay"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "빈",
+  "nameEn": "Vienna",
+  "summary": "합스부르크 왕가의 궁전과 클래식 음악, 카페 문화가 살아 있는 오스트리아 수도예요. 미술관·오페라·크리스마스 마켓을 즐기는 문화 여행자와 잘츠부르크·프라하 연계 여행에 맞아요.",
+  "activities": [
+   {
+    "name": "쇤브룬 궁전 그랜드 투어",
+    "desc": "합스부르크 여름 궁전 내부와 정원을 둘러봐요. 정원은 무료예요.",
+    "priceKrw": "약 7만원 (궁전 티켓 성인 42유로, 2026년 하반기)"
+   },
+   {
+    "name": "국립 오페라 극장 공연",
+    "desc": "세계 정상급 오페라·발레를 봐요. 당일 입석권은 저렴해요(가격 확인 필요)."
+   },
+   {
+    "name": "벨베데레 궁전 클림트 '키스'",
+    "desc": "상궁 미술관에서 클림트 대표작을 봐요."
+   },
+   {
+    "name": "카페하우스 순례",
+    "desc": "자허·첸트랄 등 전통 카페에서 멜랑주와 케이크를 즐겨요."
+   },
+   {
+    "name": "크리스마스 마켓",
+    "desc": "11월 중순부터 시청 광장·쇤브룬 등에 마켓이 열려요.",
+    "bestMonths": [
+     11,
+     12
+    ]
+   },
+   {
+    "name": "호이리게 와인 선술집",
+    "desc": "그린칭 등 근교 포도밭 마을에서 햇와인을 마셔요.",
+    "bestMonths": [
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   {
+    "name": "프라터 대관람차",
+    "desc": "1897년부터 돈 대관람차(리젠라트)를 타요."
+   }
+  ],
+  "sights": [
+   {
+    "name": "슈테판 대성당",
+    "desc": "모자이크 지붕이 상징인 빈의 중심 성당이에요."
+   },
+   {
+    "name": "호프부르크 왕궁·시시 박물관",
+    "desc": "황제의 거처와 엘리자베트 황후 박물관이에요."
+   },
+   {
+    "name": "미술사 박물관",
+    "desc": "브뤼헐·벨라스케스 등 합스부르크 컬렉션이 있어요."
+   },
+   {
+    "name": "벨베데레 궁전",
+    "desc": "바로크 궁전 겸 미술관이에요."
+   },
+   {
+    "name": "카를 성당",
+    "desc": "거대한 돔과 두 기둥이 특징인 바로크 성당이에요."
+   },
+   {
+    "name": "나슈마르크트",
+    "desc": "식재료와 음식점이 모인 상설 시장이에요."
+   }
+  ],
+  "scenery": "링 도로를 따라 궁전·오페라극장·시청이 이어지는 웅장한 도시 풍경이에요. 슈테판 대성당 남탑, 쇤브룬 글로리에테 언덕, 칼렌베르크 전망대에서 시내와 포도밭을 봐요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "중앙역·서역·마리아힐프(6·7구)",
+    "priceManwon": {
+     "min": 9,
+     "max": 16
+    },
+    "note": "1박 객실 기준. 버짓 체인·호스텔 개인실 기준이에요 (확인 필요)."
+   },
+   {
+    "tier": "중급",
+    "area": "1구 외곽·4구 비덴·7구 노이바우",
+    "priceManwon": {
+     "min": 18,
+     "max": 30
+    },
+    "note": "1박 객실 기준. 비수기(3월) 평균 약 112파운드(카약 영국) 수준, 12월이 가장 비싸요."
+   },
+   {
+    "tier": "고급",
+    "area": "1구 인네레 슈타트·링 도로",
+    "priceManwon": {
+     "min": 45,
+     "max": 80
+    },
+    "note": "1박 객실 기준. 1구 평균 약 431달러(호텔스컴바인, 2025-10 갱신)예요."
+   }
+  ],
+  "food": [
+   "비너 슈니첼",
+   "타펠슈피츠(삶은 소고기)",
+   "자허토르테",
+   "아펠슈트루델",
+   "비너 멜랑주(커피)"
+  ],
+  "safety": {
+   "summary": "외교부 해외안전여행 기준 오스트리아는 전 지역 '여행유의'로 표시돼요. 열차·식당·호텔 체크인 때 주의를 흐린 뒤 훔치는 소매치기가 많고 해결률이 10% 이하예요. 낯선 사람이 준 음료로 인한 약물 범죄, 도심 집회(2026-10 공지)도 주의해요.",
+   "tips": [
+    "길을 묻거나 옷에 뭘 묻혔다며 접근하면 소지품부터 챙기세요.",
+    "낯선 사람이 주는 음식·음료는 받지 마세요.",
+    "일요일엔 상점·식당이 많이 닫으니 미리 준비하세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "대한항공 인천–빈 직항이 있어요(주 4회 안팎, 2026년). 갈 때 약 12시간 40분~13시간이에요. 김해는 경유예요. 공항에서 S7 근교열차로 약 24분(4.60유로), CAT 공항철도 약 15분(11유로부터), 중앙역행 열차 약 15분(4.20유로)이에요.",
+   "local": "U반·트램·버스는 100존 티켓으로 타요. 24시간·72시간권이 있어요(가격 확인 필요)."
+  },
+  "bestMonths": {
+   "text": "5~6월과 9~10월이 걷기 좋고, 11월 말~12월은 크리스마스 마켓 시즌이에요. 7~8월엔 35도까지 오르기도 해요.",
+   "months": [
+    5,
+    6,
+    9,
+    10,
+    12
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – Vienna",
+    "url": "https://en.wikivoyage.org/wiki/Vienna",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 해외안전여행 – 오스트리아",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/163/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "Schönbrunn – Palace Ticket (검색 결과)",
+    "url": "https://www.schoenbrunn.at/en/all-tickets/palace-ticket",
+    "kind": "activity"
+   },
+   {
+    "title": "Hotelscombined – Innere Stadt hotels (검색 결과)",
+    "url": "https://www.hotelscombined.com.au/Place/Innere_Stadt.htm",
+    "kind": "stay"
+   },
+   {
+    "title": "Kayak UK – Hotels in Innere Stadt (검색 결과)",
+    "url": "https://www.kayak.co.uk/Vienna-Hotels_Innere-Stadt.N209170.22046.hotel.ksp",
+    "kind": "stay"
+   },
+   {
+    "title": "Flightconnections – Vienna–Seoul direct (검색 결과)",
+    "url": "https://www.flightconnections.com/flights-from-vie-to-icn",
+    "kind": "transport"
+   },
+   {
+    "title": "Kayak – 인천-빈 항공권 (검색 결과)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/빈국제공항-VIE",
+    "kind": "transport"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "인터라켄",
+  "nameEn": "Interlaken",
+  "summary": "툰 호수와 브리엔츠 호수 사이에 자리한 스위스 융프라우 지역의 거점 마을이에요. 알프스 산악열차·하이킹·패러글라이딩을 즐기려는 자연·액티비티 여행자에게 맞고 물가가 높아요.",
+  "activities": [
+   {
+    "name": "융프라우요흐(유럽의 지붕)",
+    "desc": "산악열차로 해발 3,454m 역에 올라 알레치 빙하를 봐요.",
+    "bestMonths": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "priceKrw": "확인 필요 (공식 최저 100.60프랑부터, 출발지·시즌·할인권에 따라 큰 차이)"
+   },
+   {
+    "name": "하더쿨름 전망대",
+    "desc": "인터라켄 오스트역에서 푸니쿨라로 약 10분, 두 호수와 융프라우를 내려다봐요.",
+    "bestMonths": [
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "priceKrw": "약 3.5~4만원 (19~22프랑부터)"
+   },
+   {
+    "name": "패러글라이딩",
+    "desc": "베아텐베르크에서 날아올라 회에마테 잔디밭에 내려요.",
+    "bestMonths": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "name": "그린델발트 피르스트",
+    "desc": "곤돌라로 올라 클리프 워크·플라이어와 바흐알프 호수 하이킹을 즐겨요.",
+    "bestMonths": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "name": "툰·브리엔츠 호수 유람선",
+    "desc": "인터라켄 웨스트(툰)·오스트(브리엔츠)에서 출발해요. 스위스 패스로 브리엔츠 유람선이 무료예요.",
+    "bestMonths": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "name": "융프라우 스키",
+    "desc": "융프라우 지역 1일권 성인 62프랑이에요.",
+    "bestMonths": [
+     12,
+     1,
+     2,
+     3
+    ],
+    "priceKrw": "약 11만원 (1일권 62프랑, 위키보야주 기준)"
+   }
+  ],
+  "sights": [
+   {
+    "name": "라우터브루넨 계곡",
+    "desc": "70여 개 폭포가 쏟아지는 절벽 계곡 마을이에요."
+   },
+   {
+    "name": "그린델발트",
+    "desc": "아이거 북벽 아래 산악 마을이에요."
+   },
+   {
+    "name": "쉬니게 플라테",
+    "desc": "빌더스빌에서 톱니바퀴 열차로 가는 고산 식물원·전망대예요."
+   },
+   {
+    "name": "브리엔츠 호수·기스바흐 폭포",
+    "desc": "청록색 호수와 호숫가 폭포예요."
+   },
+   {
+    "name": "툰 호수·슈피츠·오버호펜 성",
+    "desc": "호숫가 성과 마을이 이어져요."
+   },
+   {
+    "name": "회헤베크 거리·회에마테",
+    "desc": "융프라우가 보이는 메인 거리와 넓은 잔디 공원이에요."
+   }
+  ],
+  "scenery": "에메랄드빛 두 호수 사이로 아이거·묀히·융프라우 설산이 솟아 있어요. 하더쿨름, 피르스트, 쉬니게 플라테, 라우터브루넨 계곡 입구가 대표 전망 포인트예요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "인터라켄 오스트·마텐 호스텔",
+    "priceManwon": {
+     "min": 9,
+     "max": 20
+    },
+    "note": "1박 객실 기준. 호스텔 최저가 약 9만원부터, 도미토리는 1인 24~40프랑이에요 (트립닷컴·위키보야주)."
+   },
+   {
+    "tier": "중급",
+    "area": "회헤베크·인터라켄 웨스트·운터젠",
+    "priceManwon": {
+     "min": 24,
+     "max": 35
+    },
+    "note": "1박 객실 기준. 3~4성급 약 24~28만원 (여기어때 표시가, 세금 포함). 여름엔 예약 필수예요."
+   },
+   {
+    "tier": "고급",
+    "area": "회헤베크 대로변 5성급",
+    "priceManwon": {
+     "min": 50,
+     "max": 100
+    },
+    "note": "1박 객실 기준. 빅토리아 융프라우 등 5성급 기준이에요 (확인 필요)."
+   }
+  ],
+  "food": [
+   "치즈 퐁뒤",
+   "라클레트",
+   "뢰스티(감자전)",
+   "스위스 초콜릿",
+   "쿱·미그로스 마트 도시락"
+  ],
+  "safety": {
+   "summary": "외교부 해외안전여행 기준 스위스는 전 지역 '여행유의'로 표시돼요(인터라켄 별도 경보는 없음). 기차 선반 짐 도난이 잦고, 여름 등산·패러글라이딩, 겨울 스키 부상 사고가 많아요. 산 위 날씨가 급변하니 하산 열차 막차 시간을 확인해야 해요.",
+   "tips": [
+    "기차에선 귀중품 가방을 무릎이나 발밑에 두세요.",
+    "융프라우요흐 같은 고지대는 고산증과 추위에 대비해 겉옷을 챙기세요.",
+    "드론 촬영은 허가 구역·규정을 확인하세요(2026-11 공지)."
+   ]
+  },
+  "transport": {
+   "fromKorea": "취리히 직항(대한항공, 운항 여부·요일 확인 필요)이나 유럽 1회 경유로 취리히·제네바에 도착해요. 공항에서 기차로 베른을 거쳐 인터라켄까지 가요(시간·요금 확인 필요). 베른–인터라켄은 30분 간격, 1시간 이내예요.",
+   "local": "숙소에서 주는 게스트 카드로 시내버스가 무료예요. 스위스 트래블 패스·융프라우 트래블 패스(165프랑부터)로 산악열차를 할인·무료로 타요."
+  },
+  "bestMonths": {
+   "text": "하이킹과 산악열차는 6~9월이 가장 좋아요. 스키는 12~3월이에요.",
+   "months": [
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – Interlaken",
+    "url": "https://en.wikivoyage.org/wiki/Interlaken",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 해외안전여행 – 스위스",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/127/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "Jungfrau – Prices & tickets (검색 결과)",
+    "url": "https://www.jungfrau.ch/en-gb/prices-and-tickets/",
+    "kind": "activity"
+   },
+   {
+    "title": "여기어때 – 스위스 인터라켄 추천 호텔 (검색 결과)",
+    "url": "https://www.yeogi.com/accommodation/ch/city-interlaken",
+    "kind": "stay"
+   },
+   {
+    "title": "트립닷컴 – 인터라켄 호스텔 (검색 결과)",
+    "url": "https://kr.trip.com/hotels/hostels/city/ch/interlaken.html",
+    "kind": "stay"
+   },
+   {
+    "title": "아고다 – 인터라켄 호텔 (검색 결과)",
+    "url": "https://www.agoda.com/ko-kr/city/interlaken-ch.html",
+    "kind": "stay"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "뉴욕",
+  "nameEn": "New York",
+  "summary": "맨해튼 스카이라인과 브로드웨이, 세계적 미술관이 모인 미국 최대 도시예요. 전시·공연·쇼핑·미식을 촘촘히 즐기려는 도시 여행자에게 맞고, 숙박비가 세계 최고 수준이에요.",
+  "activities": [
+   {
+    "name": "브로드웨이 뮤지컬",
+    "desc": "타임스스퀘어 극장가에서 공연을 봐요. TKTS 부스에서 당일 할인권을 살 수 있어요."
+   },
+   {
+    "name": "자유의 여신상·엘리스섬 페리",
+    "desc": "배터리 파크에서 공식 페리로 여신상 섬과 이민 박물관에 가요.",
+    "priceKrw": "약 3.7만원 (성인 약 25.50달러, 2026년)"
+   },
+   {
+    "name": "전망대(톱 오브 더 록·서밋·엠파이어)",
+    "desc": "고층 전망대에서 맨해튼 야경을 봐요. 가격은 시간대별로 달라요(확인 필요)."
+   },
+   {
+    "name": "스태튼아일랜드 페리",
+    "desc": "무료 페리로 여신상과 맨해튼 스카이라인을 바다에서 봐요."
+   },
+   {
+    "name": "센트럴파크 산책·자전거",
+    "desc": "베데스다 분수·보우 브리지를 걷거나 자전거로 돌아요.",
+    "bestMonths": [
+     4,
+     5,
+     6,
+     9,
+     10
+    ]
+   },
+   {
+    "name": "브루클린 브리지 걷기",
+    "desc": "다리를 걸어 덤보로 건너가 맨해튼 브리지 포토존을 찍어요."
+   },
+   {
+    "name": "록펠러 센터 크리스마스 트리",
+    "desc": "11월 말~1월 초 트리와 아이스링크를 즐겨요.",
+    "bestMonths": [
+     12
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "메트로폴리탄 미술관",
+    "desc": "5천 년 미술사를 아우르는 세계 3대 미술관이에요."
+   },
+   {
+    "name": "뉴욕 현대미술관(MoMA)",
+    "desc": "고흐 '별이 빛나는 밤' 등 근현대 명작이 있어요."
+   },
+   {
+    "name": "타임스스퀘어",
+    "desc": "전광판으로 가득한 브로드웨이 교차로예요."
+   },
+   {
+    "name": "센트럴파크",
+    "desc": "맨해튼 한가운데 4km 길이의 도심 공원이에요."
+   },
+   {
+    "name": "9·11 메모리얼 & 원 월드 트레이드 센터",
+    "desc": "추모 연못과 전망대가 있어요."
+   },
+   {
+    "name": "하이라인·첼시 마켓",
+    "desc": "고가 철로를 개조한 공원과 실내 푸드 마켓이에요."
+   }
+  ],
+  "scenery": "마천루 숲과 허드슨·이스트강, 다리들이 어우러진 도시 풍경이에요. 록펠러 센터 전망대, 덤보 강변, 스태튼아일랜드 페리 갑판에서 보는 스카이라인이 대표적이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "롱아일랜드시티(퀸스)·브루클린",
+    "priceManwon": {
+     "min": 15,
+     "max": 25
+    },
+    "note": "1박 객실 기준. 맨해튼까지 지하철로 가까운 지역이에요 (국내 여행 블로그)."
+   },
+   {
+    "tier": "중급",
+    "area": "미드타운·다운타운",
+    "priceManwon": {
+     "min": 30,
+     "max": 60
+    },
+    "note": "1박 객실 기준. 미드타운 30~60만원, 다운타운 25~45만원대예요. 맨해튼 평균 약 353달러(호텔스컴바인). 세금·리조트피가 별도로 붙어요."
+   },
+   {
+    "tier": "고급",
+    "area": "미드타운 이스트·센트럴파크 남쪽·트라이베카",
+    "priceManwon": {
+     "min": 70,
+     "max": 120
+    },
+    "note": "1박 객실 기준. 맨해튼 평균 약 615달러(트립닷컴 집계)로 12월이 가장 비싸요."
+   }
+  ],
+  "food": [
+   "뉴욕 피자 조각",
+   "베이글·크림치즈",
+   "파스트라미 샌드위치(카츠)",
+   "치즈케이크",
+   "핫도그 노점"
+  ],
+  "safety": {
+   "summary": "외교부 해외안전여행 기준 미국은 하와이를 제외한 지역이 '여행유의'로 표시돼요. 혼잡한 관광지 소매치기, JFK 공항의 '우버' 사칭 불법 기사, 늦은 밤 인적 드문 지하철역이 주된 위험이에요. 여름·초가을엔 열대성 폭풍, 겨울엔 눈폭풍이 와요.",
+   "tips": [
+    "공항에선 공식 택시 승강장이나 앱으로 부른 차만 타세요.",
+    "밤늦게 지하철은 승객이 많은 칸을 타세요.",
+    "미국 입국 전 ESTA(전자여행허가)를 미리 받으세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천에서 대한항공·아시아나 JFK 직항이 매일 있어요. 약 14시간 안팎이에요. 김해는 경유예요. JFK에서 에어트레인(8.50달러)+지하철(2.90달러)로 50~60분, LIRR로 갈아타면 약 20~25분(펜역), 택시는 정액 70달러(팁·통행료 별도)예요.",
+   "local": "지하철·버스 1회 2.90달러예요. 개찰구에 컨택리스 카드(OMNY)를 찍으면 돼요."
+  },
+  "bestMonths": {
+   "text": "선선한 봄(4~6월)과 가을(9~11월)이 걷기 좋고, 12월은 연말 분위기가 좋지만 가장 비싸요. 7~8월은 무덥고 습해요.",
+   "months": [
+    4,
+    5,
+    6,
+    9,
+    10,
+    11,
+    12
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – New York City",
+    "url": "https://en.wikivoyage.org/wiki/New_York_City",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 해외안전여행 – 미국",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/69/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "트립스토어 – 뉴욕 숙소 위치 추천 가성비 비교 (검색 결과)",
+    "url": "https://www.tripstore.kr/blog/%EB%89%B4%EC%9A%95-%EC%88%99%EC%86%8C-%EC%9C%84%EC%B9%98-%EC%B6%94%EC%B2%9C",
+    "kind": "stay"
+   },
+   {
+    "title": "Hotelscombined – Manhattan hotels (검색 결과)",
+    "url": "https://www.hotelscombined.com/Place/Manhattan.htm",
+    "kind": "stay"
+   },
+   {
+    "title": "NPS – Statue of Liberty Fees & Passes (검색 결과)",
+    "url": "https://www.nps.gov/elis/planyourvisit/fees.htm",
+    "kind": "activity"
+   },
+   {
+    "title": "Flightconnections – Seoul to New York direct (검색 결과)",
+    "url": "https://www.flightconnections.com/flights-from-icn-to-jfk",
+    "kind": "transport"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "퀘벡시티",
+  "nameEn": "Québec City",
+  "summary": "북미 유일의 성곽 도시로 프랑스어를 쓰는 캐나다 퀘벡주의 주도예요. 유럽 같은 구시가 골목과 단풍·겨울 축제를 즐기려는 낭만 여행자에게 맞고, 몬트리올과 묶어 가기 좋아요.",
+  "activities": [
+   {
+    "name": "올드 퀘벡 산책",
+    "desc": "세계유산 성곽 안 골목과 프티 샹플랭 거리를 걸어요. 워킹 투어도 무료로 있어요."
+   },
+   {
+    "name": "몽모랑시 폭포",
+    "desc": "나이아가라보다 높은 83m 폭포를 현수교·계단으로 둘러봐요.",
+    "bestMonths": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "priceKrw": "약 8천원 (비거주자 7.57캐나다달러)"
+   },
+   {
+    "name": "퀘벡 윈터 카니발",
+    "desc": "1~2월 얼음 조각·퍼레이드·눈 축제가 열려요.",
+    "bestMonths": [
+     1,
+     2
+    ]
+   },
+   {
+    "name": "독일식 크리스마스 마켓",
+    "desc": "11월 말~12월 구시가에 마켓이 열려요.",
+    "bestMonths": [
+     11,
+     12
+    ]
+   },
+   {
+    "name": "오를레앙섬 드라이브",
+    "desc": "농장·와이너리·메이플 상점이 있는 섬을 돌아요.",
+    "bestMonths": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   {
+    "name": "레비 페리 야경",
+    "desc": "12분 페리로 강을 건너며 샤토 프롱트낙 야경을 봐요.",
+    "priceKrw": "약 4천원 (보행자 4.25캐나다달러, 2022년)"
+   }
+  ],
+  "sights": [
+   {
+    "name": "샤토 프롱트낙",
+    "desc": "구시가를 대표하는 고성 같은 호텔이에요. 외관 감상은 무료예요."
+   },
+   {
+    "name": "프티 샹플랭 거리",
+    "desc": "북미에서 가장 오래된 상점가 중 하나예요."
+   },
+   {
+    "name": "시타델",
+    "desc": "별 모양 요새로 근위병 교대식을 볼 수 있어요. 성인 22캐나다달러예요."
+   },
+   {
+    "name": "아브라함 평원(전장 공원)",
+    "desc": "1759년 전투지였던 넓은 강변 공원이에요."
+   },
+   {
+    "name": "뒤프랭 테라스",
+    "desc": "샤토 앞 나무 산책로로 세인트로렌스강이 보여요."
+   },
+   {
+    "name": "노트르담 대성당·루아얄 광장",
+    "desc": "구시가 하부의 오래된 광장과 성당이에요."
+   }
+  ],
+  "scenery": "절벽 위 성곽 도시와 청동 지붕의 샤토가 세인트로렌스강을 내려다봐요. 뒤프랭 테라스, 레비 페리, 몽모랑시 폭포 현수교가 대표 전망이고 10월 단풍과 겨울 설경이 특히 아름다워요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "생로슈·생장바티스트·호스텔",
+    "priceManwon": {
+     "min": 9,
+     "max": 15
+    },
+    "note": "1박 객실 기준. 2성급·호스텔 개인실 기준이에요 (트리바고 일반 가격대 77달러부터)."
+   },
+   {
+    "tier": "중급",
+    "area": "올드 퀘벡 주변·그랑드 알레",
+    "priceManwon": {
+     "min": 19,
+     "max": 30
+    },
+    "note": "1박 객실 기준. 구시가 인근 평균 약 217캐나다달러(모몬도), 전체 평균 약 181캐나다달러예요."
+   },
+   {
+    "tier": "고급",
+    "area": "올드 퀘벡(샤토 프롱트낙)",
+    "priceManwon": {
+     "min": 50,
+     "max": 90
+    },
+    "note": "1박 객실 기준. 페어몬트 샤토 프롱트낙은 성수기 380달러 이상이 흔해요."
+   }
+  ],
+  "food": [
+   "푸틴(감자튀김+치즈커드+그레이비)",
+   "투르티에르(고기 파이)",
+   "메이플 태피(눈 위 메이플 시럽)",
+   "크레프·카페오레",
+   "아이스와인·사이다"
+  ],
+  "safety": {
+   "summary": "외교부 해외안전여행 국가 목록에서 캐나다는 여행경보 표시가 없어요. 퀘벡시티는 치안이 좋은 편이지만 관광객 대상 절도와 차량 유리 파손 절도에 주의해요. 겨울엔 영하 20도 이하 한파와 폭설, 빙판길이 주된 위험이에요.",
+   "tips": [
+    "겨울엔 미끄럼 방지 부츠와 방한 장비를 꼭 챙기세요.",
+    "차 안에 가방·여권을 두지 마세요.",
+    "캐나다 입국 전 eTA(전자여행허가)를 미리 받으세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "한국 직항은 없어요. 토론토·밴쿠버(대한항공·에어캐나다 직항) 등에서 국내선으로 갈아타거나, 몬트리올에서 기차(약 3시간 15~30분)·버스(약 3시간 15분~4시간)로 가요. 공항에서 구시가지까지 약 20분, 택시 정액 35.10캐나다달러, 76·80번 버스가 30분 간격이에요.",
+   "local": "구시가는 걸어서 다녀요. RTC 버스 1회 3.75캐나다달러(2시간 환승), 상·하부 시가를 잇는 푸니쿨라는 5캐나다달러예요."
+  },
+  "bestMonths": {
+   "text": "따뜻한 6~8월과 단풍철 9~10월이 좋고, 겨울 축제를 원하면 1~2월이에요.",
+   "months": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    2
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – Quebec City",
+    "url": "https://en.wikivoyage.org/wiki/Quebec_City",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 해외안전여행 – 캐나다",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/204/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "momondo – Hotels in Québec City (검색 결과)",
+    "url": "https://www.momondo.ca/hotels/quebec",
+    "kind": "stay"
+   },
+   {
+    "title": "Trip.com – Quebec City hotels (검색 결과)",
+    "url": "https://us.trip.com/hotels/quebec-city-hotels-list-3441/",
+    "kind": "stay"
+   },
+   {
+    "title": "canadahotelcompare – Downtown Quebec City hotel guide (검색 결과)",
+    "url": "https://canadahotelcompare.com/guides/downtown-quebec-city-hotel-guide/",
+    "kind": "stay"
+   },
+   {
+    "title": "get-rates – Quebec City accommodation (검색 결과)",
+    "url": "https://m.get-rates.com/Accommodation-Quebec-City-g117_1148.html",
+    "kind": "stay"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "밴쿠버",
+  "nameEn": "Vancouver",
+  "summary": "바다와 설산, 숲이 도심 바로 옆에 있는 캐나다 서부 최대 도시예요. 자연 속 산책·자전거와 휘슬러·로키 연계 여행을 원하는 사람에게 맞고, 한국에서 직항으로 10시간 안팎이에요.",
+  "activities": [
+   {
+    "name": "스탠리 파크 시월 자전거",
+    "desc": "약 9km 해안 산책로(시월)를 자전거로 돌아요.",
+    "bestMonths": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "name": "카필라노 현수교",
+    "desc": "계곡 위 137m 흔들다리와 나무 위 산책로를 걸어요.",
+    "priceKrw": "약 8.3만원 (성인 약 79.95캐나다달러, 2026년)"
+   },
+   {
+    "name": "그라우스 마운틴",
+    "desc": "곤돌라로 올라 시내와 바다를 보고 겨울엔 스키를 타요(요금 확인 필요)."
+   },
+   {
+    "name": "씨투스카이·휘슬러 당일치기",
+    "desc": "해안 절벽 도로를 따라 휘슬러 리조트 마을에 가요. 직행버스 약 1시간 45분이에요.",
+    "bestMonths": [
+     6,
+     7,
+     8,
+     9,
+     12,
+     1,
+     2,
+     3
+    ],
+    "priceKrw": "약 2.5만원 (편도 24캐나다달러, 에픽 라이드)"
+   },
+   {
+    "name": "고래 관찰 투어",
+    "desc": "리치먼드·다운타운에서 범고래를 보러 나가요.",
+    "bestMonths": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "name": "그랜빌 아일랜드 마켓",
+    "desc": "공공 시장과 공방에서 해산물·간식을 즐겨요."
+   }
+  ],
+  "sights": [
+   {
+    "name": "스탠리 파크",
+    "desc": "도심 옆 거대한 숲 공원으로 토템폴이 있어요."
+   },
+   {
+    "name": "그랜빌 아일랜드",
+    "desc": "퍼블릭 마켓과 예술 공방이 모인 섬이에요."
+   },
+   {
+    "name": "개스타운·증기 시계",
+    "desc": "밴쿠버가 시작된 옛 거리와 증기 시계예요."
+   },
+   {
+    "name": "캐나다 플레이스",
+    "desc": "돛 모양 지붕의 크루즈 터미널 겸 전망 산책로예요."
+   },
+   {
+    "name": "잉글리시 베이",
+    "desc": "노을 명소인 해변이에요."
+   },
+   {
+    "name": "퀸 엘리자베스 공원",
+    "desc": "시내 최고 지점 정원으로 전망이 좋아요."
+   }
+  ],
+  "scenery": "유리 고층 빌딩 뒤로 노스쇼어 설산이, 앞으로는 바다와 숲이 펼쳐져요. 스탠리 파크 프로스펙트 포인트, 그라우스 마운틴 정상, 잉글리시 베이 노을이 대표 풍경이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "다운타운 외곽·리치먼드·버나비",
+    "priceManwon": {
+     "min": 19,
+     "max": 28
+    },
+    "note": "1박 객실 기준. 외곽 버짓 호텔 약 180~265캐나다달러예요 (hotelscanada.net)."
+   },
+   {
+    "tier": "중급",
+    "area": "다운타운·웨스트엔드·예일타운",
+    "priceManwon": {
+     "min": 28,
+     "max": 40
+    },
+    "note": "1박 객실 기준. 2025년 시장 평균 약 284캐나다달러(코스타), 7월 평균 약 330달러예요."
+   },
+   {
+    "tier": "고급",
+    "area": "콜 하버·다운타운 워터프런트",
+    "priceManwon": {
+     "min": 50,
+     "max": 90
+    },
+    "note": "1박 객실 기준. 하버뷰 5성급 기준이에요 (확인 필요)."
+   }
+  ],
+  "food": [
+   "연어 요리(훈제·구이)",
+   "던저니스 크랩·굴",
+   "재패데그(일식 핫도그)",
+   "나나이모 바",
+   "리치먼드 아시아 음식"
+  ],
+  "safety": {
+   "summary": "외교부 해외안전여행 국가 목록에서 캐나다는 여행경보 표시가 없어요. 다만 다운타운 이스트사이드(이스트 헤이스팅스·메인 거리)는 주야간 접근을 삼가라고 안내하고, 그랜빌 유흥가 야간·차이나타운 야간도 주의 지역이에요. 차량 유리 파손 절도와 5~10월 산불 연기, 우기 홍수(2026-11 공지)에 주의해요.",
+   "tips": [
+    "이스트 헤이스팅스 일대는 낮에도 지나가지 마세요.",
+    "차 안에 가방을 두지 말고 트렁크에도 귀중품을 두지 마세요.",
+    "캐나다 입국 전 eTA를 미리 받으세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천에서 대한항공·에어캐나다·아시아나 직항이 있어요. 갈 때 약 10시간 안팎, 올 때 약 12시간 15분이에요. 김해는 경유예요. 공항에서 캐나다 라인 스카이트레인으로 다운타운까지 약 25분, 11.60캐나다달러(공항 추가요금 포함, 2026년 7월)예요. 택시는 구역별 정액이에요.",
+   "local": "스카이트레인·버스·씨버스는 구역제예요(1존 3.50, 2존 5.10캐나다달러). 주말·저녁엔 전 구간 3.50캐나다달러예요."
+  },
+  "bestMonths": {
+   "text": "맑고 건조한 6월 중순~9월 초가 가장 좋고, 봄꽃은 3~4월이에요. 11~3월은 비가 잦아요(스키 시즌).",
+   "months": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – Vancouver",
+    "url": "https://en.wikivoyage.org/wiki/Vancouver",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 해외안전여행 – 캐나다",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/204/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "Business in Vancouver – Vancouver hotels priciest (검색 결과)",
+    "url": "https://www.biv.com/news/hospitality-marketing-tourism/vancouver-hotels-remain-priciest-among-major-canadian-centres-10989213",
+    "kind": "stay"
+   },
+   {
+    "title": "hotelscanada.net – Vancouver BC hotels: areas & costs (검색 결과)",
+    "url": "https://hotelscanada.net/destinations/vancouver-bc-hotels-best-areas/",
+    "kind": "stay"
+   },
+   {
+    "title": "Destination Vancouver – Capilano Suspension Bridge (검색 결과)",
+    "url": "https://www.vancouvertourism.org/capilano-suspension-bridge/",
+    "kind": "activity"
+   },
+   {
+    "title": "Flightconnections – Seoul to Vancouver direct (검색 결과)",
+    "url": "https://www.flightconnections.com/flights-from-icn-to-yvr",
+    "kind": "transport"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "퀸스타운",
+  "nameEn": "Queenstown",
+  "summary": "와카티푸 호수와 리마커블스 산맥에 둘러싸인 뉴질랜드 남섬의 레저 도시예요. 번지점프·제트보트·스키 같은 액티비티와 밀퍼드 사운드 여행을 원하는 사람에게 맞아요.",
+  "activities": [
+   {
+    "name": "밀퍼드 사운드 당일 투어",
+    "desc": "버스로 밀퍼드 로드를 달려 피오르 유람선을 타요(약 12시간 일정).",
+    "bestMonths": [
+     11,
+     12,
+     1,
+     2,
+     3,
+     4
+    ],
+    "priceKrw": "약 27만원 (성인 319뉴질랜드달러, 리얼NZ)"
+   },
+   {
+    "name": "카와라우 다리 번지점프",
+    "desc": "세계 최초 상업 번지점프 장소에서 뛰어내려요.",
+    "priceKrw": "약 17만원 (성인 205뉴질랜드달러)"
+   },
+   {
+    "name": "샷오버 제트보트",
+    "desc": "좁은 협곡을 고속으로 질주하는 제트보트예요.",
+    "priceKrw": "약 11만원 (성인 129뉴질랜드달러)"
+   },
+   {
+    "name": "스카이라인 곤돌라·루지",
+    "desc": "봅스힐에 올라 호수와 시내를 보고 루지를 타요.",
+    "priceKrw": "약 3.3만원부터 (성인 39뉴질랜드달러, 위키보야주 기준·인상 가능)"
+   },
+   {
+    "name": "TSS 언슬로 증기선 크루즈",
+    "desc": "100년 넘은 증기선으로 호수를 건너 농장을 방문해요.",
+    "priceKrw": "약 6만원 (약 70뉴질랜드달러)"
+   },
+   {
+    "name": "코로넷 피크·리마커블스 스키",
+    "desc": "시내에서 20분 거리의 스키장이에요.",
+    "bestMonths": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "name": "퀸스타운 힐·벤 로몬드 하이킹",
+    "desc": "무료 트레킹으로 호수 전경을 봐요. 퀸스타운 힐은 3~4시간이에요.",
+    "bestMonths": [
+     11,
+     12,
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "와카티푸 호수",
+    "desc": "번개 모양의 길고 푸른 빙하 호수예요."
+   },
+   {
+    "name": "애로타운",
+    "desc": "골드러시 시대 거리가 남은 마을로 가을 단풍이 아름다워요."
+   },
+   {
+    "name": "글레노키",
+    "desc": "약 50분 호숫가 드라이브 끝의 영화 촬영지 마을이에요."
+   },
+   {
+    "name": "봅스 피크 전망대",
+    "desc": "곤돌라 정상 전망대예요."
+   },
+   {
+    "name": "퀸스타운 가든",
+    "desc": "호수로 돌출한 반도 공원이에요."
+   },
+   {
+    "name": "깁스턴 밸리 와이너리",
+    "desc": "피노누아로 유명한 와인 산지예요."
+   }
+  ],
+  "scenery": "깎아지른 리마커블스 산맥 아래로 푸른 호수가 길게 뻗어 있어요. 봅스 피크, 글레노키 가는 호숫가 도로, 애로타운 단풍(4월)이 대표 풍경이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "시내 호스텔·프랭크턴",
+    "priceManwon": {
+     "min": 10,
+     "max": 21
+    },
+    "note": "1박 객실 기준. 위키보야주 기준 버짓 더블 250뉴질랜드달러 미만이에요. 호스텔 도미토리는 더 저렴해요."
+   },
+   {
+    "tier": "중급",
+    "area": "시내 중심·페른힐",
+    "priceManwon": {
+     "min": 21,
+     "max": 45
+    },
+    "note": "1박 객실 기준. 중급 더블 약 250~749뉴질랜드달러 범위의 아래쪽이에요 (확인 필요)."
+   },
+   {
+    "tier": "고급",
+    "area": "호숫가·켈빈 하이츠",
+    "priceManwon": {
+     "min": 64,
+     "max": 100
+    },
+    "note": "1박 객실 기준. 고급 더블 750뉴질랜드달러 이상이에요."
+   }
+  ],
+  "food": [
+   "퍼그버거",
+   "뉴질랜드 양갈비",
+   "그린홍합·블루 코드",
+   "피노누아 와인(센트럴 오타고)",
+   "파블로바·호키포키 아이스크림"
+  ],
+  "safety": {
+   "summary": "외교부 해외안전여행 국가 목록에서 뉴질랜드는 여행경보 표시가 없어요. 퀸스타운은 비교적 안전하지만 관광지 주차 차량 유리 파손 절도가 가장 흔해요. 좌측통행과 스키장·고산 도로 운전, 산악 날씨 급변으로 인한 저체온증, 지진에 대비해야 해요.",
+   "tips": [
+    "차 안에 귀중품을 두지 말고 트렁크에 짐 싣는 모습도 보이지 않게 하세요.",
+    "좌측통행이고 회전교차로에선 오른쪽 차가 우선이에요.",
+    "입국 전 NZeTA(전자여행허가)를 받고, 등산 땐 방수·방한 옷을 챙기세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천–오클랜드 대한항공 직항(약 11시간 35분)으로 간 뒤 국내선(약 1시간 50분)으로 퀸스타운에 가요. 시드니·멜버른 등 호주 경유도 있어요. 공항에서 시내까지 오버스 1번 버스(현금 10뉴질랜드달러, 비카드 2.50뉴질랜드달러, 2025년)나 택시 약 35~45뉴질랜드달러, 약 20분이에요.",
+   "local": "시내는 걸어 다녀요. 근교는 오버스 노선이나 렌터카가 편해요."
+  },
+  "bestMonths": {
+   "text": "여름(12~2월)이 하이킹·액티비티에 좋고, 3~4월 가을 단풍도 아름다워요. 스키는 6~9월이에요.",
+   "months": [
+    12,
+    1,
+    2,
+    3,
+    4,
+    7,
+    8
+   ]
+  },
+  "sources": [
+   {
+    "title": "Wikivoyage – Queenstown (New Zealand)",
+    "url": "https://en.wikivoyage.org/wiki/Queenstown_(New_Zealand)",
+    "kind": "general"
+   },
+   {
+    "title": "외교부 해외안전여행 – 뉴질랜드",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/25/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "RealNZ – Milford Sound Day Trip from Queenstown (검색 결과)",
+    "url": "https://www.realnz.com/en/experiences/day-cruises/milford-sound-day-trip-from-queenstown/",
+    "kind": "activity"
+   },
+   {
+    "title": "Altitude Tours – Milford Sound coach-cruise-coach (검색 결과)",
+    "url": "https://www.altitudetours.co.nz/tour/milford-sound-coach-cruise-coach/",
+    "kind": "activity"
+   },
+   {
+    "title": "FlightsFrom – Seoul to Auckland direct (검색 결과)",
+    "url": "https://www.flightsfrom.com/ICN-AKL",
+    "kind": "transport"
+   },
+   {
+    "title": "Flightconnections – ICN–AKL (검색 결과)",
+    "url": "https://www.flightconnections.com/flights-from-icn-to-akl",
     "kind": "transport"
    }
   ],

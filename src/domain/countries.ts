@@ -65,6 +65,7 @@ export const COUNTRIES: readonly CountryEntry[] = [
   { code: '860', ko: '우즈베키스탄', en: 'Uzbekistan' },
   { code: '398', ko: '카자흐스탄', en: 'Kazakhstan' },
   { code: '580', ko: '북마리아나 제도', en: 'Northern Mariana Islands' },
+  { code: '316', ko: '괌', en: 'Guam' },
 ];
 
 export interface CityEntry {
@@ -153,6 +154,13 @@ export const CITIES: readonly CityEntry[] = [
   { ko: '밴프', en: 'Banff', countryCode: '124', lat: 51.1784, lng: -115.5708, timezone: 'America/Edmonton' },
   { ko: '퀸스타운', en: 'Queenstown', countryCode: '554', lat: -45.0312, lng: 168.6626, timezone: 'Pacific/Auckland' },
   { ko: '사이판', en: 'Saipan', countryCode: '580', lat: 15.1833, lng: 145.75, timezone: 'Pacific/Saipan' },
+  { ko: '보홀', en: 'Bohol', countryCode: '608', lat: 9.579, lng: 123.745, timezone: 'Asia/Manila' },
+  { ko: '트롬쇠', en: 'Tromsø', countryCode: '578', lat: 69.6496, lng: 18.956, timezone: 'Europe/Oslo' },
+  { ko: '베르겐', en: 'Bergen', countryCode: '578', lat: 60.3913, lng: 5.3221, timezone: 'Europe/Oslo' },
+  { ko: '코타키나발루', en: 'Kota Kinabalu', countryCode: '458', lat: 5.9804, lng: 116.0735, timezone: 'Asia/Kuching' },
+  { ko: '푸껫', en: 'Phuket', countryCode: '764', lat: 7.8804, lng: 98.3923, timezone: 'Asia/Bangkok' },
+  { ko: '괌', en: 'Guam', countryCode: '316', lat: 13.4443, lng: 144.7937, timezone: 'Pacific/Guam' },
+  { ko: '퀘벡시티', en: 'Quebec City', countryCode: '124', lat: 46.8139, lng: -71.208, timezone: 'America/Toronto' },
   { ko: '하얼빈', en: 'Harbin', countryCode: '156', lat: 45.7576, lng: 126.6409, timezone: 'Asia/Shanghai' },
   { ko: '호놀룰루', en: 'Honolulu', countryCode: '840', lat: 21.3069, lng: -157.8583, timezone: 'Pacific/Honolulu' },
 ];

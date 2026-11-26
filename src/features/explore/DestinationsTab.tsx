@@ -4,7 +4,7 @@ import { useNow } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
 import { bestPerCity, loadAllCandidates, picksForMonth, type CandidatePick, SCORE_KEYS, SCORE_LABEL, SCORE_MAX, SOURCE_KIND_LABEL, SOURCE_KINDS, type MonthlyPick, type ScoreKey } from '@/domain/monthlyPicks';
 import typhoonNow from '@/domain/typhoonNow.json';
-import { profileFor, PROFILE_SOURCE_KINDS, type CityProfile, type ProfileSourceKind } from '@/domain/cityProfiles';
+import { loadProfiles, PROFILE_SOURCE_KINDS, type CityProfile, type ProfileSourceKind } from '@/domain/cityProfiles';
 import { Button, Card, Chip, Dialog, EmptyState, LinkButton, PillTabs, TextField } from '@/ui';
 import styles from './explore.module.css';
 
@@ -171,8 +171,17 @@ const DETAIL_TABS = [
 
 /** 점수와 여행지 소개를 탭으로 나눠요. 소개 자료가 없는 도시는 점수만 보여 줘요. */
 function PickBody({ pick }: { pick: MonthlyPick }) {
-  const profile = profileFor(pick.city);
+  const [profile, setProfile] = useState<CityProfile | null>(null);
   const [tab, setTab] = useState<DetailTab>('score');
+  useEffect(() => {
+    let alive = true;
+    void loadProfiles().then((map) => {
+      if (alive) setProfile(map.get(pick.city) ?? null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [pick.city]);
   if (!profile) return <PickDetail pick={pick} />;
   return (
     <div className={styles.detail}>
@@ -375,19 +384,19 @@ function PickDetail({ pick }: { pick: MonthlyPick }) {
 }
 
 /** 검색어가 생기면 그때 한 번 전체 후보를 불러와요. */
-function useAllCandidates(enabled: boolean): CandidatePick[] {
-  const [all, setAll] = useState<CandidatePick[]>([]);
+function useAllCandidates(enabled: boolean, month: number | null): CandidatePick[] {
+  const [loaded, setLoaded] = useState<{ month: number | null; rows: CandidatePick[] } | null>(null);
   useEffect(() => {
-    if (!enabled || all.length > 0) return;
+    if (!enabled || (loaded && loaded.month === month)) return;
     let alive = true;
-    void loadAllCandidates().then((rows) => {
-      if (alive) setAll(rows);
+    void loadAllCandidates(month).then((rows) => {
+      if (alive) setLoaded({ month, rows });
     });
     return () => {
       alive = false;
     };
-  }, [enabled, all.length]);
-  return all;
+  }, [enabled, month, loaded]);
+  return loaded && loaded.month === month ? loaded.rows : [];
 }
 
 /** 여행지 탭: 달을 고르면 그 달의 추천 TOP 10을 100점 만점 점수순으로 보여 줘요. 카드를 열면 점수 근거를 대화상자로 보여 줘요. */
@@ -401,7 +410,7 @@ export function DestinationsTab() {
   const base = useMemo(() => (month === null ? bestPerCity() : picksForMonth(month)), [month]);
   const list = base.filter((pick) => matches(pick, normalized));
   const sourceCount = new Set(list.flatMap((pick) => pick.sources.map((source) => source.url))).size;
-  const all = useAllCandidates(normalized.length > 0);
+  const all = useAllCandidates(normalized.length > 0, month);
   const outside = useMemo(() => {
     if (!normalized || all.length === 0) return [];
     const listed = new Set(list.map((pick) => pick.city));
