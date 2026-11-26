@@ -11,7 +11,7 @@
 | 앱 → 서버 | 로컬 개발 서버에서 publishable 키로 SDK 호출 확인(`list_public_shared` 200, CORS 문제 없음) |
 | Vercel 환경변수 | 넣음(2026-11-26) — `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`를 Production·Preview·Development에. **다시 배포해야 운영본에 반영돼요.** Supabase 연동이 넣어 둔 `NEXT_PUBLIC_*`·`SUPABASE_*`는 Vite가 읽지 않아요(접두사가 `VITE_`가 아님) |
 | 인증 URL 설정 | 함(2026-11-26) — Site URL `https://tripdiary-ashy.vercel.app`. Redirect URLs: 운영 `https://tripdiary-ashy.vercel.app/**`, `http://localhost:5173/**`, `http://localhost:4173/**` + Vercel 연동이 넣은 `tripdiary-amatacop-8457`·`tripdiary-*-amatacop-8457` 4개 |
-| 운영 빌드 | **아직 서버 연결 안 됨** — 지금 운영본은 미리 빌드한 결과물을 올린 배포라, Vercel의 "다시 배포"는 빌드를 다시 하지 않아요(환경변수가 안 들어감). 소스를 올려 Vercel이 `npm run build`를 하게 하거나(`vercel deploy --prod`), 환경변수를 넣고 직접 빌드해서 올려야 해요 |
+| 운영 빌드 | 연결됨(2026-11-26) — `vercel deploy --prod`로 소스를 올려 Vercel이 `npm run build`. 운영 주소에서 로그인 화면이 클라우드 모드, 서버 RPC 200, 콘솔 오류 없음. 올리는 파일은 `.vercelignore`(빌드에 필요한 것만). 미리 빌드한 배포를 Vercel에서 "다시 배포"하면 빌드를 다시 하지 않아 환경변수가 안 들어가요 |
 | 가입 메일 | Supabase 기본 메일은 조직 구성원 주소로만, 시간당 몇 통만 보내요. 실사용자 가입 전에 SMTP(발신 도메인) 연결 필요 |
 | 화면 연결 | 로그인·여행 동기화·탈퇴는 연결됨. **공유 일정 화면은 아직 기기 전용**(`src/features/shared/api.ts`) — 서버용 `src/data/supabase/sharedApi.ts`는 있지만 화면에 끼우지 않았어요 |
 

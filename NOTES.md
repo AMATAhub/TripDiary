@@ -400,5 +400,7 @@
 - Vercel에 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY` 추가함(소유자 승인, 세 환경 모두). Supabase 연동이 넣은 `NEXT_PUBLIC_*`는 Vite가 못 읽어요.
 - Supabase Auth URL 설정함(크롬 대시보드): Site URL = 운영 주소, Redirect URLs에 운영 `/**`·localhost 5173/4173 추가(연동이 넣은 4개는 그대로).
 - 운영 "다시 배포"(dpl_3NPCzseCVq7DYfVfmvEnjSPxxGeu)는 했지만 **효과 없음**: 이전 운영본이 미리 빌드한 결과물(892개 파일)을 올린 것이라 `vercel build`가 498ms 만에 끝나고 같은 파일을 다시 냈어요. 운영 JS 28개 어디에도 서버 주소가 없어요 → 소스를 올려 새로 빌드해야 해요(Vercel CLI 로그인 필요).
-- 남은 일: 새로 빌드해 운영 배포 · 실사용자 가입용 SMTP.
+- 운영 배포(소스 업로드, Vercel이 빌드): `vercel deploy --prod` → tripdiary-3tfgqa63z, 주소 tripdiary-ashy.vercel.app. 운영에서 로그인 화면 클라우드 모드·서버 RPC 200·콘솔 오류 없음 확인. 올리는 파일은 `.vercelignore` 허용 목록(빌드가 `tsc -b`로 tests까지 검사해서 tests의 .ts도 올려요).
+- Windows에서 Vercel CLI 쓰는 법: PowerShell은 `npx.cmd`로(실행 정책). 컴퓨터 이름이 한글이면 CLI가 헤더 오류("ByteString")로 멈춰요 → `NODE_OPTIONS=--require <os.hostname을 영문으로 바꾸는 .cjs>`로 실행. `vercel link`가 루트에 `.env.local`(OIDC 토큰)을 만들고 `.gitignore`에 `.env*`를 더하는데, 둘 다 지워요(staticScan이 루트 `.env.local`을 막고, `.env*`는 `.env.example`까지 가려요).
+- 남은 일: 실사용자 가입용 SMTP · 공유 일정 화면 서버 연결(별도 세션).
 - 발견: 공유 일정 화면(탐색 → 공유 일정, `/shared/:token`)은 아직 기기 전용 `features/shared/api.ts`만 써요. 서버용 `data/supabase/sharedApi.ts`는 화면에 끼워지지 않았어요 → 별도 작업.
