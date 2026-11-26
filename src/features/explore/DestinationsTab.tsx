@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useNow } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
-import { DESTINATION_GUIDES, type DestinationGuide } from '@/domain/destinations';
-import { Button, Card, Chip, Cover, EmptyState, LinkButton, TextField } from '@/ui';
+import { bestPerCity, picksForMonth, SCORE_KEYS, SCORE_LABEL, SCORE_MAX, SOURCE_KIND_LABEL, SOURCE_KINDS, type MonthlyPick, type ScoreKey } from '@/domain/monthlyPicks';
+import { Button, Card, Chip, Dialog, EmptyState, LinkButton, TextField } from '@/ui';
 import styles from './explore.module.css';
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -12,58 +12,184 @@ function normalize(text: string): string {
   return text.normalize('NFKC').toLocaleLowerCase('ko-KR');
 }
 
-function matches(guide: DestinationGuide, query: string): boolean {
+function matches(pick: MonthlyPick, query: string): boolean {
   if (!query) return true;
-  return normalize([guide.city, guide.country, guide.summary, ...guide.tags].join(' ')).includes(query);
+  return normalize([pick.city, pick.nameEn, pick.country, pick.highlight, ...pick.tags].join(' ')).includes(query);
 }
 
-function GuideCard({ guide, month }: { guide: DestinationGuide; month: number | null }) {
+function costText(pick: MonthlyPick): string {
+  return `${pick.cost.minManwon}~${pick.cost.maxManwon}만원`;
+}
+
+function partsText(pick: MonthlyPick): string {
+  return SCORE_KEYS.map((key) => `${SCORE_LABEL[key]} ${pick.scores[key]}/${SCORE_MAX[key]}`).join(', ');
+}
+
+/** 다섯 항목을 한 줄 막대로: 칸 너비는 만점에 비례하고 채움은 받은 점수예요. 읽어 주는 글은 따로 있어요. */
+function ScoreBar({ pick }: { pick: MonthlyPick }) {
   return (
-    <article className={styles.dest}>
-      <div className={styles.destCover}>
-        <Cover src={guide.image} seed={guide.city} />
-        <Chip variant="photo" className={styles.destSample}>
-          샘플 정보
-        </Chip>
+    <>
+      <div className={styles.stack} aria-hidden="true">
+        {SCORE_KEYS.map((key) => (
+          <span key={key} className={styles.stackCell} style={{ flexGrow: SCORE_MAX[key] }}>
+            <span className={styles.fill} style={{ width: `${(pick.scores[key] / SCORE_MAX[key]) * 100}%` }} />
+          </span>
+        ))}
       </div>
-      <div className={styles.destBody}>
-        <div>
-          <h3 className={`display ${styles.destCity}`}>{guide.city}</h3>
-          <p className={`display ${styles.destCountry}`}>{guide.country}</p>
-        </div>
-        <div>
-          <p className={styles.label}>가기 좋은 달</p>
-          <div className={styles.chips} role="list" aria-label={`${guide.city} 가기 좋은 달`}>
-            {guide.bestMonths.map((m) => (
-              <span role="listitem" key={m}>
-                <Chip variant={m === month ? 'lime' : 'light'}>{m}월</Chip>
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className={styles.chips}>
-          {guide.tags.map((tag) => (
-            <Chip key={tag}>{tag}</Chip>
-          ))}
-          <Chip>추천 {guide.days}일</Chip>
-        </div>
-        <p className={styles.destSummary}>{guide.summary}</p>
-        <LinkButton to={`/trips/new?city=${encodeURIComponent(guide.city)}`} variant="primary" block className={styles.destAction}>
-          이곳으로 여행 계획 만들기
-        </LinkButton>
-      </div>
-    </article>
+      <span className="sr-only">세부 점수: {partsText(pick)}</span>
+    </>
   );
 }
 
-/** 여행지 탭: 달을 고르면 그 달에 좋은 여행지를 보여 줘요 (자체 작성 샘플 정보). */
+function PickCard({ pick, rank, showMonth, onOpen }: { pick: MonthlyPick; rank: number; showMonth: boolean; onOpen: (pick: MonthlyPick) => void }) {
+  return (
+    <li className={styles.pick}>
+      <span className={`display ${styles.rank}`} aria-hidden="true">
+        {rank}
+      </span>
+      <div className={styles.pickMain}>
+        <div className={styles.pickHead}>
+          <div className={styles.pickName}>
+            <h3 className={`display ${styles.destCity}`}>
+              <span className="sr-only">{rank}위 </span>
+              {pick.city}
+            </h3>
+            <p className={`display ${styles.destCountry}`}>
+              {pick.country}
+              {showMonth ? ` · 가장 좋은 달 ${pick.month}월` : ''}
+            </p>
+          </div>
+          <p className={styles.total}>
+            <span className={`display ${styles.totalNum}`}>{pick.total}</span>
+            <span className={styles.totalUnit}>점</span>
+          </p>
+        </div>
+        <ScoreBar pick={pick} />
+        <p className={styles.destSummary}>{pick.highlight}</p>
+        <div className={styles.chips}>
+          {pick.tags.map((tag) => (
+            <Chip key={tag}>{tag}</Chip>
+          ))}
+          <Chip>추천 {pick.days}일</Chip>
+        </div>
+        <p className={styles.cost}>예상 1인 {costText(pick)}</p>
+        <div className={styles.pickActions}>
+          <Button className={styles.detailBtn} onClick={() => onOpen(pick)} aria-label={`${pick.city} 점수 자세히`}>
+            점수 자세히
+          </Button>
+          <LinkButton to={`/trips/new?city=${encodeURIComponent(pick.city)}`} variant="primary" className={styles.destAction}>
+            이곳으로 여행 계획 만들기
+          </LinkButton>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function reasonFor(pick: MonthlyPick, key: ScoreKey): string {
+  switch (key) {
+    case 'safety': {
+      const { level, hazard, asOf } = pick.safety;
+      return [`여행경보 ${level}`, hazard ? `계절 위험: ${hazard}` : '', `기준일 ${asOf}`].filter(Boolean).join(' · ');
+    }
+    case 'weather': {
+      const { highC, lowC, rainDays, rainMm } = pick.weather;
+      const rain = rainDays !== undefined ? ` · 비 오는 날 ${rainDays}일` : rainMm !== undefined ? ` · 강수량 ${rainMm}mm` : '';
+      return `낮 최고 ${highC}°C / 밤 최저 ${lowC}°C${rain}`;
+    }
+    case 'season':
+      return pick.highlight;
+    case 'crowd':
+      return pick.why;
+    case 'cost':
+      return `1인 ${costText(pick)}${pick.cost.basis ? ` · ${pick.cost.basis}` : ''}`;
+  }
+}
+
+function PickDialog({ pick, onClose }: { pick: MonthlyPick | null; onClose: () => void }) {
+  return (
+    <Dialog open={pick !== null} onClose={onClose} title={pick ? `${pick.rank}위 ${pick.city} · ${pick.month}월 · ${pick.total}점` : '점수 자세히'} wide actions={<Button onClick={onClose}>닫기</Button>}>
+      {pick ? <PickDetail pick={pick} /> : null}
+    </Dialog>
+  );
+}
+
+function PickDetail({ pick }: { pick: MonthlyPick }) {
+  const groups = SOURCE_KINDS.map((kind) => ({ kind, items: pick.sources.filter((source) => source.kind === kind) })).filter((group) => group.items.length > 0);
+  return (
+    <div className={styles.detail}>
+      <p className={styles.detailLead}>
+        {pick.country} · {pick.month}월 · 100점 만점에 <strong>{pick.total}점</strong> · 추천 {pick.days}일
+      </p>
+      <ul className={styles.criteria} aria-label="항목별 점수">
+        {SCORE_KEYS.map((key) => (
+          <li key={key} className={styles.criterion}>
+            <div className={styles.criterionHead}>
+              <span className={styles.criterionName}>{SCORE_LABEL[key]}</span>
+              <span className={styles.criterionScore}>
+                {pick.scores[key]}/{SCORE_MAX[key]}
+              </span>
+            </div>
+            <div className={styles.bar} aria-hidden="true">
+              <span className={styles.fill} style={{ width: `${(pick.scores[key] / SCORE_MAX[key]) * 100}%` }} />
+            </div>
+            <p className={styles.reason}>{reasonFor(pick, key)}</p>
+          </li>
+        ))}
+      </ul>
+      <div>
+        <h3 className={styles.detailHead}>왜 이 달인가요</h3>
+        <p className={styles.reason}>{pick.why}</p>
+      </div>
+      {pick.caution ? (
+        <div>
+          <h3 className={styles.detailHead}>알아두세요</h3>
+          <p className={styles.reason}>{pick.caution}</p>
+        </div>
+      ) : null}
+      {groups.length > 0 ? (
+        <div>
+          <h3 className={styles.detailHead}>출처</h3>
+          {groups.map((group) => (
+            <div key={group.kind} className={styles.sourceGroup}>
+              <p className={styles.label}>{SOURCE_KIND_LABEL[group.kind]}</p>
+              <ul className={styles.sources}>
+                {group.items.map((source) => (
+                  <li key={source.url}>
+                    <a href={source.url} target="_blank" rel="noopener noreferrer" className={styles.sourceLink}>
+                      {source.title}
+                      <span className="sr-only"> (새 창)</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <p className={styles.footnote}>
+        <strong>점수 기준</strong> 안전 25 · 날씨 25 · 시기 볼거리 20 · 혼잡·가격 15 · 평균 여행경비 15, 합계 100점이에요. 참고 정보라서 떠나기 전에 여행경보(기준일 {pick.safety.asOf})와 날씨, 요금을 다시 확인해 주세요.
+        {pick.fixture ? ' 지금 보이는 값은 예시예요.' : ''}
+      </p>
+      <LinkButton to={`/trips/new?city=${encodeURIComponent(pick.city)}`} variant="primary" block>
+        이곳으로 여행 계획 만들기
+      </LinkButton>
+    </div>
+  );
+}
+
+/** 여행지 탭: 달을 고르면 그 달의 추천 TOP 10을 100점 만점 점수순으로 보여 줘요. 카드를 열면 점수 근거를 대화상자로 보여 줘요. */
 export function DestinationsTab() {
   const now = useNow();
   const currentMonth = parseDate(dateInTimeZone(now, deviceTimeZone())).m;
   const [month, setMonth] = useState<number | null>(currentMonth);
   const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<MonthlyPick | null>(null);
   const normalized = normalize(query.trim());
-  const list = DESTINATION_GUIDES.filter((guide) => (month === null || guide.bestMonths.includes(month)) && matches(guide, normalized));
+  const base = useMemo(() => (month === null ? bestPerCity() : picksForMonth(month)), [month]);
+  const list = base.filter((pick) => matches(pick, normalized));
+  const sourceCount = new Set(list.flatMap((pick) => pick.sources.map((source) => source.url))).size;
+  const noData = month !== null && base.length === 0;
 
   return (
     <div className={styles.panel}>
@@ -85,16 +211,18 @@ export function DestinationsTab() {
       <section aria-labelledby="dest-title">
         <div className={styles.sectionHead}>
           <h2 className={styles.sectionTitle} id="dest-title">
-            {month === null ? '모든 여행지' : `${month}월에 좋은 여행지`}
+            {month === null ? '도시별 최고 점수 순위' : `${month}월 추천 TOP 10`}
           </h2>
-          <span className={styles.sectionCount}>{list.length}곳 · 샘플 정보</span>
+          <span className={styles.sectionCount}>
+            {list.length}곳 · 참고 정보 · 출처 {sourceCount}개
+          </span>
         </div>
         {list.length === 0 ? (
           <Card>
             <EmptyState
               icon={Search}
-              title="조건에 맞는 여행지가 없어요"
-              body="다른 달을 고르거나 검색어를 바꿔 보세요. 목록에 없는 도시도 여행 계획에서 직접 넣을 수 있어요."
+              title={noData ? `${month}월 추천은 준비 중이에요` : '조건에 맞는 여행지가 없어요'}
+              body={noData ? '다른 달을 골라 보세요. 목록에 없는 도시도 여행 계획에서 직접 넣을 수 있어요.' : '다른 달을 고르거나 검색어를 바꿔 보세요. 목록에 없는 도시도 여행 계획에서 직접 넣을 수 있어요.'}
               actions={
                 <>
                   <Button
@@ -113,13 +241,14 @@ export function DestinationsTab() {
             />
           </Card>
         ) : (
-          <div className={styles.grid}>
-            {list.map((guide) => (
-              <GuideCard key={guide.id} guide={guide} month={month} />
+          <ol className={styles.picks}>
+            {list.map((pick, index) => (
+              <PickCard key={`${pick.month}-${pick.city}`} pick={pick} rank={month === null ? index + 1 : pick.rank} showMonth={month === null} onOpen={setSelected} />
             ))}
-          </div>
+          </ol>
         )}
       </section>
+      <PickDialog pick={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

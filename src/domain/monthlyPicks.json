@@ -1,0 +1,4329 @@
+[
+ {
+  "month": 1,
+  "rank": 1,
+  "city": "삿포로",
+  "nameEn": "Sapporo",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 43.0618,
+  "lng": 141.3545,
+  "scores": {
+   "safety": 23,
+   "weather": 16,
+   "season": 18,
+   "crowd": 11,
+   "cost": 14
+  },
+  "total": 82,
+  "weather": {
+   "highC": -1,
+   "lowC": -7,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 -1/-7도 한겨울에 눈이 많아요.",
+  "why": "약 -1/-7도 한겨울에 눈이 많아요. 설경·온천·스키·게 요리. 눈축제는 2월 초순이라 1월엔 없어요.",
+  "caution": "도로 결빙·항공 지연 가능, 방한 필수",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 136,
+   "maxManwon": 224,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "자연",
+   "미식",
+   "액티비티",
+   "휴양"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 1,
+  "rank": 2,
+  "city": "방콕",
+  "nameEn": "Bangkok",
+  "country": "태국",
+  "countryCode": "TH",
+  "lat": 13.7563,
+  "lng": 100.5018,
+  "scores": {
+   "safety": 20,
+   "weather": 22,
+   "season": 12,
+   "crowd": 11,
+   "cost": 13
+  },
+  "total": 78,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "건기 한가운데예요.",
+  "why": "건기 한가운데예요. 낮 약 32도/밤 약 22도, 비 거의 없어요. 왓포·야시장·미식 중심으로 즐겨요.",
+  "caution": "접경 일부 지역은 특별여행주의보 이력이 있어 0404 확인 필요",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 132,
+   "maxManwon": 218,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "미식",
+   "쇼핑",
+   "문화",
+   "휴양"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 1,
+  "rank": 3,
+  "city": "푸꾸옥",
+  "nameEn": "푸꾸옥",
+  "country": "베트남",
+  "countryCode": "VN",
+  "lat": 0,
+  "lng": 0,
+  "scores": {
+   "safety": 23,
+   "weather": 23,
+   "season": 11,
+   "crowd": 10,
+   "cost": 11
+  },
+  "total": 78,
+  "weather": {
+   "highC": 29,
+   "lowC": 23,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "1~2월은 맑은 건기예요.",
+  "why": "1~2월은 맑은 건기예요. 약 29/23도, 비 적음. 바다와 리조트 휴양.",
+  "caution": "성수기라 항공·리조트 가격이 높아요",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 124,
+   "maxManwon": 206,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "휴양",
+   "액티비티"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 1,
+  "rank": 4,
+  "city": "세부",
+  "nameEn": "Cebu",
+  "country": "필리핀",
+  "countryCode": "PH",
+  "lat": 10.3157,
+  "lng": 123.8854,
+  "scores": {
+   "safety": 20,
+   "weather": 22,
+   "season": 10,
+   "crowd": 10,
+   "cost": 11
+  },
+  "total": 73,
+  "weather": {
+   "highC": 30,
+   "lowC": 24,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 30/24도 건기 초반, 비 적어요.",
+  "why": "약 30/24도 건기 초반, 비 적어요. 호핑투어 등 바다 액티비티.",
+  "caution": "일부 지역은 경보 있음, 소매치기 주의",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 124,
+   "maxManwon": 206,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "휴양",
+   "액티비티"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 1,
+  "rank": 5,
+  "city": "홍콩",
+  "nameEn": "Hong Kong",
+  "country": "홍콩",
+  "countryCode": "HK",
+  "lat": 22.3193,
+  "lng": 114.1694,
+  "scores": {
+   "safety": 23,
+   "weather": 21,
+   "season": 6,
+   "crowd": 10,
+   "cost": 13
+  },
+  "total": 73,
+  "weather": {
+   "highC": 19,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 19/14도, 건조하고 맑아요.",
+  "why": "약 19/14도, 건조하고 맑아요. 야경·딤섬·하이킹.",
+  "caution": "일교차, 건조함",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 132,
+   "maxManwon": 218,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "미식",
+   "쇼핑",
+   "산책",
+   "문화"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 1,
+  "rank": 6,
+  "city": "치앙마이",
+  "nameEn": "Chiang Mai",
+  "country": "태국",
+  "countryCode": "TH",
+  "lat": 18.7883,
+  "lng": 98.9853,
+  "scores": {
+   "safety": 20,
+   "weather": 24,
+   "season": 8,
+   "crowd": 10,
+   "cost": 10
+  },
+  "total": 72,
+  "weather": {
+   "highC": 28,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 28/14도, 아침저녁 선선하고 건조해요.",
+  "why": "약 28/14도, 아침저녁 선선하고 건조해요. 사원·카페·야시장.",
+  "caution": "1월 말부터 연무(대기질) 악화 가능",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 120,
+   "maxManwon": 200,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "문화",
+   "사찰",
+   "미식",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 1,
+  "rank": 7,
+  "city": "괌",
+  "nameEn": "괌",
+  "country": "미국령 괌",
+  "countryCode": "GU",
+  "lat": 0,
+  "lng": 0,
+  "scores": {
+   "safety": 20,
+   "weather": 21,
+   "season": 8,
+   "crowd": 9,
+   "cost": 12
+  },
+  "total": 70,
+  "weather": {
+   "highC": 30,
+   "lowC": 25,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "건기, 약 30/25도.",
+  "why": "건기, 약 30/25도. 비치·쇼핑, 아이 동반 인기예요.",
+  "caution": "성수기 가격",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 128,
+   "maxManwon": 212,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "휴양",
+   "쇼핑"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 1,
+  "rank": 8,
+  "city": "시드니",
+  "nameEn": "Sydney",
+  "country": "호주",
+  "countryCode": "AU",
+  "lat": -33.8688,
+  "lng": 151.2093,
+  "scores": {
+   "safety": 23,
+   "weather": 21,
+   "season": 10,
+   "crowd": 8,
+   "cost": 8
+  },
+  "total": 70,
+  "weather": {
+   "highC": 26,
+   "lowC": 19,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "여름, 약 26/19도.",
+  "why": "여름, 약 26/19도. 해변·하버 야경.",
+  "caution": "비행 약 10시간, 항공 비쌈, 현지 방학 성수기",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 188,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 7,
+  "tags": [
+   "자연",
+   "휴양",
+   "액티비티"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 1,
+  "rank": 9,
+  "city": "오키나와",
+  "nameEn": "Okinawa",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 26.2124,
+  "lng": 127.6809,
+  "scores": {
+   "safety": 23,
+   "weather": 18,
+   "season": 5,
+   "crowd": 11,
+   "cost": 13
+  },
+  "total": 70,
+  "weather": {
+   "highC": 20,
+   "lowC": 15,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 20/15도로 겨울에도 온화해요.",
+  "why": "약 20/15도로 겨울에도 온화해요. 1월 중하순 칸히자쿠라(벚꽃) 개화.",
+  "caution": "흐린 날 많고 해수욕 어려워요",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 132,
+   "maxManwon": 218,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "자연",
+   "휴양",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 1,
+  "rank": 10,
+  "city": "후쿠오카",
+  "nameEn": "Fukuoka",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 33.5902,
+  "lng": 130.4017,
+  "scores": {
+   "safety": 23,
+   "weather": 14,
+   "season": 5,
+   "crowd": 12,
+   "cost": 15
+  },
+  "total": 69,
+  "weather": {
+   "highC": 10,
+   "lowC": 4,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 10/4도로 쌀쌀하지만 비행 약 1시간 30분.",
+  "why": "약 10/4도로 쌀쌀하지만 비행 약 1시간 30분. 온천·라멘.",
+  "caution": "춥고 흐린 날이 많아요",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 3,
+  "tags": [
+   "미식",
+   "쇼핑",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 2,
+  "rank": 1,
+  "city": "삿포로",
+  "nameEn": "Sapporo",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 43.0618,
+  "lng": 141.3545,
+  "scores": {
+   "safety": 23,
+   "weather": 16,
+   "season": 20,
+   "crowd": 9,
+   "cost": 14
+  },
+  "total": 82,
+  "weather": {
+   "highC": 0,
+   "lowC": -6,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 0/-6도.",
+  "why": "약 0/-6도. 삿포로 눈축제(통상 2월 초순, 매년 일정 확인)와 설경·온천.",
+  "caution": "눈길·항공 지연, 축제 기간 숙박 급등",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 136,
+   "maxManwon": 224,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "축제",
+   "자연",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 2,
+  "rank": 2,
+  "city": "푸꾸옥",
+  "nameEn": "푸꾸옥",
+  "country": "베트남",
+  "countryCode": "VN",
+  "lat": 0,
+  "lng": 0,
+  "scores": {
+   "safety": 23,
+   "weather": 23,
+   "season": 11,
+   "crowd": 7,
+   "cost": 11
+  },
+  "total": 75,
+  "weather": {
+   "highC": 30,
+   "lowC": 23,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "맑은 건기, 약 30/23도.",
+  "why": "맑은 건기, 약 30/23도. 해변 휴양.",
+  "caution": "설 연휴 가격·예약 부담",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 124,
+   "maxManwon": 206,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "휴양",
+   "액티비티"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 2,
+  "rank": 3,
+  "city": "치앙마이",
+  "nameEn": "Chiang Mai",
+  "country": "태국",
+  "countryCode": "TH",
+  "lat": 18.7883,
+  "lng": 98.9853,
+  "scores": {
+   "safety": 20,
+   "weather": 24,
+   "season": 10,
+   "crowd": 9,
+   "cost": 10
+  },
+  "total": 73,
+  "weather": {
+   "highC": 31,
+   "lowC": 15,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 31/15도, 맑고 건조해요.",
+  "why": "약 31/15도, 맑고 건조해요. 꽃 시즌(치앙마이 꽃 축제 통상 2월 초). 사원·카페.",
+  "caution": "연무 시작 가능성",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 120,
+   "maxManwon": 200,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "문화",
+   "축제",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 2,
+  "rank": 4,
+  "city": "방콕",
+  "nameEn": "Bangkok",
+  "country": "태국",
+  "countryCode": "TH",
+  "lat": 13.7563,
+  "lng": 100.5018,
+  "scores": {
+   "safety": 20,
+   "weather": 22,
+   "season": 10,
+   "crowd": 7,
+   "cost": 13
+  },
+  "total": 72,
+  "weather": {
+   "highC": 33,
+   "lowC": 23,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "건기, 약 33/23도, 비 거의 없어요.",
+  "why": "건기, 약 33/23도, 비 거의 없어요. 야시장·사원·미식.",
+  "caution": "2026 설 연휴(2/14~18경)는 가격 급등",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 132,
+   "maxManwon": 218,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "미식",
+   "쇼핑",
+   "문화",
+   "휴양"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 2,
+  "rank": 5,
+  "city": "세부",
+  "nameEn": "Cebu",
+  "country": "필리핀",
+  "countryCode": "PH",
+  "lat": 10.3157,
+  "lng": 123.8854,
+  "scores": {
+   "safety": 20,
+   "weather": 22,
+   "season": 10,
+   "crowd": 9,
+   "cost": 11
+  },
+  "total": 72,
+  "weather": {
+   "highC": 31,
+   "lowC": 25,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 31/25도 건기, 비 적어요.",
+  "why": "약 31/25도 건기, 비 적어요. 바다 액티비티.",
+  "caution": "설 연휴 외 날짜가 한결 저렴",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 124,
+   "maxManwon": 206,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "휴양",
+   "액티비티"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 2,
+  "rank": 6,
+  "city": "다낭",
+  "nameEn": "Da Nang",
+  "country": "베트남",
+  "countryCode": "VN",
+  "lat": 16.0544,
+  "lng": 108.2022,
+  "scores": {
+   "safety": 23,
+   "weather": 19,
+   "season": 8,
+   "crowd": 8,
+   "cost": 13
+  },
+  "total": 71,
+  "weather": {
+   "highC": 24,
+   "lowC": 19,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 24/19도, 가랑비가 남아 있으나 개선 중.",
+  "why": "약 24/19도, 가랑비가 남아 있으나 개선 중. 호이안 등불·미식.",
+  "caution": "2월 초중순은 흐리고 비 올 수 있어요",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 132,
+   "maxManwon": 218,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "휴양",
+   "미식",
+   "문화"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 2,
+  "rank": 7,
+  "city": "시드니",
+  "nameEn": "Sydney",
+  "country": "호주",
+  "countryCode": "AU",
+  "lat": -33.8688,
+  "lng": 151.2093,
+  "scores": {
+   "safety": 23,
+   "weather": 21,
+   "season": 10,
+   "crowd": 9,
+   "cost": 8
+  },
+  "total": 71,
+  "weather": {
+   "highC": 26,
+   "lowC": 19,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "늦여름 약 26/19도.",
+  "why": "늦여름 약 26/19도. 2월 중순~말 시드니 마디그라(통상 2~3월) 퍼레이드.",
+  "caution": "항공비 높음, 비행 약 10시간",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 188,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 7,
+  "tags": [
+   "자연",
+   "축제",
+   "휴양"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 2,
+  "rank": 8,
+  "city": "오키나와",
+  "nameEn": "Okinawa",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 26.2124,
+  "lng": 127.6809,
+  "scores": {
+   "safety": 23,
+   "weather": 18,
+   "season": 6,
+   "crowd": 10,
+   "cost": 13
+  },
+  "total": 70,
+  "weather": {
+   "highC": 19,
+   "lowC": 15,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 19/15도.",
+  "why": "약 19/15도. 1~2월 칸히자쿠라 벚꽃 명소(모토부 등)와 한적한 해변.",
+  "caution": "흐린 날 많아요",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 132,
+   "maxManwon": 218,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "자연",
+   "산책",
+   "휴양"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 2,
+  "rank": 9,
+  "city": "홍콩",
+  "nameEn": "Hong Kong",
+  "country": "홍콩",
+  "countryCode": "HK",
+  "lat": 22.3193,
+  "lng": 114.1694,
+  "scores": {
+   "safety": 23,
+   "weather": 19,
+   "season": 8,
+   "crowd": 7,
+   "cost": 13
+  },
+  "total": 70,
+  "weather": {
+   "highC": 20,
+   "lowC": 15,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 20/15도로 선선하고 비교적 건조해요.",
+  "why": "약 20/15도로 선선하고 비교적 건조해요. 설 연휴 퀵리턴 여행지로 주목됐어요.",
+  "caution": "설 연휴 가격, 중국 춘절 인파",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 132,
+   "maxManwon": 218,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "미식",
+   "쇼핑",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 2,
+  "rank": 10,
+  "city": "괌",
+  "nameEn": "괌",
+  "country": "미국령 괌",
+  "countryCode": "GU",
+  "lat": 0,
+  "lng": 0,
+  "scores": {
+   "safety": 20,
+   "weather": 21,
+   "season": 6,
+   "crowd": 9,
+   "cost": 12
+  },
+  "total": 68,
+  "weather": {
+   "highC": 30,
+   "lowC": 25,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "건기, 약 30/25도 쾌적.",
+  "why": "건기, 약 30/25도 쾌적. 해변·쇼핑.",
+  "caution": "연휴 가격",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 128,
+   "maxManwon": 212,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "휴양",
+   "쇼핑"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 3,
+  "rank": 1,
+  "city": "다낭",
+  "nameEn": "Da Nang",
+  "country": "베트남",
+  "countryCode": "VN",
+  "lat": 16.0544,
+  "lng": 108.2022,
+  "scores": {
+   "safety": 23,
+   "weather": 24,
+   "season": 14,
+   "crowd": 13,
+   "cost": 13
+  },
+  "total": 87,
+  "weather": {
+   "highC": 26,
+   "lowC": 19,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "우기가 끝나 약 26/19도, 비 적고 쾌적해요(중부 베스트 시즌으로 소개).",
+  "why": "우기가 끝나 약 26/19도, 비 적고 쾌적해요(중부 베스트 시즌으로 소개). 호이안·바나힐.",
+  "caution": "늦3월부터 낮 더워짐",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 132,
+   "maxManwon": 218,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "휴양",
+   "문화",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 3,
+  "rank": 2,
+  "city": "제주",
+  "nameEn": "Jeju",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 33.4996,
+  "lng": 126.5312,
+  "scores": {
+   "safety": 25,
+   "weather": 18,
+   "season": 13,
+   "crowd": 12,
+   "cost": 15
+  },
+  "total": 83,
+  "weather": {
+   "highC": 12,
+   "lowC": 5,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 12/5도.",
+  "why": "약 12/5도. 3월 말 유채꽃·벚꽃 개화 시작.",
+  "caution": "바람 강함, 개화는 해마다 변동",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 3,
+  "tags": [
+   "자연",
+   "산책",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 3,
+  "rank": 3,
+  "city": "타이베이",
+  "nameEn": "Taipei",
+  "country": "대만",
+  "countryCode": "TW",
+  "lat": 25.033,
+  "lng": 121.5654,
+  "scores": {
+   "safety": 25,
+   "weather": 17,
+   "season": 12,
+   "crowd": 12,
+   "cost": 15
+  },
+  "total": 81,
+  "weather": {
+   "highC": 20,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 20/14도, 비 오는 날 많음.",
+  "why": "약 20/14도, 비 오는 날 많음. 3월 초 정월대보름 등불 행사(2026년 3월 3일 전후, 장소·일정 확인).",
+  "caution": "우산 필수",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "미식",
+   "문화",
+   "축제"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 3,
+  "rank": 4,
+  "city": "도쿄",
+  "nameEn": "Tokyo",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 35.6762,
+  "lng": 139.6503,
+  "scores": {
+   "safety": 23,
+   "weather": 19,
+   "season": 13,
+   "crowd": 9,
+   "cost": 15
+  },
+  "total": 79,
+  "weather": {
+   "highC": 14,
+   "lowC": 6,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 14/6도, 3월 하순 벚꽃 개화 시작(통상 3월 20일 전후, 해마다 변동).",
+  "why": "약 14/6도, 3월 하순 벚꽃 개화 시작(통상 3월 20일 전후, 해마다 변동).",
+  "caution": "졸업·봄방학 인파, 꽃샘추위",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "산책",
+   "미식",
+   "쇼핑",
+   "문화"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 3,
+  "rank": 5,
+  "city": "후쿠오카",
+  "nameEn": "Fukuoka",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 33.5902,
+  "lng": 130.4017,
+  "scores": {
+   "safety": 23,
+   "weather": 19,
+   "season": 11,
+   "crowd": 11,
+   "cost": 15
+  },
+  "total": 79,
+  "weather": {
+   "highC": 15,
+   "lowC": 6,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 15/6도, 벚꽃 개화 3월 하순.",
+  "why": "약 15/6도, 벚꽃 개화 3월 하순. 짧은 비행(약 1시간 30분).",
+  "caution": "개화 시기 불확실, 일교차",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 3,
+  "tags": [
+   "산책",
+   "미식",
+   "쇼핑"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 3,
+  "rank": 6,
+  "city": "교토",
+  "nameEn": "Kyoto",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 35.0116,
+  "lng": 135.7681,
+  "scores": {
+   "safety": 23,
+   "weather": 19,
+   "season": 11,
+   "crowd": 10,
+   "cost": 15
+  },
+  "total": 78,
+  "weather": {
+   "highC": 14,
+   "lowC": 4,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 14/4도, 3월 초 매화·하순 벚꽃 초입.",
+  "why": "약 14/4도, 3월 초 매화·하순 벚꽃 초입. 사찰 정원.",
+  "caution": "벚꽃 만개는 4월 초라 3월은 이른 편",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "사찰",
+   "산책",
+   "문화"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 3,
+  "rank": 7,
+  "city": "창원(진해)",
+  "nameEn": "창원(진해)",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 0,
+  "lng": 0,
+  "scores": {
+   "safety": 25,
+   "weather": 17,
+   "season": 11,
+   "crowd": 11,
+   "cost": 14
+  },
+  "total": 78,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "진해 군항제(통상 3월 말~4월 초) 벚꽃.",
+  "why": "진해 군항제(통상 3월 말~4월 초) 벚꽃. KTX 연계.",
+  "caution": "주말 극심한 혼잡",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 136,
+   "maxManwon": 224,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 2,
+  "tags": [
+   "축제",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 3,
+  "rank": 8,
+  "city": "푸꾸옥",
+  "nameEn": "푸꾸옥",
+  "country": "베트남",
+  "countryCode": "VN",
+  "lat": 0,
+  "lng": 0,
+  "scores": {
+   "safety": 23,
+   "weather": 22,
+   "season": 8,
+   "crowd": 12,
+   "cost": 11
+  },
+  "total": 76,
+  "weather": {
+   "highC": 31,
+   "lowC": 25,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 31/25도, 건기 후반 맑음.",
+  "why": "약 31/25도, 건기 후반 맑음. 해변.",
+  "caution": "더위 상승",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 124,
+   "maxManwon": 206,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "휴양"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 3,
+  "rank": 9,
+  "city": "세부",
+  "nameEn": "Cebu",
+  "country": "필리핀",
+  "countryCode": "PH",
+  "lat": 10.3157,
+  "lng": 123.8854,
+  "scores": {
+   "safety": 20,
+   "weather": 22,
+   "season": 8,
+   "crowd": 12,
+   "cost": 11
+  },
+  "total": 73,
+  "weather": {
+   "highC": 32,
+   "lowC": 25,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 32/25도 건기, 비 적음.",
+  "why": "약 32/25도 건기, 비 적음. 바다 액티비티.",
+  "caution": "낮 더위",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 124,
+   "maxManwon": 206,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "휴양",
+   "액티비티"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 3,
+  "rank": 10,
+  "city": "시드니",
+  "nameEn": "Sydney",
+  "country": "호주",
+  "countryCode": "AU",
+  "lat": -33.8688,
+  "lng": 151.2093,
+  "scores": {
+   "safety": 23,
+   "weather": 21,
+   "season": 7,
+   "crowd": 11,
+   "cost": 8
+  },
+  "total": 70,
+  "weather": {
+   "highC": 25,
+   "lowC": 18,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "초가을 약 25/18도로 쾌적, 성수기 뒤 안정.",
+  "why": "초가을 약 25/18도로 쾌적, 성수기 뒤 안정.",
+  "caution": "비행 약 10시간",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 188,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 7,
+  "tags": [
+   "자연",
+   "산책",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 4,
+  "rank": 1,
+  "city": "교토",
+  "nameEn": "Kyoto",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 35.0116,
+  "lng": 135.7681,
+  "scores": {
+   "safety": 23,
+   "weather": 24,
+   "season": 19,
+   "crowd": 6,
+   "cost": 15
+  },
+  "total": 87,
+  "weather": {
+   "highC": 19,
+   "lowC": 9,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 19/9도.",
+  "why": "약 19/9도. 벚꽃 만개(통상 3월 말~4월 초). 철학의 길·마루야마 공원.",
+  "caution": "벚꽃 시즌 숙박 폭등·극심한 혼잡",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "사찰",
+   "산책",
+   "축제"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 4,
+  "rank": 2,
+  "city": "도쿄",
+  "nameEn": "Tokyo",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 35.6762,
+  "lng": 139.6503,
+  "scores": {
+   "safety": 23,
+   "weather": 24,
+   "season": 18,
+   "crowd": 7,
+   "cost": 15
+  },
+  "total": 87,
+  "weather": {
+   "highC": 20,
+   "lowC": 11,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 20/11도.",
+  "why": "약 20/11도. 벚꽃 절정(통상 3월 말~4월 초, 해마다 변동). 우에노·메구로가와.",
+  "caution": "숙소·인파",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "산책",
+   "미식",
+   "쇼핑"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 4,
+  "rank": 3,
+  "city": "오사카",
+  "nameEn": "Osaka",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 34.6937,
+  "lng": 135.5023,
+  "scores": {
+   "safety": 23,
+   "weather": 24,
+   "season": 18,
+   "crowd": 7,
+   "cost": 15
+  },
+  "total": 87,
+  "weather": {
+   "highC": 19,
+   "lowC": 10,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 19/10도.",
+  "why": "약 19/10도. 벚꽃(오사카성·조폐국). 미식·USJ.",
+  "caution": "벚꽃 만개 시 혼잡, 4월 말 골든위크 시작(4/29경)",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "미식",
+   "쇼핑",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 4,
+  "rank": 4,
+  "city": "경주",
+  "nameEn": "Gyeongju",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 35.8562,
+  "lng": 129.2247,
+  "scores": {
+   "safety": 25,
+   "weather": 20,
+   "season": 15,
+   "crowd": 12,
+   "cost": 14
+  },
+  "total": 86,
+  "weather": {
+   "highC": 19,
+   "lowC": 8,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 19/8도.",
+  "why": "약 19/8도. 대릉원·보문단지 벚꽃(통상 4월 초). KTX 약 2시간.",
+  "caution": "꽃 절정 주말 극심",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 136,
+   "maxManwon": 224,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 2,
+  "tags": [
+   "산책",
+   "문화",
+   "사찰"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 4,
+  "rank": 5,
+  "city": "제주",
+  "nameEn": "Jeju",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 33.4996,
+  "lng": 126.5312,
+  "scores": {
+   "safety": 25,
+   "weather": 20,
+   "season": 15,
+   "crowd": 11,
+   "cost": 15
+  },
+  "total": 86,
+  "weather": {
+   "highC": 17,
+   "lowC": 10,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 17/10도.",
+  "why": "약 17/10도. 왕벚꽃·유채꽃. 항공 약 1시간 10분.",
+  "caution": "주말 혼잡, 숙박 상승",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 3,
+  "tags": [
+   "자연",
+   "산책",
+   "축제"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 4,
+  "rank": 6,
+  "city": "암스테르담",
+  "nameEn": "Amsterdam",
+  "country": "네덜란드",
+  "countryCode": "NL",
+  "lat": 52.3676,
+  "lng": 4.9041,
+  "scores": {
+   "safety": 25,
+   "weather": 16,
+   "season": 19,
+   "crowd": 9,
+   "cost": 9
+  },
+  "total": 78,
+  "weather": {
+   "highC": 13,
+   "lowC": 5,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 13/5도, 비 약 12일.",
+  "why": "약 13/5도, 비 약 12일. 쾨켄호프 튤립(통상 3월 하순~5월 중순, 만개 4월 중순).",
+  "caution": "쌀쌀·변덕스러운 날씨, 쾨켄호프 혼잡. 입장 일정 확인",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 116,
+   "maxManwon": 194,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "자연",
+   "축제",
+   "전시"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 4,
+  "rank": 7,
+  "city": "리스본",
+  "nameEn": "Lisbon",
+  "country": "포르투갈",
+  "countryCode": "PT",
+  "lat": 38.7223,
+  "lng": -9.1393,
+  "scores": {
+   "safety": 25,
+   "weather": 21,
+   "season": 10,
+   "crowd": 12,
+   "cost": 8
+  },
+  "total": 76,
+  "weather": {
+   "highC": 20,
+   "lowC": 12,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 20/12도, 비 적어졌어요.",
+  "why": "약 20/12도, 비 적어졌어요. 언덕 도시 산책, 트램·에그타르트.",
+  "caution": "직항 제한, 환승 필요",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 188,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "산책",
+   "미식",
+   "문화"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 4,
+  "rank": 8,
+  "city": "타이베이",
+  "nameEn": "Taipei",
+  "country": "대만",
+  "countryCode": "TW",
+  "lat": 25.033,
+  "lng": 121.5654,
+  "scores": {
+   "safety": 25,
+   "weather": 16,
+   "season": 8,
+   "crowd": 12,
+   "cost": 15
+  },
+  "total": 76,
+  "weather": {
+   "highC": 24,
+   "lowC": 17,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 24/17도, 비 많은 달.",
+  "why": "약 24/17도, 비 많은 달.",
+  "caution": "우산 필수",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "미식",
+   "문화"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 4,
+  "rank": 9,
+  "city": "다낭",
+  "nameEn": "Da Nang",
+  "country": "베트남",
+  "countryCode": "VN",
+  "lat": 16.0544,
+  "lng": 108.2022,
+  "scores": {
+   "safety": 23,
+   "weather": 19,
+   "season": 6,
+   "crowd": 12,
+   "cost": 13
+  },
+  "total": 73,
+  "weather": {
+   "highC": 28,
+   "lowC": 21,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 28/21도, 건기.",
+  "why": "약 28/21도, 건기. 해변 시작.",
+  "caution": "낮 더워짐",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 132,
+   "maxManwon": 218,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "휴양",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 4,
+  "rank": 10,
+  "city": "바르셀로나",
+  "nameEn": "Barcelona",
+  "country": "스페인",
+  "countryCode": "ES",
+  "lat": 41.3874,
+  "lng": 2.1686,
+  "scores": {
+   "safety": 23,
+   "weather": 21,
+   "season": 10,
+   "crowd": 10,
+   "cost": 8
+  },
+  "total": 72,
+  "weather": {
+   "highC": 18,
+   "lowC": 10,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 18/10도.",
+  "why": "약 18/10도. 성가족성당·가우디. 4월 말 성조르디(책과 장미의 날) 4/23.",
+  "caution": "소매치기 주의, 환승 필요",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 188,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "문화",
+   "미식",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 5,
+  "rank": 1,
+  "city": "삿포로",
+  "nameEn": "Sapporo",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 43.0618,
+  "lng": 141.3545,
+  "scores": {
+   "safety": 23,
+   "weather": 24,
+   "season": 15,
+   "crowd": 9,
+   "cost": 14
+  },
+  "total": 85,
+  "weather": {
+   "highC": 17,
+   "lowC": 6,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 17/6도.",
+  "why": "약 17/6도. 5월 초중순 벚꽃 늦게 개화, 라일락·한국 대비 선선. (벚꽃 5월 중순까지 소개)",
+  "caution": "골든위크(4/29~5/6경) 혼잡·가격",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 136,
+   "maxManwon": 224,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "자연",
+   "산책",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 5,
+  "rank": 2,
+  "city": "제주",
+  "nameEn": "Jeju",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 33.4996,
+  "lng": 126.5312,
+  "scores": {
+   "safety": 25,
+   "weather": 21,
+   "season": 10,
+   "crowd": 10,
+   "cost": 15
+  },
+  "total": 81,
+  "weather": {
+   "highC": 22,
+   "lowC": 13,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 22/13도, 쾌적.",
+  "why": "약 22/13도, 쾌적. 오름·바다.",
+  "caution": "연휴(5/1·5/5) 혼잡",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 3,
+  "tags": [
+   "자연",
+   "산책",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 5,
+  "rank": 3,
+  "city": "리스본",
+  "nameEn": "Lisbon",
+  "country": "포르투갈",
+  "countryCode": "PT",
+  "lat": 38.7223,
+  "lng": -9.1393,
+  "scores": {
+   "safety": 25,
+   "weather": 22,
+   "season": 10,
+   "crowd": 11,
+   "cost": 8
+  },
+  "total": 76,
+  "weather": {
+   "highC": 22,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 22/14도 쾌적, 비 적음.",
+  "why": "약 22/14도 쾌적, 비 적음. 신트라·카스카이스.",
+  "caution": "환승 필요",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 188,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "산책",
+   "미식",
+   "문화"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 5,
+  "rank": 4,
+  "city": "파리",
+  "nameEn": "Paris",
+  "country": "프랑스",
+  "countryCode": "FR",
+  "lat": 48.8566,
+  "lng": 2.3522,
+  "scores": {
+   "safety": 23,
+   "weather": 21,
+   "season": 14,
+   "crowd": 8,
+   "cost": 10
+  },
+  "total": 76,
+  "weather": {
+   "highC": 20,
+   "lowC": 10,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 20/10도, 비 약 10일.",
+  "why": "약 20/10도, 비 약 10일. 장미·정원, 해가 길어요(일몰 21시경).",
+  "caution": "시내 소매치기, 5월 공휴일 다수",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 120,
+   "maxManwon": 200,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "문화",
+   "전시",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 5,
+  "rank": 5,
+  "city": "프라하",
+  "nameEn": "Prague",
+  "country": "체코",
+  "countryCode": "CZ",
+  "lat": 50.0755,
+  "lng": 14.4378,
+  "scores": {
+   "safety": 25,
+   "weather": 21,
+   "season": 10,
+   "crowd": 10,
+   "cost": 8
+  },
+  "total": 74,
+  "weather": {
+   "highC": 19,
+   "lowC": 9,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 19/9도, 비 중간.",
+  "why": "약 19/9도, 비 중간. 야경·맥주.",
+  "caution": "환승 필요",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 188,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "문화",
+   "산책",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 5,
+  "rank": 6,
+  "city": "두브로브니크",
+  "nameEn": "Dubrovnik",
+  "country": "크로아티아",
+  "countryCode": "HR",
+  "lat": 42.6507,
+  "lng": 18.0944,
+  "scores": {
+   "safety": 25,
+   "weather": 22,
+   "season": 10,
+   "crowd": 10,
+   "cost": 6
+  },
+  "total": 73,
+  "weather": {
+   "highC": 22,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 22/14도, 성수기 직전 한적.",
+  "why": "약 22/14도, 성수기 직전 한적. 성벽·아드리아해.",
+  "caution": "환승 필요",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 104,
+   "maxManwon": 176,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "문화",
+   "자연",
+   "휴양"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 5,
+  "rank": 7,
+  "city": "바르셀로나",
+  "nameEn": "Barcelona",
+  "country": "스페인",
+  "countryCode": "ES",
+  "lat": 41.3874,
+  "lng": 2.1686,
+  "scores": {
+   "safety": 23,
+   "weather": 22,
+   "season": 10,
+   "crowd": 10,
+   "cost": 8
+  },
+  "total": 73,
+  "weather": {
+   "highC": 22,
+   "lowC": 15,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 22/15도, 해변 시즌 직전.",
+  "why": "약 22/15도, 해변 시즌 직전.",
+  "caution": "환승 필요, 소매치기",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 188,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "문화",
+   "미식",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 5,
+  "rank": 8,
+  "city": "인터라켄",
+  "nameEn": "Interlaken",
+  "country": "스위스",
+  "countryCode": "CH",
+  "lat": 46.6863,
+  "lng": 7.8632,
+  "scores": {
+   "safety": 25,
+   "weather": 19,
+   "season": 11,
+   "crowd": 10,
+   "cost": 8
+  },
+  "total": 73,
+  "weather": {
+   "highC": 17,
+   "lowC": 6,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 17/6도, 비 많은 달.",
+  "why": "약 17/6도, 비 많은 달. 알프스 눈·초록 전환.",
+  "caution": "일부 산악 교통 제한",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 188,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "자연",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 5,
+  "rank": 9,
+  "city": "로마",
+  "nameEn": "Rome",
+  "country": "이탈리아",
+  "countryCode": "IT",
+  "lat": 41.9028,
+  "lng": 12.4964,
+  "scores": {
+   "safety": 23,
+   "weather": 21,
+   "season": 8,
+   "crowd": 9,
+   "cost": 9
+  },
+  "total": 70,
+  "weather": {
+   "highC": 23,
+   "lowC": 13,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 23/13도, 일조 길고 쾌적(직항 있음).",
+  "why": "약 23/13도, 일조 길고 쾌적(직항 있음).",
+  "caution": "관광객 증가",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 116,
+   "maxManwon": 194,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "문화",
+   "미식",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 5,
+  "rank": 10,
+  "city": "발리",
+  "nameEn": "Bali",
+  "country": "인도네시아",
+  "countryCode": "ID",
+  "lat": -8.4095,
+  "lng": 115.1889,
+  "scores": {
+   "safety": 20,
+   "weather": 21,
+   "season": 5,
+   "crowd": 11,
+   "cost": 10
+  },
+  "total": 67,
+  "weather": {
+   "highC": 31,
+   "lowC": 23,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "건기 시작, 약 31/23도.",
+  "why": "건기 시작, 약 31/23도. 풀빌라·서핑.",
+  "caution": "중부 칼리만탄 특별여행주의보 이력(발리와 무관, 지역 확인)",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 120,
+   "maxManwon": 200,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "휴양",
+   "액티비티"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 6,
+  "rank": 1,
+  "city": "삿포로",
+  "nameEn": "Sapporo",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 43.0618,
+  "lng": 141.3545,
+  "scores": {
+   "safety": 23,
+   "weather": 24,
+   "season": 15,
+   "crowd": 12,
+   "cost": 14
+  },
+  "total": 88,
+  "weather": {
+   "highC": 22,
+   "lowC": 13,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 22/13도, 장마 없음.",
+  "why": "약 22/13도, 장마 없음. 요사코이 소란 축제(통상 6월 초). 라벤더는 7월.",
+  "caution": "일본 본토는 장마, 홋카이도는 쾌적",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 136,
+   "maxManwon": 224,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "자연",
+   "축제",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 6,
+  "rank": 2,
+  "city": "인터라켄",
+  "nameEn": "Interlaken",
+  "country": "스위스",
+  "countryCode": "CH",
+  "lat": 46.6863,
+  "lng": 7.8632,
+  "scores": {
+   "safety": 25,
+   "weather": 23,
+   "season": 16,
+   "crowd": 8,
+   "cost": 8
+  },
+  "total": 80,
+  "weather": {
+   "highC": 22,
+   "lowC": 11,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 22/11도.",
+  "why": "약 22/11도. 알프스 야생화, 해가 길어요(일몰 21시경).",
+  "caution": "환승 필요, 한국 여름 성수기 직전",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 188,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "자연",
+   "산책",
+   "액티비티"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 6,
+  "rank": 3,
+  "city": "레이캬비크",
+  "nameEn": "Reykjavik",
+  "country": "아이슬란드",
+  "countryCode": "IS",
+  "lat": 64.1466,
+  "lng": -21.9426,
+  "scores": {
+   "safety": 25,
+   "weather": 21,
+   "season": 18,
+   "crowd": 9,
+   "cost": 6
+  },
+  "total": 79,
+  "weather": {
+   "highC": 13,
+   "lowC": 8,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 13/8도, 백야(일몰 23시 이후).",
+  "why": "약 13/8도, 백야(일몰 23시 이후). 고래·퍼핀 투어.",
+  "caution": "환승 필요, 바람과 추위",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 104,
+   "maxManwon": 176,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 7,
+  "tags": [
+   "자연",
+   "액티비티"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 6,
+  "rank": 4,
+  "city": "울란바토르",
+  "nameEn": "울란바토르",
+  "country": "몽골",
+  "countryCode": "MN",
+  "lat": 0,
+  "lng": 0,
+  "scores": {
+   "safety": 23,
+   "weather": 20,
+   "season": 13,
+   "crowd": 10,
+   "cost": 12
+  },
+  "total": 78,
+  "weather": {
+   "highC": 22,
+   "lowC": 9,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 22/9도.",
+  "why": "약 22/9도. 초원·별. 7월 나담 직전.",
+  "caution": "일교차, 현지 이동 거칠어요",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 128,
+   "maxManwon": 212,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "자연",
+   "액티비티"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 6,
+  "rank": 5,
+  "city": "리스본",
+  "nameEn": "Lisbon",
+  "country": "포르투갈",
+  "countryCode": "PT",
+  "lat": 38.7223,
+  "lng": -9.1393,
+  "scores": {
+   "safety": 25,
+   "weather": 21,
+   "season": 14,
+   "crowd": 9,
+   "cost": 8
+  },
+  "total": 77,
+  "weather": {
+   "highC": 26,
+   "lowC": 16,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 26/16도, 맑아요.",
+  "why": "약 26/16도, 맑아요. 성 안토니오 축제(6/12~13 전후).",
+  "caution": "축제 기간 혼잡",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 188,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "축제",
+   "산책",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 6,
+  "rank": 6,
+  "city": "파리",
+  "nameEn": "Paris",
+  "country": "프랑스",
+  "countryCode": "FR",
+  "lat": 48.8566,
+  "lng": 2.3522,
+  "scores": {
+   "safety": 23,
+   "weather": 21,
+   "season": 12,
+   "crowd": 8,
+   "cost": 10
+  },
+  "total": 74,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 24/14도.",
+  "why": "약 24/14도. 음악축제(6/21).",
+  "caution": "소매치기, 파업 가능성",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 120,
+   "maxManwon": 200,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "문화",
+   "전시",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 6,
+  "rank": 7,
+  "city": "프라하",
+  "nameEn": "Prague",
+  "country": "체코",
+  "countryCode": "CZ",
+  "lat": 50.0755,
+  "lng": 14.4378,
+  "scores": {
+   "safety": 25,
+   "weather": 20,
+   "season": 10,
+   "crowd": 9,
+   "cost": 8
+  },
+  "total": 72,
+  "weather": {
+   "highC": 23,
+   "lowC": 13,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 23/13도.",
+  "why": "약 23/13도. 해가 길고 야외 카페.",
+  "caution": "일부 소나기",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 188,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "문화",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 6,
+  "rank": 8,
+  "city": "발리",
+  "nameEn": "Bali",
+  "country": "인도네시아",
+  "countryCode": "ID",
+  "lat": -8.4095,
+  "lng": 115.1889,
+  "scores": {
+   "safety": 20,
+   "weather": 21,
+   "season": 10,
+   "crowd": 10,
+   "cost": 10
+  },
+  "total": 71,
+  "weather": {
+   "highC": 30,
+   "lowC": 23,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "건기, 약 30/23도, 비 적음.",
+  "why": "건기, 약 30/23도, 비 적음.",
+  "caution": "7~8월 성수기 직전",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 120,
+   "maxManwon": 200,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "휴양",
+   "액티비티"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 6,
+  "rank": 9,
+  "city": "다낭",
+  "nameEn": "Da Nang",
+  "country": "베트남",
+  "countryCode": "VN",
+  "lat": 16.0544,
+  "lng": 108.2022,
+  "scores": {
+   "safety": 23,
+   "weather": 17,
+   "season": 6,
+   "crowd": 9,
+   "cost": 13
+  },
+  "total": 68,
+  "weather": {
+   "highC": 33,
+   "lowC": 25,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "건기, 약 33/25도로 덥지만 비 적음.",
+  "why": "건기, 약 33/25도로 덥지만 비 적음. 해수욕.",
+  "caution": "폭염",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 132,
+   "maxManwon": 218,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 5,
+  "tags": [
+   "휴양"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 6,
+  "rank": 10,
+  "city": "두브로브니크",
+  "nameEn": "Dubrovnik",
+  "country": "크로아티아",
+  "countryCode": "HR",
+  "lat": 42.6507,
+  "lng": 18.0944,
+  "scores": {
+   "safety": 25,
+   "weather": 21,
+   "season": 8,
+   "crowd": 8,
+   "cost": 6
+  },
+  "total": 68,
+  "weather": {
+   "highC": 26,
+   "lowC": 18,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "약 26/18도.",
+  "why": "약 26/18도. 해수욕 시작.",
+  "caution": "관광객 증가",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 104,
+   "maxManwon": 176,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "자연",
+   "휴양"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 11,
+  "rank": 1,
+  "city": "후쿠오카·구마모토",
+  "nameEn": "Fukuoka",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 33.5902,
+  "lng": 130.4017,
+  "scores": {
+   "safety": 25,
+   "weather": 23,
+   "season": 17,
+   "crowd": 9,
+   "cost": 15
+  },
+  "total": 89,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "낮 약 18도로 걷기 좋아요(다음 확인).",
+  "why": "낮 약 18도로 걷기 좋아요(다음 확인). 11월 중순부터 단풍이 들어요. 부산에서도 직항이 있어요.",
+  "caution": "주말에 숙소가 빨리 차요.",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 140,
+   "maxManwon": 230,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 2,
+  "tags": [
+   "미식",
+   "산책",
+   "쇼핑"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 11,
+  "rank": 2,
+  "city": "교토",
+  "nameEn": "Kyoto",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 35.0116,
+  "lng": 135.7681,
+  "scores": {
+   "safety": 25,
+   "weather": 23,
+   "season": 20,
+   "crowd": 6,
+   "cost": 14
+  },
+  "total": 88,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "낮 약 17도, 아라시야마 11월 13일·천룡사 11월 18일·동복사 11월 22일부터 절정으로 예보됐어요(2026 예보 확인).",
+  "why": "낮 약 17도, 아라시야마 11월 13일·천룡사 11월 18일·동복사 11월 22일부터 절정으로 예보됐어요(2026 예보 확인). 시내 단풍 전체는 12월 11일로 늦어요.",
+  "caution": "단풍 절정 주말은 극심하게 붐벼요. 숙소는 일찍 예약하세요.",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 136,
+   "maxManwon": 224,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 3,
+  "tags": [
+   "사찰",
+   "문화",
+   "산책",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 11,
+  "rank": 3,
+  "city": "도쿄",
+  "nameEn": "Tokyo",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 35.6762,
+  "lng": 139.6503,
+  "scores": {
+   "safety": 25,
+   "weather": 22,
+   "season": 18,
+   "crowd": 8,
+   "cost": 14
+  },
+  "total": 87,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "낮 약 17~18도, 도쿄 단풍은 11월 28~29일 절정 예보예요(확인).",
+  "why": "낮 약 17~18도, 도쿄 단풍은 11월 28~29일 절정 예보예요(확인). 은행나무 11월 26일경이에요.",
+  "caution": "절정이 11월 말이라 일정 맞추기가 어려워요.",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 136,
+   "maxManwon": 224,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 3,
+  "tags": [
+   "산책",
+   "전시",
+   "쇼핑",
+   "미식"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 11,
+  "rank": 4,
+  "city": "오사카",
+  "nameEn": "Osaka",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 34.6937,
+  "lng": 135.5023,
+  "scores": {
+   "safety": 25,
+   "weather": 22,
+   "season": 18,
+   "crowd": 7,
+   "cost": 14
+  },
+  "total": 86,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "낮 약 18도, 11월 중순~하순이 단풍 절정이에요(다음 확인).",
+  "why": "낮 약 18도, 11월 중순~하순이 단풍 절정이에요(다음 확인). 근교 교토·나라와 연계가 좋아요.",
+  "caution": "주말 혼잡, 일본 연휴(11/3, 11/23)가 있어요.",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 136,
+   "maxManwon": 224,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 3,
+  "tags": [
+   "미식",
+   "쇼핑",
+   "문화"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 11,
+  "rank": 5,
+  "city": "치앙마이",
+  "nameEn": "Chiang Mai",
+  "country": "태국",
+  "countryCode": "TH",
+  "lat": 18.7883,
+  "lng": 98.9853,
+  "scores": {
+   "safety": 25,
+   "weather": 24,
+   "season": 17,
+   "crowd": 7,
+   "cost": 12
+  },
+  "total": 85,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "낮 약 29~30도, 아침저녁은 선선해요(~).",
+  "why": "낮 약 29~30도, 아침저녁은 선선해요(~). 이 펭 풍등 축제가 11월 보름 즈음 열려요(확인).",
+  "caution": "축제 기간 숙소가 오르고 일부 지역은 대기질이 나빠지는 건 1~3월이에요(~).",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 128,
+   "maxManwon": 212,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "축제",
+   "문화",
+   "자연"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 11,
+  "rank": 6,
+  "city": "방콕",
+  "nameEn": "Bangkok",
+  "country": "태국",
+  "countryCode": "TH",
+  "lat": 13.7563,
+  "lng": 100.5018,
+  "scores": {
+   "safety": 25,
+   "weather": 20,
+   "season": 18,
+   "crowd": 7,
+   "cost": 14
+  },
+  "total": 84,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "11월부터 건기, 낮 약 32도예요(~).",
+  "why": "11월부터 건기, 낮 약 32도예요(~). 로이 끄라통 축제(2026년은 11월 24일경, 음력 12월 보름)가 있어요(다음·스카이스캐너 확인).",
+  "caution": "한낮은 덥고 연말 성수기에 가까워요. 태국 일부 지역은 특별여행주의보 연장 보도가 있어 확인이 필요해요.",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 136,
+   "maxManwon": 224,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "축제",
+   "미식",
+   "문화",
+   "쇼핑"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 11,
+  "rank": 7,
+  "city": "홍콩",
+  "nameEn": "Hong Kong",
+  "country": "홍콩",
+  "countryCode": "HK",
+  "lat": 22.3193,
+  "lng": 114.1694,
+  "scores": {
+   "safety": 25,
+   "weather": 24,
+   "season": 11,
+   "crowd": 10,
+   "cost": 13
+  },
+  "total": 83,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "낮 약 24~25도, 건조하고 맑아요(~).",
+  "why": "낮 약 24~25도, 건조하고 맑아요(~). 가장 쾌적한 달 중 하나예요.",
+  "caution": "대형 컨벤션 기간 숙소 가격이 올라요.",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 132,
+   "maxManwon": 218,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 3,
+  "tags": [
+   "미식",
+   "쇼핑",
+   "전시"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 11,
+  "rank": 8,
+  "city": "타이베이",
+  "nameEn": "Taipei",
+  "country": "대만",
+  "countryCode": "TW",
+  "lat": 25.033,
+  "lng": 121.5654,
+  "scores": {
+   "safety": 25,
+   "weather": 20,
+   "season": 10,
+   "crowd": 10,
+   "cost": 14
+  },
+  "total": 79,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "낮 약 25도로 쾌적해요(~).",
+  "why": "낮 약 25도로 쾌적해요(~). 야시장·온천이 좋아요.",
+  "caution": "동북 계절풍으로 비가 올 수 있어요.",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 136,
+   "maxManwon": 224,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 3,
+  "tags": [
+   "미식",
+   "문화",
+   "쇼핑"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 11,
+  "rank": 9,
+  "city": "괌·사이판",
+  "nameEn": "괌·사이판",
+  "country": "미국령·북마리아나",
+  "countryCode": "GU",
+  "lat": 0,
+  "lng": 0,
+  "scores": {
+   "safety": 23,
+   "weather": 20,
+   "season": 10,
+   "crowd": 10,
+   "cost": 14
+  },
+  "total": 77,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "11월부터 건기 시작, 낮 약 30도예요(~).",
+  "why": "11월부터 건기 시작, 낮 약 30도예요(~). 직항 약 4시간 반이에요(~).",
+  "caution": "11월 초는 아직 우기 흔적이 있어요. 괌은 ESTA 필요해요.",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 136,
+   "maxManwon": 224,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 4,
+  "tags": [
+   "휴양",
+   "액티비티"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ },
+ {
+  "month": 11,
+  "rank": 10,
+  "city": "시드니",
+  "nameEn": "Sydney",
+  "country": "호주",
+  "countryCode": "AU",
+  "lat": -33.8688,
+  "lng": 151.2093,
+  "scores": {
+   "safety": 25,
+   "weather": 22,
+   "season": 11,
+   "crowd": 10,
+   "cost": 9
+  },
+  "total": 77,
+  "weather": {
+   "highC": 24,
+   "lowC": 14,
+   "rainDays": 5,
+   "source": "픽스처 값"
+  },
+  "highlight": "남반구 봄 말, 낮 약 24도예요(스카이스캐너 확인: 여름 피크보다 덜 붐벼요).",
+  "why": "남반구 봄 말, 낮 약 24도예요(스카이스캐너 확인: 여름 피크보다 덜 붐벼요).",
+  "caution": "직항 약 10시간이에요(~).",
+  "safety": {
+   "level": "여행유의 (픽스처)",
+   "note": "픽스처 값이에요",
+   "asOf": "2026-11-01",
+   "hazard": "계절 위험 정보는 실제 자료로 바뀌어요"
+  },
+  "cost": {
+   "minManwon": 116,
+   "maxManwon": 194,
+   "basis": "항공·숙박 4박 기준 (픽스처 값)"
+  },
+  "days": 6,
+  "tags": [
+   "자연",
+   "문화",
+   "산책"
+  ],
+  "sources": [
+   {
+    "title": "기후 자료 (예시)",
+    "url": "https://example.com/climate",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 해외안전여행 (예시)",
+    "url": "https://www.0404.go.kr/",
+    "kind": "advisory"
+   },
+   {
+    "title": "계절 볼거리 (예시)",
+    "url": "https://example.com/season",
+    "kind": "season"
+   }
+  ],
+  "fixture": true
+ }
+]

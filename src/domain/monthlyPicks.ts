@@ -1,0 +1,90 @@
+/**
+ * 월별 추천 여행지 TOP 10 (100점 만점). 자료는 `monthlyPicks.json`에 있고, 읽을 때 검사해서 잘못된 줄은 버려요.
+ * 점수 기준: 안전 25 · 날씨 25 · 시기 볼거리 20 · 혼잡·가격 15 · 평균 여행경비 15.
+ */
+import { z } from 'zod';
+import raw from './monthlyPicks.json';
+
+export const SCORE_MAX = { safety: 25, weather: 25, season: 20, crowd: 15, cost: 15 } as const;
+export type ScoreKey = keyof typeof SCORE_MAX;
+export const SCORE_KEYS = ['safety', 'weather', 'season', 'crowd', 'cost'] as const satisfies readonly ScoreKey[];
+export const SCORE_LABEL: Record<ScoreKey, string> = { safety: '안전', weather: '날씨', season: '시기 볼거리', crowd: '혼잡·가격', cost: '평균 여행경비' };
+
+export const SOURCE_KINDS = ['climate', 'advisory', 'season', 'cost', 'agency'] as const;
+export type SourceKind = (typeof SOURCE_KINDS)[number];
+export const SOURCE_KIND_LABEL: Record<SourceKind, string> = { climate: '기후', advisory: '여행경보', season: '시기·볼거리', cost: '경비', agency: '관광청·기관' };
+
+const part = (max: number) => z.number().int().min(0).max(max);
+const text = z.string().trim().min(1);
+
+const pickSchema = z
+  .object({
+    month: z.number().int().min(1).max(12),
+    rank: z.number().int().min(1),
+    city: text,
+    nameEn: z.string(),
+    country: text,
+    countryCode: z.string(),
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+    scores: z.object({ safety: part(25), weather: part(25), season: part(20), crowd: part(15), cost: part(15) }),
+    total: z.number().int().min(0).max(100),
+    weather: z.object({ highC: z.number(), lowC: z.number(), rainDays: z.number().optional(), rainMm: z.number().optional(), source: z.string() }),
+    highlight: text,
+    why: text,
+    caution: z.string(),
+    safety: z.object({ level: text, note: z.string().optional(), asOf: z.string(), hazard: z.string().optional() }),
+    cost: z.object({ minManwon: z.number().min(0), maxManwon: z.number().min(0), basis: z.string() }),
+    days: z.number().int().min(1).max(60),
+    tags: z.array(z.string()),
+    sources: z.array(z.object({ title: text, url: z.url({ protocol: /^https$/ }), kind: z.enum(SOURCE_KINDS) })),
+    fixture: z.boolean().optional(),
+  })
+  .refine((pick) => pick.total === SCORE_KEYS.reduce((sum, key) => sum + pick.scores[key], 0), { message: 'total은 다섯 점수의 합이어야 해요' })
+  .refine((pick) => pick.cost.minManwon <= pick.cost.maxManwon, { message: '경비 범위가 거꾸로예요' });
+
+export type MonthlyPick = Omit<z.infer<typeof pickSchema>, 'fixture'> & { fixture?: boolean };
+
+/** 잘못된 줄은 버리고, 달마다 점수 높은 순(같으면 원래 순위)으로 정렬해 순위를 1..n으로 다시 매겨요. 앱이 멈추지 않아요. */
+export function parseMonthlyPicks(input: unknown): MonthlyPick[] {
+  if (!Array.isArray(input)) return [];
+  const valid: MonthlyPick[] = [];
+  const seen = new Set<string>();
+  for (const row of input as unknown[]) {
+    const parsed = pickSchema.safeParse(row);
+    if (!parsed.success) continue;
+    const key = `${parsed.data.month}:${parsed.data.city}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    valid.push(parsed.data);
+  }
+  const out: MonthlyPick[] = [];
+  for (let month = 1; month <= 12; month += 1) {
+    const list = valid
+      .filter((pick) => pick.month === month)
+      .sort((a, b) => b.total - a.total || a.rank - b.rank)
+      .slice(0, 10);
+    list.forEach((pick, index) => out.push({ ...pick, rank: index + 1 }));
+  }
+  return out;
+}
+
+export const MONTHLY_PICKS: readonly MonthlyPick[] = parseMonthlyPicks(raw);
+
+export function picksForMonth(month: number, picks: readonly MonthlyPick[] = MONTHLY_PICKS): MonthlyPick[] {
+  return picks.filter((pick) => pick.month === month);
+}
+
+/** 도시마다 점수가 가장 높은 달의 한 줄만 모아 점수순으로 (전체 보기) */
+export function bestPerCity(picks: readonly MonthlyPick[] = MONTHLY_PICKS): MonthlyPick[] {
+  const best = new Map<string, MonthlyPick>();
+  for (const pick of picks) {
+    const current = best.get(pick.city);
+    if (!current || pick.total > current.total) best.set(pick.city, pick);
+  }
+  return [...best.values()].sort((a, b) => b.total - a.total || a.city.localeCompare(b.city, 'ko'));
+}
+
+export function monthsOfCity(city: string, picks: readonly MonthlyPick[] = MONTHLY_PICKS): number[] {
+  return picks.filter((pick) => pick.city === city).map((pick) => pick.month);
+}

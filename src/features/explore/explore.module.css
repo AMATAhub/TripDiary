@@ -53,53 +53,124 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ───── 여행지 카드 ───── */
-.dest {
+/* ───── 월별 추천 TOP 10 ───── */
+.picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: var(--gap-card);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pick {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 10px;
   min-width: 0;
-  overflow: hidden;
+  padding: var(--pad-card);
   border-radius: var(--radius-card);
   background: var(--glass-card);
   color: var(--ink-2);
 }
-.destCover {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  background: var(--solid-card);
+.rank {
+  font-size: var(--fs-display-2);
+  line-height: 1;
+  color: var(--pink-ink);
+  font-variant-numeric: tabular-nums;
 }
-.destCover > span:first-child {
-  position: absolute;
-  inset: 0;
-}
-.destSample {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-}
-.destBody {
+.pickMain {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  flex: 1;
-  padding: 14px var(--pad-card) var(--pad-card);
+  min-width: 0;
+}
+.pickHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pickName {
+  min-width: 0;
 }
 .destCity {
   font-size: var(--fs-display-3);
   line-height: 1.1;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .destCountry {
   font-size: 12px;
   color: var(--muted);
 }
+.total {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  flex: none;
+  margin: 0;
+  color: var(--ink);
+}
+.totalNum {
+  font-size: var(--fs-number);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.totalUnit {
+  font-size: 13px;
+  font-weight: 700;
+}
+.stack {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+}
+.stackCell {
+  position: relative;
+  flex-basis: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgb(127 127 127 / 0.28);
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--pink-ink);
+}
 .destSummary {
   font-size: 13px;
   line-height: 1.5;
 }
-.destAction {
+.cost {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pickActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: auto;
+}
+/* 카드 어디를 눌러도 열리도록 "점수 자세히" 버튼이 카드를 덮어요 (키보드 초점은 이 버튼 하나) */
+.pickActions .detailBtn {
+  position: static;
+}
+.detailBtn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+.detailBtn:focus-visible::after {
+  box-shadow: var(--focus-ring);
+}
+.destAction {
+  position: relative;
+  z-index: 1;
 }
 .chips {
   display: flex;
@@ -110,6 +181,87 @@
   font-size: var(--fs-label);
   font-weight: 600;
   color: var(--muted);
+}
+
+/* ───── 점수 자세히 대화상자 ───── */
+.detail {
+  display: grid;
+  gap: 16px;
+}
+.detailLead {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.detailLead strong {
+  color: var(--ink);
+}
+.criteria {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.criterionHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.criterionScore {
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  height: 8px;
+  margin: 4px 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgb(127 127 127 / 0.28);
+}
+.reason {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.detailHead {
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.sourceGroup {
+  margin-top: 6px;
+}
+.sources {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sourceLink {
+  display: inline-block;
+  min-height: 32px;
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--pink-ink);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.footnote {
+  padding: 10px 12px;
+  border-radius: var(--radius-field);
+  background: var(--glass-chip);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.footnote strong {
+  margin-right: 6px;
+  color: var(--ink);
 }
 
 /* ───── 내가 공유한 일정 ───── */
