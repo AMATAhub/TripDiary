@@ -12,6 +12,7 @@ import styles from './settings.module.css';
 
 function StorageCard() {
   const state = useAppState();
+  const cloud = useCloudStatus();
   const [persisted, setPersisted] = useState<boolean | null>(state.storage.persisted);
   const [asking, setAsking] = useState(false);
   const [refused, setRefused] = useState(false);
@@ -55,7 +56,7 @@ function StorageCard() {
     <Card labelledBy="set-storage">
       <CardHead icon={HardDrive} title="저장 상태" id="set-storage" right={<Chip variant={durable ? 'light' : 'warn'}>{durable ? '이 기기에 저장' : '임시 저장'}</Chip>} />
       <div className={styles.stack}>
-        <Row title="저장소" desc={durable ? '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 서버로 보내지 않아요.' : '기기 저장소를 쓸 수 없어서 이 탭을 닫으면 기록이 사라져요. 기록 내려받기로 보관해 두세요.'} />
+        <Row title="저장소" desc={durable ? (cloud.enabled ? '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 로그인해서 여행 기록은 클라우드에도 저절로 올려요. 사진 파일과 설정은 이 기기에만 있어요.' : '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 서버로 보내지 않아요.') : '기기 저장소를 쓸 수 없어서 이 탭을 닫으면 기록이 사라져요. 기록 내려받기로 보관해 두세요.'} />
         <hr className={styles.divider} />
         <Row
           title="오래 보관"

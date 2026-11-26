@@ -67,7 +67,7 @@ test.describe('여행 만들기 (F09·F11)', () => {
     await openWith(page, 0, '/explore');
     await page.getByRole('button', { name: /이곳으로 여행 계획 만들기/ }).or(page.getByRole('link', { name: /이곳으로 여행 계획 만들기/ })).first().click();
     await page.waitForURL(/\/trips\/new\?city=/);
-    await expect(page.getByRole('list', { name: '고른 여행지' })).toContainText(/교토|도쿄|오사카|타이베이|방콕|시드니/);
+    await expect(page.getByRole('list', { name: '고른 여행지' }).getByRole('listitem')).not.toHaveCount(0);
   });
 });
 
@@ -177,14 +177,14 @@ test.describe('다이어리 (F26·F27·F29)', () => {
 });
 
 test.describe('탐색 (F31)', () => {
-  test('F31: 월 칩을 고르면 그 달에 좋은 여행지를 보여 주고, 정보가 없는 달은 준비 중이라고 말해요', async ({ page }) => {
+  test('F31: 월 칩을 고르면 그 달의 추천 TOP 10을 보여 주고, 정보가 없는 달은 준비 중이라고 말해요', async ({ page }) => {
     await openWith(page, 0, '/explore');
     await page.getByRole('button', { name: '11월' }).click();
-    await expect(page.getByRole('heading', { name: /11월에 좋은 여행지/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /11월 추천 TOP 10/ })).toBeVisible();
     await expect(page.getByRole('main')).toContainText('교토');
     await page.getByRole('button', { name: '6월' }).click();
     await expect(page.getByRole('main')).toContainText(/6월/);
-    await expect(page.getByRole('main')).toContainText('샘플 정보');
+    await expect(page.getByRole('main')).toContainText('참고 정보 · 출처');
   });
 });
 

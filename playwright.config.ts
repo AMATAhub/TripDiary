@@ -8,6 +8,8 @@ const OUT_DIR = PORT === 4173 ? 'dist' : `.e2e/${PORT}`;
 export default defineConfig({
   testDir: 'tests/e2e',
   testMatch: '**/*.spec.ts',
+  // 클라우드 빌드 전용 spec은 playwright.cloud.config.ts(npm run e2e:cloud)가 따로 돌려요. 이 설정의 빌드는 환경변수 없는 로컬 전용이에요.
+  testIgnore: '**/*.cloud.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,

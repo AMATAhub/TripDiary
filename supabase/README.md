@@ -30,6 +30,7 @@
 | `0001_init.sql` | `profiles`, `trips`(여행 묶음 JSONB + `rev` + `deleted_at` 묘비), `photos`(메타), `shared_itineraries`, `blocks`, `reports`, `saved_shared`, `shared_copies` + 모든 테이블 RLS + `push_trip()` |
 | `0002_shared_rpc.sql` | `list_public_shared()`, `get_shared_by_token()`, `publish_shared()`, `copy_shared()` |
 | `0003_storage_account.sql` | 비공개 Storage 버킷 `photos` + 경로 정책(`<auth.uid()>/…`), `remaining_photo_objects()`, `delete_my_account()` |
+| `0004_lock_trigger_fn.sql` | 가입 트리거 함수 `handle_new_user()`의 API 실행 권한 회수 |
 | `0004_lock_trigger_fn.sql` | 가입 트리거 함수 `handle_new_user()`의 API 실행 권한 회수(보안 점검 지적) |
 
 **Supabase CLI**
@@ -114,3 +115,13 @@ VITE_SUPABASE_ANON_KEY=<anon(public) 키>
   같은 항목이 양쪽에서 다르게 바뀐 경우만 사용자에게 고르게 해요.
 - 서버에 행이 없으면 삭제로 보지 않아요(빈 서버로 기기 기록을 덮어쓰지 않아요). 삭제는 `deleted_at` 묘비로만 전해져요.
 - 다른 계정으로 로그인하면 동기화를 멈추고 이 기기의 기록을 새 계정에도 올릴지 물어요. 아무것도 지우지 않아요.
+
+## 7. 클라우드 빌드 시험
+
+- 단위 테스트: `tests/unit/data/sync.test.ts`(충돌 규칙), `tests/unit/data/syncSchema.test.ts`(지금의 Trip 스키마 왕복 — Place.local·address 등, 실제 어댑터 `SupabaseRemoteTrips`).
+- 브라우저 테스트: `npm run e2e:cloud` (`playwright.cloud.config.ts`). 가짜 주소 `https://example-test.supabase.co`와 가짜 공개 키로 따로 빌드하고(포트 = `E2E_PORT` + 100, 폴더 `.e2e/cloud-<포트>`),
+  서버 응답은 `tests/e2e/cloud-mock.ts`가 `page.route`로 흉내 내요. 실제 프로젝트에 요청하지 않고, 계정·메일도 만들지 않아요.
+  spec 파일 이름은 `*.cloud.spec.ts` — 기본 설정(`npm run e2e`, 로컬 전용 빌드)은 이 파일들을 건너뛰어요.
+- 실제 프로젝트로 직접 볼 때: `VITE_SUPABASE_URL=… VITE_SUPABASE_ANON_KEY=… npx vite build --outDir <폴더>` 후 `npx vite preview --outDir <폴더>`.
+  값은 명령줄로만 넘기고 `src/`·테스트에 적지 않아요(`tests/unit/security/staticScan.test.ts`가 실제 프로젝트 주소를 막아요).
+

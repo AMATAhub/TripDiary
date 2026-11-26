@@ -9,49 +9,16 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { AuthError, Session, SupabaseClient } from '@supabase/supabase-js';
 import { getSupabase } from './client';
+import { type AuthState, type AuthUser, getAuthState, setAuthState, subscribeAuth } from './authState';
 import { authRedirectUrl, isCloudConfigured } from './config';
 
-export type AuthStatus = 'disabled' | 'loading' | 'signed-out' | 'signed-in';
-
-export interface AuthUser {
-  id: string;
-  email: string | null;
-}
-
-export interface AuthState {
-  status: AuthStatus;
-  user: AuthUser | null;
-  /** 비밀번호 재설정 메일 링크로 들어와서 새 비밀번호를 정해야 하는 상태 */
-  recovery: boolean;
-  /** 인증 링크(메일)를 처리하지 못했을 때의 안내 */
-  linkError: string | null;
-}
+export type { AuthState, AuthStatus, AuthUser } from './authState';
+export { getAuthState, subscribeAuth } from './authState';
 
 export type AuthResult = { ok: true; message: string } | { ok: false; error: string };
 
-// ───────────── 상태 저장소 ─────────────
-
-let state: AuthState = {
-  status: isCloudConfigured() ? 'loading' : 'disabled',
-  user: null,
-  recovery: false,
-  linkError: null,
-};
-const listeners = new Set<() => void>();
-
-function setState(patch: Partial<AuthState>): void {
-  state = { ...state, ...patch };
-  listeners.forEach((listener) => listener());
-}
-
-export function getAuthState(): AuthState {
-  return state;
-}
-
-export function subscribeAuth(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+const state = (): AuthState => getAuthState();
+const setState = setAuthState;
 
 function toUser(session: Session | null): AuthUser | null {
   if (!session?.user) return null;
@@ -71,6 +38,22 @@ function readLinkError(): string | null {
   if (!code) return null;
   if (/expired|otp_expired/i.test(code)) return '인증 링크가 만료됐어요. 이 화면에서 메일을 다시 요청해 주세요.';
   return '인증 링크를 처리하지 못했어요. 같은 브라우저의 로그인 화면에서 메일을 다시 요청해 주세요.';
+}
+
+/**
+ * 메일 링크(?code=…)로 들어왔는데 세션이 없으면: 메일을 요청한 브라우저가 아니라서(PKCE 확인 값이 없음) SDK가 링크를 쓰지 못한 거예요.
+ * 가입 확인은 서버에서 이미 끝났을 수 있어서 로그인을 안내하고, 재설정은 같은 브라우저에서 다시 요청하게 해요.
+ * 다시 불러와도 같은 안내가 뜨지 않게 주소에서 code를 지워요.
+ */
+function unusedCodeError(recovery: boolean): string | null {
+  if (typeof window === 'undefined') return null;
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('code')) return null;
+  url.searchParams.delete('code');
+  window.history.replaceState(window.history.state, '', url.toString());
+  return recovery
+    ? '재설정 링크는 메일을 요청한 브라우저에서 열어야 해요. 이 화면에서 메일을 다시 요청해 주세요.'
+    : '이 브라우저에서는 메일 링크로 바로 로그인하지 못했어요. 이메일 인증은 끝났을 수 있으니 여기서 로그인해 주세요.';
 }
 
 /**
@@ -98,13 +81,13 @@ export function initAuth(): Promise<void> {
       setState({
         status: user ? 'signed-in' : 'signed-out',
         user,
-        recovery: event === 'PASSWORD_RECOVERY' ? true : event === 'SIGNED_OUT' ? false : state.recovery,
+        recovery: event === 'PASSWORD_RECOVERY' ? true : event === 'SIGNED_OUT' ? false : state().recovery,
       });
     });
     try {
       const { data } = await client.auth.getSession();
       const user = toUser(data.session);
-      setState({ status: user ? 'signed-in' : 'signed-out', user, linkError, recovery: state.recovery || (recoveryHint && !!user) });
+      setState({ status: user ? 'signed-in' : 'signed-out', user, linkError: linkError ?? (user ? null : unusedCodeError(recoveryHint)), recovery: state().recovery || (recoveryHint && !!user) });
     } catch {
       setState({ status: 'signed-out', user: null, linkError });
     }

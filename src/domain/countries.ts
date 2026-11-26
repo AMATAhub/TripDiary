@@ -61,6 +61,11 @@ export const COUNTRIES: readonly CountryEntry[] = [
   { code: '710', ko: '남아프리카공화국', en: 'South Africa' },
   { code: '404', ko: '케냐', en: 'Kenya' },
   { code: '834', ko: '탄자니아', en: 'Tanzania' },
+  { code: '446', ko: '마카오', en: 'Macau' },
+  { code: '860', ko: '우즈베키스탄', en: 'Uzbekistan' },
+  { code: '398', ko: '카자흐스탄', en: 'Kazakhstan' },
+  { code: '580', ko: '북마리아나 제도', en: 'Northern Mariana Islands' },
+  { code: '316', ko: '괌', en: 'Guam' },
 ];
 
 export interface CityEntry {
@@ -132,6 +137,33 @@ export const CITIES: readonly CityEntry[] = [
   { ko: '두바이', en: 'Dubai', countryCode: '784', lat: 25.2048, lng: 55.2708, timezone: 'Asia/Dubai' },
   { ko: '카이로', en: 'Cairo', countryCode: '818', lat: 30.0444, lng: 31.2357, timezone: 'Africa/Cairo' },
   { ko: '마라케시', en: 'Marrakesh', countryCode: '504', lat: 31.6295, lng: -7.9811, timezone: 'Africa/Casablanca' },
+  // 탐색 월별 추천(monthlyPicks.json)에 나오는 도시
+  { ko: '가오슝', en: 'Kaohsiung', countryCode: '158', lat: 22.6273, lng: 120.3014, timezone: 'Asia/Taipei' },
+  { ko: '오키나와', en: 'Okinawa', countryCode: '392', lat: 26.2124, lng: 127.6809, timezone: 'Asia/Tokyo' },
+  { ko: '푸꾸옥', en: 'Phu Quoc', countryCode: '704', lat: 10.2233, lng: 103.9586, timezone: 'Asia/Ho_Chi_Minh' },
+  { ko: '나트랑', en: 'Nha Trang', countryCode: '704', lat: 12.2388, lng: 109.1967, timezone: 'Asia/Ho_Chi_Minh' },
+  { ko: '마카오', en: 'Macau', countryCode: '446', lat: 22.1987, lng: 113.5439, timezone: 'Asia/Macau' },
+  { ko: '창원', en: 'Changwon', countryCode: '410', lat: 35.2281, lng: 128.6811, timezone: 'Asia/Seoul' },
+  { ko: '속초', en: 'Sokcho', countryCode: '410', lat: 38.207, lng: 128.5918, timezone: 'Asia/Seoul' },
+  { ko: '사마르칸트', en: 'Samarkand', countryCode: '860', lat: 39.6542, lng: 66.9597, timezone: 'Asia/Samarkand' },
+  { ko: '알마티', en: 'Almaty', countryCode: '398', lat: 43.2389, lng: 76.8897, timezone: 'Asia/Almaty' },
+  { ko: '울란바토르', en: 'Ulaanbaatar', countryCode: '496', lat: 47.8864, lng: 106.9057, timezone: 'Asia/Ulaanbaatar' },
+  { ko: '칭다오', en: 'Qingdao', countryCode: '156', lat: 36.0671, lng: 120.3826, timezone: 'Asia/Shanghai' },
+  { ko: '베이징', en: 'Beijing', countryCode: '156', lat: 39.9042, lng: 116.4074, timezone: 'Asia/Shanghai' },
+  { ko: '장자제', en: 'Zhangjiajie', countryCode: '156', lat: 29.117, lng: 110.479, timezone: 'Asia/Shanghai' },
+  { ko: '밴프', en: 'Banff', countryCode: '124', lat: 51.1784, lng: -115.5708, timezone: 'America/Edmonton' },
+  { ko: '퀸스타운', en: 'Queenstown', countryCode: '554', lat: -45.0312, lng: 168.6626, timezone: 'Pacific/Auckland' },
+  { ko: '사이판', en: 'Saipan', countryCode: '580', lat: 15.1833, lng: 145.75, timezone: 'Pacific/Saipan' },
+  { ko: '막탄', en: 'Mactan (Cebu)', countryCode: '608', lat: 10.3103, lng: 123.9494, timezone: 'Asia/Manila' },
+  { ko: '보홀', en: 'Bohol', countryCode: '608', lat: 9.579, lng: 123.745, timezone: 'Asia/Manila' },
+  { ko: '트롬쇠', en: 'Tromsø', countryCode: '578', lat: 69.6496, lng: 18.956, timezone: 'Europe/Oslo' },
+  { ko: '베르겐', en: 'Bergen', countryCode: '578', lat: 60.3913, lng: 5.3221, timezone: 'Europe/Oslo' },
+  { ko: '코타키나발루', en: 'Kota Kinabalu', countryCode: '458', lat: 5.9804, lng: 116.0735, timezone: 'Asia/Kuching' },
+  { ko: '푸껫', en: 'Phuket', countryCode: '764', lat: 7.8804, lng: 98.3923, timezone: 'Asia/Bangkok' },
+  { ko: '괌', en: 'Guam', countryCode: '316', lat: 13.4443, lng: 144.7937, timezone: 'Pacific/Guam' },
+  { ko: '퀘벡시티', en: 'Quebec City', countryCode: '124', lat: 46.8139, lng: -71.208, timezone: 'America/Toronto' },
+  { ko: '하얼빈', en: 'Harbin', countryCode: '156', lat: 45.7576, lng: 126.6409, timezone: 'Asia/Shanghai' },
+  { ko: '호놀룰루', en: 'Honolulu', countryCode: '840', lat: 21.3069, lng: -157.8583, timezone: 'Pacific/Honolulu' },
 ];
 
 const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, '');
