@@ -154,6 +154,7 @@ export const CITIES: readonly CityEntry[] = [
   { ko: '밴프', en: 'Banff', countryCode: '124', lat: 51.1784, lng: -115.5708, timezone: 'America/Edmonton' },
   { ko: '퀸스타운', en: 'Queenstown', countryCode: '554', lat: -45.0312, lng: 168.6626, timezone: 'Pacific/Auckland' },
   { ko: '사이판', en: 'Saipan', countryCode: '580', lat: 15.1833, lng: 145.75, timezone: 'Pacific/Saipan' },
+  { ko: '막탄', en: 'Mactan (Cebu)', countryCode: '608', lat: 10.3103, lng: 123.9494, timezone: 'Asia/Manila' },
   { ko: '보홀', en: 'Bohol', countryCode: '608', lat: 9.579, lng: 123.745, timezone: 'Asia/Manila' },
   { ko: '트롬쇠', en: 'Tromsø', countryCode: '578', lat: 69.6496, lng: 18.956, timezone: 'Europe/Oslo' },
   { ko: '베르겐', en: 'Bergen', countryCode: '578', lat: 60.3913, lng: 5.3221, timezone: 'Europe/Oslo' },
