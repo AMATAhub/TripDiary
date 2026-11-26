@@ -1,6 +1,6 @@
 /**
  * 공유 일정의 로컬 데이터 원본.
- * 화면은 이 파일의 훅·함수만 불러요. 클라우드 빌드(VITE_SUPABASE_* 있음)에서는 ./cloudShared.ts가 서버의 공개 목록·링크를 더하고,
+ * 화면은 이 파일의 훅·함수만 불러요. 클라우드 빌드(VITE_SUPABASE_URL·VITE_SUPABASE_ANON_KEY 있음)에서는 ./cloudShared.ts가 서버의 공개 목록·링크를 더하고,
  * 서버에 올린 일정의 공유·중지·신고·차단·복사 수는 src/data/supabase/sharedApi.ts로 보내요. 클라우드가 없으면 모두 이 기기에서만 해요.
  *
  * 바꿔 끼울 때 지켜야 할 모양:

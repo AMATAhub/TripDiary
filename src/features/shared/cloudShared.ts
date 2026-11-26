@@ -1,5 +1,5 @@
 /**
- * 클라우드 빌드에서 공유 일정 화면이 서버를 쓰는 부분 (VITE_SUPABASE_* 가 있을 때만).
+ * 클라우드 빌드에서 공유 일정 화면이 서버를 쓰는 부분 (VITE_SUPABASE_URL·VITE_SUPABASE_ANON_KEY가 있을 때만).
  * - 공개 목록(list_public_shared)과 토큰으로 한 건(get_shared_by_token)을 받아 이 파일의 작은 저장소에 둬요.
  * - 서버 API(src/data/supabase/sharedApi.ts)는 처음 필요할 때 따로 불러와요. 클라우드가 없는 빌드에서는 아무것도 하지 않아요
  *   (요청도, 청크 내려받기도 없어요) — 화면은 지금처럼 기기에 저장된 공유 일정과 샘플만 써요.
