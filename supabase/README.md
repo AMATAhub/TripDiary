@@ -2,6 +2,21 @@
 
 **운영 프로젝트**: `tripdiary` (서울 ap-northeast-2, Free), 2026-11-26 만들고 0001~0004 적용. 주소와 공개 키(publishable)는 소스에 넣지 않고 배포 빌드 때 환경변수로만 넣어요(staticScan이 소스의 실제 프로젝트 주소를 막아요).
 
+### 연결 상태 (2026-11-26)
+
+| 항목 | 상태 |
+| --- | --- |
+| 마이그레이션 0001~0004 | 적용됨 |
+| 보안 점검(advisor) | 남은 경고는 의도한 것: `get_shared_by_token`·`copy_shared`(비로그인 링크 조회), `delete_my_account`(본인 탈퇴)는 SECURITY DEFINER로 열어 둠, `shared_copies`는 정책 없이 클라이언트 접근 차단 |
+| 앱 → 서버 | 로컬 개발 서버에서 publishable 키로 SDK 호출 확인(`list_public_shared` 200, CORS 문제 없음) |
+| Vercel 환경변수 | 넣음(2026-11-26) — `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`를 Production·Preview·Development에. **다시 배포해야 운영본에 반영돼요.** Supabase 연동이 넣어 둔 `NEXT_PUBLIC_*`·`SUPABASE_*`는 Vite가 읽지 않아요(접두사가 `VITE_`가 아님) |
+| 인증 URL 설정 | 함(2026-11-26) — Site URL `https://tripdiary-ashy.vercel.app`. Redirect URLs: 운영 `https://tripdiary-ashy.vercel.app/**`, `http://localhost:5173/**`, `http://localhost:4173/**` + Vercel 연동이 넣은 `tripdiary-amatacop-8457`·`tripdiary-*-amatacop-8457` 4개 |
+| 운영 빌드 | **아직 서버 연결 안 됨** — 지금 운영본은 미리 빌드한 결과물을 올린 배포라, Vercel의 "다시 배포"는 빌드를 다시 하지 않아요(환경변수가 안 들어감). 소스를 올려 Vercel이 `npm run build`를 하게 하거나(`vercel deploy --prod`), 환경변수를 넣고 직접 빌드해서 올려야 해요 |
+| 가입 메일 | Supabase 기본 메일은 조직 구성원 주소로만, 시간당 몇 통만 보내요. 실사용자 가입 전에 SMTP(발신 도메인) 연결 필요 |
+| 화면 연결 | 로그인·여행 동기화·탈퇴는 연결됨. **공유 일정 화면은 아직 기기 전용**(`src/features/shared/api.ts`) — 서버용 `src/data/supabase/sharedApi.ts`는 있지만 화면에 끼우지 않았어요 |
+
+키는 새 형식 **publishable 키(`sb_publishable_…`)**를 `VITE_SUPABASE_ANON_KEY`에 넣어요(옛 JWT anon 키도 동작하지만 따로 교체할 수 없어요). `sb_secret_…`·service_role은 넣으면 앱이 거부해요.
+
 환경변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`가 **없으면** 앱은 이 기기에만 저장하는 로컬 전용으로
 완전히 동작하고, Supabase SDK도 불러오지 않아요. 아래는 클라우드(로그인·동기화·공유 링크)를 켤 때의 설정이에요.
 
@@ -23,7 +38,7 @@ supabase link --project-ref <project-ref>
 supabase db push            # migrations/ 를 순서대로 적용
 ```
 
-**대시보드만 쓸 때:** SQL Editor에 `0001` → `0002` → `0003` 순서로 붙여 넣고 실행해요.
+**대시보드만 쓸 때:** SQL Editor에 `0001` → `0002` → `0003` → `0004` 순서로 붙여 넣고 실행해요.
 
 로컬에서 시험할 때는 `supabase start` 후 `.env.local`에
 `VITE_SUPABASE_URL=http://127.0.0.1:54321`과 출력된 anon 키를 넣어요.

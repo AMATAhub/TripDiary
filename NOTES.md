@@ -391,3 +391,14 @@
 미리보기: tripdiary-k0xsfrn9o.
 
 운영 배포(2026-11-26, 소유자 요청): 5.5회차 미리보기(tripdiary-k0xsfrn9o)와 같은 코드를 production으로 올렸어요 → tripdiary-kt3p7gs6g, 주소 tripdiary-ashy.vercel.app. API로 올린 미리보기는 promote가 안 돼서(422) 같은 빌드를 `target: production`으로 다시 올렸어요. 이전 운영본은 연결된 GitHub 저장소의 "Initial commit" 빌드였어요 — 그 저장소 main에 푸시하면 Vercel이 다시 빌드해 운영본을 덮어써요.
+
+## 22. Supabase 서버 연결 (2026-11-26)
+
+- 서버: `tripdiary`(서울, Free)에 0001~0004 적용 확인. 보안 점검 경고 3종은 의도한 것(링크 조회·복사·탈퇴 RPC, `shared_copies` 클라이언트 차단) — supabase/README.md "연결 상태" 표.
+- 확인: 로컬 개발 서버에 공개 값 두 개만 넣고 띄워 로그인 화면이 클라우드 모드로 열리고, 앱 SDK로 `list_public_shared`가 200을 돌려줌(CORS 문제 없음). 비로그인 `trips` 읽기는 401(권한 없음)으로 막힘.
+- 키: publishable 키(`sb_publishable_…`)를 `VITE_SUPABASE_ANON_KEY`로 씀.
+- Vercel에 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY` 추가함(소유자 승인, 세 환경 모두). Supabase 연동이 넣은 `NEXT_PUBLIC_*`는 Vite가 못 읽어요.
+- Supabase Auth URL 설정함(크롬 대시보드): Site URL = 운영 주소, Redirect URLs에 운영 `/**`·localhost 5173/4173 추가(연동이 넣은 4개는 그대로).
+- 운영 "다시 배포"(dpl_3NPCzseCVq7DYfVfmvEnjSPxxGeu)는 했지만 **효과 없음**: 이전 운영본이 미리 빌드한 결과물(892개 파일)을 올린 것이라 `vercel build`가 498ms 만에 끝나고 같은 파일을 다시 냈어요. 운영 JS 28개 어디에도 서버 주소가 없어요 → 소스를 올려 새로 빌드해야 해요(Vercel CLI 로그인 필요).
+- 남은 일: 새로 빌드해 운영 배포 · 실사용자 가입용 SMTP.
+- 발견: 공유 일정 화면(탐색 → 공유 일정, `/shared/:token`)은 아직 기기 전용 `features/shared/api.ts`만 써요. 서버용 `data/supabase/sharedApi.ts`는 화면에 끼워지지 않았어요 → 별도 작업.

@@ -19,7 +19,8 @@ function walk(dir: string): string[] {
 }
 
 const sourceFiles = walk(SRC).filter((file) => /\.(ts|tsx)$/.test(file));
-const rel = (file: string) => path.relative(ROOT, file);
+// Windows에서도 허용 목록('src/…')과 비교되게 구분자를 /로 맞춰요
+const rel = (file: string) => path.relative(ROOT, file).split(path.sep).join('/');
 
 interface Hit {
   file: string;
