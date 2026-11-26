@@ -1,1 +1,1378 @@
-[]
+[
+ {
+  "city": "세부(막탄)",
+  "nameEn": "Cebu (Mactan)",
+  "summary": "세부 공항이 있는 막탄섬의 리조트 지역이에요. 호핑·스노클링 같은 바다 놀이를 하기 좋고, 남부 오슬롭(고래상어)이나 가와산 폭포(캐녀닝)는 하루짜리 원정으로 다녀와요.",
+  "activities": [
+   {
+    "name": "막탄 호핑 투어",
+    "desc": "날루수안 등 해양보호구역을 돌며 스노클링을 해요. 조인 투어와 전세 보트 중에 고를 수 있어요.",
+    "priceKrw": "조인 1인 약 3.5~6만원(₱1,500~2,500), 전세 보트 약 8~11만원(₱3,500~4,500), 보호구역 입장료 별도 ₱150~300"
+   },
+   {
+    "name": "오슬롭 고래상어 스노클링",
+    "desc": "새벽에 남부 오슬롭까지 가서 고래상어와 수영해요. 2026년 5월처럼 며칠씩 안 나타날 때도 있어 출현은 보장되지 않아요.",
+    "priceKrw": "외국인 스노클링 약 2.4만원(₱1,000, 보트·스포터 포함)"
+   },
+   {
+    "name": "가와산 폭포 캐녀닝",
+    "desc": "계곡을 따라 점프하고 수영하며 폭포까지 내려가는 투어예요.",
+    "priceKrw": "1인 약 7~25만원(US$55~186, 일반~전용 투어)"
+   },
+   {
+    "name": "리조트 데이패스",
+    "desc": "막탄 리조트 수영장·해변을 하루만 이용하는 방법이에요.",
+    "priceKrw": "성인 약 3~5만원(₱1,250~2,000)"
+   }
+  ],
+  "sights": [
+   {
+    "name": "날루수안 해양보호구역",
+    "desc": "막탄 호핑의 대표 포인트로, 입장료가 1인 ₱300 안팎이에요."
+   },
+   {
+    "name": "오슬롭",
+    "desc": "세부섬 남단의 고래상어 관찰지예요."
+   },
+   {
+    "name": "가와산 폭포",
+    "desc": "바디안·모알보알 쪽의 청록색 계곡 폭포예요."
+   },
+   {
+    "name": "막탄 해변 리조트 지대",
+    "desc": "샹그릴라 막탄 같은 대형 리조트가 해변을 따라 이어져요."
+   }
+  ],
+  "scenery": "막탄 앞바다의 산호 보호구역과 리조트 해변, 세부섬 남부의 계곡 폭포가 대표 풍경이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "막탄",
+    "priceManwon": {
+     "min": 6,
+     "max": 12
+    },
+    "note": "가성비 리조트 ₱2,700~4,900(약 US$47~85)"
+   },
+   {
+    "tier": "중급",
+    "area": "막탄",
+    "priceManwon": {
+     "min": 9,
+     "max": 19
+    },
+    "note": "중급 리조트 객실 ₱4,000~8,000"
+   },
+   {
+    "tier": "고급",
+    "area": "막탄",
+    "priceManwon": {
+     "min": 28,
+     "max": 70
+    },
+    "note": "샹그릴라 막탄 등 5성 해변 리조트 ₱12,000~30,000"
+   }
+  ],
+  "food": [
+   "리조트 해산물 뷔페",
+   "레촌(통돼지 구이)",
+   "호핑 투어 섬 점심(해산물 바비큐)"
+  ],
+  "safety": {
+   "summary": "외교부 기준 막탄섬(라푸라푸시)은 1단계(여행유의)예요. 바로 옆 세부시 본섬은 2단계이고, 민다나오 일부는 3·4단계예요(2026-11-26 조회). 가장 흔한 피해는 소매치기 같은 좀도둑이에요.",
+   "tips": [
+    "공항에서는 공식 택시 표지판이나 차량 호출 앱 승차 구역만 이용하고, 터미널 안 호객은 거절하세요.",
+    "면허 택시나 앱 기반 차량만 타세요.",
+    "밤에는 불 꺼진 주택가나 빈 거리를 피하세요. 리조트 지대 밖은 조명과 택시가 적어요.",
+    "7~12월은 태풍 시즌이라 호핑이 취소될 수 있어요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천→막탄세부 국제공항(CEB) 노선이에요. 직항 운항 항공사와 편수는 이번 조사에서 확인하지 못했고, KAYAK 기준 최근 왕복 최저가는 39.8만원(1회 경유)이에요(2026-11).",
+   "local": "공항에서 막탄 리조트 지대까지는 Grab으로 ₱200~400(약 0.5~1만원), 세부 시내까지는 ₱300~500이에요. 지프니와 트라이시클을 갈아타면 ₱30~60이지만 45~75분 걸려요."
+  },
+  "bestMonths": {
+   "text": "1월엔 시눌룩 축제(2027.1.17)가 열리고, 2~5월은 비가 적어 바다 투어하기 좋아요. 7~12월은 태풍 위험이 있어요.",
+   "months": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "sources": [
+   {
+    "title": "Best Philippines Travel Guide – Mactan Island Cebu 2026",
+    "url": "https://bestphilippinestravelguide.com/mactan-island-cebu/",
+    "kind": "general"
+   },
+   {
+    "title": "Cebu Destinations – Mactan Island Hopping 2026 Prices",
+    "url": "https://cebudestinations.com/guide/mactan-island-hopping-guide",
+    "kind": "activity"
+   },
+   {
+    "title": "Cebu Destinations – Best Value Resorts in Mactan 2026",
+    "url": "https://cebudestinations.com/guide/best-value-resorts-in-mactan",
+    "kind": "stay"
+   },
+   {
+    "title": "Travel Guides Tip – Best Cebu Hotels 2026",
+    "url": "https://travelguidestip.com/cebu-hotels/",
+    "kind": "stay"
+   },
+   {
+    "title": "Suroy.ph – Whale shark watching Oslob(외국인 ₱1,000)",
+    "url": "https://suroy.ph/whale-shark-watching-oslob-cebu/",
+    "kind": "activity"
+   },
+   {
+    "title": "Trip.com – Kawasan Falls Canyoneering Tour",
+    "url": "https://sg.trip.com/things-to-do/detail/105990800/",
+    "kind": "activity"
+   },
+   {
+    "title": "외교부 필리핀 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/252/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "Tabiji – Cebu Scam Guide 2026",
+    "url": "https://tabiji.ai/scams/cebu/",
+    "kind": "safety"
+   },
+   {
+    "title": "KAYAK – 인천→필리핀 항공권",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/필리핀-PH0",
+    "kind": "transport"
+   },
+   {
+    "title": "Sinulog 2027 – 1월 17일 그랜드 퍼레이드",
+    "url": "https://travelbinger.com/sinulog-2027-book-early-for-cebu-citys-january-17-parade",
+    "kind": "general"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "싱가포르",
+  "nameEn": "Singapore",
+  "summary": "작은 도시국가라 대중교통으로 거의 다 다닐 수 있어요. 가든스 바이 더 베이·마리나 베이 야경과 호커센터 음식이 대표 즐길 거리예요. 규칙과 벌금이 엄격한 편이에요.",
+  "activities": [
+   {
+    "name": "가든스 바이 더 베이",
+    "desc": "야외 정원은 무료이고, 실내 온실 플라워 돔·클라우드 포레스트는 유료예요.",
+    "priceKrw": "두 온실 통합권 약 4.6만원(S$46)"
+   },
+   {
+    "name": "호커센터 미식",
+    "desc": "치킨라이스·락사 같은 현지 음식을 푸드코트형 노점에서 싸게 먹어요."
+   },
+   {
+    "name": "크리스마스 온 어 그레이트 스트리트",
+    "desc": "오차드로드 연말 조명 행사예요. 2026년엔 11/17~2027.1/3에 열리고, 12/24엔 거리 파티를 해요.",
+    "bestMonths": [
+     11,
+     12
+    ]
+   },
+   {
+    "name": "싱가포르 아트위크",
+    "desc": "도시 곳곳에서 전시·미술 행사가 열려요(2027.1.21~31).",
+    "bestMonths": [
+     1
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "마리나 베이",
+    "desc": "마리나 베이 샌즈와 도심 스카이라인이 모인 야경 명소예요."
+   },
+   {
+    "name": "가든스 바이 더 베이",
+    "desc": "슈퍼트리와 대형 실내 온실이 있는 정원이에요."
+   },
+   {
+    "name": "오차드로드",
+    "desc": "쇼핑 거리로, 연말엔 조명 축제가 열려요."
+   }
+  ],
+  "scenery": "마리나 베이의 고층 스카이라인과 슈퍼트리 숲, 녹지가 많은 도심 풍경이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "차이나타운·리틀인디아",
+    "priceManwon": {
+     "min": 6,
+     "max": 8
+    },
+    "note": "저가 체인 개인실 S$60~80(도미토리 S$35~75)"
+   },
+   {
+    "tier": "중급",
+    "area": "시내 중심",
+    "priceManwon": {
+     "min": 15,
+     "max": 35
+    },
+    "note": "평이 좋은 3~4성 S$150~350"
+   },
+   {
+    "tier": "고급",
+    "area": "마리나 베이",
+    "priceManwon": {
+     "min": 45,
+     "max": 120
+    },
+    "note": "럭셔리 S$450~, 마리나 베이 샌즈·래플스 S$600~1,200+"
+   }
+  ],
+  "food": [
+   "호커센터 치킨라이스",
+   "락사",
+   "칠리크랩"
+  ],
+  "safety": {
+   "summary": "외교부 여행경보가 없는 나라예요(2026-11-26 조회). 치안은 좋지만 생활 규칙 위반 벌금이 커요.",
+   "tips": [
+    "전자담배는 금지예요. 2026년 5월 1일부터 개인 사용자 벌금이 최대 S$10,000으로 올랐어요.",
+    "껌은 씹는 것보다 반입·판매가 금지예요. 껌을 가져가지 마세요.",
+    "쓰레기를 버리면 S$300부터 벌금이 나와요.",
+    "횡단보도 50m 안에서 무단횡단하면 벌금 대상이에요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천→창이공항(SIN) 노선이에요. 정기 직항 항공사와 편수는 이번 조사에서 확인하지 못했고, KAYAK 기준 최근 왕복 최저가는 42.1만원이에요(2026-11).",
+   "local": "창이공항에서 시내까지 MRT로 S$2~3, 30~45분 걸려요. 택시·Grab은 S$25~50이고, 심야·피크·공항 할증이 붙어요."
+  },
+  "bestMonths": {
+   "text": "12월엔 오차드로드 크리스마스, 1월엔 아트위크, 2월엔 춘절 행사가 있어요. 1년 내내 덥고, 11~1월은 비가 잦아요.",
+   "months": [
+    12,
+    1,
+    2
+   ]
+  },
+  "sources": [
+   {
+    "title": "Asia Wander Tour – Singapore Trip Cost 2026",
+    "url": "https://www.asiawandertour.com/blog/singapore-trip-cost-2026/",
+    "kind": "stay"
+   },
+   {
+    "title": "Travjoy – Singapore Travel Cost 2026",
+    "url": "https://travjoy.com/blog/singapore-travel-cost-full-budget-breakdown-2026",
+    "kind": "stay"
+   },
+   {
+    "title": "Gotripzi – Singapore Travel Guide 2026",
+    "url": "https://gotripzi.com/destinations/singapore-sg",
+    "kind": "sight"
+   },
+   {
+    "title": "Solve Your Trip – Singapore 2026 budget(MRT 요금)",
+    "url": "https://www.solveyourtrip.com/blog/singapore-trip-cost-from-india",
+    "kind": "transport"
+   },
+   {
+    "title": "Christmas on A Great Street 2026 공식",
+    "url": "https://christmas.orchardroad.org/",
+    "kind": "activity"
+   },
+   {
+    "title": "Skyscanner – Singapore Can't Wait(아트위크 2027)",
+    "url": "https://www.skyscanner.co.in/news/singapore-cant-wait",
+    "kind": "activity"
+   },
+   {
+    "title": "Roafly – Singapore tourist bans & laws",
+    "url": "https://www.roafly.com/blog/singapore-tourist-bans-laws",
+    "kind": "safety"
+   },
+   {
+    "title": "Dawn – Over 2,700 people fined for vaping in Singapore",
+    "url": "https://www.dawn.com/news/1962580",
+    "kind": "safety"
+   },
+   {
+    "title": "외교부 싱가포르 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/134/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "KAYAK – 인천→아시아 항공권(싱가포르)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/아시아-AS0",
+    "kind": "transport"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "로마",
+  "nameEn": "Rome",
+  "summary": "콜로세움·포로 로마노 같은 고대 유적과 바티칸이 한 도시에 모여 있어요. 인기 명소는 대부분 시간 지정 예약제라 미리 표를 사 두는 게 좋아요.",
+  "activities": [
+   {
+    "name": "콜로세움·포로 로마노·팔라티노",
+    "desc": "표 한 장으로 세 곳을 다 봐요. 방문일 30일 전부터 공식 사이트에서 팔아요.",
+    "priceKrw": "약 2.6만원(€18), 지하·아레나 포함 풀 익스피리언스 약 3.5만원(€24)"
+   },
+   {
+    "name": "바티칸 박물관",
+    "desc": "시스티나 성당까지 이어지는 관람 코스예요. 온라인 예매하면 수수료가 붙어요.",
+    "priceKrw": "약 2.9만원(€20), 온라인 약 3.6만원(€25)"
+   },
+   {
+    "name": "부활절 성주간",
+    "desc": "2027년엔 3/21(성지주일)부터 3/28(부활절)까지 바티칸 전례가 이어져요. 교황 일정표는 보통 2~3월에 나와요.",
+    "bestMonths": [
+     3
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "트레비 분수",
+    "desc": "2026년 2월 2일부터 수조 앞 계단 구역이 비거주자 €2 유료예요(9~22시). 멀리서 보는 건 무료예요."
+   },
+   {
+    "name": "판테온",
+    "desc": "2026년 7월 1일부터 입장료가 €7로 올랐어요."
+   },
+   {
+    "name": "콜로세움",
+    "desc": "로마를 대표하는 원형경기장이에요."
+   }
+  ],
+  "scenery": "고대 유적 사이로 이어지는 골목과 광장, 해 질 녘 테베레 강변이 대표 풍경이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "테르미니역 주변",
+    "priceManwon": {
+     "min": 11,
+     "max": 17
+    },
+    "note": "Hotels.com 저가~중저가 예시 £65~100(세금 포함)"
+   },
+   {
+    "tier": "중급",
+    "area": "역사지구",
+    "priceManwon": {
+     "min": 22,
+     "max": 34
+    },
+    "note": "Trivago 평균 약 £162/박(2026 기준 일반 범위 £80~366)"
+   },
+   {
+    "tier": "고급",
+    "area": "스페인 광장·나보나",
+    "priceManwon": {
+     "min": 62,
+     "max": 100
+    },
+    "note": "Trivago 상위 범위 £366+(5성)"
+   }
+  ],
+  "food": [
+   "카르보나라·카초 에 페페",
+   "로마식 피자",
+   "젤라토"
+  ],
+  "safety": {
+   "summary": "외교부 기준 이탈리아는 1단계(여행유의)예요(2026-11-26 조회). 관광지와 대중교통에서 소지품 관리가 필요해요.",
+   "tips": [
+    "숙박세가 1인 1박 €3~10(5성 €10)이 따로 붙어요(최대 10박).",
+    "콜로세움·바티칸은 공식 사이트에서 예매하세요. 콜로세움은 30일 전에 열려요.",
+    "트레비 분수 수조 앞은 유료(€2) 입장 인원 제한(400명)이 있어요.",
+    "붐비는 지하철·버스에서는 가방을 앞으로 메세요(일반 주의)."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천→로마 피우미치노(FCO) 직항이 있어요. 대한항공 KE931(주 3회, 14:05 출발→19:35 도착), 아시아나, 티웨이가 운항한다고 정리돼 있어요.",
+   "local": "레오나르도 익스프레스로 공항↔테르미니역 32분, 편도 €14(약 2만원)예요. 15분 간격이고 개찰구에서 컨택리스 카드로 바로 탈 수 있어요."
+  },
+  "bestMonths": {
+   "text": "3월 부활절 성주간(2027.3.21~28)이 큰 행사이고, 4~5월과 10월은 덥지 않아 걷기 좋아요. 7~8월은 덥고 붐벼요.",
+   "months": [
+    3,
+    4,
+    5,
+    10
+   ]
+  },
+  "sources": [
+   {
+    "title": "Explore Rome – tickets and official prices 2026",
+    "url": "https://explore.rome.it/en/",
+    "kind": "sight"
+   },
+   {
+    "title": "All Trips – Colosseum Tickets 2026(€18)",
+    "url": "https://alltrips.net/blog/colosseum-tickets",
+    "kind": "sight"
+   },
+   {
+    "title": "Roaminger – Rome attraction tickets 2026(트레비 €2)",
+    "url": "https://roaminger.com/rome-attraction-tickets/",
+    "kind": "sight"
+   },
+   {
+    "title": "Trenitalia – Leonardo Express(32분)",
+    "url": "https://www.trenitalia.com/en/services/leonardo-express.html",
+    "kind": "transport"
+   },
+   {
+    "title": "Heymondo – Fiumicino to Rome center(€14, 2026-08)",
+    "url": "https://heymondo.com/blog/fiumicino-airport-to-rome-city-center",
+    "kind": "transport"
+   },
+   {
+    "title": "Trivago – Hotels in Rome(평균 가격)",
+    "url": "https://www.trivago.co.uk/rome-44337/hotel",
+    "kind": "stay"
+   },
+   {
+    "title": "Idealista – Tourist tax in Italy 2026",
+    "url": "https://www.idealista.it/en/news/legal-advice-in-italy/2026/02/03/260733-tourist-tax-in-italy-2025-city-rules-and-rates",
+    "kind": "stay"
+   },
+   {
+    "title": "나무위키 – 인천-로마 항공노선",
+    "url": "https://namu.wiki/w/%EC%9D%B8%EC%B2%9C-%EB%A1%9C%EB%A7%88%20%ED%95%AD%EA%B3%B5%EB%85%B8%EC%84%A0",
+    "kind": "transport"
+   },
+   {
+    "title": "The Traveler – Easter 2027 in Rome & the Vatican",
+    "url": "https://www.thetraveler.org/easter-2027-in-rome-the-vatican-a-complete-planning-guide/",
+    "kind": "activity"
+   },
+   {
+    "title": "외교부 이탈리아 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/179/detail",
+    "kind": "safety"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "프라하",
+  "nameEn": "Prague",
+  "summary": "블타바강을 사이에 두고 프라하성과 구시가가 마주한 도시예요. 걸어서 대부분을 볼 수 있고, 서유럽보다 숙박·식비가 싼 편이에요.",
+  "activities": [
+   {
+    "name": "프라하성 메인 서킷",
+    "desc": "성 비투스 대성당·구왕궁·황금소로를 묶은 관람권이에요. 공식 사이트(hrad.cz)에서 사세요.",
+    "priceKrw": "약 2.6만원(450 CZK, 2024 공식 가격표 기준·2026 재확인 필요)"
+   },
+   {
+    "name": "크리스마스 마켓",
+    "desc": "구시가 광장·바츨라프 광장에서 2026.11.28~2027.1.6에 열려요.",
+    "bestMonths": [
+     12
+    ]
+   },
+   {
+    "name": "프라하의 봄 음악축제",
+    "desc": "2027.5.12~6.2에 열리는 클래식 음악제예요.",
+    "bestMonths": [
+     5
+    ]
+   },
+   {
+    "name": "시그널 빛 축제",
+    "desc": "도심 건물에 미디어아트를 비추는 축제예요(2027.10.14~17).",
+    "bestMonths": [
+     10
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "프라하성",
+    "desc": "언덕 위의 성 단지로, 시내 전망이 좋아요."
+   },
+   {
+    "name": "카를교",
+    "desc": "성인 조각상이 늘어선 14세기 석조 다리예요."
+   },
+   {
+    "name": "구시가 광장",
+    "desc": "천문시계가 있는 중심 광장이에요. 광장 바로 앞 식당은 관광지 가격이고, 두어 블록만 들어가면 절반 정도예요."
+   }
+  ],
+  "scenery": "붉은 지붕 구시가와 언덕 위 프라하성, 블타바강 다리들이 어우러진 풍경이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "신시가·비노흐라디",
+    "priceManwon": {
+     "min": 6,
+     "max": 10
+    },
+    "note": "저가 €40~70"
+   },
+   {
+    "tier": "중급",
+    "area": "구시가 주변",
+    "priceManwon": {
+     "min": 12,
+     "max": 19
+    },
+    "note": "좋은 동네 중급 €80~130"
+   },
+   {
+    "tier": "고급",
+    "area": "구시가·말라스트라나",
+    "priceManwon": {
+     "min": 28,
+     "max": 41
+    },
+    "note": "상급 €190+, 5성 €280부터. 12월·여름 주말엔 비싸요"
+   }
+  ],
+  "food": [
+   "체코 생맥주",
+   "굴라시와 크네들리키",
+   "트르델니크(관광지 간식)"
+  ],
+  "safety": {
+   "summary": "외교부 여행경보가 없는 나라예요(2026-11-26 조회). 가장 흔한 문제는 환전 사기예요.",
+   "tips": [
+    "길에서 환전해 주겠다고 다가오면 사기예요. 쓸모없는 벨라루스 루블을 주는 수법이 아직 있어요.",
+    "환전소에선 'Koupit(살 때)'와 'Prodat(팔 때)' 환율, 수수료 안내를 꼭 확인하세요.",
+    "현금은 ATM에서 뽑고, 카드 결제 때 통화를 고르라 하면 CZK를 고르세요.",
+    "택시보다 Bolt·Uber가 20~30% 싸요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천→프라하 바츨라프 하벨 공항(PRG) 직항이 있어요. 나무위키 기준 대한항공 KE969(주 4회, 10:45 출발→16:45 도착)이고, 아시아나 운항 여부는 자료마다 달라요.",
+   "local": "공항에서 시내까지 119번 버스와 메트로를 갈아타거나 공항 급행버스(AE)를 타요. AE 요금은 자료마다 60~200 CZK로 달라서 DPP 공식 사이트 확인이 필요해요. 택시는 400~800 CZK예요."
+  },
+  "bestMonths": {
+   "text": "12월 크리스마스 마켓이 최고 성수기이고, 5월(프라하의 봄)과 10월(시그널 축제)엔 행사와 선선한 날씨가 겹쳐요.",
+   "months": [
+    5,
+    10,
+    12
+   ]
+  },
+  "sources": [
+   {
+    "title": "Best Prague Guide – Is Prague Expensive? 2026",
+    "url": "https://bestpragueguide.com/en/blog/is-prague-expensive-budget-guide",
+    "kind": "stay"
+   },
+   {
+    "title": "Radical Storage – Is Prague expensive 2026",
+    "url": "https://radicalstorage.com/travel/is-prague-expensive/",
+    "kind": "stay"
+   },
+   {
+    "title": "Real Prague Guides – 2026 cost breakdown",
+    "url": "https://www.realpragueguides.com/blog/is-prague-expensive-to-visit-updated-2025-cost-guide-and-insider-tips",
+    "kind": "transport"
+   },
+   {
+    "title": "Prague.eu – Prague Castle(450/300/950 CZK)",
+    "url": "https://www.prague.eu/en/object/places/1009/prague-castle-prazsky-hrad",
+    "kind": "sight"
+   },
+   {
+    "title": "Hello Prague – Prague Travel Guide 2026",
+    "url": "https://www.helloprague.net/prague-travel-guide/",
+    "kind": "food"
+   },
+   {
+    "title": "Expats.cz – Prague's fake money scam",
+    "url": "https://www.expats.cz/czech-news/article/prague-s-notorious-fake-money-scam-keeps-running-how-to-avoid-getting-caught",
+    "kind": "safety"
+   },
+   {
+    "title": "Prague Trip – Scams to avoid",
+    "url": "https://www.prague-trip.com/practical/scams-to-avoid/",
+    "kind": "safety"
+   },
+   {
+    "title": "나무위키 – 인천-프라하 항공노선",
+    "url": "https://namu.wiki/w/%EC%9D%B8%EC%B2%9C-%ED%94%84%EB%9D%BC%ED%95%98%20%ED%95%AD%EA%B3%B5%EB%85%B8%EC%84%A0",
+    "kind": "transport"
+   },
+   {
+    "title": "Christmas Markets 2026 dates(프라하 11/28~1/6)",
+    "url": "https://loudavymkrokem.cz/en/christmas-markets/",
+    "kind": "activity"
+   },
+   {
+    "title": "Prague Guide – Prague Events 2027",
+    "url": "https://www.prague-guide.co.uk/prague-events-2027-dates/",
+    "kind": "activity"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "파리",
+  "nameEn": "Paris",
+  "summary": "루브르·에펠탑·센강 산책이 기본 코스예요. 주요 박물관은 시간 지정 예약이 필수이고, 2026년부터 비EU 방문객 요금이 오른 곳이 있어요.",
+  "activities": [
+   {
+    "name": "루브르 박물관",
+    "desc": "모든 방문객이 시간 지정 예약을 해야 하고, 화요일은 쉬어요.",
+    "priceKrw": "비EEA 성인 약 4.6만원(€32, 2026.1~)"
+   },
+   {
+    "name": "에펠탑",
+    "desc": "계단·엘리베이터·정상까지 등 코스별로 요금이 달라요. 60일 전부터 예매할 수 있어요.",
+    "priceKrw": "약 2.1~5.3만원(€14.80~€36.70)"
+   },
+   {
+    "name": "롤랑가로스",
+    "desc": "프랑스오픈 테니스(2027.5.17~6.6)예요.",
+    "bestMonths": [
+     5,
+     6
+    ]
+   },
+   {
+    "name": "투르 드 프랑스 피날레",
+    "desc": "2027.7.25에 파리에서 결승선을 통과해요.",
+    "bestMonths": [
+     7
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "루브르 박물관",
+    "desc": "세계 최대급 미술관이에요."
+   },
+   {
+    "name": "에펠탑",
+    "desc": "2층·정상 전망대에서 시내를 내려다봐요."
+   },
+   {
+    "name": "센강",
+    "desc": "강변 산책과 유람선이 기본 코스예요."
+   }
+  ],
+  "scenery": "센강 다리와 오스만 양식 건물이 이어진 거리, 에펠탑 야경이 대표 풍경이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "외곽 구·역 주변",
+    "priceManwon": {
+     "min": 12,
+     "max": 19
+    },
+    "note": "2성 €80~130(도미토리 €35~55)"
+   },
+   {
+    "tier": "중급",
+    "area": "마레·라탱 지구·생제르맹",
+    "priceManwon": {
+     "min": 20,
+     "max": 44
+    },
+    "note": "€140~230, 다른 자료 €150~300"
+   },
+   {
+    "tier": "고급",
+    "area": "1·7·8구",
+    "priceManwon": {
+     "min": 58,
+     "max": 116
+    },
+    "note": "5성 €400~800"
+   }
+  ],
+  "food": [
+   "크루아상·바게트",
+   "비스트로 코스 요리",
+   "마카롱"
+  ],
+  "safety": {
+   "summary": "외교부 기준 프랑스는 1단계(여행유의)예요(2026-11-26 조회). 관광지·지하철 소매치기가 흔한 위험이에요(일반 주의).",
+   "tips": [
+    "루아시버스(공항↔오페라)는 2026년 3월 1일 운행을 멈췄어요. 대체 직행버스는 없어요.",
+    "택시는 공항 정액요금을 확인하세요. 샤를드골→센강 우안 €56, 좌안 €65예요.",
+    "루브르는 화요일 휴관이에요.",
+    "붐비는 메트로·관광지에서는 휴대폰과 지갑을 몸 앞쪽에 두세요(일반 주의)."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천→파리 샤를드골(CDG) 직항을 대한항공·에어프랑스·티웨이가 운항한다고 정리돼 있어요.",
+   "local": "공항↔시내는 RER B로 편도 약 €14(약 2만원)예요. 택시는 우안 €56·좌안 €65 정액이고, 시내는 메트로로 다녀요."
+  },
+  "bestMonths": {
+   "text": "5~6월(롤랑가로스, 해가 긴 늦봄)과 9월이 걷기 좋아요. 7월엔 투르 드 프랑스 피날레(7/25)가 있고, 여름엔 붐벼요.",
+   "months": [
+    5,
+    6,
+    9
+   ]
+  },
+  "sources": [
+   {
+    "title": "Paris Tourism – Plan a Trip to Paris 2026",
+    "url": "https://www.paristourism.org/plan-a-trip-to-paris/",
+    "kind": "general"
+   },
+   {
+    "title": "European Tourism – Things to Do in Paris 2026(Real Prices)",
+    "url": "https://www.europeantourism.org/things-to-do-in-paris/",
+    "kind": "sight"
+   },
+   {
+    "title": "Les Frenchies Travel – Paris Metro Guide 2026",
+    "url": "https://lesfrenchiestravel.com/paris-metro/",
+    "kind": "transport"
+   },
+   {
+    "title": "Paris For You – How Expensive Is Paris 2026",
+    "url": "https://parisforyou.app/how-expensive-is-paris/",
+    "kind": "stay"
+   },
+   {
+    "title": "Ticketshunters – Paris Travel Guide 2026",
+    "url": "https://ticketshunters.com/paris-travel-guide-2026-honest-blueprint/",
+    "kind": "stay"
+   },
+   {
+    "title": "Paris je t'aime – Top events Paris",
+    "url": "https://parisjetaime.com/eng/convention/article/top-events-paris-a1210",
+    "kind": "activity"
+   },
+   {
+    "title": "유럽 한인 – 인천–유럽 직항 노선 총정리(2026)",
+    "url": "https://europekorean.com/post/cmta0rt8g0003v2d4chjtjxmd",
+    "kind": "transport"
+   },
+   {
+    "title": "외교부 프랑스 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/248/detail",
+    "kind": "safety"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "바르셀로나",
+  "nameEn": "Barcelona",
+  "summary": "가우디 건축과 지중해 해변을 함께 즐기는 도시예요. 2026년에 관광세와 구엘 공원 입장료가 크게 올랐고, 소매치기가 많기로 유명해요.",
+  "activities": [
+   {
+    "name": "사그라다 파밀리아",
+    "desc": "가우디의 미완성 성당이에요. 탑 입장은 따로 추가해요. 무료 개방일은 없어요.",
+    "priceKrw": "약 3.8만원(€26), 탑 포함 약 5.2만원(€36)"
+   },
+   {
+    "name": "구엘 공원 기념구역",
+    "desc": "2026년 초 €10에서 €18로 올랐어요. 온라인에서 30분 단위 슬롯으로만 팔고, 숲 구역은 무료예요.",
+    "priceKrw": "약 2.6만원(€18)"
+   },
+   {
+    "name": "프리마베라 사운드",
+    "desc": "포룸 공원에서 열리는 대형 음악 축제예요(2027.6.2~6).",
+    "bestMonths": [
+     6
+    ]
+   },
+   {
+    "name": "라 메르세 축제",
+    "desc": "도시 수호성인 축일(9/24) 전후의 시민 축제예요. 2026년엔 9/23~27이었어요.",
+    "bestMonths": [
+     9
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "사그라다 파밀리아",
+    "desc": "바르셀로나 대표 건축물이에요."
+   },
+   {
+    "name": "구엘 공원",
+    "desc": "모자이크 벤치와 도시 전망이 있는 공원이에요."
+   },
+   {
+    "name": "고딕 지구·라스 람블라스",
+    "desc": "구시가 골목과 대표 산책로예요. 소매치기가 가장 많은 곳이기도 해요."
+   }
+  ],
+  "scenery": "가우디 건축물과 격자형 시가지, 바르셀로네타 해변이 대표 풍경이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "에이샴플레·산츠",
+    "priceManwon": {
+     "min": 19,
+     "max": 28
+    },
+    "note": "3성 평균 €134(Gotripzi)~$206(Skyscanner)"
+   },
+   {
+    "tier": "중급",
+    "area": "에이샴플레",
+    "priceManwon": {
+     "min": 30,
+     "max": 40
+    },
+    "note": "4성 평균 약 $257(Skyscanner)"
+   },
+   {
+    "tier": "고급",
+    "area": "그라시아 거리·해변",
+    "priceManwon": {
+     "min": 57,
+     "max": 65
+    },
+    "note": "5성 평균 €360~$459"
+   }
+  ],
+  "food": [
+   "타파스",
+   "해산물 파에야",
+   "하몽"
+  ],
+  "safety": {
+   "summary": "외교부 기준 스페인은 1단계(여행유의)예요(2026-11-26 조회). 관광지와 지하철 소매치기가 가장 큰 위험이에요.",
+   "tips": [
+    "라스 람블라스, 보른(피카소 미술관 주변), 라발, 고딕 지구, 사그라다 파밀리아 주변을 특히 조심하세요.",
+    "메트로 L1·L3·L5의 디아고날, 카탈루냐 광장, 산츠, 사그라다 파밀리아, 바르셀로네타역이 소매치기 다발 구간이에요.",
+    "2026년 4월 1일부터 관광세가 1인 1박 €6(호스텔)~€12(5성)예요. 객실 요금과 별도로 내요.",
+    "배낭은 앞으로 메고, 휴대폰은 뒷주머니에 넣지 마세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천→바르셀로나 엘프라트(BCN) 직항을 대한항공·티웨이가 운항한다고 정리돼 있어요. 티웨이 발표 스케줄은 11:05 출발→18:50 도착이었어요(2024년 발표, 현재와 다를 수 있어요).",
+   "local": "공항에서 시내까지 에어로버스 약 €7.75, 메트로 L9 남선 €5.90이에요. 가장 싼 방법은 2터미널에서 Renfe R2 Nord 열차를 T-Casual 1회권(€1.30)으로 타는 거예요."
+  },
+  "bestMonths": {
+   "text": "6월(프리마베라 사운드)과 9월(라 메르세)에 큰 행사가 있고, 5~6월과 9월이 바다 놀기 좋은 시기예요. 7~8월은 가장 붐벼요.",
+   "months": [
+    5,
+    6,
+    9
+   ]
+  },
+  "sources": [
+   {
+    "title": "Catalunya Info – Sagrada Familia·Park Güell tickets 2026",
+    "url": "https://www.catalunyainfo.com/en/guides/sagrada-familia-park-guell-casa-batllo-tickets/",
+    "kind": "sight"
+   },
+   {
+    "title": "Barcelona Urbana – Attractions worth paying for(구엘 공원 €18)",
+    "url": "https://barcelonaurbana.com/en/blog/barcelona-attractions-worth-it-guide",
+    "kind": "sight"
+   },
+   {
+    "title": "Getouttrip – Barcelona travel tips(관광세 2026)",
+    "url": "https://getouttrip.com/traveling-to-barcelona/",
+    "kind": "stay"
+   },
+   {
+    "title": "Skyscanner – Hotels in Barcelona(등급별 평균)",
+    "url": "https://www.espanol.skyscanner.com/cl/en-us/clp/hotels/spain/barcelona-hotels/ci-27548283",
+    "kind": "stay"
+   },
+   {
+    "title": "Gotripzi – Barcelona cost 2026",
+    "url": "https://www.gotripzi.com/destinations/barcelona-es/cost",
+    "kind": "stay"
+   },
+   {
+    "title": "Flight Tribe – Barcelona on a budget(R2 Nord €1.30)",
+    "url": "https://flighttribe.co.uk/barcelona-on-a-budget-money-saving-guide/",
+    "kind": "transport"
+   },
+   {
+    "title": "Barcelona Urbana – Pickpocket zones",
+    "url": "https://barcelonaurbana.com/en/blog/barcelona-pickpockets-zones-tourist-guide",
+    "kind": "safety"
+   },
+   {
+    "title": "World Nomads – Is Barcelona Safe?",
+    "url": "https://www.worldnomads.com/travel-safety/europe/spain/barcelona-pickpocket-capital-of-the-world",
+    "kind": "safety"
+   },
+   {
+    "title": "딜사이트 – 티웨이항공 로마·바르셀로나 취항",
+    "url": "https://dealsite.co.kr/articles/123689",
+    "kind": "transport"
+   },
+   {
+    "title": "Northern Transmissions – Primavera Sound 2027",
+    "url": "https://northerntransmissions.com/primavera-sound-barcelona-announces-2027-lineup/",
+    "kind": "activity"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "런던",
+  "nameEn": "London",
+  "summary": "박물관·뮤지컬·왕실 행사가 풍부한 도시예요. 숙박비가 비싼 편이고, 중심가에서는 휴대폰 날치기를 특히 조심해야 해요.",
+  "activities": [
+   {
+    "name": "런던탑",
+    "desc": "왕관 보석이 있는 중세 요새예요. 티켓을 살 때 10% 기부금을 함께 권해요.",
+    "priceKrw": "성인 약 6.5만원(£38, 기부금 제외)"
+   },
+   {
+    "name": "첼시 플라워 쇼",
+    "desc": "왕립원예협회의 정원 박람회예요(2027.5.18~22).",
+    "bestMonths": [
+     5
+    ]
+   },
+   {
+    "name": "윔블던",
+    "desc": "2027.6.28~7.11에 열리는 테니스 대회예요.",
+    "bestMonths": [
+     6,
+     7
+    ]
+   },
+   {
+    "name": "노팅힐 카니발",
+    "desc": "8월 뱅크홀리데이 주말 거리 축제예요(2027.8.29~30).",
+    "bestMonths": [
+     8
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "런던탑",
+    "desc": "템스강변의 왕실 요새예요."
+   },
+   {
+    "name": "웨스트엔드",
+    "desc": "뮤지컬 극장이 모인 거리예요."
+   },
+   {
+    "name": "옥스퍼드 스트리트",
+    "desc": "대표 쇼핑가예요. 휴대폰 날치기가 가장 잦은 곳이기도 해요."
+   }
+  ],
+  "scenery": "템스강을 따라 이어지는 고딕·현대 건축과 넓은 왕립 공원이 대표 풍경이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "외곽 1~2존",
+    "priceManwon": {
+     "min": 9,
+     "max": 15
+    },
+    "note": "저가 £53~70 예시, 3성 평균 £87"
+   },
+   {
+    "tier": "중급",
+    "area": "1존",
+    "priceManwon": {
+     "min": 25,
+     "max": 35
+    },
+    "note": "4성 평균 £186(전체 평균 £274)"
+   },
+   {
+    "tier": "고급",
+    "area": "켄싱턴·메이페어",
+    "priceManwon": {
+     "min": 51,
+     "max": 68
+    },
+    "note": "The Milestone 등 £300~400"
+   }
+  ],
+  "food": [
+   "피시 앤 칩스",
+   "선데이 로스트",
+   "버로우 마켓 길거리 음식"
+  ],
+  "safety": {
+   "summary": "외교부 기준 영국은 1단계(여행유의)예요(2026-11-26 조회). 웨스트민스터 구가 휴대폰 날치기·절도가 가장 많은 지역이에요.",
+   "tips": [
+    "옥스퍼드 스트리트는 토트넘 코트 로드역 근처 프라이마크 주변에서 강도가 가장 잦아요.",
+    "길에서 휴대폰을 꺼내 들지 말고, 인도 가장자리에서 한 걸음 물러서세요('Mind the Grab' 경고).",
+    "휴대폰을 도난당하면 1시간 안에 바로 신고하세요.",
+    "지퍼 달린 가방을 몸 앞쪽에 메세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천→히스로(LHR) 직항을 대한항공과 버진애틀랜틱(2026.3.29~)이 운항해요. 비행시간은 약 12시간으로 안내돼 있어요.",
+   "local": "히스로→시내는 엘리자베스선 £15.50(1존, 2026.3.1~), 히스로 익스프레스 약 £25~26(패딩턴까지 15분), 피카딜리선 £5.60~5.90(약 55분)이에요."
+  },
+  "bestMonths": {
+   "text": "5월(첼시 플라워 쇼), 6~7월(트루핑 더 컬러·윔블던), 8월 말(노팅힐 카니발)에 행사가 몰려 있어요. 겨울은 해가 짧고 흐려요.",
+   "months": [
+    5,
+    6,
+    7
+   ]
+  },
+  "sources": [
+   {
+    "title": "London Airports – Elizabeth line Heathrow(£15.50)",
+    "url": "https://www.londonairports.uk/heathrow/elizabeth-line",
+    "kind": "transport"
+   },
+   {
+    "title": "Heathrow Airport Guide – train, tube, coach fares 2026",
+    "url": "https://heathrowairportguide.org/public-transport/",
+    "kind": "transport"
+   },
+   {
+    "title": "Tripbuffer – Heathrow Express vs Elizabeth line 2026",
+    "url": "https://tripbuffer.com/compare/elizabeth-line-vs-heathrow-express/",
+    "kind": "transport"
+   },
+   {
+    "title": "HotelsCombined – Hotels in London(등급별 평균)",
+    "url": "https://www.hotelscombined.co.uk/Place/London.htm",
+    "kind": "stay"
+   },
+   {
+    "title": "Historic Royal Palaces – Tower of London tickets",
+    "url": "https://www.hrp.org.uk/tower-of-london/visit/tickets-and-prices/?Step=Buy",
+    "kind": "sight"
+   },
+   {
+    "title": "Time Out – Where people get robbed most on Oxford Street",
+    "url": "https://www.timeout.com/london/news/a-new-map-shows-where-people-get-robbed-the-most-on-oxford-street-052725",
+    "kind": "safety"
+   },
+   {
+    "title": "King's College London – London street crime and staying safe",
+    "url": "https://www.kcl.ac.uk/students/pickpockets-thieves-swindlers-oh-my-the-raw-reality-of-london-street-crime-and-how-to-stay-safe",
+    "kind": "safety"
+   },
+   {
+    "title": "Explore London – London Events 2026–2027",
+    "url": "https://www.explorelondon.co.uk/events.php",
+    "kind": "activity"
+   },
+   {
+    "title": "하이유에스코리아뉴스 – 2026 한국~유럽 직항 총정리",
+    "url": "https://hiuskorea.com/travel/2026%EB%85%84-%EC%B5%9C%EC%8B%A0-%ED%95%9C%EA%B5%AD%EC%9C%A0%EB%9F%BD-%EC%A7%81%ED%95%AD-%ED%95%AD%EA%B3%B5%ED%8E%B8-%EC%B4%9D%EC%A0%95%EB%A6%AC-%EC%8B%A0%EA%B7%9C-%EC%B7%A8%ED%95%AD-%ED%95%AD/",
+    "kind": "transport"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "호놀룰루(하와이)",
+  "nameEn": "Honolulu",
+  "summary": "오아후섬 와이키키를 거점으로 해변·하이킹·스노클링을 즐겨요. 객실 요금 외에 리조트피·세금·주차비가 크게 붙는 점을 감안해야 해요.",
+  "activities": [
+   {
+    "name": "다이아몬드 헤드 하이킹",
+    "desc": "분화구 능선을 올라 와이키키를 내려다봐요. 예약이 필요하고, 요금은 자료마다 $5·$10으로 달라요.",
+    "priceKrw": "약 0.7~1.3만원($5~10)"
+   },
+   {
+    "name": "하나우마 베이 스노클링",
+    "desc": "보호구역이라 예약제예요. 예약은 이틀 전에 열리고, 현장 입장권은 적어요.",
+    "priceKrw": "약 3.4만원($25) + 주차 $3"
+   },
+   {
+    "name": "호놀룰루 페스티벌",
+    "desc": "아시아·태평양 문화 축제로, 칼라카우아 거리 퍼레이드와 나가오카 불꽃으로 끝나요(2027.3.5~7).",
+    "bestMonths": [
+     3
+    ]
+   },
+   {
+    "name": "알로하 페스티벌",
+    "desc": "9월 여러 토요일에 열리는 하와이 문화 축제예요.",
+    "bestMonths": [
+     9
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "와이키키 해변",
+    "desc": "호텔이 모인 대표 해변이에요."
+   },
+   {
+    "name": "다이아몬드 헤드",
+    "desc": "와이키키 동쪽의 분화구 전망 하이킹 코스예요."
+   },
+   {
+    "name": "하나우마 베이",
+    "desc": "산호초 만에서 스노클링을 하는 보호구역이에요."
+   }
+  ],
+  "scenery": "다이아몬드 헤드를 배경으로 한 와이키키 해변과 산호초 바다가 대표 풍경이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "와이키키",
+    "priceManwon": {
+     "min": 16,
+     "max": 19
+    },
+    "note": "Aqua Aloha Surf $122~·Hotel Renew $137~(리조트피·세금 별도)"
+   },
+   {
+    "tier": "중급",
+    "area": "와이키키",
+    "priceManwon": {
+     "min": 36,
+     "max": 47
+    },
+    "note": "Hyatt Regency $266~350, Outrigger Waikiki $349~"
+   },
+   {
+    "tier": "고급",
+    "area": "와이키키",
+    "priceManwon": {
+     "min": 92,
+     "max": 120
+    },
+    "note": "Halekulani $683~(리조트피 없음)"
+   }
+  ],
+  "food": [
+   "포케",
+   "로코모코",
+   "셰이브 아이스"
+  ],
+  "safety": {
+   "summary": "외교부는 미국에 1단계(여행유의)를 내렸지만 하와이는 제외해서, 하와이는 경보가 없어요(2026-11-26 조회).",
+   "tips": [
+    "대형 리조트는 1박 $39~61의 리조트피를 따로 받아요. 예약할 때 총액을 확인하세요.",
+    "2026년 1월 숙박세 인상으로 세금이 약 19%까지 붙어요.",
+    "호텔 주차비는 1박 $40~65예요.",
+    "하나우마 베이는 이틀 전 예약이 열리자마자 잡으세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천→호놀룰루(HNL) 노선이에요. 직항 운항 항공사는 이번 조사에서 확인하지 못했고, KAYAK 기준 최근 왕복 최저가는 89.6만원이에요(2026-11).",
+   "local": "공항에서 와이키키까지 TheBus W라인으로 $3(약 50분, 큰 짐 제한)이에요. Uber·Lyft는 $35~45, 택시는 $40~45, 합승 셔틀은 약 $20이에요."
+  },
+  "bestMonths": {
+   "text": "3월(호놀룰루 페스티벌)과 9월(알로하 페스티벌)에 행사가 있어요. 4~5월, 9~10월은 성수기 사이라 붐비지 않아요. 12~1월은 가장 비싸요.",
+   "months": [
+    3,
+    4,
+    5,
+    9,
+    10
+   ]
+  },
+  "sources": [
+   {
+    "title": "Hawaii Guide – Hawaii resort fees & parking 2026",
+    "url": "https://www.hawaii-guide.com/blog/hawaii-resort-fees-parking-visitor-guide",
+    "kind": "stay"
+   },
+   {
+    "title": "Hotel Hawaii – Cheap hotels in Waikiki 2026",
+    "url": "https://hotelhawaii.org/cheap-hotels-in-waikiki/",
+    "kind": "stay"
+   },
+   {
+    "title": "Journey Finder – Best hotels in Honolulu 2026",
+    "url": "https://www.journeyfinder.net/best-hotels/honolulu",
+    "kind": "stay"
+   },
+   {
+    "title": "Hawaii Airports – The Bus and Skyline(HNL)",
+    "url": "https://airports.hawaii.gov/hnl/the-bus-and-skyline/",
+    "kind": "transport"
+   },
+   {
+    "title": "The Traveler – Honolulu airport bus to Waikiki",
+    "url": "https://www.thetraveler.org/honolulu-airport-bus-to-waikiki-routes-fares-luggage-rules/",
+    "kind": "transport"
+   },
+   {
+    "title": "Welcome Pickups – Honolulu airport to Waikiki",
+    "url": "https://www.welcomepickups.com/honolulu/airport-to-waikiki/",
+    "kind": "transport"
+   },
+   {
+    "title": "Honolulu Festival 공식 – 2027.3.5~7",
+    "url": "https://www.honolulufestival.com/en/",
+    "kind": "activity"
+   },
+   {
+    "title": "Hawaii Guide – Oʻahu vacation packages 2026(다이아몬드 헤드·하나우마 요금)",
+    "url": "https://www.hawaii-guide.com/vacation-packages/oahu-vacation-packages",
+    "kind": "sight"
+   },
+   {
+    "title": "외교부 미국 안전정보(하와이 제외 여행유의)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/69/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "KAYAK – 인천→미국 항공권(호놀룰루)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/미국-US0",
+    "kind": "transport"
+   }
+  ],
+  "checkedAt": "2026-11"
+ },
+ {
+  "city": "방콕",
+  "nameEn": "Bangkok",
+  "summary": "왕궁과 사원, 짜오프라야강, 야시장과 길거리 음식이 어우러진 도시예요. 숙박비 폭이 넓어서 예산에 맞추기 쉬워요.",
+  "activities": [
+   {
+    "name": "왕궁·왓프라깨우",
+    "desc": "매표소는 15:30에 닫아요. 복장 규정이 엄격해서 긴바지와 소매 있는 상의가 필요해요.",
+    "priceKrw": "약 2만원(500 THB)"
+   },
+   {
+    "name": "왓포·왓아룬",
+    "desc": "와불상과 새벽사원이에요. 왕궁과 묶어 하루 코스로 돌아요.",
+    "priceKrw": "왓포 약 1.2만원(300 THB), 왓아룬 약 0.8만원(200 THB)"
+   },
+   {
+    "name": "Amazing Thailand Countdown",
+    "desc": "아이콘시암 강변에서 1,400m 길이 불꽃을 쏘는 새해 행사예요(2026.12.27~31). 일반 입장은 무료예요.",
+    "bestMonths": [
+     12
+    ]
+   },
+   {
+    "name": "송크란",
+    "desc": "물 축제(2027.4.13~15)예요.",
+    "bestMonths": [
+     4
+    ]
+   }
+  ],
+  "sights": [
+   {
+    "name": "왕궁",
+    "desc": "방콕을 대표하는 왕실 건축 단지예요."
+   },
+   {
+    "name": "짜오프라야강",
+    "desc": "강변 호텔과 사원이 늘어선 방콕의 중심 물길이에요."
+   },
+   {
+    "name": "수쿰윗",
+    "desc": "쇼핑몰·식당·숙소가 모인 BTS 노선 따라 이어진 지역이에요."
+   }
+  ],
+  "scenery": "황금빛 사원 지붕과 강변 야경, 고층 빌딩 루프톱 전망이 대표 풍경이에요.",
+  "stay": [
+   {
+    "tier": "저가",
+    "area": "시암·실롬·강변",
+    "priceManwon": {
+     "min": 1,
+     "max": 4
+    },
+    "note": "호스텔 평균 약 $32(최저 $3), 강변 호스텔 THB 360~"
+   },
+   {
+    "tier": "중급",
+    "area": "수쿰윗",
+    "priceManwon": {
+     "min": 7,
+     "max": 18
+    },
+    "note": "중급 호텔 1,800~4,500 THB"
+   },
+   {
+    "tier": "고급",
+    "area": "강변",
+    "priceManwon": {
+     "min": 30,
+     "max": 40
+    },
+    "note": "차트리움 리버사이드(5성) 약 $236(2026-03 조회). 만다린 오리엔탈 요금은 이번 조사에서 확인하지 못했어요"
+   }
+  ],
+  "food": [
+   "팟타이",
+   "똠얌꿍",
+   "망고 스티키 라이스"
+  ],
+  "safety": {
+   "summary": "외교부 기준 방콕은 1단계(여행유의)예요. 딱 주 2단계, 남부 접경 3단계, 치앙센·매싸이 검문소 특별여행주의보는 방콕에서 먼 지역이에요(2026-11-26 조회).",
+   "tips": [
+    "왕궁에 갈 때는 무릎을 덮는 하의와 소매 있는 상의를 입으세요.",
+    "왕궁 매표는 15:30에 끝나요. 오전에 가세요.",
+    "택시는 미터를 켜 달라고 하고, 차량 호출 앱도 함께 쓰세요(일반 주의).",
+    "공항철도는 운영사 교체로 2027년 1월 말까지 임시 운영 중이에요. 운행 공지를 확인하세요."
+   ]
+  },
+  "transport": {
+   "fromKorea": "인천→수완나품(BKK) 노선이에요. KAYAK 기준 왕복 31~51만원, 12개월 평균 40.2만원이에요. 3월이 가장 싸고 6~7월이 가장 비싸요. 직항 항공사별 편수는 이번 조사에서 확인하지 못했어요.",
+   "local": "공항철도(ARL)로 파야타이역까지 약 30분, 45 THB(약 1,800원)예요. 파야타이에서 BTS로 갈아타요."
+  },
+  "bestMonths": {
+   "text": "11월(러이끄라통 2027.11.14 추정), 12월(아이콘시암 카운트다운), 4월(송크란)에 큰 행사가 있어요. 11~2월이 비교적 선선하고 비가 적어요.",
+   "months": [
+    11,
+    12,
+    1,
+    4
+   ]
+  },
+  "sources": [
+   {
+    "title": "The Poor Traveler – Bangkok Travel Guide 2026",
+    "url": "https://www.thepoortraveler.net/bangkok-travel-guide/",
+    "kind": "general"
+   },
+   {
+    "title": "Travel Guides Tip – Ultimate Bangkok Travel Guide 2026(숙박·사원 요금)",
+    "url": "https://travelguidestip.com/bangkok-travel-guide/",
+    "kind": "stay"
+   },
+   {
+    "title": "Grand Palace Bangkok – tickets & visitor guide",
+    "url": "https://grand-palace-bangkok.com/",
+    "kind": "sight"
+   },
+   {
+    "title": "Travel Triangle – Grand Palace tickets, timings & dress code 2026",
+    "url": "https://traveltriangle.com/thailand-tourism/bangkok/places-to-visit/grand-palace",
+    "kind": "sight"
+   },
+   {
+    "title": "Thai Holiday Guide – Suvarnabhumi Airport Rail Link",
+    "url": "https://www.thaiholidayguide.com/services/suvarnabhumi-airport-rail-link/",
+    "kind": "transport"
+   },
+   {
+    "title": "Nation Thailand – SRT unit to take over Airport Rail Link",
+    "url": "https://www.nationthailand.com/news/general/40071005",
+    "kind": "transport"
+   },
+   {
+    "title": "HotelsCombined – Hostels in Bangkok",
+    "url": "https://www.hotelscombined.com/Place/Bangkok-hostels.htm",
+    "kind": "stay"
+   },
+   {
+    "title": "Travel Daily News Asia – Amazing Thailand Countdown 2027",
+    "url": "https://www.traveldailynews.asia/destinations/amazing-thailand-countdown-2027-bangkok-iconsiam/",
+    "kind": "activity"
+   },
+   {
+    "title": "외교부 태국 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/260/detail",
+    "kind": "safety"
+   },
+   {
+    "title": "KAYAK – 인천→방콕 항공권",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/방콕-TH1",
+    "kind": "transport"
+   }
+  ],
+  "checkedAt": "2026-11"
+ }
+]
