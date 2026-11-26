@@ -35,6 +35,8 @@ const pickSchema = z
     caution: z.string(),
     /** 혼잡·가격 점수에서 빼거나 더한 이유(예: '겨울방학(-1)'). 없으면 성수기·연휴와 겹치지 않은 달이에요. */
     crowdNotes: z.array(z.string()).optional(),
+    /** 시기 볼거리의 종류: event = 날짜가 있는 행사·현상, seasonal = 제철(날씨 아님), basic = 그 달만의 볼거리를 못 찾아 기본 볼거리를 적은 것(낮은 점수) */
+    seasonKind: z.enum(['event', 'seasonal', 'basic']).optional(),
     safety: z.object({ level: text, note: z.string().optional(), asOf: z.string(), hazard: z.string().optional() }),
     cost: z.object({ minManwon: z.number().min(0), maxManwon: z.number().min(0), basis: z.string() }),
     days: z.number().int().min(1).max(60),

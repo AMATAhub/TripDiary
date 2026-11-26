@@ -66,7 +66,7 @@ function PickCard({ pick, rank, showMonth, onOpen }: { pick: MonthlyPick; rank: 
           </p>
         </div>
         <ScoreBar pick={pick} />
-        <p className={styles.destSummary}>{pick.highlight}</p>
+        <p className={styles.destSummary}>{highlightText(pick)}</p>
         <div className={styles.chips}>
           {pick.tags.map((tag) => (
             <Chip key={tag}>{tag}</Chip>
@@ -92,6 +92,13 @@ function planCity(city: string): string {
   return city.replace(/\(.*?\)/g, '').split('·')[0]!.trim();
 }
 
+/** 그 달만의 볼거리를 못 찾은 달은 그렇다고 밝히고 기본 볼거리를 보여 줘요(점수도 낮아요). */
+function highlightText(pick: MonthlyPick): string {
+  if (pick.seasonKind !== 'basic') return pick.highlight;
+  const basic = pick.highlight.replace(/^기본 볼거리\s*[:·]\s*/, '');
+  return `이 달만의 볼거리는 찾지 못했어요 · 기본 볼거리: ${basic}`;
+}
+
 function reasonFor(pick: MonthlyPick, key: ScoreKey): string {
   switch (key) {
     case 'safety': {
@@ -104,7 +111,7 @@ function reasonFor(pick: MonthlyPick, key: ScoreKey): string {
       return `낮 최고 ${highC}°C / 밤 최저 ${lowC}°C${rain} (월평균, ${pick.weather.source})`;
     }
     case 'season':
-      return pick.highlight;
+      return highlightText(pick);
     case 'crowd':
       return pick.crowdNotes && pick.crowdNotes.length > 0 ? `감점·가점: ${pick.crowdNotes.join(', ')}` : '연휴·성수기와 겹치지 않는 달이에요';
     case 'cost':
