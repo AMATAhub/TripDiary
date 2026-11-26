@@ -4,6 +4,7 @@ import { Bookmark, Link2, RefreshCw, Search, Share2, Undo2 } from 'lucide-react'
 import { DAYS_RANGE_LABEL, EMPTY_FILTER, SHARED_SORT_LABEL, type DaysRange, type SharedFilter, type SharedSort, filterShared, sharedStyles, sortShared } from '@/domain/share';
 import type { SharedItinerary } from '@/domain/types';
 import { Button, Card, Chip, Cover, EmptyState, Note, SelectField, Skeleton, TextField, useToast } from '@/ui';
+import { isCloudConfigured } from '@/data/supabase/config';
 import { useSharedActions, useSharedCatalog } from '@/features/shared/api';
 import { copyText } from '@/features/shared/clipboard';
 import { SharedCard } from '@/features/shared/SharedCard';
@@ -17,8 +18,9 @@ const SORT_OPTIONS = (Object.keys(SHARED_SORT_LABEL) as SharedSort[]).map((value
 function MineRow({ shared }: { shared: SharedItinerary }) {
   const actions = useSharedActions();
   const toast = useToast();
-  const reissue = () => {
-    if (actions.reissue(shared.token) === null) toast.error('링크를 다시 만들지 못했어요. 이전 링크는 그대로예요.');
+  const reissue = async () => {
+    // 클라우드에서는 실패 이유를 reissue가 알려 줘요. 로컬 전용은 예전처럼 여기서 알려요.
+    if ((await actions.reissue(shared.token)) === null && !isCloudConfigured()) toast.error('링크를 다시 만들지 못했어요. 이전 링크는 그대로예요.');
   };
   const copyLink = async () => {
     const ok = await copyText(actions.linkFor(shared.token));
@@ -48,7 +50,7 @@ function MineRow({ shared }: { shared: SharedItinerary }) {
         <Button size="sm" icon={RefreshCw} onClick={reissue}>
           링크 다시 만들기
         </Button>
-        <Button size="sm" variant="danger" icon={Undo2} onClick={() => actions.unpublish(shared.token)}>
+        <Button size="sm" variant="danger" icon={Undo2} onClick={() => void actions.unpublish(shared.token)}>
           공유 멈추기
         </Button>
       </div>
@@ -77,6 +79,14 @@ export function SharedTab({ shareTripId, publishOpen, onPublishOpen, onPublishCl
 
   return (
     <div className={styles.panel}>
+      {catalog.error ? (
+        <Note tone="warn">
+          {catalog.error}{' '}
+          <Button size="sm" variant="quiet" icon={RefreshCw} onClick={catalog.retry}>
+            다시 시도
+          </Button>
+        </Note>
+      ) : null}
       <Card className={styles.toolbar} label="공유 일정 찾기">
         <div className={styles.searchRow}>
           <TextField className={styles.search} label="도시나 일정 제목 검색" hideLabel placeholder="도시나 일정 제목으로 찾기" type="search" value={filter.query} onChange={(query) => setFilter({ ...filter, query })} />

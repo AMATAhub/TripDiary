@@ -405,5 +405,7 @@
 - 무료 확인(공식 요금 페이지): Supabase Free에 소셜 로그인·맞춤 SMTP 포함(MAU 5만, 1주 비활성 시 일시 중지). 구글 OAuth는 email·profile만이면 심사·사용자 한도 없음. Resend 무료(하루 100·월 3,000통)는 **내 도메인 인증 필수** → 도메인이 생기기 전엔 SMTP 못 붙여요.
 - 구글 로그인: 로그인·회원가입 탭에 "Google로 계속하기"(`signInWithGoogle`, PKCE로 `/auth` 복귀). Google Cloud 프로젝트 `tripdiary-515908`·클라이언트 "TripDiary Web"을 만들고 프로덕션 게시(홈·`/privacy`·`/terms` 링크 등록). 키 입력은 소유자가 Supabase에서 직접(처음 저장은 반영 안 돼 다시 저장). 운영 배포 tripdiary-49urs62k6에서 소유자가 구글로 실제 가입·로그인 → 서버에 구글 계정·프로필(가입 트리거) 생성, 테스트 여행 1개가 동기화돼 trips에 rev 1로 저장된 것까지 확인.
 - 주의: `/privacy`·`/terms`는 아직 "법률 검토 필요" 초안인데 구글 동의 화면에 링크돼 있어요.
-- 남은 일: 실사용자 가입용 SMTP(도메인 필요) · 공유 일정 화면 서버 연결(별도 세션, 브랜치 claude/exciting-lalande-2c90b9).
-- 발견: 공유 일정 화면(탐색 → 공유 일정, `/shared/:token`)은 아직 기기 전용 `features/shared/api.ts`만 써요. 서버용 `data/supabase/sharedApi.ts`는 화면에 끼워지지 않았어요 → 별도 작업.
+- 남은 일: 실사용자 가입용 SMTP(도메인 필요).
+- 발견: 공유 일정 화면이 기기 전용 `features/shared/api.ts`만 쓰고 있었어요 → 별도 세션이 서버에 연결했고(브랜치 claude/exciting-lalande-2c90b9) 이 브랜치에 합쳤어요.
+
+공유 일정 서버 연결(2026-11-26): 클라우드 빌드에서 탐색 "공유 일정" 탭·공유하기·`/shared/:token`·출처 줄이 Supabase를 써요(목록·링크 조회·공유하기/다시 공유 시 링크 유지·멈추기·링크 다시 만들기·복사 수·신고·차단). 공유하기·멈추기는 로그인 필요, 서버 오류는 안내와 다시 시도. 로컬 전용 빌드는 그대로. 규칙은 `supabase/README.md` 4-1, 테스트 `tests/unit/data/sharedCloud.test.ts`(가짜 Supabase)·`tests/unit/features/sharedHooks.test.tsx`. 남은 것: 저장한 일정·차단 목록의 기기 간 동기화(`saved_shared`·`blocks` 읽기), 서버 필터·페이지 넘기기.

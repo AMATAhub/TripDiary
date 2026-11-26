@@ -14,7 +14,7 @@
 | 운영 빌드 | 연결됨(2026-11-26) — `vercel deploy --prod`로 소스를 올려 Vercel이 `npm run build`. 운영 주소에서 로그인 화면이 클라우드 모드, 서버 RPC 200, 콘솔 오류 없음. 올리는 파일은 `.vercelignore`(빌드에 필요한 것만). 미리 빌드한 배포를 Vercel에서 "다시 배포"하면 빌드를 다시 하지 않아 환경변수가 안 들어가요 |
 | 구글 로그인 | 켜짐(2026-11-26) — Google Cloud 프로젝트 `tripdiary-515908`, OAuth 클라이언트 "TripDiary Web"(외부, **프로덕션** 게시). 승인된 JS 원본: 운영 주소·`http://localhost:5173`. 리디렉션 URI: `https://<project-ref>.supabase.co/auth/v1/callback`. 요청 범위는 email·profile뿐이라 구글 앱 심사가 필요 없어요(로고를 올리면 심사가 필요해져요). Client Secret은 Supabase에만 있고 구글에서도 다시 볼 수 없어요 — 잃으면 구글 콘솔에서 새 비밀을 추가해 바꿔 넣어요. 구글 화면에는 앱 주소 대신 `<project-ref>.supabase.co`가 보여요(바꾸려면 Supabase 맞춤 도메인, 유료) |
 | 가입 메일 | Supabase 기본 메일은 조직 구성원 주소로만, 시간당 몇 통만 보내요. 실사용자 가입 전에 SMTP(발신 도메인) 연결 필요 |
-| 화면 연결 | 로그인·여행 동기화·탈퇴는 연결됨. **공유 일정 화면은 아직 기기 전용**(`src/features/shared/api.ts`) — 서버용 `src/data/supabase/sharedApi.ts`는 있지만 화면에 끼우지 않았어요 |
+| 화면 연결 | 로그인(이메일·구글)·여행 동기화·탈퇴·공유 일정 모두 연결됨 — 자세한 것은 아래 "4-1. 화면 연결" |
 
 키는 새 형식 **publishable 키(`sb_publishable_…`)**를 `VITE_SUPABASE_ANON_KEY`에 넣어요(옛 JWT anon 키도 동작하지만 따로 교체할 수 없어요). `sb_secret_…`·service_role은 넣으면 앱이 거부해요.
 
@@ -79,6 +79,23 @@ VITE_SUPABASE_ANON_KEY=<anon(public) 키>
 - `list_public_shared()`는 호출한 사용자가 차단한 작성자를 빼고 돌려줘요. 필터: 달(1–12), 스타일, 최대 일수, 검색어. 정렬: `recent | short | popular`.
 - `copy_shared()`는 로그인 사용자당 한 번만 `copies`를 올려요(작성자 본인·비로그인 복사는 세지 않아요).
 - `push_trip()`은 `expected_rev`가 서버 `rev`와 같을 때만 써요(낙관적 동시성). 다르면 서버의 현재 행을 돌려주고, 클라이언트(`src/data/supabase/sync.ts`)가 받아서 항목 단위로 합쳐요.
+
+## 4-1. 화면 연결
+
+| 기능 | 화면 | 서버 |
+| --- | --- | --- |
+| 로그인·비밀번호 재설정 | `/auth`, 설정 | Supabase Auth (`src/data/supabase/auth.ts`) |
+| 여행 동기화 | 설정의 클라우드 동기화 | `trips` + `push_trip()` (`sync.ts`) |
+| 회원탈퇴 | 설정 | Storage `photos` + `delete_my_account()` |
+| 공유 일정 | 탐색 "공유 일정" 탭, 공유하기 대화상자, `/shared/:token`, 복사한 여행의 출처 줄 | `list_public_shared()`(둘러보기), `get_shared_by_token()`(링크·저장한 일정·원본 확인), `shared_itineraries` 본인 행 select(내가 공유한 일정)·update(같은 여행 다시 공유 → 링크 유지)·delete(공유 멈추기), `publish_shared()`(처음 공유·링크 다시 만들기), `copy_shared()`(복사 수), `reports` insert(신고), `blocks` insert·delete(차단) — 훅 `src/features/shared/api.ts`, 규칙 `src/features/shared/cloud.ts` |
+
+공유 일정 규칙 (클라우드 빌드에서만, 로컬 전용 빌드는 예전처럼 기기에서만 동작해요)
+
+- 둘러보기·링크는 로그인하지 않아도 열려요. 공유하기·공유 멈추기·링크 다시 만들기·신고는 로그인해야 해요(서버 차단은 로그인했을 때만, 기기 차단은 언제나).
+- 서버 공유의 작성자 id는 `owner_id`(계정 uid)예요. 로그인 전·클라우드 전에 기기에서만 만든 공유는 작성자 `local`로 남고 이 기기에서만 열려요. 그 여행을 로그인한 뒤 다시 공유하면 서버로 올리고 기기 전용 공유본을 바꿔요.
+- 목록은 서버 결과 + 샘플 + 기기 전용 공유를 토큰으로 합쳐요. 서버에 닿지 못하면 "서버에 연결하지 못했어요…" 안내와 다시 시도 버튼을 보여 주고 기기에 있는 일정으로 보여 줘요. 링크 조회가 실패하면 "없어요" 대신 다시 시도를 보여 줘요.
+- 토큰은 서버가 정하고 클라이언트가 못 바꿔서, 링크 다시 만들기는 새로 올리고 이전 행을 지워요(복사 수는 0부터). 서버에서 지운 공유는 되돌리기가 없어요.
+- 아직 기기에만 있는 것: 저장한 일정(`saved_shared` 미사용), 다른 기기에서 한 차단 목록 읽기. 서버 필터·정렬 인자는 쓰지 않고 최근 100개를 받아 화면에서 걸러요.
 
 ## 5. 회원탈퇴 (데이터 주인은 사용자)
 
