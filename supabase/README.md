@@ -12,6 +12,7 @@
 | Vercel 환경변수 | 넣음(2026-11-26) — `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`를 Production·Preview·Development에. **다시 배포해야 운영본에 반영돼요.** Supabase 연동이 넣어 둔 `NEXT_PUBLIC_*`·`SUPABASE_*`는 Vite가 읽지 않아요(접두사가 `VITE_`가 아님) |
 | 인증 URL 설정 | 함(2026-11-26) — Site URL `https://tripdiary-ashy.vercel.app`. Redirect URLs: 운영 `https://tripdiary-ashy.vercel.app/**`, `http://localhost:5173/**`, `http://localhost:4173/**` + Vercel 연동이 넣은 `tripdiary-amatacop-8457`·`tripdiary-*-amatacop-8457` 4개 |
 | 운영 빌드 | 연결됨(2026-11-26) — `vercel deploy --prod`로 소스를 올려 Vercel이 `npm run build`. 운영 주소에서 로그인 화면이 클라우드 모드, 서버 RPC 200, 콘솔 오류 없음. 올리는 파일은 `.vercelignore`(빌드에 필요한 것만). 미리 빌드한 배포를 Vercel에서 "다시 배포"하면 빌드를 다시 하지 않아 환경변수가 안 들어가요 |
+| 구글 로그인 | 켜짐(2026-11-26) — Google Cloud 프로젝트 `tripdiary-515908`, OAuth 클라이언트 "TripDiary Web"(외부, **프로덕션** 게시). 승인된 JS 원본: 운영 주소·`http://localhost:5173`. 리디렉션 URI: `https://<project-ref>.supabase.co/auth/v1/callback`. 요청 범위는 email·profile뿐이라 구글 앱 심사가 필요 없어요(로고를 올리면 심사가 필요해져요). Client Secret은 Supabase에만 있고 구글에서도 다시 볼 수 없어요 — 잃으면 구글 콘솔에서 새 비밀을 추가해 바꿔 넣어요. 구글 화면에는 앱 주소 대신 `<project-ref>.supabase.co`가 보여요(바꾸려면 Supabase 맞춤 도메인, 유료) |
 | 가입 메일 | Supabase 기본 메일은 조직 구성원 주소로만, 시간당 몇 통만 보내요. 실사용자 가입 전에 SMTP(발신 도메인) 연결 필요 |
 | 화면 연결 | 로그인·여행 동기화·탈퇴는 연결됨. **공유 일정 화면은 아직 기기 전용**(`src/features/shared/api.ts`) — 서버용 `src/data/supabase/sharedApi.ts`는 있지만 화면에 끼우지 않았어요 |
 
