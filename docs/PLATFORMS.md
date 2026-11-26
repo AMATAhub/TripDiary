@@ -42,11 +42,12 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
-| 웹: 탐색 월별 추천·여행지 자세히 | `claude/dreamy-shannon-kad4xn` | `src/data/supabase/{auth,authState,cloudStatus,sharedApi,sync}.ts`, `src/features/shared/{api,cloudShared}.ts`, `src/features/settings/SecurityTab.tsx`, `src/features/explore/PublishDialog.tsx`, `supabase/README.md`, `package.json`, `tsconfig.json` | 진행 중. 기준이 옛 main(`cacc41e`)이라 main과 **7개 파일이 겹쳐요** — 합치기 전에 main을 먼저 받아 충돌을 풀어야 해요 |
+| (지금 없음) | | | |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 
 | 날짜 | 커밋 | 바뀐 것 | 다른 쪽이 할 일 |
 |---|---|---|---|
+| 2026-11-26 | `2e82588` | 로그인 상태를 `src/data/supabase/authState.ts`로 분리(`auth.ts`는 다시 내보내기만). `npm run e2e:cloud`(가짜 서버로 클라우드 흐름 E2E) 추가 | 새 코드는 로그인 상태를 `authState`에서 읽어요(첫 번들을 가볍게). 앱도 같은 코드라 그 밖에 할 일 없음 |
 | 2026-11-26 | `b650f4c` | `Preferences.cloudSync` → `cloudSyncOff`(기본 false). 로그인하면 저절로 동기화 | 앱도 같은 코드라 할 일 없음. 옛 `cloudSync` 값은 읽지 않아요 |
 | 2026-11-26 | `3322448` | 구글 로그인(`signInWithGoogle`, PKCE로 `/auth` 복귀) | 앱은 딥링크 복귀 주소와 앱용 OAuth 클라이언트가 필요해요(§3) |
