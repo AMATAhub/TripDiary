@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
 import { useNow } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
 import { bestPerCity, picksForMonth, SCORE_KEYS, SCORE_LABEL, SCORE_MAX, SOURCE_KIND_LABEL, SOURCE_KINDS, type MonthlyPick, type ScoreKey } from '@/domain/monthlyPicks';
-import { Button, Card, Chip, Dialog, EmptyState, LinkButton, TextField } from '@/ui';
+import { profileFor, PROFILE_SOURCE_KINDS, type CityProfile, type ProfileSourceKind } from '@/domain/cityProfiles';
+import { Button, Card, Chip, Dialog, EmptyState, LinkButton, PillTabs, TextField } from '@/ui';
 import styles from './explore.module.css';
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -122,8 +123,154 @@ function reasonFor(pick: MonthlyPick, key: ScoreKey): string {
 function PickDialog({ pick, onClose }: { pick: MonthlyPick | null; onClose: () => void }) {
   return (
     <Dialog open={pick !== null} onClose={onClose} title={pick ? `${pick.rank}위 ${pick.city} · ${pick.month}월 · ${pick.total}점` : '점수 자세히'} wide actions={<Button onClick={onClose}>닫기</Button>}>
-      {pick ? <PickDetail pick={pick} /> : null}
+      {pick ? <PickBody key={`${pick.month}:${pick.city}`} pick={pick} /> : null}
     </Dialog>
+  );
+}
+
+type DetailTab = 'score' | 'about';
+const DETAIL_TABS = [
+  { value: 'score', label: '점수' },
+  { value: 'about', label: '여행지 자세히' },
+] as const;
+
+/** 점수와 여행지 소개를 탭으로 나눠요. 소개 자료가 없는 도시는 점수만 보여 줘요. */
+function PickBody({ pick }: { pick: MonthlyPick }) {
+  const profile = profileFor(pick.city);
+  const [tab, setTab] = useState<DetailTab>('score');
+  if (!profile) return <PickDetail pick={pick} />;
+  return (
+    <div className={styles.detail}>
+      <PillTabs<DetailTab> items={DETAIL_TABS} value={tab} onChange={setTab} label={`${pick.city} 자세히 보기`} />
+      <div role="tabpanel" aria-label={tab === 'score' ? '점수' : '여행지 자세히'}>
+        {tab === 'score' ? <PickDetail pick={pick} /> : <ProfileDetail profile={profile} pick={pick} />}
+      </div>
+    </div>
+  );
+}
+
+const PROFILE_SOURCE_LABEL: Record<ProfileSourceKind, string> = {
+  activity: '액티비티',
+  sight: '볼거리',
+  stay: '숙소',
+  safety: '치안',
+  transport: '가는 법',
+  food: '음식',
+  general: '일반',
+};
+
+function ProfileSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className={styles.profileSection}>
+      <h3 className={styles.detailHead}>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function ProfileDetail({ profile, pick }: { profile: CityProfile; pick: MonthlyPick }) {
+  const groups = PROFILE_SOURCE_KINDS.map((kind) => ({ kind, items: profile.sources.filter((source) => source.kind === kind) })).filter((group) => group.items.length > 0);
+  return (
+    <div className={styles.detail}>
+      <p className={styles.detailLead}>{profile.summary}</p>
+      {profile.activities.length > 0 ? (
+        <ProfileSection title="액티비티">
+          <ul className={styles.profileList}>
+            {profile.activities.map((item) => (
+              <li key={item.name}>
+                <strong>{item.name}</strong>
+                {item.desc ? ` — ${item.desc}` : ''}
+                {item.priceKrw ? <span className={styles.profileMeta}> · {item.priceKrw}</span> : null}
+                {item.bestMonths && item.bestMonths.length > 0 ? <span className={styles.profileMeta}> · {item.bestMonths.join('·')}월</span> : null}
+              </li>
+            ))}
+          </ul>
+        </ProfileSection>
+      ) : null}
+      {profile.sights.length > 0 ? (
+        <ProfileSection title="볼거리">
+          <ul className={styles.profileList}>
+            {profile.sights.map((item) => (
+              <li key={item.name}>
+                <strong>{item.name}</strong>
+                {item.desc ? ` — ${item.desc}` : ''}
+              </li>
+            ))}
+          </ul>
+        </ProfileSection>
+      ) : null}
+      {profile.scenery ? (
+        <ProfileSection title="경치">
+          <p className={styles.reason}>{profile.scenery}</p>
+        </ProfileSection>
+      ) : null}
+      {profile.stay.length > 0 ? (
+        <ProfileSection title="숙소 가격대 (1박 객실 기준)">
+          <ul className={styles.profileList}>
+            {profile.stay.map((row) => (
+              <li key={`${row.tier}:${row.area}`}>
+                <strong>{row.tier}</strong> {row.priceManwon.min}~{row.priceManwon.max}만원
+                {row.area ? <span className={styles.profileMeta}> · {row.area}</span> : null}
+                {row.note ? <span className={styles.profileMeta}> · {row.note}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </ProfileSection>
+      ) : null}
+      {profile.food.length > 0 ? (
+        <ProfileSection title="음식">
+          <p className={styles.reason}>{profile.food.join(' · ')}</p>
+        </ProfileSection>
+      ) : null}
+      {profile.safety.summary ? (
+        <ProfileSection title="치안">
+          <p className={styles.reason}>{profile.safety.summary}</p>
+          {profile.safety.tips.length > 0 ? (
+            <ul className={styles.profileList}>
+              {profile.safety.tips.map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
+            </ul>
+          ) : null}
+        </ProfileSection>
+      ) : null}
+      {profile.transport.fromKorea ? (
+        <ProfileSection title="가는 법">
+          <p className={styles.reason}>{profile.transport.fromKorea}</p>
+          {profile.transport.local ? <p className={styles.reason}>{profile.transport.local}</p> : null}
+        </ProfileSection>
+      ) : null}
+      {profile.bestMonths.text ? (
+        <ProfileSection title="가기 좋은 달">
+          <p className={styles.reason}>{profile.bestMonths.text}</p>
+        </ProfileSection>
+      ) : null}
+      {groups.length > 0 ? (
+        <ProfileSection title="출처">
+          {groups.map((group) => (
+            <div key={group.kind} className={styles.sourceGroup}>
+              <p className={styles.label}>{PROFILE_SOURCE_LABEL[group.kind]}</p>
+              <ul className={styles.sources}>
+                {group.items.map((source) => (
+                  <li key={source.url}>
+                    <a href={source.url} target="_blank" rel="noopener noreferrer" className={styles.sourceLink}>
+                      {source.title}
+                      <span className="sr-only"> (새 창)</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </ProfileSection>
+      ) : null}
+      <p className={styles.footnote}>
+        <strong>참고 정보</strong> 가격과 운항, 치안은 바뀔 수 있어요{profile.checkedAt ? `(확인 ${profile.checkedAt})` : ''}. 떠나기 전에 다시 확인해 주세요.
+      </p>
+      <LinkButton to={`/trips/new?city=${encodeURIComponent(planCity(pick.city))}`} variant="primary" block>
+        이곳으로 여행 계획 만들기
+      </LinkButton>
+    </div>
   );
 }
 

@@ -456,3 +456,21 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 여행지 자세히 */
+.profileSection {
+  display: grid;
+  gap: 4px;
+}
+.profileList {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.profileMeta {
+  color: var(--ink-2);
+}
