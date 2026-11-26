@@ -64,6 +64,23 @@ VITE_SUPABASE_ANON_KEY=<anon(public) 키>
 - `copy_shared()`는 로그인 사용자당 한 번만 `copies`를 올려요(작성자 본인·비로그인 복사는 세지 않아요).
 - `push_trip()`은 `expected_rev`가 서버 `rev`와 같을 때만 써요(낙관적 동시성). 다르면 서버의 현재 행을 돌려주고, 클라이언트(`src/data/supabase/sync.ts`)가 받아서 항목 단위로 합쳐요.
 
+## 4-1. 화면 연결
+
+| 기능 | 화면 | 서버 |
+| --- | --- | --- |
+| 로그인·비밀번호 재설정 | `/auth`, 설정 | Supabase Auth (`src/data/supabase/auth.ts`) |
+| 여행 동기화 | 설정의 클라우드 동기화 | `trips` + `push_trip()` (`sync.ts`) |
+| 회원탈퇴 | 설정 | Storage `photos` + `delete_my_account()` |
+| 공유 일정 | 탐색 "공유 일정" 탭, 공유하기 대화상자, `/shared/:token`, 복사한 여행의 출처 줄 | `list_public_shared()`(둘러보기), `get_shared_by_token()`(링크·저장한 일정·원본 확인), `shared_itineraries` 본인 행 select(내가 공유한 일정)·update(같은 여행 다시 공유 → 링크 유지)·delete(공유 멈추기), `publish_shared()`(처음 공유·링크 다시 만들기), `copy_shared()`(복사 수), `reports` insert(신고), `blocks` insert·delete(차단) — 훅 `src/features/shared/api.ts`, 규칙 `src/features/shared/cloud.ts` |
+
+공유 일정 규칙 (클라우드 빌드에서만, 로컬 전용 빌드는 예전처럼 기기에서만 동작해요)
+
+- 둘러보기·링크는 로그인하지 않아도 열려요. 공유하기·공유 멈추기·링크 다시 만들기·신고는 로그인해야 해요(서버 차단은 로그인했을 때만, 기기 차단은 언제나).
+- 서버 공유의 작성자 id는 `owner_id`(계정 uid)예요. 로그인 전·클라우드 전에 기기에서만 만든 공유는 작성자 `local`로 남고 이 기기에서만 열려요. 그 여행을 로그인한 뒤 다시 공유하면 서버로 올리고 기기 전용 공유본을 바꿔요.
+- 목록은 서버 결과 + 샘플 + 기기 전용 공유를 토큰으로 합쳐요. 서버에 닿지 못하면 "서버에 연결하지 못했어요…" 안내와 다시 시도 버튼을 보여 주고 기기에 있는 일정으로 보여 줘요. 링크 조회가 실패하면 "없어요" 대신 다시 시도를 보여 줘요.
+- 토큰은 서버가 정하고 클라이언트가 못 바꿔서, 링크 다시 만들기는 새로 올리고 이전 행을 지워요(복사 수는 0부터). 서버에서 지운 공유는 되돌리기가 없어요.
+- 아직 기기에만 있는 것: 저장한 일정(`saved_shared` 미사용), 다른 기기에서 한 차단 목록 읽기. 서버 필터·정렬 인자는 쓰지 않고 최근 100개를 받아 화면에서 걸러요.
+
 ## 5. 회원탈퇴 (데이터 주인은 사용자)
 
 `deleteAccount()`(`src/data/supabase/auth.ts`)가 순서대로 해요.

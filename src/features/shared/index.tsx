@@ -6,7 +6,7 @@ import { addDays, formatRange, isValidDate } from '@/domain/date';
 import { parseShareToken, sharedPlace, tripToShared } from '@/domain/share';
 import type { SharedItinerary } from '@/domain/types';
 import { Button, Card, Chip, Cover, Dialog, EmptyState, LinkButton, Note, SelectField, Skeleton, TextField, useToast } from '@/ui';
-import { ORIGIN_GONE_TEXT, isMine, useDeviceToday, useLocalAuthor, useOriginAvailable, useSharedActions, useSharedLookup, type SharedActions } from './api';
+import { ORIGIN_GONE_TEXT, useDeviceToday, useIsMine, useLocalAuthor, useOriginAvailable, useSharedActions, useSharedLookup, type SharedActions } from './api';
 import { copyText } from './clipboard';
 import { SharedDays } from './SharedDays';
 import styles from './shared.module.css';
@@ -156,7 +156,7 @@ function ReportDialog({ shared, open, onClose, actions }: { shared: SharedItiner
             variant="danger"
             icon={Flag}
             onClick={() => {
-              actions.report(shared, reason);
+              void actions.report(shared, reason);
               onClose();
             }}
           >
@@ -180,7 +180,7 @@ function Detail({ shared, mode, saved, actions, previewTripId }: { shared: Share
   const [copyOpen, setCopyOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const first = shared.destinations[0];
-  const mine = isMine(shared);
+  const mine = useIsMine()(shared);
   const live = mode === 'live';
   const canModerate = live && !mine && !shared.isSample;
 
@@ -231,7 +231,7 @@ function Detail({ shared, mode, saved, actions, previewTripId }: { shared: Share
                   링크 복사
                 </Button>
                 {mine ? (
-                  <Button variant="danger" icon={Undo2} onClick={() => actions.unpublish(shared.token)}>
+                  <Button variant="danger" icon={Undo2} onClick={() => void actions.unpublish(shared.token)}>
                     공유 멈추기
                   </Button>
                 ) : null}
@@ -314,6 +314,22 @@ function LiveView({ token }: { token: string }) {
   const actions = useSharedActions();
   if (lookup.state === 'loading') return <Loading />;
   if (lookup.state === 'missing') return <NotFound />;
+  if (lookup.state === 'error') {
+    return (
+      <StateCard
+        title="공유 일정을 불러오지 못했어요."
+        body={lookup.message}
+        actions={
+          <>
+            <Button variant="primary" onClick={lookup.retry}>
+              다시 시도
+            </Button>
+            <LinkButton to="/explore?tab=shared">공유 일정 둘러보기</LinkButton>
+          </>
+        }
+      />
+    );
+  }
   if (lookup.state === 'invalid') {
     return (
       <StateCard

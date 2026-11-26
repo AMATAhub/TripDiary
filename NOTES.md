@@ -391,3 +391,5 @@
 미리보기: tripdiary-k0xsfrn9o.
 
 운영 배포(2026-11-26, 소유자 요청): 5.5회차 미리보기(tripdiary-k0xsfrn9o)와 같은 코드를 production으로 올렸어요 → tripdiary-kt3p7gs6g, 주소 tripdiary-ashy.vercel.app. API로 올린 미리보기는 promote가 안 돼서(422) 같은 빌드를 `target: production`으로 다시 올렸어요. 이전 운영본은 연결된 GitHub 저장소의 "Initial commit" 빌드였어요 — 그 저장소 main에 푸시하면 Vercel이 다시 빌드해 운영본을 덮어써요.
+
+공유 일정 서버 연결(2026-11-26): 클라우드 빌드에서 탐색 "공유 일정" 탭·공유하기·`/shared/:token`·출처 줄이 Supabase를 써요(목록·링크 조회·공유하기/다시 공유 시 링크 유지·멈추기·링크 다시 만들기·복사 수·신고·차단). 공유하기·멈추기는 로그인 필요, 서버 오류는 안내와 다시 시도. 로컬 전용 빌드는 그대로. 규칙은 `supabase/README.md` 4-1, 테스트 `tests/unit/data/sharedCloud.test.ts`(가짜 Supabase)·`tests/unit/features/sharedHooks.test.tsx`. 남은 것: 저장한 일정·차단 목록의 기기 간 동기화(`saved_shared`·`blocks` 읽기), 서버 필터·페이지 넘기기.

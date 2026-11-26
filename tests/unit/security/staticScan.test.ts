@@ -19,7 +19,8 @@ function walk(dir: string): string[] {
 }
 
 const sourceFiles = walk(SRC).filter((file) => /\.(ts|tsx)$/.test(file));
-const rel = (file: string) => path.relative(ROOT, file);
+// Windows에서도 'src/data/...'처럼 / 로 비교해요
+const rel = (file: string) => path.relative(ROOT, file).split(path.sep).join('/');
 
 interface Hit {
   file: string;
