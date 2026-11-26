@@ -153,6 +153,8 @@ export const CITIES: readonly CityEntry[] = [
   { ko: '밴프', en: 'Banff', countryCode: '124', lat: 51.1784, lng: -115.5708, timezone: 'America/Edmonton' },
   { ko: '퀸스타운', en: 'Queenstown', countryCode: '554', lat: -45.0312, lng: 168.6626, timezone: 'Pacific/Auckland' },
   { ko: '사이판', en: 'Saipan', countryCode: '580', lat: 15.1833, lng: 145.75, timezone: 'Pacific/Saipan' },
+  { ko: '하얼빈', en: 'Harbin', countryCode: '156', lat: 45.7576, lng: 126.6409, timezone: 'Asia/Shanghai' },
+  { ko: '호놀룰루', en: 'Honolulu', countryCode: '840', lat: 21.3069, lng: -157.8583, timezone: 'Pacific/Honolulu' },
 ];
 
 const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, '');
