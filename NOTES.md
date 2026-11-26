@@ -403,7 +403,7 @@
 - 운영 배포(소스 업로드, Vercel이 빌드): `vercel deploy --prod` → tripdiary-3tfgqa63z, 주소 tripdiary-ashy.vercel.app. 운영에서 로그인 화면 클라우드 모드·서버 RPC 200·콘솔 오류 없음 확인. 올리는 파일은 `.vercelignore` 허용 목록(빌드가 `tsc -b`로 tests까지 검사해서 tests의 .ts도 올려요).
 - Windows에서 Vercel CLI 쓰는 법: PowerShell은 `npx.cmd`로(실행 정책). 컴퓨터 이름이 한글이면 CLI가 헤더 오류("ByteString")로 멈춰요 → `NODE_OPTIONS=--require <os.hostname을 영문으로 바꾸는 .cjs>`로 실행. `vercel link`가 루트에 `.env.local`(OIDC 토큰)을 만들고 `.gitignore`에 `.env*`를 더하는데, 둘 다 지워요(staticScan이 루트 `.env.local`을 막고, `.env*`는 `.env.example`까지 가려요).
 - 무료 확인(공식 요금 페이지): Supabase Free에 소셜 로그인·맞춤 SMTP 포함(MAU 5만, 1주 비활성 시 일시 중지). 구글 OAuth는 email·profile만이면 심사·사용자 한도 없음. Resend 무료(하루 100·월 3,000통)는 **내 도메인 인증 필수** → 도메인이 생기기 전엔 SMTP 못 붙여요.
-- 구글 로그인: 로그인·회원가입 탭에 "Google로 계속하기"(`signInWithGoogle`, PKCE로 `/auth` 복귀). Google Cloud 프로젝트 `tripdiary-515908`·클라이언트 "TripDiary Web"을 만들고 프로덕션 게시(홈·`/privacy`·`/terms` 링크 등록). 키 입력은 소유자가 Supabase에서 직접(처음 저장은 반영 안 돼 다시 저장). 운영 배포 tripdiary-49urs62k6에서 버튼 → 구글 로그인 화면까지 확인(실제 로그인은 안 함).
+- 구글 로그인: 로그인·회원가입 탭에 "Google로 계속하기"(`signInWithGoogle`, PKCE로 `/auth` 복귀). Google Cloud 프로젝트 `tripdiary-515908`·클라이언트 "TripDiary Web"을 만들고 프로덕션 게시(홈·`/privacy`·`/terms` 링크 등록). 키 입력은 소유자가 Supabase에서 직접(처음 저장은 반영 안 돼 다시 저장). 운영 배포 tripdiary-49urs62k6에서 소유자가 구글로 실제 가입·로그인 → 서버에 구글 계정·프로필(가입 트리거) 생성, 테스트 여행 1개가 동기화돼 trips에 rev 1로 저장된 것까지 확인.
 - 주의: `/privacy`·`/terms`는 아직 "법률 검토 필요" 초안인데 구글 동의 화면에 링크돼 있어요.
-- 남은 일: 실사용자 가입용 SMTP(도메인 필요) · 공유 일정 화면 서버 연결(별도 세션, 브랜치 claude/exciting-lalande-2c90b9) · 실제 구글 계정으로 가입·로그인·동기화 한 번 해 보기.
+- 남은 일: 실사용자 가입용 SMTP(도메인 필요) · 공유 일정 화면 서버 연결(별도 세션, 브랜치 claude/exciting-lalande-2c90b9).
 - 발견: 공유 일정 화면(탐색 → 공유 일정, `/shared/:token`)은 아직 기기 전용 `features/shared/api.ts`만 써요. 서버용 `data/supabase/sharedApi.ts`는 화면에 끼워지지 않았어요 → 별도 작업.
