@@ -92,6 +92,8 @@ export async function mockCloud(context: BrowserContext, options: { signedIn?: b
     if (path === '/auth/v1/recover') return route.fulfill(json({}));
     if (path === '/auth/v1/logout') return route.fulfill({ status: 204, body: '' });
     if (path === '/auth/v1/user') return route.fulfill(json(USER));
+    // 구글 로그인: SDK가 이 주소로 화면을 넘겨요(PKCE). 실제 구글로는 가지 않고 빈 화면을 돌려줘요.
+    if (path === '/auth/v1/authorize') return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>google</title>' });
 
     // ── 여행 동기화 ──
     if (path === '/rest/v1/trips') {
@@ -120,6 +122,18 @@ export async function mockCloud(context: BrowserContext, options: { signedIn?: b
       const row = { ...payload, token: `srv${String(mock.shared.length + 1).padStart(13, '0')}`, author: { id: USER_ID, name: author.name ?? '' }, visibility: input.p_visibility, copies: 0, isSample: false, createdAt: '2026-11-26T00:00:00.000Z' };
       mock.shared.push(row);
       return route.fulfill(json(row));
+    }
+    if (path === '/rest/v1/shared_itineraries' && request.method() === 'GET') {
+      // 내 공유 목록(listMine): owner_id=eq.<uid> 로 묻고, 서버 행 모양(owner_id·author_name·payload…)으로 받아요
+      const owner = url.searchParams.get('owner_id')?.replace(/^eq\./, '');
+      const rows = mock.shared
+        .filter((item) => (item.author as { id?: string } | undefined)?.id === owner)
+        .map(({ token, author, title, month, days, visibility, copies, createdAt, isSample: _isSample, ...payload }) => {
+          void _isSample;
+          const who = (author ?? {}) as { id?: string; name?: string };
+          return { token, owner_id: who.id, author_name: who.name ?? '', title, month, days, style: payload.companionStyle ?? '', payload, visibility, origin_token: null, copies, created_at: createdAt };
+        });
+      return route.fulfill(json(rows));
     }
     if (path === '/rest/v1/shared_itineraries' && request.method() === 'DELETE') {
       const token = url.searchParams.get('token')?.replace(/^eq\./, '');

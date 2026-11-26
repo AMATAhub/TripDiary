@@ -5,7 +5,6 @@ import { getNow } from '@/platform/clock';
 import { deleteAccount, signOut, useAuth } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { type CloudStatus, type SyncConflict, dismissConflicts, resolveAccountSwitch, resolveConflict, syncNow, useCloudStatus } from '@/data/supabase/sync';
-import { cloudSharedApi, isCloudShared } from '@/features/shared/cloudShared';
 import { Button, Card, CardHead, Chip, Dialog, EmptyState, LinkButton, Note, useToast } from '@/ui';
 import { BackupCard } from './BackupCard';
 import { Row, Switch } from './parts';
@@ -57,7 +56,7 @@ function StorageCard() {
     <Card labelledBy="set-storage">
       <CardHead icon={HardDrive} title="저장 상태" id="set-storage" right={<Chip variant={durable ? 'light' : 'warn'}>{durable ? '이 기기에 저장' : '임시 저장'}</Chip>} />
       <div className={styles.stack}>
-        <Row title="저장소" desc={durable ? (cloud.enabled ? '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 클라우드 동기화를 켜서 여행 기록은 클라우드에도 올려요. 사진 파일과 설정은 이 기기에만 있어요.' : '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 서버로 보내지 않아요.') : '기기 저장소를 쓸 수 없어서 이 탭을 닫으면 기록이 사라져요. 기록 내려받기로 보관해 두세요.'} />
+        <Row title="저장소" desc={durable ? (cloud.enabled ? '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 로그인해서 여행 기록은 클라우드에도 저절로 올려요. 사진 파일과 설정은 이 기기에만 있어요.' : '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 서버로 보내지 않아요.') : '기기 저장소를 쓸 수 없어서 이 탭을 닫으면 기록이 사라져요. 기록 내려받기로 보관해 두세요.'} />
         <hr className={styles.divider} />
         <Row
           title="오래 보관"
@@ -170,8 +169,8 @@ function AccountCard() {
   const syncReason = !configured
     ? '이 앱에는 아직 서버가 연결되어 있지 않아서 켤 수 없어요. 기록은 이 기기에만 저장돼요.'
     : signedIn
-      ? '켜면 여러 기기에서 기록을 이어 볼 수 있어요. 기본은 꺼짐이에요. 끄면 클라우드에 올린 기록은 그대로 두고 더 올리지 않아요.'
-      : '로그인한 뒤에 켤 수 있어요. 기록은 지금 이 기기에만 저장돼요.';
+      ? '로그인하면 저절로 동기화해서 여러 기기에서 기록을 이어 볼 수 있어요. 끄면 이 기기에서는 클라우드에 올린 기록을 그대로 두고 더 주고받지 않아요.'
+      : '로그인하면 저절로 켜져요. 기록은 지금 이 기기에만 저장돼요.';
 
   return (
     <Card labelledBy="set-account">
@@ -206,9 +205,9 @@ function AccountCard() {
         <Row title="클라우드 동기화" desc={syncReason}>
           <Switch
             label="클라우드 동기화"
-            checked={preferences.cloudSync && configured && signedIn}
+            checked={!preferences.cloudSyncOff && configured && signedIn}
             disabled={!configured || !signedIn}
-            onChange={(cloudSync) => store.updatePreferences((p) => ({ ...p, cloudSync }))}
+            onChange={(on) => store.updatePreferences((p) => ({ ...p, cloudSyncOff: !on }))}
           />
         </Row>
         {cloud.enabled ? (
@@ -348,13 +347,7 @@ function BlockedCard() {
   const unblock = (id: string, name: string) => {
     const before = store.getState().preferences.blockedAuthors;
     store.updatePreferences((p) => ({ ...p, blockedAuthors: p.blockedAuthors.filter((author) => author.id !== id) }));
-    // 서버 계정 작성자면 서버의 차단도 풀어요(클라우드 빌드·로그인했을 때만 실제로 보내요)
-    const server = isCloudConfigured() && isCloudShared({ author: { id, name } });
-    if (server) void cloudSharedApi(store).then((api) => api?.unblock(id));
-    toast.undo(`${name}님 차단을 풀었어요.`, () => {
-      store.updatePreferences((p) => ({ ...p, blockedAuthors: before }));
-      if (server) void cloudSharedApi(store).then((api) => api?.block({ id, name }));
-    });
+    toast.undo(`${name}님 차단을 풀었어요.`, () => store.updatePreferences((p) => ({ ...p, blockedAuthors: before })));
   };
 
   return (

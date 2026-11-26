@@ -273,8 +273,11 @@ export const preferencesSchema = z.object({
     photos: permissionStateSchema.default('unknown'),
     notifications: permissionStateSchema.default('unknown'),
   }).default(() => ({ location: 'unknown' as const, photos: 'unknown' as const, notifications: 'unknown' as const })),
-  /** 클라우드 동기화를 사용자가 켰는지 (기본은 꺼짐: 내 기기가 먼저) */
-  cloudSync: z.boolean().default(false),
+  /**
+   * 이 기기에서 클라우드 동기화를 직접 껐는지. 기본은 false — 로그인하면 저절로 동기화해요.
+   * (예전 `cloudSync`는 "켰는지"라서 기본값 false와 "직접 끔"을 구별할 수 없어 더 읽지 않아요.)
+   */
+  cloudSyncOff: z.boolean().default(false),
   /** 샘플 여행을 숨겼는지 */
   sampleDismissed: z.boolean().default(false),
   blockedAuthors: z.array(z.object({ id: z.string().max(80), name: z.string().max(40) })).max(500).default([]),

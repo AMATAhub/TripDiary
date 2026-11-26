@@ -52,8 +52,13 @@ export interface SharedApi {
   get(token: string): Promise<SharedResult<SharedItinerary | null>>;
   /** 공유 일정을 올려요. token·author·copies·createdAt은 무시하고 새로 정해요. */
   publish(shared: SharedItinerary): Promise<SharedResult<SharedItinerary>>;
-  /** 이미 올린 내 공유 일정의 내용·공개 범위를 바꿔요 (토큰·복사 수 유지). */
-  update(token: string, shared: SharedItinerary): Promise<SharedResult<SharedItinerary>>;
+  /**
+   * 이미 올린 내 공유 일정의 내용을 고쳐요 (토큰·복사 수·처음 공유한 시각 유지).
+   * 서버에 그 행이 없으면(다른 기기에서 멈춤 등) data가 null이에요 — 새로 올릴지는 부르는 쪽이 정해요.
+   */
+  update(token: string, shared: SharedItinerary): Promise<SharedResult<SharedItinerary | null>>;
+  /** 내가 올린 공유 일정 전부 (공개·링크만). 로그인하지 않았으면 빈 목록이에요. */
+  listMine(): Promise<SharedResult<SharedItinerary[]>>;
   unpublish(token: string): Promise<SharedResult<null>>;
   /** 복사할 일정을 돌려주고 복사 수를 세요. 실제 여행 만들기는 화면(도메인 함수)이 해요. */
   copy(token: string): Promise<SharedResult<SharedItinerary | null>>;
@@ -115,7 +120,54 @@ function isOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
-const NETWORK_ERROR = '서버에 연결하지 못했어요. 기기에 저장된 일정은 그대로예요.';
+export const NETWORK_ERROR = '서버에 연결하지 못했어요. 기기에 저장된 일정은 그대로예요.';
+export const LOGIN_TO_SHARE = '공유 링크를 만들려면 로그인해 주세요. 기기의 여행은 그대로예요.';
+export const LOGIN_TO_UNPUBLISH = '공유를 멈추려면 로그인해 주세요. 링크는 아직 열려 있어요.';
+const INVALID_SHARE = '공유할 내용을 확인해 주세요. 제목·날짜·장소 중 비어 있는 곳이 있어요.';
+
+/** 이 기기에서만 만든 공유 일정의 작성자 id (로그인·서버 없이 만든 것) */
+const DEVICE_AUTHOR_ID = 'local';
+
+/** 서버 행에서 읽는 열 (shared_to_json과 같은 값을 만들 때 써요) */
+const SHARED_COLUMNS = 'token, owner_id, author_name, title, month, days, style, payload, visibility, origin_token, copies, created_at';
+
+/** 서버가 정하는 값과 기기에서만 쓰는 값은 payload에 넣지 않아요 (publish_shared의 v_clean과 같아요) */
+const NOT_IN_PAYLOAD = ['token', 'author', 'visibility', 'copies', 'createdAt', 'isSample', 'tripId'] as const;
+
+/** 고칠 수 있는 열만 담은 update 값 (token·owner_id·copies·origin_token은 열 권한이 없어요) */
+function toRowPatch(shared: SharedItinerary): Record<string, unknown> {
+  const payload: Record<string, unknown> = { ...shared };
+  for (const key of NOT_IN_PAYLOAD) delete payload[key];
+  return {
+    author_name: shared.author.name.slice(0, 40),
+    title: shared.title,
+    month: shared.month,
+    days: shared.days,
+    style: shared.companionStyle.slice(0, 20),
+    payload,
+    visibility: shared.visibility,
+  };
+}
+
+/** 서버 행 → SharedItinerary (public.shared_to_json과 같은 모양). 검증에 실패하면 null. */
+export function rowToShared(row: unknown): SharedItinerary | null {
+  if (!row || typeof row !== 'object') return null;
+  const r = row as Record<string, unknown>;
+  const payload = r.payload && typeof r.payload === 'object' && !Array.isArray(r.payload) ? (r.payload as Record<string, unknown>) : {};
+  const created = typeof r.created_at === 'string' ? new Date(r.created_at) : null;
+  return validateOne({
+    ...payload,
+    token: r.token,
+    title: r.title,
+    month: r.month,
+    days: r.days,
+    author: { id: String(r.owner_id ?? ''), name: String(r.author_name ?? '') },
+    visibility: r.visibility,
+    copies: r.copies,
+    isSample: false,
+    createdAt: created && !Number.isNaN(created.getTime()) ? created.toISOString() : undefined,
+  });
+}
 
 // ───────────── 로컬 구현 ─────────────
 
@@ -151,7 +203,7 @@ function localApi(store: AppStore): SharedApi {
         createdAt: existing?.createdAt ?? getNow().toISOString(),
       };
       const parsed = validateOne(draft);
-      if (!parsed) return { ok: false, error: '공유할 내용을 확인해 주세요. 제목·날짜·장소 중 비어 있는 곳이 있어요.' };
+      if (!parsed) return { ok: false, error: INVALID_SHARE };
       try {
         return { ok: true, data: store.putShared(parsed), mode: 'local' };
       } catch {
@@ -159,7 +211,14 @@ function localApi(store: AppStore): SharedApi {
       }
     },
     async update(token, input) {
-      return this.publish({ ...input, token });
+      const existing = store.getState().shared.find((item) => item.token === token);
+      if (!existing) return { ok: true, data: null, mode: 'local' };
+      const parsed = validateOne({ ...input, token, author: existing.author, copies: existing.copies, createdAt: existing.createdAt, isSample: false });
+      if (!parsed) return { ok: false, error: INVALID_SHARE };
+      return { ok: true, data: store.putShared(parsed), mode: 'local' };
+    },
+    async listMine() {
+      return { ok: true, data: validate(store.getState().shared).filter((item) => item.author.id === DEVICE_AUTHOR_ID), mode: 'local' };
     },
     async unpublish(token) {
       store.removeShared(token);
@@ -253,11 +312,11 @@ function cloudApi(store: AppStore, fallback: SharedApi): SharedApi {
     async publish(input) {
       const supabase = await client();
       if (!supabase) return { ok: false, error: NETWORK_ERROR };
-      if (!signedIn()) return { ok: false, error: '공유 링크를 만들려면 로그인해 주세요. 기기의 여행은 그대로예요.' };
+      if (!signedIn()) return { ok: false, error: LOGIN_TO_SHARE };
       // 원래 여행 id(tripId)는 이 기기에서만 써요. 서버로 보내지 않아요.
       const { tripId, ...publicInput } = input;
       const checked = validateOne({ ...publicInput, createdAt: input.createdAt || getNow().toISOString() });
-      if (!checked) return { ok: false, error: '공유할 내용을 확인해 주세요. 제목·날짜·장소 중 비어 있는 곳이 있어요.' };
+      if (!checked) return { ok: false, error: INVALID_SHARE };
       try {
         const { data, error } = await supabase.rpc('publish_shared', {
           p_payload: checked,
@@ -276,35 +335,45 @@ function cloudApi(store: AppStore, fallback: SharedApi): SharedApi {
     async update(token, input) {
       const supabase = await client();
       if (!supabase) return { ok: false, error: NETWORK_ERROR };
-      if (!signedIn()) return { ok: false, error: '공유 일정을 바꾸려면 로그인해 주세요. 기기의 여행은 그대로예요.' };
+      if (!signedIn()) return { ok: false, error: LOGIN_TO_SHARE };
       const { tripId, ...publicInput } = input;
       const checked = validateOne({ ...publicInput, token, createdAt: input.createdAt || getNow().toISOString() });
-      if (!checked) return { ok: false, error: '공유할 내용을 확인해 주세요. 제목·날짜·장소 중 비어 있는 곳이 있어요.' };
-      // 서버가 정하는 값(token·author·copies·createdAt·isSample·visibility)은 payload에 남기지 않아요 (publish_shared와 같은 규칙)
-      const { token: _token, author, visibility, copies: _copies, createdAt: _createdAt, isSample: _isSample, ...payload } = checked;
-      void [_token, _copies, _createdAt, _isSample];
+      if (!checked || !TOKEN_RE.test(token)) return { ok: false, error: INVALID_SHARE };
       try {
-        const { error } = await supabase
-          .from('shared_itineraries')
-          .update({ author_name: author.name.slice(0, 40), title: checked.title, month: checked.month, days: checked.days, style: checked.companionStyle.slice(0, 20), payload, visibility })
-          .eq('token', token);
+        const { data, error } = await supabase.from('shared_itineraries').update(toRowPatch(checked)).eq('token', token).select(SHARED_COLUMNS);
         if (error) throw error;
-        const { data, error: readError } = await supabase.rpc('get_shared_by_token', { p_token: token });
-        if (readError) throw readError;
-        const updated = validateOne(data);
-        if (!updated) return { ok: false, error: '바꾸기는 됐지만 결과를 읽지 못했어요. 내 공유 목록에서 확인해 주세요.' };
+        const row: unknown = Array.isArray(data) ? data[0] : null;
+        if (!row) return { ok: true, data: null, mode: 'cloud' };
+        const updated = rowToShared(row);
+        if (!updated) return { ok: false, error: '공유는 됐지만 결과를 읽지 못했어요. 내 공유 목록에서 확인해 주세요.' };
         store.putShared(tripId ? { ...updated, tripId } : updated);
         return { ok: true, data: updated, mode: 'cloud' };
       } catch {
-        return { ok: false, error: isOffline() ? '오프라인이에요. 연결된 뒤 다시 공유해 주세요.' : '공유 일정을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
+        return { ok: false, error: isOffline() ? '오프라인이에요. 연결된 뒤 다시 공유해 주세요.' : '공유하지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
+      }
+    },
+    async listMine() {
+      const supabase = await client();
+      if (!supabase || isOffline()) return { ok: false, error: NETWORK_ERROR };
+      const uid = getAuthState().user?.id;
+      if (!signedIn() || !uid) return { ok: true, data: [], mode: 'cloud' };
+      try {
+        const { data, error } = await supabase.from('shared_itineraries').select(SHARED_COLUMNS).eq('owner_id', uid).order('created_at', { ascending: false });
+        if (error) throw error;
+        const rows: unknown[] = Array.isArray(data) ? data : [];
+        return { ok: true, data: rows.map(rowToShared).filter((item): item is SharedItinerary => item !== null), mode: 'cloud' };
+      } catch {
+        return { ok: false, error: NETWORK_ERROR };
       }
     },
     async unpublish(token) {
+      // 이 기기에서만 만든 공유(로그인 전·클라우드 전)는 기기에서만 지워요
+      const local = store.getState().shared.find((item) => item.token === token);
+      if (local?.author.id === DEVICE_AUTHOR_ID) return fallback.unpublish(token);
       const supabase = await client();
-      if (!supabase || !signedIn()) {
-        // 이 기기에서만 만든 공유(로그인 전)는 기기에서만 지워요
-        return fallback.unpublish(token);
-      }
+      if (!supabase) return { ok: false, error: NETWORK_ERROR };
+      // 로그인하지 않으면 서버의 링크를 닫을 수 없어요. 기기 기억만 지우면 링크가 열린 채로 "멈췄다"고 보이게 돼요.
+      if (!signedIn()) return { ok: false, error: LOGIN_TO_UNPUBLISH };
       try {
         const { error } = await supabase.from('shared_itineraries').delete().eq('token', token);
         if (error) throw error;

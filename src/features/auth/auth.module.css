@@ -93,6 +93,26 @@
   min-height: 0;
 }
 
+.social {
+  display: grid;
+  gap: 12px;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--hairline-strong);
+}
+
 .actions {
   display: grid;
   gap: 8px;

@@ -1,9 +1,9 @@
 /**
  * 클라우드 동기화 (CloudSync).
  *
- * 내 기기가 먼저: 기기(IndexedDB) 기록이 원본이고, 클라우드는 사용자가 설정에서
- * `preferences.cloudSync`를 켰고 로그인했을 때만 쓰는 사본이에요. 오프라인·비로그인에서도
- * 기기 기록은 그대로 동작해요.
+ * 내 기기가 먼저: 기기(IndexedDB) 기록이 원본이고, 클라우드는 로그인했을 때 쓰는 사본이에요.
+ * 로그인하면 저절로 동기화해요(받기·올리기). 이 기기에서 설정으로 끈 경우(`preferences.cloudSyncOff`)만 쉬어요.
+ * 오프라인·비로그인에서도 기기 기록은 그대로 동작해요.
  *
  * 여행 단위 규칙 (base = 마지막으로 양쪽이 일치했던 상태, 계정별로 기기에 기록):
  *   - 기기만 바뀜(rev/updatedAt이 base와 다름)  → 올려요(push)
@@ -25,16 +25,14 @@
  *   어느 경우에도 이전 계정의 기기 기록을 지우지 않고, 묻지 않고 새 계정에 올리지도 않아요.
  *   로그아웃해도 기기 기록은 그대로 남아요(지우려면 설정의 "빈 여행장으로 시작").
  */
+import { useSyncExternalStore } from 'react';
 import { keepSchedulePlaces, mergeTrips, topFieldsOf } from '@/domain/merge';
 import type { MergeConflict, TripTopFields } from '@/domain/merge';
 import { type TombstoneKind, applyTombstones, isBuried, isEmptyTombstones, mergeTombstones } from '@/domain/tombstones';
-import type { DayNote, Place, ScheduleItem, Tombstones, Trip, Visit } from '@/domain/types';
+import type { DayNote, Place, Preferences, ScheduleItem, Tombstones, Trip, Visit } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import type { AppStore } from '../store';
-import { getAuthState, initAuth, subscribeAuth } from './auth';
-import { INITIAL_STATUS, getCloudStatus, setCloudStatus } from './cloudStatus';
-export { getCloudStatus, subscribeCloudStatus, useCloudStatus } from './cloudStatus';
-export type { CloudIssue, CloudState, CloudStatus } from './cloudStatus';
+import { type AuthState, getAuthState, initAuth, subscribeAuth } from './auth';
 import { isCloudConfigured } from './config';
 import type { PushInput, RemoteTripRecord, RemoteTrips } from './remoteTrips';
 
@@ -481,8 +479,45 @@ export function applyConflictChoice(trip: Trip, conflict: SyncConflict, choice: 
 }
 
 // ═════════════════════════════ 상태 저장소 (UI용) ═════════════════════════════
-// 상단 바도 읽어서 첫 번들에 들어가는 작은 모듈(./cloudStatus.ts)에 있어요.
-const setStatus = setCloudStatus;
+
+export type CloudState = 'idle' | 'syncing' | 'offline' | 'error';
+export type CloudIssue = 'account-switch' | 'auth' | 'server' | 'invalid-remote' | null;
+
+export interface CloudStatus {
+  /** 클라우드 설정됨 + 로그인 + 사용자가 동기화를 켬 */
+  enabled: boolean;
+  state: CloudState;
+  lastSyncedAt: string | null;
+  /** 아직 올리지 않은 기기 변경 수 */
+  pending: number;
+  /** 사용자가 고를 수 있는 같은 항목 충돌 */
+  conflicts: SyncConflict[];
+  issue: CloudIssue;
+  /** 화면에 보여 줄 한 줄 (해요체) */
+  message: string | null;
+}
+
+const INITIAL_STATUS: CloudStatus = { enabled: false, state: 'idle', lastSyncedAt: null, pending: 0, conflicts: [], issue: null, message: null };
+let status: CloudStatus = INITIAL_STATUS;
+const statusListeners = new Set<() => void>();
+
+function setStatus(patch: Partial<CloudStatus>): void {
+  status = { ...status, ...patch };
+  statusListeners.forEach((listener) => listener());
+}
+
+export function getCloudStatus(): CloudStatus {
+  return status;
+}
+
+export function subscribeCloudStatus(listener: () => void): () => void {
+  statusListeners.add(listener);
+  return () => statusListeners.delete(listener);
+}
+
+export function useCloudStatus(): CloudStatus {
+  return useSyncExternalStore(subscribeCloudStatus, getCloudStatus, getCloudStatus);
+}
 
 // ═════════════════════════════ 앱 연결 ═════════════════════════════
 
@@ -549,7 +584,7 @@ function schedule(delayMs: number): void {
 /** 지금 바로 동기화해요. 꺼져 있거나 오프라인이면 아무것도 하지 않아요. */
 export async function syncNow(): Promise<void> {
   const current = controller;
-  if (!current?.sync || getCloudStatus().issue === 'account-switch') return;
+  if (!current?.sync || status.issue === 'account-switch') return;
   if (isOffline()) {
     setStatus({ state: 'offline', message: '오프라인이에요. 기기에 저장하고, 연결되면 올릴게요.' });
     return;
@@ -559,8 +594,8 @@ export async function syncNow(): Promise<void> {
     const report = await current.sync.sync();
     if (controller !== current) return;
     current.failures = 0;
-    const known = new Set(getCloudStatus().conflicts.map((conflict) => conflict.key));
-    const conflicts = [...getCloudStatus().conflicts, ...report.conflicts.filter((conflict) => !known.has(conflict.key))];
+    const known = new Set(status.conflicts.map((conflict) => conflict.key));
+    const conflicts = [...status.conflicts, ...report.conflicts.filter((conflict) => !known.has(conflict.key))];
     setStatus({
       state: 'idle',
       lastSyncedAt: getNow().toISOString(),
@@ -586,7 +621,7 @@ export async function syncNow(): Promise<void> {
   }
   await refreshPending();
   // 동기화하는 사이에 생긴 변경이 남아 있으면 조금 뒤 한 번 더 올려요
-  if (controller === current && current.failures === 0 && getCloudStatus().pending > 0) schedule(5_000);
+  if (controller === current && current.failures === 0 && status.pending > 0) schedule(5_000);
 }
 
 async function activate(store: AppStore, userId: string): Promise<void> {
@@ -630,6 +665,15 @@ function deactivate(): void {
 }
 
 /**
+ * 지금 동기화할 계정 id. 로그인했고 이 기기에서 동기화를 직접 끄지 않았으면 그 계정이에요.
+ * 로그인하면 따로 켜지 않아도 바로 받아 오고(pull), 이후 고친 것은 저절로 올려요.
+ */
+export function cloudSyncTarget(auth: AuthState, preferences: Preferences): string | null {
+  if (auth.status !== 'signed-in' || !auth.user) return null;
+  return preferences.cloudSyncOff ? null : auth.user.id;
+}
+
+/**
  * 앱 시작 때 한 번 불러요 (App.tsx). 돌려주는 함수로 멈춰요.
  * 클라우드가 설정되지 않은 빌드에서는 아무것도 하지 않아요 (SDK도 불러오지 않아요).
  */
@@ -642,7 +686,7 @@ export function startCloudSync(store: AppStore): () => void {
   const evaluate = () => {
     if (!controller) return;
     const auth = getAuthState();
-    const wanted = auth.status === 'signed-in' && auth.user && store.getState().preferences.cloudSync ? auth.user.id : null;
+    const wanted = cloudSyncTarget(auth, store.getState().preferences);
     if (wanted === controller.userId) return;
     deactivate();
     if (!wanted) return;
@@ -657,9 +701,9 @@ export function startCloudSync(store: AppStore): () => void {
       lastPrefs = prefs;
       evaluate();
     }
-    if (controller?.sync && getCloudStatus().issue !== 'account-switch') {
+    if (controller?.sync && status.issue !== 'account-switch') {
       void refreshPending().then(() => {
-        if (getCloudStatus().pending > 0 && getCloudStatus().state !== 'syncing') schedule(2_000); // 고친 뒤 2초 모아서 올려요
+        if (status.pending > 0 && status.state !== 'syncing') schedule(2_000); // 고친 뒤 2초 모아서 올려요
       });
     }
   });
@@ -697,9 +741,9 @@ export function startCloudSync(store: AppStore): () => void {
  * 고친 여행은 rev가 올라가서 다음 동기화 때 서버에도 올라가요.
  */
 export function resolveConflict(key: string, choice: 'local' | 'remote'): void {
-  const conflict = getCloudStatus().conflicts.find((item) => item.key === key);
+  const conflict = status.conflicts.find((item) => item.key === key);
   if (!conflict) return;
-  setStatus({ conflicts: getCloudStatus().conflicts.filter((item) => item.key !== key) });
+  setStatus({ conflicts: status.conflicts.filter((item) => item.key !== key) });
   if (!controller || choice === conflict.chosen) return;
   const local = storeLocalTrips(controller.store);
   if (conflict.kind === 'deleted') {
@@ -723,9 +767,9 @@ export function dismissConflicts(): void {
  */
 export async function resolveAccountSwitch(choice: 'merge' | 'local-only'): Promise<void> {
   const current = controller;
-  if (!current?.userId || getCloudStatus().issue !== 'account-switch') return;
+  if (!current?.userId || status.issue !== 'account-switch') return;
   if (choice === 'local-only') {
-    current.store.updatePreferences((prefs) => ({ ...prefs, cloudSync: false }));
+    current.store.updatePreferences((prefs) => ({ ...prefs, cloudSyncOff: true }));
     return;
   }
   await storeSyncMeta(current.store).set(DEVICE_OWNER_KEY, current.userId);

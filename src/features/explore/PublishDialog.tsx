@@ -1,13 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link2, Share2 } from 'lucide-react';
 import { useNow, usePreferences, useShared, useTrips } from '@/data/hooks';
-import { useSignedIn } from '@/data/supabase/authState';
 import { formatRange } from '@/domain/date';
 import { tripStatus, tripTitlePlace } from '@/domain/trip';
 import { shareExcludedPlaces, tripToShared } from '@/domain/share';
 import type { Trip } from '@/domain/types';
 import { Button, Chip, Cover, Dialog, EmptyState, LinkButton, Note, TextField, useToast } from '@/ui';
-import { type PublishOutcome, findPublished, useLocalAuthor, useSharedActions } from '@/features/shared/api';
+import { type PublishOutcome, findPublished, useLocalAuthor, useNeedsSignIn, useSharedActions, useUserId } from '@/features/shared/api';
 import { copyText } from '@/features/shared/clipboard';
 import { SharedDays } from '@/features/shared/SharedDays';
 import styles from './explore.module.css';
@@ -16,6 +15,10 @@ type Visibility = 'public' | 'link';
 
 function reasonText(reason: 'sample' | 'empty'): string {
   return reason === 'sample' ? '샘플 여행은 공유할 수 없어요.' : '일정에 올린 장소가 있어야 공유할 수 있어요.';
+}
+
+function failureText(outcome: PublishOutcome & { ok: false }): string {
+  return outcome.reason === 'auth' || outcome.reason === 'error' ? outcome.message : `${reasonText(outcome.reason)} 공유 상태는 그대로예요.`;
 }
 
 function TripPicker({ onPick }: { onPick: (id: string) => void }) {
@@ -82,31 +85,29 @@ function PreviewStep({ trip, onBack, onDone, onClose }: { trip: Trip; onBack: ()
   const toast = useToast();
   const [visibility, setVisibility] = useState<Visibility>('link');
   const [includeNotes, setIncludeNotes] = useState(false);
-  const [sending, setSending] = useState(false);
   const busy = useRef(false);
-  const signedIn = useSignedIn();
-  // 클라우드 빌드에서는 공유 링크가 서버에 생겨서 로그인이 필요해요 (클라우드가 없으면 이 기기에서만 만들어요)
-  const needsLogin = actions.cloud && !signedIn;
+  const [pending, setPending] = useState(false);
   const preview = tripToShared(trip, author, { token: 'preview', visibility, includeNotes, now });
   const excluded = shareExcludedPlaces(trip);
-  const existing = findPublished(useShared(), trip.id);
+  const existing = findPublished(useShared(), trip.id, useUserId());
+  const needsSignIn = useNeedsSignIn();
 
   const publish = async () => {
-    if (busy.current || needsLogin) return;
+    if (busy.current) return;
     busy.current = true;
+    setPending(true);
     try {
-      if (actions.cloud) setSending(true);
-      const outcome = actions.cloud ? await actions.publishCloud(trip, { visibility, includeNotes }) : actions.publish(trip, { visibility, includeNotes });
+      const outcome = await actions.publish(trip, { visibility, includeNotes });
       if (outcome.ok) onDone(outcome);
       else {
         busy.current = false;
-        toast.error('message' in outcome ? outcome.message : `${reasonText(outcome.reason)} 공유 상태는 그대로예요.`);
+        toast.error(failureText(outcome));
       }
     } catch {
       busy.current = false;
       toast.error('공유하지 못했어요. 내 여행은 그대로예요.');
     } finally {
-      setSending(false);
+      setPending(false);
     }
   };
 
@@ -144,8 +145,8 @@ function PreviewStep({ trip, onBack, onDone, onClose }: { trip: Trip; onBack: ()
           <Button variant="quiet" onClick={onBack}>
             뒤로
           </Button>
-          <Button variant="primary" icon={Share2} onClick={() => void publish()} disabled={needsLogin || sending}>
-            {sending ? '공유하는 중…' : existing ? '내용 바꾸기' : visibility === 'public' ? '공개로 공유하기' : '링크로 공유하기'}
+          <Button variant="primary" icon={Share2} onClick={() => void publish()} disabled={pending} aria-busy={pending || undefined}>
+            {existing ? '내용 바꾸기' : visibility === 'public' ? '공개로 공유하기' : '링크로 공유하기'}
           </Button>
         </>
       }
@@ -169,11 +170,11 @@ function PreviewStep({ trip, onBack, onDone, onClose }: { trip: Trip; onBack: ()
             ) : null}
           </div>
         </div>
-        {needsLogin ? (
+        {needsSignIn ? (
           <Note tone="warn">
-            공유 링크를 만들려면 로그인해 주세요. 로그인하지 않아도 여행은 이 기기에 그대로 있어요.{' '}
-            <LinkButton to="/auth" size="sm" variant="primary">
-              로그인하기
+            공유 링크를 만들려면 로그인해 주세요. 기기의 여행은 그대로예요.{' '}
+            <LinkButton to="/auth" size="sm" variant="quiet">
+              로그인
             </LinkButton>
           </Note>
         ) : null}

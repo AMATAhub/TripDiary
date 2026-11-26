@@ -1,12 +1,12 @@
 /**
  * 클라우드 빌드(VITE_SUPABASE_URL·VITE_SUPABASE_ANON_KEY 있음)의 화면 — npm run e2e:cloud 로만 돌아요(playwright.cloud.config.ts).
- * 서버는 tests/e2e/cloud-mock.ts의 가짜예요. 로그인·가입·재설정·동기화·공유·회원탈퇴·테마·CSP·상단 바 표시를 봐요.
+ * 서버는 tests/e2e/cloud-mock.ts의 가짜예요. 로그인(이메일·구글)·가입·재설정·자동 동기화·공유·회원탈퇴·테마·CSP를 봐요.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, flushStore, openDebug, openWith, test } from './fixtures';
-import { GOOD_PASSWORD, USER_EMAIL, mockCloud, setPreference } from './cloud-mock';
+import { CLOUD_ORIGIN, GOOD_PASSWORD, USER_EMAIL, mockCloud } from './cloud-mock';
 
 const vercel = JSON.parse(readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
 const CSP = vercel.headers.find((entry) => entry.source === '/(.*)')?.headers.find((header) => header.key === 'Content-Security-Policy')?.value ?? '';
@@ -47,6 +47,18 @@ test.describe('클라우드 빌드 — 로그인 화면 (손님)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('비밀번호를 잊으셨나요?');
   });
 
+  test('Google로 계속하기: Supabase 인증 주소로 넘어가고 /auth로 돌아올 주소와 PKCE 값을 보내요', async ({ page, context }) => {
+    await mockCloud(context);
+    await page.goto('/auth');
+    const origin = new URL(page.url()).origin;
+    await page.getByRole('button', { name: 'Google로 계속하기' }).click();
+    await page.waitForURL(`${CLOUD_ORIGIN}/auth/v1/authorize**`);
+    const authorize = new URL(page.url());
+    expect(authorize.searchParams.get('provider')).toBe('google');
+    expect(authorize.searchParams.get('redirect_to')).toBe(`${origin}/auth`);
+    expect(authorize.searchParams.get('code_challenge')).toBeTruthy();
+  });
+
   test('다른 브라우저에서 연 메일 링크(?code=…)는 로그인을 안내하고 주소에서 code를 지워요', async ({ page, context }) => {
     await mockCloud(context);
     await page.goto('/auth?code=from-another-browser');
@@ -58,7 +70,7 @@ test.describe('클라우드 빌드 — 로그인 화면 (손님)', () => {
 });
 
 test.describe('클라우드 빌드 — 로그인한 사용자', () => {
-  test('로그인 → 계정·보안에서 동기화를 켜면 여행(번역·주소 포함)을 올리고, 로그아웃해도 기기 기록은 그대로예요', async ({ page, context }) => {
+  test('로그인하면 저절로 동기화해서 여행(번역·주소 포함)을 올리고, 로그아웃해도 기기 기록은 그대로예요', async ({ page, context }) => {
     const cloud = await mockCloud(context);
     await openWith(page, 1);
     const tripId = await page.evaluate(() => {
@@ -82,7 +94,7 @@ test.describe('클라우드 빌드 — 로그인한 사용자', () => {
     await page.goto('/settings?tab=security');
     await expect(accountCard(page)).toContainText(USER_EMAIL);
     await expect(accountCard(page).getByText('로그인됨')).toBeVisible();
-    await page.getByRole('switch', { name: '클라우드 동기화' }).click();
+    await expect(page.getByRole('switch', { name: '클라우드 동기화' })).toBeChecked(); // 따로 켜지 않아도 켜져 있어요
     await expect(accountCard(page)).toContainText('동기화됨 ·');
     await expect.poll(() => cloud.trips.has(tripId)).toBe(true);
     const pushed = cloud.trips.get(tripId)?.payload as { places: { address?: string; local?: { name?: string } }[] };
@@ -136,19 +148,6 @@ test.describe('클라우드 빌드 — 로그인한 사용자', () => {
     await expect(third.locator('html')).toHaveAttribute('data-theme', 'light');
     await third.close();
   });
-
-  test('상단 바: 동기화를 켰는데 서버에 올리지 못하면 알려 주고 계정·보안으로 이어 줘요', async ({ page, context, allowConsole }) => {
-    allowConsole(/status of 500/);
-    const cloud = await mockCloud(context, { signedIn: true });
-    cloud.failTrips = true;
-    await openWith(page, 1);
-    await setPreference(page, { cloudSync: true });
-    const alert = page.getByRole('banner').getByRole('link', { name: /동기화하지 못했어요/ });
-    await expect(alert).toBeVisible();
-    await alert.click();
-    await expect(page).toHaveURL(/tab=security/);
-    await expect(accountCard(page)).toContainText('클라우드에 올리지 못했어요. 기기 기록은 그대로이고, 잠시 뒤 다시 시도해요.');
-  });
 });
 
 test.describe('클라우드 빌드 — 공유 일정', () => {
@@ -163,8 +162,7 @@ test.describe('클라우드 빌드 — 공유 일정', () => {
     await page.getByRole('dialog').getByRole('button', { name: /파리/ }).first().click();
     const dialog = page.getByRole('dialog', { name: '이 내용을 공유할까요?' });
     await expect(dialog).toContainText('공유 링크를 만들려면 로그인해 주세요.');
-    await expect(dialog.getByRole('button', { name: '링크로 공유하기' })).toBeDisabled();
-    await expect(dialog.getByRole('link', { name: '로그인하기' })).toHaveAttribute('href', '/auth');
+    await expect(dialog.getByRole('link', { name: '로그인', exact: true })).toHaveAttribute('href', '/auth');
     await page.keyboard.press('Escape');
 
     await page.goto('/shared/abcdefghijklmnop');
@@ -172,7 +170,7 @@ test.describe('클라우드 빌드 — 공유 일정', () => {
     expect(cloud.find('/rest/v1/rpc/get_shared_by_token').map((call) => (call.body as { p_token: string }).p_token)).toContain('abcdefghijklmnop');
   });
 
-  test('로그인: 공유 → 링크로 열기 → 내 여행으로 복사(복사 수는 서버가 세요) → 공유 멈추기', async ({ page, context }) => {
+  test('로그인: 공유 → 링크로 열기 → 남의 일정을 내 여행으로 복사(복사 수는 서버가 세요) → 공유 멈추기', async ({ page, context }) => {
     const cloud = await mockCloud(context, { signedIn: true });
     await openWith(page, 1);
     await page.goto('/explore?tab=shared');
@@ -190,10 +188,17 @@ test.describe('클라우드 빌드 — 공유 일정', () => {
 
     await page.goto(new URL(link).pathname);
     await expect(page.getByRole('button', { name: '공유 멈추기' })).toBeVisible();
+
+    // 다른 사람이 같은 일정을 올렸다고 쳐요 → 그 링크에서 복사하면 서버가 복사 수를 세요
+    const other = { ...cloud.shared[0], token: 'othr000000000001', author: { id: '99999999-8888-4777-8666-555555555555', name: '다른 여행자' } };
+    cloud.shared.push(other);
+    await page.goto('/shared/othr000000000001');
+    await expect(page.getByText('다른 여행자').first()).toBeVisible();
     await page.getByRole('button', { name: '내 여행으로 복사' }).click();
     await page.getByRole('dialog', { name: '내 여행으로 복사' }).getByRole('button', { name: '복사하기' }).click();
     await expect(page).toHaveURL(/\/plan\?trip=/);
-    await expect.poll(() => cloud.find('/rest/v1/rpc/copy_shared').length).toBe(1);
+    await expect.poll(() => cloud.find('/rest/v1/rpc/copy_shared').map((call) => (call.body as { p_token: string }).p_token)).toEqual(['othr000000000001']);
+    cloud.shared = cloud.shared.filter((item) => item.token !== 'othr000000000001');
 
     await page.goto(new URL(link).pathname);
     await page.getByRole('button', { name: '공유 멈추기' }).click();

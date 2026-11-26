@@ -391,3 +391,21 @@
 미리보기: tripdiary-k0xsfrn9o.
 
 운영 배포(2026-11-26, 소유자 요청): 5.5회차 미리보기(tripdiary-k0xsfrn9o)와 같은 코드를 production으로 올렸어요 → tripdiary-kt3p7gs6g, 주소 tripdiary-ashy.vercel.app. API로 올린 미리보기는 promote가 안 돼서(422) 같은 빌드를 `target: production`으로 다시 올렸어요. 이전 운영본은 연결된 GitHub 저장소의 "Initial commit" 빌드였어요 — 그 저장소 main에 푸시하면 Vercel이 다시 빌드해 운영본을 덮어써요.
+
+## 22. Supabase 서버 연결 (2026-11-26)
+
+- 서버: `tripdiary`(서울, Free)에 0001~0004 적용 확인. 보안 점검 경고 3종은 의도한 것(링크 조회·복사·탈퇴 RPC, `shared_copies` 클라이언트 차단) — supabase/README.md "연결 상태" 표.
+- 확인: 로컬 개발 서버에 공개 값 두 개만 넣고 띄워 로그인 화면이 클라우드 모드로 열리고, 앱 SDK로 `list_public_shared`가 200을 돌려줌(CORS 문제 없음). 비로그인 `trips` 읽기는 401(권한 없음)으로 막힘.
+- 키: publishable 키(`sb_publishable_…`)를 `VITE_SUPABASE_ANON_KEY`로 씀.
+- Vercel에 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY` 추가함(소유자 승인, 세 환경 모두). Supabase 연동이 넣은 `NEXT_PUBLIC_*`는 Vite가 못 읽어요.
+- Supabase Auth URL 설정함(크롬 대시보드): Site URL = 운영 주소, Redirect URLs에 운영 `/**`·localhost 5173/4173 추가(연동이 넣은 4개는 그대로).
+- 운영 "다시 배포"(dpl_3NPCzseCVq7DYfVfmvEnjSPxxGeu)는 했지만 **효과 없음**: 이전 운영본이 미리 빌드한 결과물(892개 파일)을 올린 것이라 `vercel build`가 498ms 만에 끝나고 같은 파일을 다시 냈어요. 운영 JS 28개 어디에도 서버 주소가 없어요 → 소스를 올려 새로 빌드해야 해요(Vercel CLI 로그인 필요).
+- 운영 배포(소스 업로드, Vercel이 빌드): `vercel deploy --prod` → tripdiary-3tfgqa63z, 주소 tripdiary-ashy.vercel.app. 운영에서 로그인 화면 클라우드 모드·서버 RPC 200·콘솔 오류 없음 확인. 올리는 파일은 `.vercelignore` 허용 목록(빌드가 `tsc -b`로 tests까지 검사해서 tests의 .ts도 올려요).
+- Windows에서 Vercel CLI 쓰는 법: PowerShell은 `npx.cmd`로(실행 정책). 컴퓨터 이름이 한글이면 CLI가 헤더 오류("ByteString")로 멈춰요 → `NODE_OPTIONS=--require <os.hostname을 영문으로 바꾸는 .cjs>`로 실행. `vercel link`가 루트에 `.env.local`(OIDC 토큰)을 만들고 `.gitignore`에 `.env*`를 더하는데, 둘 다 지워요(staticScan이 루트 `.env.local`을 막고, `.env*`는 `.env.example`까지 가려요).
+- 무료 확인(공식 요금 페이지): Supabase Free에 소셜 로그인·맞춤 SMTP 포함(MAU 5만, 1주 비활성 시 일시 중지). 구글 OAuth는 email·profile만이면 심사·사용자 한도 없음. Resend 무료(하루 100·월 3,000통)는 **내 도메인 인증 필수** → 도메인이 생기기 전엔 SMTP 못 붙여요.
+- 구글 로그인: 로그인·회원가입 탭에 "Google로 계속하기"(`signInWithGoogle`, PKCE로 `/auth` 복귀). Google Cloud 프로젝트 `tripdiary-515908`·클라이언트 "TripDiary Web"을 만들고 프로덕션 게시(홈·`/privacy`·`/terms` 링크 등록). 키 입력은 소유자가 Supabase에서 직접(처음 저장은 반영 안 돼 다시 저장). 운영 배포 tripdiary-49urs62k6에서 소유자가 구글로 실제 가입·로그인 → 서버에 구글 계정·프로필(가입 트리거) 생성, 테스트 여행 1개가 동기화돼 trips에 rev 1로 저장된 것까지 확인.
+- 주의: `/privacy`·`/terms`는 아직 "법률 검토 필요" 초안인데 구글 동의 화면에 링크돼 있어요.
+- 남은 일: 실사용자 가입용 SMTP(도메인 필요).
+- 발견: 공유 일정 화면이 기기 전용 `features/shared/api.ts`만 쓰고 있었어요 → 별도 세션이 서버에 연결했고(브랜치 claude/exciting-lalande-2c90b9) 이 브랜치에 합쳤어요.
+
+공유 일정 서버 연결(2026-11-26): 클라우드 빌드에서 탐색 "공유 일정" 탭·공유하기·`/shared/:token`·출처 줄이 Supabase를 써요(목록·링크 조회·공유하기/다시 공유 시 링크 유지·멈추기·링크 다시 만들기·복사 수·신고·차단). 공유하기·멈추기는 로그인 필요, 서버 오류는 안내와 다시 시도. 로컬 전용 빌드는 그대로. 규칙은 `supabase/README.md` 4-1, 테스트 `tests/unit/data/sharedCloud.test.ts`(가짜 Supabase)·`tests/unit/features/sharedHooks.test.tsx`. 남은 것: 저장한 일정·차단 목록의 기기 간 동기화(`saved_shared`·`blocks` 읽기), 서버 필터·페이지 넘기기.
