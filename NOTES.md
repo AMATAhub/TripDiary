@@ -389,3 +389,5 @@
 추가 Lighthouse(모바일, 중앙값 3): 홈 첫 94 · 홈 데모 93 · 계획 97 · 다이어리 데모 95 · 통계 99, 접근성 모두 100. 통계 LCP는 같은 글자 요소가 0.76s/1.74s로 갈리는 측정 흔들림.
 
 미리보기: tripdiary-k0xsfrn9o.
+
+운영 배포(2026-11-26, 소유자 요청): 5.5회차 미리보기(tripdiary-k0xsfrn9o)와 같은 코드를 production으로 올렸어요 → tripdiary-kt3p7gs6g, 주소 tripdiary-ashy.vercel.app. API로 올린 미리보기는 promote가 안 돼서(422) 같은 빌드를 `target: production`으로 다시 올렸어요. 이전 운영본은 연결된 GitHub 저장소의 "Initial commit" 빌드였어요 — 그 저장소 main에 푸시하면 Vercel이 다시 빌드해 운영본을 덮어써요.
