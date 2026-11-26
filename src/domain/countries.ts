@@ -64,6 +64,7 @@ export const COUNTRIES: readonly CountryEntry[] = [
   { code: '446', ko: '마카오', en: 'Macau' },
   { code: '860', ko: '우즈베키스탄', en: 'Uzbekistan' },
   { code: '398', ko: '카자흐스탄', en: 'Kazakhstan' },
+  { code: '580', ko: '북마리아나 제도', en: 'Northern Mariana Islands' },
 ];
 
 export interface CityEntry {
@@ -151,6 +152,7 @@ export const CITIES: readonly CityEntry[] = [
   { ko: '장자제', en: 'Zhangjiajie', countryCode: '156', lat: 29.117, lng: 110.479, timezone: 'Asia/Shanghai' },
   { ko: '밴프', en: 'Banff', countryCode: '124', lat: 51.1784, lng: -115.5708, timezone: 'America/Edmonton' },
   { ko: '퀸스타운', en: 'Queenstown', countryCode: '554', lat: -45.0312, lng: 168.6626, timezone: 'Pacific/Auckland' },
+  { ko: '사이판', en: 'Saipan', countryCode: '580', lat: 15.1833, lng: 145.75, timezone: 'Pacific/Saipan' },
 ];
 
 const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, '');

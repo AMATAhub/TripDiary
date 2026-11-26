@@ -389,6 +389,74 @@
  {
   "month": 1,
   "rank": 6,
+  "city": "서울",
+  "nameEn": "Seoul",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 37.56,
+  "lng": 126.99,
+  "scores": {
+   "safety": 24,
+   "weather": 9,
+   "season": 15,
+   "crowd": 12,
+   "cost": 15
+  },
+  "total": 75,
+  "weather": {
+   "highC": 2.1,
+   "lowC": -5.5,
+   "rainDays": 3.3,
+   "rainMm": 16.8,
+   "source": "KMA 1991–2020 (Wikipedia Seoul weather box)"
+  },
+  "highlight": "서울빛초롱축제·서울윈터페스티벌(~2027.1.31)",
+  "why": "서울빛초롱축제·서울윈터페스티벌에 맞춰 가기 좋아요. 낮 평균 2°C, 밤 -6°C에 비 오는 날은 월 3일 정도예요.",
+  "caution": "한파(평균 최저 -5.5°C) 시기라 일정 변동에 대비하세요.",
+  "safety": {
+   "level": "국내",
+   "note": "해외 여행경보 대상 아님",
+   "asOf": "2026-11-26",
+   "hazard": "한파(평균 최저 -5.5°C) (-1)"
+  },
+  "cost": {
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(부산·지방 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
+  },
+  "days": 3,
+  "tags": [
+   "쇼핑",
+   "전시",
+   "미식"
+  ],
+  "crowdNotes": [],
+  "sources": [
+   {
+    "title": "Wikipedia – Seoul weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Seoul_weatherbox",
+    "kind": "climate"
+   },
+   {
+    "title": "유가크루 – 2026 서울빛초롱축제(2026.12.11~2027.1.31, 서울관광재단 안내 인용)",
+    "url": "https://www.yugacrew.com/crewletter/seoul-lantern-festival-2026",
+    "kind": "season"
+   },
+   {
+    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
+    "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 1,
+  "rank": 7,
   "city": "나트랑",
   "nameEn": "Nha Trang",
   "country": "베트남",
@@ -463,7 +531,7 @@
  },
  {
   "month": 1,
-  "rank": 7,
+  "rank": 8,
   "city": "시드니",
   "nameEn": "Sydney",
   "country": "호주",
@@ -539,7 +607,7 @@
  },
  {
   "month": 1,
-  "rank": 8,
+  "rank": 9,
   "city": "부산",
   "nameEn": "Busan",
   "country": "대한민국",
@@ -571,9 +639,9 @@
    "hazard": ""
   },
   "cost": {
-   "minManwon": 38,
-   "maxManwon": 54,
-   "basis": "교통(항공/KTX·버스) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×3일"
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(서울 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
   "days": 3,
   "tags": [
@@ -592,12 +660,17 @@
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
     "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
    }
   ]
  },
  {
   "month": 1,
-  "rank": 9,
+  "rank": 10,
   "city": "하노이",
   "nameEn": "Hanoi",
   "country": "베트남",
@@ -666,86 +739,6 @@
    {
     "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
     "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 1,
-  "rank": 10,
-  "city": "마카오",
-  "nameEn": "Macau",
-  "country": "마카오",
-  "countryCode": "MO",
-  "lat": 22.19,
-  "lng": 113.54,
-  "scores": {
-   "safety": 21,
-   "weather": 25,
-   "season": 6,
-   "crowd": 11,
-   "cost": 11
-  },
-  "total": 74,
-  "weather": {
-   "highC": 18.6,
-   "lowC": 12.7,
-   "rainDays": 5.8,
-   "rainMm": 34.2,
-   "source": "SMG 1991–2020 (Wikipedia Macau weather box)"
-  },
-  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 19°C, 밤 13°C에 비 오는 날은 월 6일 정도예요.",
-  "caution": "겨울방학 시기라 항공·숙소를 일찍 잡으세요.",
-  "safety": {
-   "level": "1단계(여행유의)",
-   "note": "",
-   "asOf": "2026-11-26",
-   "hazard": ""
-  },
-  "cost": {
-   "minManwon": 83,
-   "maxManwon": 123,
-   "basis": "왕복 항공 31~46만원(추정, 월 계수 1.10) + 현지비 1인 1일 USD 130~190(중급, 숙박 2인 1실 1인 몫 포함, 추정)×3일, 1,340원/달러"
-  },
-  "days": 3,
-  "tags": [
-   "미식",
-   "문화",
-   "산책"
-  ],
-  "crowdNotes": [
-   "겨울방학(-1)"
-  ],
-  "sources": [
-   {
-    "title": "Wikipedia – Macau weather box (SMG 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Template:Macau_weatherbox",
-    "kind": "climate"
-   },
-   {
-    "title": "외교부 마카오 안전정보",
-    "url": "https://www.0404.go.kr/ntnSafetyInfo/378/detail",
-    "kind": "advisory"
-   },
-   {
-    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
-    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
-    "kind": "advisory"
-   },
-   {
-    "title": "KAYAK – 인천→아시아 항공권(홍콩·치앙마이·싱가포르·코타키나발루 등)",
-    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/아시아-AS0",
-    "kind": "cost"
-   },
-   {
-    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
-    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
-    "kind": "cost"
-   },
-   {
-    "title": "Topologica – Budget Travel Calculator 2026(국가별 1일 비용 비율)",
-    "url": "https://topologica.co/articles/budget-travel-calculator-country-costs/",
     "kind": "cost"
    }
   ]
@@ -1041,9 +1034,9 @@
    "hazard": ""
   },
   "cost": {
-   "minManwon": 38,
-   "maxManwon": 54,
-   "basis": "교통(항공/KTX·버스) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×3일"
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(서울 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
   "days": 3,
   "tags": [
@@ -1062,70 +1055,17 @@
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
     "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 2,
-  "rank": 5,
-  "city": "창원(진해)",
-  "nameEn": "Changwon (Jinhae)",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 35.2708,
-  "lng": 128.6631,
-  "scores": {
-   "safety": 25,
-   "weather": 18,
-   "season": 6,
-   "crowd": 12,
-   "cost": 15
-  },
-  "total": 76,
-  "weather": {
-   "highC": 9.4,
-   "lowC": 0.3,
-   "rainDays": 4.7,
-   "rainMm": 48.0,
-   "source": "KMA 1991–2020 (Wikipedia Changwon weather box)"
-  },
-  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 9°C, 밤 0°C에 비 오는 날은 월 5일 정도예요.",
-  "caution": "현지 행사·운영 일정은 출발 전에 다시 확인하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": ""
-  },
-  "cost": {
-   "minManwon": 25,
-   "maxManwon": 37,
-   "basis": "교통(항공/KTX·버스) 왕복 9~11만원(추정, 월 계수 1.00) + 현지비 1인 1일 8~13만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "축제",
-   "산책",
-   "자연"
-  ],
-  "crowdNotes": [],
-  "sources": [
-   {
-    "title": "Wikipedia – Changwon weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Changwon",
-    "kind": "climate"
    },
    {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
     "kind": "cost"
    }
   ]
  },
  {
   "month": 2,
-  "rank": 6,
+  "rank": 5,
   "city": "푸꾸옥",
   "nameEn": "Phu Quoc",
   "country": "베트남",
@@ -1206,7 +1146,7 @@
  },
  {
   "month": 2,
-  "rank": 7,
+  "rank": 6,
   "city": "시드니",
   "nameEn": "Sydney",
   "country": "호주",
@@ -1286,70 +1226,7 @@
  },
  {
   "month": 2,
-  "rank": 8,
-  "city": "제주",
-  "nameEn": "Jeju",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 33.513,
-  "lng": 126.523,
-  "scores": {
-   "safety": 25,
-   "weather": 17,
-   "season": 6,
-   "crowd": 12,
-   "cost": 15
-  },
-  "total": 75,
-  "weather": {
-   "highC": 9.9,
-   "lowC": 4.0,
-   "rainDays": 10.2,
-   "rainMm": 57.2,
-   "source": "KMA 1991–2020 (Wikipedia Jeju City weather box)"
-  },
-  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 10°C, 밤 4°C에 비 오는 날은 월 10일 정도예요.",
-  "caution": "현지 행사·운영 일정은 출발 전에 다시 확인하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": ""
-  },
-  "cost": {
-   "minManwon": 42,
-   "maxManwon": 75,
-   "basis": "교통(항공/KTX·버스) 왕복 12~30만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 10~15만원(숙박 2인 1실 1인 몫 포함)×3일"
-  },
-  "days": 3,
-  "tags": [
-   "자연",
-   "산책",
-   "휴양"
-  ],
-  "crowdNotes": [],
-  "sources": [
-   {
-    "title": "Wikipedia – Jeju City weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Template:Jeju_City_weatherbox",
-    "kind": "climate"
-   },
-   {
-    "title": "대한항공 국내선 최저가 안내(김포–제주 5.82만원~)",
-    "url": "https://www.koreanair.com/flights/ko/flights-from-korea",
-    "kind": "cost"
-   },
-   {
-    "title": "글래스월렛 – 제주 호텔 비용(4성 1박 14만원대, 2026-07)",
-    "url": "https://glasswallet.com/blog/jeju-hotel-cost-guide",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 2,
-  "rank": 9,
+  "rank": 7,
   "city": "다낭",
   "nameEn": "Da Nang",
   "country": "베트남",
@@ -1434,7 +1311,7 @@
  },
  {
   "month": 2,
-  "rank": 10,
+  "rank": 8,
   "city": "오키나와(나하)",
   "nameEn": "Okinawa (Naha)",
   "country": "일본",
@@ -1518,217 +1395,169 @@
   ]
  },
  {
-  "month": 3,
-  "rank": 1,
-  "city": "경주",
-  "nameEn": "Gyeongju",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 35.85,
-  "lng": 129.2167,
+  "month": 2,
+  "rank": 9,
+  "city": "사이판",
+  "nameEn": "Saipan",
+  "country": "미국(북마리아나)",
+  "countryCode": "MP",
+  "lat": 15.1833,
+  "lng": 145.75,
   "scores": {
-   "safety": 24,
-   "weather": 24,
-   "season": 13,
-   "crowd": 12,
-   "cost": 15
+   "safety": 21,
+   "weather": 19,
+   "season": 12,
+   "crowd": 9,
+   "cost": 11
   },
-  "total": 88,
+  "total": 72,
   "weather": {
-   "highC": 14.4,
-   "lowC": 1.0,
-   "rainDays": 7.6,
-   "rainMm": 59.7,
-   "source": "KMA 2011–2020 (Wikipedia Gyeongju weather box)"
+   "highC": 28.9,
+   "lowC": 23.4,
+   "rainDays": 15.3,
+   "rainMm": 64,
+   "source": "NOAA 1991–2020 (Wikipedia Saipan weather box)"
   },
-  "highlight": "3월 말 벚꽃 개화 시작",
-  "why": "3월 말 벚꽃 개화 시작에 맞춰 가기 좋아요. 낮 평균 14°C, 밤 1°C에 비 오는 날은 월 8일 정도예요.",
-  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
+  "highlight": "건기(월 강수 64mm)",
+  "why": "건기에 맞춰 가기 좋아요. 낮 평균 29°C, 밤 23°C에 비 오는 날은 월 15일 정도예요.",
+  "caution": "설 연휴(2027.2.6~9)·방학 시기라 항공·숙소를 일찍 잡으세요.",
   "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
+   "level": "1단계(여행유의, 추정)",
+   "note": "괌·사이판은 별도 표기 없음 → 미국 1단계 적용으로 추정",
    "asOf": "2026-11-26",
-   "hazard": "황사·미세먼지 (-1)"
+   "hazard": ""
   },
   "cost": {
-   "minManwon": 25,
-   "maxManwon": 37,
-   "basis": "교통(항공/KTX·버스) 왕복 9~11만원(추정, 월 계수 1.00) + 현지비 1인 1일 8~13만원(숙박 2인 1실 1인 몫 포함)×2일"
+   "minManwon": 116,
+   "maxManwon": 178,
+   "basis": "왕복 항공 36~60만원(추정, 월 계수 1.20) + 현지비 1인 1일 USD 150~220(중급, 숙박 2인 1실 1인 몫 포함, 추정)×4일, 1,340원/달러"
   },
-  "days": 2,
+  "days": 4,
   "tags": [
-   "문화",
-   "산책",
-   "사찰"
-  ],
-  "crowdNotes": [],
-  "sources": [
-   {
-    "title": "Wikipedia – Gyeongju weather box (KMA 2011–2020)",
-    "url": "https://en.wikipedia.org/wiki/Gyeongju",
-    "kind": "climate"
-   },
-   {
-    "title": "KB Think – 2026 전국 벚꽃 개화 지도·축제 일정",
-    "url": "https://kbthink.com/life/card/cherry-blossom.html",
-    "kind": "season"
-   },
-   {
-    "title": "기상청 황사 정보(봄철 3~5월 집중)",
-    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
-    "kind": "season"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 3,
-  "rank": 2,
-  "city": "창원(진해)",
-  "nameEn": "Changwon (Jinhae)",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 35.2708,
-  "lng": 128.6631,
-  "scores": {
-   "safety": 24,
-   "weather": 23,
-   "season": 13,
-   "crowd": 12,
-   "cost": 15
-  },
-  "total": 87,
-  "weather": {
-   "highC": 13.8,
-   "lowC": 4.4,
-   "rainDays": 7.5,
-   "rainMm": 78.5,
-   "source": "KMA 1991–2020 (Wikipedia Changwon weather box)"
-  },
-  "highlight": "진해 벚꽃 개화 시작(3월 말)",
-  "why": "진해 벚꽃 개화 시작에 맞춰 가기 좋아요. 낮 평균 14°C, 밤 4°C에 비 오는 날은 월 8일 정도예요.",
-  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": "황사·미세먼지 (-1)"
-  },
-  "cost": {
-   "minManwon": 25,
-   "maxManwon": 37,
-   "basis": "교통(항공/KTX·버스) 왕복 9~11만원(추정, 월 계수 1.00) + 현지비 1인 1일 8~13만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "축제",
-   "산책",
+   "휴양",
+   "액티비티",
    "자연"
   ],
-  "crowdNotes": [],
+  "crowdNotes": [
+   "설 연휴(2027.2.6~9)·방학(-3)"
+  ],
   "sources": [
    {
-    "title": "Wikipedia – Changwon weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Changwon",
+    "title": "Wikipedia – Saipan weather box (NOAA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Saipan,_Northern_Mariana_Islands",
     "kind": "climate"
    },
    {
-    "title": "헤럴드 – 제64회 진해군항제 3/27 개막(2026)",
-    "url": "https://www.heraldk.com/article/2026032218033037132",
+    "title": "외교부 미국 안전정보(하와이 제외 여행유의)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/69/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "KB Think – 2027 월력요항(설 2/6~9, 추석 9/14~16)",
+    "url": "https://kbthink.com/life/daily/2027-calendar-holidays.html",
     "kind": "season"
    },
    {
-    "title": "기상청 황사 정보(봄철 3~5월 집중)",
-    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
-    "kind": "season"
+    "title": "KAYAK – 인천→괌(왕복 25.5만원~, 2·9월 성수기)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/괌-GU0",
+    "kind": "cost"
    },
    {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   },
+   {
+    "title": "Topologica – Budget Travel Calculator 2026(국가별 1일 비용 비율)",
+    "url": "https://topologica.co/articles/budget-travel-calculator-country-costs/",
     "kind": "cost"
    }
   ]
  },
  {
-  "month": 3,
-  "rank": 3,
-  "city": "제주",
-  "nameEn": "Jeju",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 33.513,
-  "lng": 126.523,
+  "month": 2,
+  "rank": 10,
+  "city": "리스본",
+  "nameEn": "Lisbon",
+  "country": "포르투갈",
+  "countryCode": "PT",
+  "lat": 38.7253,
+  "lng": -9.15,
   "scores": {
-   "safety": 24,
-   "weather": 21,
-   "season": 14,
-   "crowd": 12,
-   "cost": 15
+   "safety": 25,
+   "weather": 24,
+   "season": 6,
+   "crowd": 11,
+   "cost": 6
   },
-  "total": 86,
+  "total": 72,
   "weather": {
-   "highC": 13.3,
-   "lowC": 6.6,
-   "rainDays": 10.3,
-   "rainMm": 90.6,
-   "source": "KMA 1991–2020 (Wikipedia Jeju City weather box)"
+   "highC": 16.4,
+   "lowC": 9.1,
+   "rainDays": 7.9,
+   "rainMm": 77.8,
+   "source": "IPMA 1991–2020 (Wikipedia Lisbon weather box)"
   },
-  "highlight": "왕벚꽃(2026년 개화 3/20 전후 예측) 시작",
-  "why": "왕벚꽃 시작에 맞춰 가기 좋아요. 낮 평균 13°C, 밤 7°C에 비 오는 날은 월 10일 정도예요.",
-  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
+  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
+  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 16°C, 밤 9°C에 비 오는 날은 월 8일 정도예요.",
+  "caution": "설 연휴(2027.2.6~9)·방학 시기라 항공·숙소를 일찍 잡으세요.",
   "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
+   "level": "없음",
+   "note": "",
    "asOf": "2026-11-26",
-   "hazard": "황사·미세먼지 (-1)"
+   "hazard": ""
   },
   "cost": {
-   "minManwon": 42,
-   "maxManwon": 75,
-   "basis": "교통(항공/KTX·버스) 왕복 12~30만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 10~15만원(숙박 2인 1실 1인 몫 포함)×3일"
+   "minManwon": 173,
+   "maxManwon": 262,
+   "basis": "왕복 항공 79~140만원(KAYAK 최근 최저가~노선 평균, 월 계수 1.15) + 현지비 1인 1일 USD 100~130(중급, 숙박 2인 1실 1인 몫 포함)×7일, 1,340원/달러"
   },
-  "days": 3,
+  "days": 7,
   "tags": [
-   "자연",
    "산책",
-   "휴양"
+   "미식",
+   "축제"
   ],
-  "crowdNotes": [],
+  "crowdNotes": [
+   "설 연휴(2027.2.6~9)·방학(-3)",
+   "유럽 비수기(+2)"
+  ],
   "sources": [
    {
-    "title": "Wikipedia – Jeju City weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Template:Jeju_City_weatherbox",
+    "title": "Wikipedia – Lisbon weather box (IPMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Lisbon",
     "kind": "climate"
    },
    {
-    "title": "KB Think – 2026 전국 벚꽃 개화 지도·축제 일정",
-    "url": "https://kbthink.com/life/card/cherry-blossom.html",
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "KB Think – 2027 월력요항(설 2/6~9, 추석 9/14~16)",
+    "url": "https://kbthink.com/life/daily/2027-calendar-holidays.html",
     "kind": "season"
    },
    {
-    "title": "기상청 황사 정보(봄철 3~5월 집중)",
-    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
-    "kind": "season"
-   },
-   {
-    "title": "대한항공 국내선 최저가 안내(김포–제주 5.82만원~)",
-    "url": "https://www.koreanair.com/flights/ko/flights-from-korea",
+    "title": "KAYAK – 인천→유럽(도시별 최저가, 노선 평균 121.8만원)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/유럽-EU0",
     "kind": "cost"
    },
    {
-    "title": "글래스월렛 – 제주 호텔 비용(4성 1박 14만원대, 2026-07)",
-    "url": "https://glasswallet.com/blog/jeju-hotel-cost-guide",
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
     "kind": "cost"
    }
   ]
  },
  {
   "month": 3,
-  "rank": 4,
+  "rank": 1,
   "city": "도쿄",
   "nameEn": "Tokyo",
   "country": "일본",
@@ -1813,7 +1642,7 @@
  },
  {
   "month": 3,
-  "rank": 5,
+  "rank": 2,
   "city": "후쿠오카",
   "nameEn": "Fukuoka",
   "country": "일본",
@@ -1898,7 +1727,7 @@
  },
  {
   "month": 3,
-  "rank": 6,
+  "rank": 3,
   "city": "가오슝",
   "nameEn": "Kaohsiung",
   "country": "대만",
@@ -1971,7 +1800,7 @@
  },
  {
   "month": 3,
-  "rank": 7,
+  "rank": 4,
   "city": "교토",
   "nameEn": "Kyoto",
   "country": "일본",
@@ -2051,7 +1880,80 @@
  },
  {
   "month": 3,
-  "rank": 8,
+  "rank": 5,
+  "city": "서울",
+  "nameEn": "Seoul",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 37.56,
+  "lng": 126.99,
+  "scores": {
+   "safety": 24,
+   "weather": 20,
+   "season": 10,
+   "crowd": 12,
+   "cost": 15
+  },
+  "total": 81,
+  "weather": {
+   "highC": 11.0,
+   "lowC": 1.9,
+   "rainDays": 4.7,
+   "rainMm": 36.9,
+   "source": "KMA 1991–2020 (Wikipedia Seoul weather box)"
+  },
+  "highlight": "이른 해엔 3월 말 벚꽃 개화(2026년 3/29)",
+  "why": "이른 해엔 3월 말 벚꽃 개화에 맞춰 가기 좋아요. 낮 평균 11°C, 밤 2°C에 비 오는 날은 월 5일 정도예요.",
+  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
+  "safety": {
+   "level": "국내",
+   "note": "해외 여행경보 대상 아님",
+   "asOf": "2026-11-26",
+   "hazard": "황사·미세먼지 (-1)"
+  },
+  "cost": {
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(부산·지방 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
+  },
+  "days": 3,
+  "tags": [
+   "쇼핑",
+   "전시",
+   "미식"
+  ],
+  "crowdNotes": [],
+  "sources": [
+   {
+    "title": "Wikipedia – Seoul weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Seoul_weatherbox",
+    "kind": "climate"
+   },
+   {
+    "title": "기상청 보도자료 – 2026 서울 벚꽃 개화(평년 개화 4/8)",
+    "url": "https://www.weather.go.kr/kma/flexer/html/press/2026/03/29/ATC202603291603412_b86c30ac-d966-46d4-94a2-02c312fb8a7f.hwp.files/Sections1.html",
+    "kind": "season"
+   },
+   {
+    "title": "기상청 황사 정보(봄철 3~5월 집중)",
+    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
+    "kind": "season"
+   },
+   {
+    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
+    "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 3,
+  "rank": 6,
   "city": "다낭",
   "nameEn": "Da Nang",
   "country": "베트남",
@@ -2129,7 +2031,75 @@
  },
  {
   "month": 3,
-  "rank": 9,
+  "rank": 7,
+  "city": "부산",
+  "nameEn": "Busan",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 35.18,
+  "lng": 129.075,
+  "scores": {
+   "safety": 24,
+   "weather": 23,
+   "season": 6,
+   "crowd": 12,
+   "cost": 15
+  },
+  "total": 80,
+  "weather": {
+   "highC": 13.8,
+   "lowC": 5.3,
+   "rainDays": 8.3,
+   "rainMm": 89.7,
+   "source": "KMA 1991–2020 (Wikipedia Busan weather box)"
+  },
+  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
+  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 14°C, 밤 5°C에 비 오는 날은 월 8일 정도예요.",
+  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
+  "safety": {
+   "level": "국내",
+   "note": "해외 여행경보 대상 아님",
+   "asOf": "2026-11-26",
+   "hazard": "황사·미세먼지 (-1)"
+  },
+  "cost": {
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(서울 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
+  },
+  "days": 3,
+  "tags": [
+   "미식",
+   "휴양",
+   "축제"
+  ],
+  "crowdNotes": [],
+  "sources": [
+   {
+    "title": "Wikipedia – Busan weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Busan_weatherbox",
+    "kind": "climate"
+   },
+   {
+    "title": "기상청 황사 정보(봄철 3~5월 집중)",
+    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
+    "kind": "season"
+   },
+   {
+    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
+    "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 3,
+  "rank": 8,
   "city": "나트랑",
   "nameEn": "Nha Trang",
   "country": "베트남",
@@ -2202,7 +2172,7 @@
  },
  {
   "month": 3,
-  "rank": 10,
+  "rank": 9,
   "city": "타이베이",
   "nameEn": "Taipei",
   "country": "대만",
@@ -2274,31 +2244,104 @@
   ]
  },
  {
+  "month": 3,
+  "rank": 10,
+  "city": "푸꾸옥",
+  "nameEn": "Phu Quoc",
+  "country": "베트남",
+  "countryCode": "VN",
+  "lat": 10.2333,
+  "lng": 103.95,
+  "scores": {
+   "safety": 21,
+   "weather": 18,
+   "season": 13,
+   "crowd": 12,
+   "cost": 13
+  },
+  "total": 77,
+  "weather": {
+   "highC": 32.1,
+   "lowC": 24.9,
+   "rainDays": 6.6,
+   "rainMm": 61.0,
+   "source": "베트남 건설과학원(IBST) 기후값 (Wikipedia Phú Quốc weather box)"
+  },
+  "highlight": "건기(월 강수 61mm)·잔잔한 서해안 바다",
+  "why": "건기·잔잔한 서해안 바다에 맞춰 가기 좋아요. 낮 평균 32°C, 밤 25°C에 비 오는 날은 월 7일 정도예요.",
+  "caution": "한낮 더위가 강해 야외 일정은 오전·저녁에 잡으세요.",
+  "safety": {
+   "level": "1단계(여행유의)",
+   "note": "전역 1단계",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 62,
+   "maxManwon": 94,
+   "basis": "왕복 항공 25~41만원(KAYAK 최근 최저가~노선 평균, 월 계수 0.95) + 현지비 1인 1일 USD 55~80(중급, 숙박 2인 1실 1인 몫 포함)×5일, 1,340원/달러"
+  },
+  "days": 5,
+  "tags": [
+   "휴양",
+   "자연",
+   "액티비티"
+  ],
+  "crowdNotes": [],
+  "sources": [
+   {
+    "title": "Wikipedia – Phú Quốc weather box (베트남 건설과학원(IBST) 기후값)",
+    "url": "https://en.wikipedia.org/wiki/Phú_Quốc",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 베트남 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/86/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "KAYAK – 인천→베트남(다낭·나트랑·푸꾸옥·하노이, 평균 43.5만원)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/베트남-VN0",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
   "month": 4,
   "rank": 1,
-  "city": "창원(진해)",
-  "nameEn": "Changwon (Jinhae)",
+  "city": "서울",
+  "nameEn": "Seoul",
   "country": "대한민국",
   "countryCode": "KR",
-  "lat": 35.2708,
-  "lng": 128.6631,
+  "lat": 37.56,
+  "lng": 126.99,
   "scores": {
    "safety": 24,
-   "weather": 23,
-   "season": 19,
+   "weather": 25,
+   "season": 18,
    "crowd": 10,
    "cost": 15
   },
-  "total": 91,
+  "total": 92,
   "weather": {
-   "highC": 19.1,
-   "lowC": 9.4,
-   "rainDays": 8.7,
-   "rainMm": 133.8,
-   "source": "KMA 1991–2020 (Wikipedia Changwon weather box)"
+   "highC": 17.9,
+   "lowC": 8.0,
+   "rainDays": 6.5,
+   "rainMm": 72.9,
+   "source": "KMA 1991–2020 (Wikipedia Seoul weather box)"
   },
-  "highlight": "진해군항제(2026년 3/27~4/5, 2027년 잠정 4/1~10)",
-  "why": "진해군항제에 맞춰 가기 좋아요. 낮 평균 19°C, 밤 9°C에 비 오는 날은 월 9일 정도예요.",
+  "highlight": "여의도 윤중로 벚꽃(평년 개화 4/8, 2026년 3/29 개화·여의도 봄꽃축제 4/3~7)",
+  "why": "여의도 윤중로 벚꽃에 맞춰 가기 좋아요. 낮 평균 18°C, 밤 8°C에 비 오는 날은 월 6일 정도예요.",
   "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
   "safety": {
    "level": "국내",
@@ -2307,33 +2350,33 @@
    "hazard": "황사·미세먼지 (-1)"
   },
   "cost": {
-   "minManwon": 25,
-   "maxManwon": 38,
-   "basis": "교통(항공/KTX·버스) 왕복 9~12만원(추정, 월 계수 1.05) + 현지비 1인 1일 8~13만원(숙박 2인 1실 1인 몫 포함)×2일"
+   "minManwon": 52,
+   "maxManwon": 69,
+   "basis": "교통(부산·지방 출발 KTX) 왕복 12~13만원(공시 운임·최저가, 월 계수 1.05) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
-  "days": 2,
+  "days": 3,
   "tags": [
-   "축제",
-   "산책",
-   "자연"
+   "쇼핑",
+   "전시",
+   "미식"
   ],
   "crowdNotes": [
    "벚꽃 나들이 성수기(-2)"
   ],
   "sources": [
    {
-    "title": "Wikipedia – Changwon weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Changwon",
+    "title": "Wikipedia – Seoul weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Seoul_weatherbox",
     "kind": "climate"
    },
    {
-    "title": "Seoul Start – 진해군항제 2027(잠정 4/1~10, 미정)",
-    "url": "https://seoulstart.com/ko/festivals/jinhae-cherry-blossom-festival",
+    "title": "기상청 보도자료 – 2026 서울 벚꽃 개화(평년 개화 4/8)",
+    "url": "https://www.weather.go.kr/kma/flexer/html/press/2026/03/29/ATC202603291603412_b86c30ac-d966-46d4-94a2-02c312fb8a7f.hwp.files/Sections1.html",
     "kind": "season"
    },
    {
-    "title": "헤럴드 – 제64회 진해군항제 3/27 개막(2026)",
-    "url": "https://www.heraldk.com/article/2026032218033037132",
+    "title": "뉴스1 – 2026 여의도 봄꽃축제 4/3 개최·윤중로 교통통제",
+    "url": "https://www.news1.kr/society/general-society/6120275",
     "kind": "season"
    },
    {
@@ -2344,6 +2387,11 @@
    {
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
     "kind": "cost"
    }
   ]
@@ -2351,151 +2399,6 @@
  {
   "month": 4,
   "rank": 2,
-  "city": "경주",
-  "nameEn": "Gyeongju",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 35.85,
-  "lng": 129.2167,
-  "scores": {
-   "safety": 24,
-   "weather": 23,
-   "season": 18,
-   "crowd": 10,
-   "cost": 15
-  },
-  "total": 90,
-  "weather": {
-   "highC": 19.7,
-   "lowC": 6.0,
-   "rainDays": 9.8,
-   "rainMm": 96.1,
-   "source": "KMA 2011–2020 (Wikipedia Gyeongju weather box)"
-  },
-  "highlight": "보문·대릉원 벚꽃(통상 4월 초, 2026 대릉원돌담길 축제 3/27~29)",
-  "why": "보문·대릉원 벚꽃에 맞춰 가기 좋아요. 낮 평균 20°C, 밤 6°C에 비 오는 날은 월 10일 정도예요.",
-  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": "황사·미세먼지 (-1)"
-  },
-  "cost": {
-   "minManwon": 25,
-   "maxManwon": 38,
-   "basis": "교통(항공/KTX·버스) 왕복 9~12만원(추정, 월 계수 1.05) + 현지비 1인 1일 8~13만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "문화",
-   "산책",
-   "사찰"
-  ],
-  "crowdNotes": [
-   "벚꽃 나들이 성수기(-2)"
-  ],
-  "sources": [
-   {
-    "title": "Wikipedia – Gyeongju weather box (KMA 2011–2020)",
-    "url": "https://en.wikipedia.org/wiki/Gyeongju",
-    "kind": "climate"
-   },
-   {
-    "title": "KB Think – 2026 전국 벚꽃 개화 지도·축제 일정",
-    "url": "https://kbthink.com/life/card/cherry-blossom.html",
-    "kind": "season"
-   },
-   {
-    "title": "기상청 황사 정보(봄철 3~5월 집중)",
-    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
-    "kind": "season"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 4,
-  "rank": 3,
-  "city": "제주",
-  "nameEn": "Jeju",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 33.513,
-  "lng": 126.523,
-  "scores": {
-   "safety": 24,
-   "weather": 24,
-   "season": 17,
-   "crowd": 10,
-   "cost": 15
-  },
-  "total": 90,
-  "weather": {
-   "highC": 18.0,
-   "lowC": 10.8,
-   "rainDays": 9.4,
-   "rainMm": 89.7,
-   "source": "KMA 1991–2020 (Wikipedia Jeju City weather box)"
-  },
-  "highlight": "서귀포 유채꽃축제(2026년 4/4~5)·봄꽃",
-  "why": "서귀포 유채꽃축제·봄꽃에 맞춰 가기 좋아요. 낮 평균 18°C, 밤 11°C에 비 오는 날은 월 9일 정도예요.",
-  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": "황사·미세먼지 (-1)"
-  },
-  "cost": {
-   "minManwon": 43,
-   "maxManwon": 76,
-   "basis": "교통(항공/KTX·버스) 왕복 13~32만원(공시 운임·최저가, 월 계수 1.05) + 현지비 1인 1일 10~15만원(숙박 2인 1실 1인 몫 포함)×3일"
-  },
-  "days": 3,
-  "tags": [
-   "자연",
-   "산책",
-   "휴양"
-  ],
-  "crowdNotes": [
-   "벚꽃 나들이 성수기(-2)"
-  ],
-  "sources": [
-   {
-    "title": "Wikipedia – Jeju City weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Template:Jeju_City_weatherbox",
-    "kind": "climate"
-   },
-   {
-    "title": "2026 전국 봄꽃 축제 안내(서귀포 유채꽃축제 4/4~5)",
-    "url": "https://v.daum.net/v/PGjdBs5TE4",
-    "kind": "season"
-   },
-   {
-    "title": "기상청 황사 정보(봄철 3~5월 집중)",
-    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
-    "kind": "season"
-   },
-   {
-    "title": "대한항공 국내선 최저가 안내(김포–제주 5.82만원~)",
-    "url": "https://www.koreanair.com/flights/ko/flights-from-korea",
-    "kind": "cost"
-   },
-   {
-    "title": "글래스월렛 – 제주 호텔 비용(4성 1박 14만원대, 2026-07)",
-    "url": "https://glasswallet.com/blog/jeju-hotel-cost-guide",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 4,
-  "rank": 4,
   "city": "암스테르담",
   "nameEn": "Amsterdam",
   "country": "네덜란드",
@@ -2575,7 +2478,7 @@
  },
  {
   "month": 4,
-  "rank": 5,
+  "rank": 3,
   "city": "사마르칸트",
   "nameEn": "Samarkand",
   "country": "우즈베키스탄",
@@ -2653,7 +2556,82 @@
  },
  {
   "month": 4,
-  "rank": 6,
+  "rank": 4,
+  "city": "부산",
+  "nameEn": "Busan",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 35.18,
+  "lng": 129.075,
+  "scores": {
+   "safety": 24,
+   "weather": 23,
+   "season": 10,
+   "crowd": 10,
+   "cost": 15
+  },
+  "total": 82,
+  "weather": {
+   "highC": 18.2,
+   "lowC": 10.1,
+   "rainDays": 9.2,
+   "rainMm": 140.9,
+   "source": "KMA 1991–2020 (Wikipedia Busan weather box)"
+  },
+  "highlight": "봄꽃 시즌",
+  "why": "봄꽃 시즌에 맞춰 가기 좋아요. 낮 평균 18°C, 밤 10°C에 비 오는 날은 월 9일 정도예요.",
+  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
+  "safety": {
+   "level": "국내",
+   "note": "해외 여행경보 대상 아님",
+   "asOf": "2026-11-26",
+   "hazard": "황사·미세먼지 (-1)"
+  },
+  "cost": {
+   "minManwon": 52,
+   "maxManwon": 69,
+   "basis": "교통(서울 출발 KTX) 왕복 12~13만원(공시 운임·최저가, 월 계수 1.05) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
+  },
+  "days": 3,
+  "tags": [
+   "미식",
+   "휴양",
+   "축제"
+  ],
+  "crowdNotes": [
+   "벚꽃 나들이 성수기(-2)"
+  ],
+  "sources": [
+   {
+    "title": "Wikipedia – Busan weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Busan_weatherbox",
+    "kind": "climate"
+   },
+   {
+    "title": "KB Think – 2026 전국 벚꽃 개화 지도·축제 일정",
+    "url": "https://kbthink.com/life/card/cherry-blossom.html",
+    "kind": "season"
+   },
+   {
+    "title": "기상청 황사 정보(봄철 3~5월 집중)",
+    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
+    "kind": "season"
+   },
+   {
+    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
+    "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 4,
+  "rank": 5,
   "city": "교토",
   "nameEn": "Kyoto",
   "country": "일본",
@@ -2739,7 +2717,7 @@
  },
  {
   "month": 4,
-  "rank": 7,
+  "rank": 6,
   "city": "오사카",
   "nameEn": "Osaka",
   "country": "일본",
@@ -2824,7 +2802,7 @@
  },
  {
   "month": 4,
-  "rank": 8,
+  "rank": 7,
   "city": "이스탄불",
   "nameEn": "Istanbul",
   "country": "튀르키예",
@@ -2909,7 +2887,7 @@
  },
  {
   "month": 4,
-  "rank": 9,
+  "rank": 8,
   "city": "후쿠오카",
   "nameEn": "Fukuoka",
   "country": "일본",
@@ -2999,7 +2977,7 @@
  },
  {
   "month": 4,
-  "rank": 10,
+  "rank": 9,
   "city": "타이베이",
   "nameEn": "Taipei",
   "country": "대만",
@@ -3071,8 +3049,151 @@
   ]
  },
  {
+  "month": 4,
+  "rank": 10,
+  "city": "가오슝",
+  "nameEn": "Kaohsiung",
+  "country": "대만",
+  "countryCode": "TW",
+  "lat": 22.97,
+  "lng": 120.66,
+  "scores": {
+   "safety": 25,
+   "weather": 22,
+   "season": 6,
+   "crowd": 12,
+   "cost": 13
+  },
+  "total": 78,
+  "weather": {
+   "highC": 29.3,
+   "lowC": 22.8,
+   "rainDays": 5.4,
+   "rainMm": 68.4,
+   "source": "CWA(중앙기상서) 1991–2020 (Wikipedia Kaohsiung weather box)"
+  },
+  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
+  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 29°C, 밤 23°C에 비 오는 날은 월 5일 정도예요.",
+  "caution": "현지 행사·운영 일정은 출발 전에 다시 확인하세요.",
+  "safety": {
+   "level": "없음",
+   "note": "",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 77,
+   "maxManwon": 111,
+   "basis": "왕복 항공 29~41만원(KAYAK 최근 최저가~노선 평균, 월 계수 1.00) + 현지비 1인 1일 USD 90~130(중급, 숙박 2인 1실 1인 몫 포함)×4일, 1,340원/달러"
+  },
+  "days": 4,
+  "tags": [
+   "미식",
+   "휴양",
+   "산책"
+  ],
+  "crowdNotes": [],
+  "sources": [
+   {
+    "title": "Wikipedia – Kaohsiung weather box (CWA(중앙기상서) 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Kaohsiung",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 대만 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/372/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "KAYAK – 인천→대만(평균 40.8만원)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/대만-TW0",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
   "month": 5,
   "rank": 1,
+  "city": "서울",
+  "nameEn": "Seoul",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 37.56,
+  "lng": 126.99,
+  "scores": {
+   "safety": 24,
+   "weather": 25,
+   "season": 9,
+   "crowd": 11,
+   "cost": 15
+  },
+  "total": 84,
+  "weather": {
+   "highC": 23.6,
+   "lowC": 13.5,
+   "rainDays": 6.8,
+   "rainMm": 103.6,
+   "source": "KMA 1991–2020 (Wikipedia Seoul weather box)"
+  },
+  "highlight": "덥지 않은 늦봄 산책(평균 최고 24°C)",
+  "why": "덥지 않은 늦봄 산책에 맞춰 가기 좋아요. 낮 평균 24°C, 밤 14°C에 비 오는 날은 월 7일 정도예요.",
+  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
+  "safety": {
+   "level": "국내",
+   "note": "해외 여행경보 대상 아님",
+   "asOf": "2026-11-26",
+   "hazard": "황사·미세먼지 (-1)"
+  },
+  "cost": {
+   "minManwon": 52,
+   "maxManwon": 69,
+   "basis": "교통(부산·지방 출발 KTX) 왕복 12~13만원(공시 운임·최저가, 월 계수 1.05) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
+  },
+  "days": 3,
+  "tags": [
+   "쇼핑",
+   "전시",
+   "미식"
+  ],
+  "crowdNotes": [
+   "5월 연휴(-1)"
+  ],
+  "sources": [
+   {
+    "title": "Wikipedia – Seoul weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Seoul_weatherbox",
+    "kind": "climate"
+   },
+   {
+    "title": "기상청 황사 정보(봄철 3~5월 집중)",
+    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
+    "kind": "season"
+   },
+   {
+    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
+    "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 5,
+  "rank": 2,
   "city": "사마르칸트",
   "nameEn": "Samarkand",
   "country": "우즈베키스탄",
@@ -3150,7 +3271,7 @@
  },
  {
   "month": 5,
-  "rank": 2,
+  "rank": 3,
   "city": "알마티",
   "nameEn": "Almaty",
   "country": "카자흐스탄",
@@ -3228,7 +3349,7 @@
  },
  {
   "month": 5,
-  "rank": 3,
+  "rank": 4,
   "city": "암스테르담",
   "nameEn": "Amsterdam",
   "country": "네덜란드",
@@ -3306,7 +3427,7 @@
  },
  {
   "month": 5,
-  "rank": 4,
+  "rank": 5,
   "city": "부다페스트",
   "nameEn": "Budapest",
   "country": "헝가리",
@@ -3374,202 +3495,7 @@
  },
  {
   "month": 5,
-  "rank": 5,
-  "city": "강릉",
-  "nameEn": "Gangneung",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 37.7528,
-  "lng": 128.8917,
-  "scores": {
-   "safety": 24,
-   "weather": 24,
-   "season": 6,
-   "crowd": 11,
-   "cost": 15
-  },
-  "total": 80,
-  "weather": {
-   "highC": 22.7,
-   "lowC": 13.3,
-   "rainDays": 9.1,
-   "rainMm": 79.2,
-   "source": "KMA 1991–2020 (Wikipedia Gangneung weather box)"
-  },
-  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 23°C, 밤 13°C에 비 오는 날은 월 9일 정도예요.",
-  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": "황사·미세먼지 (-1)"
-  },
-  "cost": {
-   "minManwon": 23,
-   "maxManwon": 35,
-   "basis": "교통(항공/KTX·버스) 왕복 5~7만원(추정, 월 계수 1.05) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "휴양",
-   "미식",
-   "산책"
-  ],
-  "crowdNotes": [
-   "5월 연휴(-1)"
-  ],
-  "sources": [
-   {
-    "title": "Wikipedia – Gangneung weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Gangneung",
-    "kind": "climate"
-   },
-   {
-    "title": "기상청 황사 정보(봄철 3~5월 집중)",
-    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
-    "kind": "season"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 5,
   "rank": 6,
-  "city": "속초·설악산",
-  "nameEn": "Sokcho / Seoraksan",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 38.2069,
-  "lng": 128.5919,
-  "scores": {
-   "safety": 24,
-   "weather": 24,
-   "season": 6,
-   "crowd": 11,
-   "cost": 15
-  },
-  "total": 80,
-  "weather": {
-   "highC": 20.9,
-   "lowC": 12.1,
-   "rainDays": 9.3,
-   "rainMm": 88.5,
-   "source": "KMA 1991–2020 (Wikipedia Sokcho weather box)"
-  },
-  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 21°C, 밤 12°C에 비 오는 날은 월 9일 정도예요.",
-  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": "황사·미세먼지 (-1)"
-  },
-  "cost": {
-   "minManwon": 23,
-   "maxManwon": 35,
-   "basis": "교통(항공/KTX·버스) 왕복 5~7만원(추정, 월 계수 1.05) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "자연",
-   "액티비티",
-   "미식"
-  ],
-  "crowdNotes": [
-   "5월 연휴(-1)"
-  ],
-  "sources": [
-   {
-    "title": "Wikipedia – Sokcho weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Sokcho",
-    "kind": "climate"
-   },
-   {
-    "title": "기상청 황사 정보(봄철 3~5월 집중)",
-    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
-    "kind": "season"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 5,
-  "rank": 7,
-  "city": "경주",
-  "nameEn": "Gyeongju",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 35.85,
-  "lng": 129.2167,
-  "scores": {
-   "safety": 24,
-   "weather": 24,
-   "season": 6,
-   "crowd": 11,
-   "cost": 15
-  },
-  "total": 80,
-  "weather": {
-   "highC": 25.7,
-   "lowC": 11.7,
-   "rainDays": 7.7,
-   "rainMm": 55.3,
-   "source": "KMA 2011–2020 (Wikipedia Gyeongju weather box)"
-  },
-  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 26°C, 밤 12°C에 비 오는 날은 월 8일 정도예요.",
-  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": "황사·미세먼지 (-1)"
-  },
-  "cost": {
-   "minManwon": 25,
-   "maxManwon": 38,
-   "basis": "교통(항공/KTX·버스) 왕복 9~12만원(추정, 월 계수 1.05) + 현지비 1인 1일 8~13만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "문화",
-   "산책",
-   "사찰"
-  ],
-  "crowdNotes": [
-   "5월 연휴(-1)"
-  ],
-  "sources": [
-   {
-    "title": "Wikipedia – Gyeongju weather box (KMA 2011–2020)",
-    "url": "https://en.wikipedia.org/wiki/Gyeongju",
-    "kind": "climate"
-   },
-   {
-    "title": "기상청 황사 정보(봄철 3~5월 집중)",
-    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
-    "kind": "season"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 5,
-  "rank": 8,
   "city": "삿포로",
   "nameEn": "Sapporo",
   "country": "일본",
@@ -3659,7 +3585,7 @@
  },
  {
   "month": 5,
-  "rank": 9,
+  "rank": 7,
   "city": "시드니",
   "nameEn": "Sydney",
   "country": "호주",
@@ -3737,7 +3663,7 @@
  },
  {
   "month": 5,
-  "rank": 10,
+  "rank": 8,
   "city": "리스본",
   "nameEn": "Lisbon",
   "country": "포르투갈",
@@ -3799,6 +3725,154 @@
    {
     "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
     "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 5,
+  "rank": 9,
+  "city": "부산",
+  "nameEn": "Busan",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 35.18,
+  "lng": 129.075,
+  "scores": {
+   "safety": 24,
+   "weather": 22,
+   "season": 6,
+   "crowd": 11,
+   "cost": 15
+  },
+  "total": 78,
+  "weather": {
+   "highC": 22.0,
+   "lowC": 14.6,
+   "rainDays": 9.1,
+   "rainMm": 155.9,
+   "source": "KMA 1991–2020 (Wikipedia Busan weather box)"
+  },
+  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
+  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 22°C, 밤 15°C에 비 오는 날은 월 9일 정도예요.",
+  "caution": "황사·미세먼지 시기라 일정 변동에 대비하세요.",
+  "safety": {
+   "level": "국내",
+   "note": "해외 여행경보 대상 아님",
+   "asOf": "2026-11-26",
+   "hazard": "황사·미세먼지 (-1)"
+  },
+  "cost": {
+   "minManwon": 52,
+   "maxManwon": 69,
+   "basis": "교통(서울 출발 KTX) 왕복 12~13만원(공시 운임·최저가, 월 계수 1.05) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
+  },
+  "days": 3,
+  "tags": [
+   "미식",
+   "휴양",
+   "축제"
+  ],
+  "crowdNotes": [
+   "5월 연휴(-1)"
+  ],
+  "sources": [
+   {
+    "title": "Wikipedia – Busan weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Busan_weatherbox",
+    "kind": "climate"
+   },
+   {
+    "title": "기상청 황사 정보(봄철 3~5월 집중)",
+    "url": "https://www.kma.go.kr/kma/biz/asiandust02.jsp",
+    "kind": "season"
+   },
+   {
+    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
+    "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 5,
+  "rank": 10,
+  "city": "울란바토르",
+  "nameEn": "Ulaanbaatar",
+  "country": "몽골",
+  "countryCode": "MN",
+  "lat": 47.9219,
+  "lng": 106.9153,
+  "scores": {
+   "safety": 21,
+   "weather": 25,
+   "season": 6,
+   "crowd": 12,
+   "cost": 13
+  },
+  "total": 77,
+  "weather": {
+   "highC": 17.8,
+   "lowC": 3.5,
+   "rainDays": 3.7,
+   "rainMm": 21.7,
+   "source": "Pogoda.ru 1991–2020 (Wikipedia Ulaanbaatar weather box)"
+  },
+  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
+  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 18°C, 밤 4°C에 비 오는 날은 월 4일 정도예요.",
+  "caution": "현지 행사·운영 일정은 출발 전에 다시 확인하세요.",
+  "safety": {
+   "level": "1단계(여행유의)",
+   "note": "",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 82,
+   "maxManwon": 118,
+   "basis": "왕복 항공 42~58만원(KAYAK 최근 최저가~노선 평균, 월 계수 1.00) + 현지비 1인 1일 USD 60~90(중급, 숙박 2인 1실 1인 몫 포함, 추정)×5일, 1,340원/달러"
+  },
+  "days": 5,
+  "tags": [
+   "자연",
+   "축제",
+   "액티비티"
+  ],
+  "crowdNotes": [],
+  "sources": [
+   {
+    "title": "Wikipedia – Ulaanbaatar weather box (Pogoda.ru 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Ulaanbaatar",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 몽골 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/68/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "KAYAK – 인천→울란바토르(41.7만원~, 7·8월 최고)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/몽골-MN0",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   },
+   {
+    "title": "Topologica – Budget Travel Calculator 2026(국가별 1일 비용 비율)",
+    "url": "https://topologica.co/articles/budget-travel-calculator-country-costs/",
     "kind": "cost"
    }
   ]
@@ -4038,12 +4112,12 @@
  {
   "month": 6,
   "rank": 4,
-  "city": "강릉",
-  "nameEn": "Gangneung",
+  "city": "서울",
+  "nameEn": "Seoul",
   "country": "대한민국",
   "countryCode": "KR",
-  "lat": 37.7528,
-  "lng": 128.8917,
+  "lat": 37.56,
+  "lng": 126.99,
   "scores": {
    "safety": 25,
    "weather": 23,
@@ -4053,14 +4127,14 @@
   },
   "total": 81,
   "weather": {
-   "highC": 25.4,
-   "lowC": 17.5,
-   "rainDays": 10.8,
-   "rainMm": 118.5,
-   "source": "KMA 1991–2020 (Wikipedia Gangneung weather box)"
+   "highC": 27.6,
+   "lowC": 18.7,
+   "rainDays": 7.6,
+   "rainMm": 129.5,
+   "source": "KMA 1991–2020 (Wikipedia Seoul weather box)"
   },
   "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 25°C, 밤 18°C에 비 오는 날은 월 11일 정도예요.",
+  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 28°C, 밤 19°C에 비 오는 날은 월 8일 정도예요.",
   "caution": "현지 행사·운영 일정은 출발 전에 다시 확인하세요.",
   "safety": {
    "level": "국내",
@@ -4069,26 +4143,31 @@
    "hazard": ""
   },
   "cost": {
-   "minManwon": 23,
-   "maxManwon": 35,
-   "basis": "교통(항공/KTX·버스) 왕복 5~7만원(추정, 월 계수 1.00) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×2일"
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(부산·지방 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
-  "days": 2,
+  "days": 3,
   "tags": [
-   "휴양",
-   "미식",
-   "산책"
+   "쇼핑",
+   "전시",
+   "미식"
   ],
   "crowdNotes": [],
   "sources": [
    {
-    "title": "Wikipedia – Gangneung weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Gangneung",
+    "title": "Wikipedia – Seoul weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Seoul_weatherbox",
     "kind": "climate"
    },
    {
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
     "kind": "cost"
    }
   ]
@@ -4096,122 +4175,6 @@
  {
   "month": 6,
   "rank": 5,
-  "city": "경주",
-  "nameEn": "Gyeongju",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 35.85,
-  "lng": 129.2167,
-  "scores": {
-   "safety": 25,
-   "weather": 23,
-   "season": 6,
-   "crowd": 12,
-   "cost": 15
-  },
-  "total": 81,
-  "weather": {
-   "highC": 27.7,
-   "lowC": 17.0,
-   "rainDays": 9.6,
-   "rainMm": 100.6,
-   "source": "KMA 2011–2020 (Wikipedia Gyeongju weather box)"
-  },
-  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 28°C, 밤 17°C에 비 오는 날은 월 10일 정도예요.",
-  "caution": "현지 행사·운영 일정은 출발 전에 다시 확인하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": ""
-  },
-  "cost": {
-   "minManwon": 25,
-   "maxManwon": 37,
-   "basis": "교통(항공/KTX·버스) 왕복 9~11만원(추정, 월 계수 1.00) + 현지비 1인 1일 8~13만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "문화",
-   "산책",
-   "사찰"
-  ],
-  "crowdNotes": [],
-  "sources": [
-   {
-    "title": "Wikipedia – Gyeongju weather box (KMA 2011–2020)",
-    "url": "https://en.wikipedia.org/wiki/Gyeongju",
-    "kind": "climate"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 6,
-  "rank": 6,
-  "city": "속초·설악산",
-  "nameEn": "Sokcho / Seoraksan",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 38.2069,
-  "lng": 128.5919,
-  "scores": {
-   "safety": 25,
-   "weather": 22,
-   "season": 6,
-   "crowd": 12,
-   "cost": 15
-  },
-  "total": 80,
-  "weather": {
-   "highC": 23.5,
-   "lowC": 16.5,
-   "rainDays": 11.5,
-   "rainMm": 119.5,
-   "source": "KMA 1991–2020 (Wikipedia Sokcho weather box)"
-  },
-  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 24°C, 밤 16°C에 비 오는 날은 월 12일 정도예요.",
-  "caution": "현지 행사·운영 일정은 출발 전에 다시 확인하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": ""
-  },
-  "cost": {
-   "minManwon": 23,
-   "maxManwon": 35,
-   "basis": "교통(항공/KTX·버스) 왕복 5~7만원(추정, 월 계수 1.00) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "자연",
-   "액티비티",
-   "미식"
-  ],
-  "crowdNotes": [],
-  "sources": [
-   {
-    "title": "Wikipedia – Sokcho weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Sokcho",
-    "kind": "climate"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 6,
-  "rank": 7,
   "city": "삿포로",
   "nameEn": "Sapporo",
   "country": "일본",
@@ -4291,7 +4254,7 @@
  },
  {
   "month": 6,
-  "rank": 8,
+  "rank": 6,
   "city": "부다페스트",
   "nameEn": "Budapest",
   "country": "헝가리",
@@ -4361,7 +4324,70 @@
  },
  {
   "month": 6,
-  "rank": 9,
+  "rank": 7,
+  "city": "부산",
+  "nameEn": "Busan",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 35.18,
+  "lng": 129.075,
+  "scores": {
+   "safety": 25,
+   "weather": 21,
+   "season": 6,
+   "crowd": 12,
+   "cost": 15
+  },
+  "total": 79,
+  "weather": {
+   "highC": 24.6,
+   "lowC": 18.3,
+   "rainDays": 10.4,
+   "rainMm": 188.4,
+   "source": "KMA 1991–2020 (Wikipedia Busan weather box)"
+  },
+  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
+  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 25°C, 밤 18°C에 비 오는 날은 월 10일 정도예요.",
+  "caution": "현지 행사·운영 일정은 출발 전에 다시 확인하세요.",
+  "safety": {
+   "level": "국내",
+   "note": "해외 여행경보 대상 아님",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(서울 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
+  },
+  "days": 3,
+  "tags": [
+   "미식",
+   "휴양",
+   "축제"
+  ],
+  "crowdNotes": [],
+  "sources": [
+   {
+    "title": "Wikipedia – Busan weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Busan_weatherbox",
+    "kind": "climate"
+   },
+   {
+    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
+    "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 6,
+  "rank": 8,
   "city": "두브로브니크",
   "nameEn": "Dubrovnik",
   "country": "크로아티아",
@@ -4436,7 +4462,7 @@
  },
  {
   "month": 6,
-  "rank": 10,
+  "rank": 9,
   "city": "알마티",
   "nameEn": "Almaty",
   "country": "카자흐스탄",
@@ -4508,6 +4534,79 @@
    {
     "title": "Topologica – Budget Travel Calculator 2026(국가별 1일 비용 비율)",
     "url": "https://topologica.co/articles/budget-travel-calculator-country-costs/",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 6,
+  "rank": 10,
+  "city": "발리",
+  "nameEn": "Bali (Denpasar)",
+  "country": "인도네시아",
+  "countryCode": "ID",
+  "lat": -8.65,
+  "lng": 115.2167,
+  "scores": {
+   "safety": 19,
+   "weather": 21,
+   "season": 13,
+   "crowd": 12,
+   "cost": 11
+  },
+  "total": 76,
+  "weather": {
+   "highC": 29.8,
+   "lowC": 24.6,
+   "rainDays": 4.7,
+   "rainMm": 50.8,
+   "source": "덴파사르 공항 1991–2020 (Wikipedia Denpasar weather box)"
+  },
+  "highlight": "건기(월 강수 51mm·비 5일)",
+  "why": "건기에 맞춰 가기 좋아요. 낮 평균 30°C, 밤 25°C에 비 오는 날은 월 5일 정도예요.",
+  "caution": "현지 행사·운영 일정은 출발 전에 다시 확인하세요.",
+  "safety": {
+   "level": "1단계(국가 일부 2단계)",
+   "note": "파푸아·말루쿠·아체 2단계, 발리는 그 외 지역(1단계)",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 100,
+   "maxManwon": 139,
+   "basis": "왕복 항공 51~66만원(KAYAK 최근 최저가~노선 평균, 월 계수 0.95) + 현지비 1인 1일 USD 60~90(중급, 숙박 2인 1실 1인 몫 포함)×6일, 1,340원/달러"
+  },
+  "days": 6,
+  "tags": [
+   "휴양",
+   "자연",
+   "문화"
+  ],
+  "crowdNotes": [],
+  "sources": [
+   {
+    "title": "Wikipedia – Denpasar weather box (덴파사르 공항 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Denpasar",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 인도네시아 안전정보(발리 우기 안전공지 2026-11-20)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/181/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "KAYAK – 인천→인도네시아(덴파사르 54.3만원)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/인도네시아-ID0",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
     "kind": "cost"
    }
   ]
@@ -4773,126 +4872,6 @@
  {
   "month": 7,
   "rank": 4,
-  "city": "강릉",
-  "nameEn": "Gangneung",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 37.7528,
-  "lng": 128.8917,
-  "scores": {
-   "safety": 25,
-   "weather": 16,
-   "season": 12,
-   "crowd": 9,
-   "cost": 15
-  },
-  "total": 77,
-  "weather": {
-   "highC": 28.1,
-   "lowC": 21.6,
-   "rainDays": 16.0,
-   "rainMm": 250.2,
-   "source": "KMA 1991–2020 (Wikipedia Gangneung weather box)"
-  },
-  "highlight": "경포해변 피서(평균 최고 28°C)",
-  "why": "경포해변 피서에 맞춰 가기 좋아요. 낮 평균 28°C, 밤 22°C에 비 오는 날은 월 16일 정도예요.",
-  "caution": "국내 피서 성수기 시기라 항공·숙소를 일찍 잡으세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": ""
-  },
-  "cost": {
-   "minManwon": 24,
-   "maxManwon": 36,
-   "basis": "교통(항공/KTX·버스) 왕복 6~8만원(추정, 월 계수 1.20) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "휴양",
-   "미식",
-   "산책"
-  ],
-  "crowdNotes": [
-   "국내 피서 성수기(-3)"
-  ],
-  "sources": [
-   {
-    "title": "Wikipedia – Gangneung weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Gangneung",
-    "kind": "climate"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 7,
-  "rank": 5,
-  "city": "속초·설악산",
-  "nameEn": "Sokcho / Seoraksan",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 38.2069,
-  "lng": 128.5919,
-  "scores": {
-   "safety": 25,
-   "weather": 17,
-   "season": 11,
-   "crowd": 9,
-   "cost": 15
-  },
-  "total": 77,
-  "weather": {
-   "highC": 26.7,
-   "lowC": 20.6,
-   "rainDays": 15.7,
-   "rainMm": 265.6,
-   "source": "KMA 1991–2020 (Wikipedia Sokcho weather box)"
-  },
-  "highlight": "속초해변 피서",
-  "why": "속초해변 피서에 맞춰 가기 좋아요. 낮 평균 27°C, 밤 21°C에 비 오는 날은 월 16일 정도예요.",
-  "caution": "국내 피서 성수기 시기라 항공·숙소를 일찍 잡으세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": ""
-  },
-  "cost": {
-   "minManwon": 24,
-   "maxManwon": 36,
-   "basis": "교통(항공/KTX·버스) 왕복 6~8만원(추정, 월 계수 1.20) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "자연",
-   "액티비티",
-   "미식"
-  ],
-  "crowdNotes": [
-   "국내 피서 성수기(-3)"
-  ],
-  "sources": [
-   {
-    "title": "Wikipedia – Sokcho weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Sokcho",
-    "kind": "climate"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 7,
-  "rank": 6,
   "city": "부산",
   "nameEn": "Busan",
   "country": "대한민국",
@@ -4924,9 +4903,9 @@
    "hazard": "태풍 접근 가능 (-1)"
   },
   "cost": {
-   "minManwon": 40,
-   "maxManwon": 56,
-   "basis": "교통(항공/KTX·버스) 왕복 13~14만원(공시 운임·최저가, 월 계수 1.20) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×3일"
+   "minManwon": 53,
+   "maxManwon": 71,
+   "basis": "교통(서울 출발 KTX) 왕복 13~14만원(공시 운임·최저가, 월 계수 1.20) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
   "days": 3,
   "tags": [
@@ -4952,12 +4931,17 @@
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
     "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
    }
   ]
  },
  {
   "month": 7,
-  "rank": 7,
+  "rank": 5,
   "city": "두브로브니크",
   "nameEn": "Dubrovnik",
   "country": "크로아티아",
@@ -5039,7 +5023,7 @@
  },
  {
   "month": 7,
-  "rank": 8,
+  "rank": 6,
   "city": "밴쿠버",
   "nameEn": "Vancouver",
   "country": "캐나다",
@@ -5120,7 +5104,7 @@
  },
  {
   "month": 7,
-  "rank": 9,
+  "rank": 7,
   "city": "밴프",
   "nameEn": "Banff",
   "country": "캐나다",
@@ -5201,7 +5185,7 @@
  },
  {
   "month": 7,
-  "rank": 10,
+  "rank": 8,
   "city": "발리",
   "nameEn": "Bali (Denpasar)",
   "country": "인도네시아",
@@ -5266,6 +5250,161 @@
    {
     "title": "KAYAK – 인천→인도네시아(덴파사르 54.3만원)",
     "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/인도네시아-ID0",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 7,
+  "rank": 9,
+  "city": "알마티",
+  "nameEn": "Almaty",
+  "country": "카자흐스탄",
+  "countryCode": "KZ",
+  "lat": 43.2333,
+  "lng": 76.95,
+  "scores": {
+   "safety": 25,
+   "weather": 20,
+   "season": 6,
+   "crowd": 10,
+   "cost": 11
+  },
+  "total": 72,
+  "weather": {
+   "highC": 30.5,
+   "lowC": 18.6,
+   "rainDays": 7.0,
+   "rainMm": 42.9,
+   "source": "Pogoda.ru 1991–2020 (Wikipedia Almaty weather box)"
+  },
+  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
+  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 30°C, 밤 19°C에 비 오는 날은 월 7일 정도예요.",
+  "caution": "여름휴가 시작 시기라 항공·숙소를 일찍 잡으세요.",
+  "safety": {
+   "level": "없음",
+   "note": "",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 88,
+   "maxManwon": 169,
+   "basis": "왕복 항공 55~116만원(KAYAK 최근 최저가~노선 평균, 월 계수 1.10) + 현지비 1인 1일 USD 50~80(중급, 숙박 2인 1실 1인 몫 포함, 추정)×5일, 1,340원/달러"
+  },
+  "days": 5,
+  "tags": [
+   "자연",
+   "액티비티",
+   "미식"
+  ],
+  "crowdNotes": [
+   "여름휴가 시작(-2)"
+  ],
+  "sources": [
+   {
+    "title": "Wikipedia – Almaty weather box (Pogoda.ru 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Almaty",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 카자흐스탄 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/201/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "KAYAK – 인천→알마티(50~68만원~)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/카자흐스탄-KZ0",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   },
+   {
+    "title": "Topologica – Budget Travel Calculator 2026(국가별 1일 비용 비율)",
+    "url": "https://topologica.co/articles/budget-travel-calculator-country-costs/",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 7,
+  "rank": 10,
+  "city": "시드니",
+  "nameEn": "Sydney",
+  "country": "호주",
+  "countryCode": "AU",
+  "lat": -33.8678,
+  "lng": 151.21,
+  "scores": {
+   "safety": 25,
+   "weather": 25,
+   "season": 6,
+   "crowd": 10,
+   "cost": 6
+  },
+  "total": 72,
+  "weather": {
+   "highC": 17.7,
+   "lowC": 8.5,
+   "rainDays": 7.0,
+   "rainMm": 69.5,
+   "source": "BoM(시드니공항) (Wikipedia Sydney weather box)"
+  },
+  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
+  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 18°C, 밤 8°C에 비 오는 날은 월 7일 정도예요.",
+  "caution": "여름휴가 시작 시기라 항공·숙소를 일찍 잡으세요.",
+  "safety": {
+   "level": "없음",
+   "note": "",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 206,
+   "maxManwon": 296,
+   "basis": "왕복 항공 86~135만원(KAYAK 최근 최저가~노선 평균, 월 계수 1.10) + 현지비 1인 1일 USD 150~200(중급, 숙박 2인 1실 1인 몫 포함)×6일, 1,340원/달러"
+  },
+  "days": 6,
+  "tags": [
+   "자연",
+   "휴양",
+   "축제"
+  ],
+  "crowdNotes": [
+   "여름휴가 시작(-2)"
+  ],
+  "sources": [
+   {
+    "title": "Wikipedia – Sydney weather box (BoM(시드니공항))",
+    "url": "https://en.wikipedia.org/wiki/Climate_of_Sydney",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 호주 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/255/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "KAYAK – 인천→호주(시드니 78만원~, 12·1월 최고)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/호주-AU0",
     "kind": "cost"
    },
    {
@@ -5450,71 +5589,6 @@
  {
   "month": 8,
   "rank": 3,
-  "city": "속초·설악산",
-  "nameEn": "Sokcho / Seoraksan",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 38.2069,
-  "lng": 128.5919,
-  "scores": {
-   "safety": 24,
-   "weather": 16,
-   "season": 11,
-   "crowd": 8,
-   "cost": 15
-  },
-  "total": 74,
-  "weather": {
-   "highC": 27.5,
-   "lowC": 21.2,
-   "rainDays": 15.2,
-   "rainMm": 298.0,
-   "source": "KMA 1991–2020 (Wikipedia Sokcho weather box)"
-  },
-  "highlight": "속초해변 피서",
-  "why": "속초해변 피서에 맞춰 가기 좋아요. 낮 평균 28°C, 밤 21°C에 비 오는 날은 월 15일 정도예요.",
-  "caution": "태풍 접근 가능 시기라 일정 변동에 대비하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": "태풍 접근 가능 (-1)"
-  },
-  "cost": {
-   "minManwon": 24,
-   "maxManwon": 37,
-   "basis": "교통(항공/KTX·버스) 왕복 6~9만원(추정, 월 계수 1.25) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "자연",
-   "액티비티",
-   "미식"
-  ],
-  "crowdNotes": [
-   "국내 피서 절정(-4)"
-  ],
-  "sources": [
-   {
-    "title": "Wikipedia – Sokcho weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Sokcho",
-    "kind": "climate"
-   },
-   {
-    "title": "JMA 台風の平年値(1991–2020, 월별 접근 수)",
-    "url": "https://www.data.jma.go.jp/typhoon/statistics/average/average.html",
-    "kind": "season"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 8,
-  "rank": 4,
   "city": "두브로브니크",
   "nameEn": "Dubrovnik",
   "country": "크로아티아",
@@ -5596,72 +5670,7 @@
  },
  {
   "month": 8,
-  "rank": 5,
-  "city": "강릉",
-  "nameEn": "Gangneung",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 37.7528,
-  "lng": 128.8917,
-  "scores": {
-   "safety": 24,
-   "weather": 14,
-   "season": 12,
-   "crowd": 8,
-   "cost": 15
-  },
-  "total": 73,
-  "weather": {
-   "highC": 28.6,
-   "lowC": 21.9,
-   "rainDays": 16.4,
-   "rainMm": 292.9,
-   "source": "KMA 1991–2020 (Wikipedia Gangneung weather box)"
-  },
-  "highlight": "경포해변 피서(평균 최고 29°C)",
-  "why": "경포해변 피서에 맞춰 가기 좋아요. 낮 평균 29°C, 밤 22°C에 비 오는 날은 월 16일 정도예요.",
-  "caution": "태풍 접근 가능 시기라 일정 변동에 대비하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": "태풍 접근 가능 (-1)"
-  },
-  "cost": {
-   "minManwon": 24,
-   "maxManwon": 37,
-   "basis": "교통(항공/KTX·버스) 왕복 6~9만원(추정, 월 계수 1.25) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "휴양",
-   "미식",
-   "산책"
-  ],
-  "crowdNotes": [
-   "국내 피서 절정(-4)"
-  ],
-  "sources": [
-   {
-    "title": "Wikipedia – Gangneung weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Gangneung",
-    "kind": "climate"
-   },
-   {
-    "title": "JMA 台風の平年値(1991–2020, 월별 접근 수)",
-    "url": "https://www.data.jma.go.jp/typhoon/statistics/average/average.html",
-    "kind": "season"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 8,
-  "rank": 6,
+  "rank": 4,
   "city": "퀸스타운",
   "nameEn": "Queenstown",
   "country": "뉴질랜드",
@@ -5742,7 +5751,7 @@
  },
  {
   "month": 8,
-  "rank": 7,
+  "rank": 5,
   "city": "발리",
   "nameEn": "Bali (Denpasar)",
   "country": "인도네시아",
@@ -5818,7 +5827,7 @@
  },
  {
   "month": 8,
-  "rank": 8,
+  "rank": 6,
   "city": "부산",
   "nameEn": "Busan",
   "country": "대한민국",
@@ -5850,9 +5859,9 @@
    "hazard": "태풍 접근 가능 (-2)"
   },
   "cost": {
-   "minManwon": 41,
-   "maxManwon": 57,
-   "basis": "교통(항공/KTX·버스) 왕복 14~15만원(공시 운임·최저가, 월 계수 1.25) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×3일"
+   "minManwon": 54,
+   "maxManwon": 71,
+   "basis": "교통(서울 출발 KTX) 왕복 14~15만원(공시 운임·최저가, 월 계수 1.25) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
   "days": 3,
   "tags": [
@@ -5878,12 +5887,17 @@
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
     "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
    }
   ]
  },
  {
   "month": 8,
-  "rank": 9,
+  "rank": 7,
   "city": "알마티",
   "nameEn": "Almaty",
   "country": "카자흐스탄",
@@ -5963,7 +5977,7 @@
  },
  {
   "month": 8,
-  "rank": 10,
+  "rank": 8,
   "city": "에든버러",
   "nameEn": "Edinburgh",
   "country": "영국",
@@ -6044,69 +6058,228 @@
   ]
  },
  {
+  "month": 8,
+  "rank": 9,
+  "city": "밴쿠버",
+  "nameEn": "Vancouver",
+  "country": "캐나다",
+  "countryCode": "CA",
+  "lat": 49.2608,
+  "lng": -123.1139,
+  "scores": {
+   "safety": 25,
+   "weather": 25,
+   "season": 13,
+   "crowd": 6,
+   "cost": 2
+  },
+  "total": 71,
+  "weather": {
+   "highC": 22.4,
+   "lowC": 14.0,
+   "rainDays": 6.4,
+   "rainMm": 36.1,
+   "source": "ECCC 1991–2020 (Wikipedia Vancouver weather box)"
+  },
+  "highlight": "건조한 여름(월 강수 36mm)",
+  "why": "건조한 여름에 맞춰 가기 좋아요. 낮 평균 22°C, 밤 14°C에 비 오는 날은 월 6일 정도예요.",
+  "caution": "여름휴가 절정 시기라 항공·숙소를 일찍 잡으세요.",
+  "safety": {
+   "level": "없음",
+   "note": "",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 319,
+   "maxManwon": 491,
+   "basis": "왕복 항공 125~221만원(KAYAK 최근 최저가~노선 평균, 월 계수 1.25) + 현지비 1인 1일 USD 180~250(중급, 숙박 2인 1실 1인 몫 포함, 추정)×7일, 1,340원/달러 성수기 +15%"
+  },
+  "days": 7,
+  "tags": [
+   "자연",
+   "미식",
+   "산책"
+  ],
+  "crowdNotes": [
+   "여름휴가 절정(-3)",
+   "북미 여름 성수기(-3)"
+  ],
+  "sources": [
+   {
+    "title": "Wikipedia – Vancouver weather box (ECCC 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Vancouver_weatherbox",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 캐나다 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/204/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "KAYAK – 인천→캐나다(밴쿠버 100만원~, 캘거리 111만원~)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/캐나다-CA0",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   },
+   {
+    "title": "Topologica – Budget Travel Calculator 2026(국가별 1일 비용 비율)",
+    "url": "https://topologica.co/articles/budget-travel-calculator-country-costs/",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 8,
+  "rank": 10,
+  "city": "삿포로",
+  "nameEn": "Sapporo",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 43.0619,
+  "lng": 141.3544,
+  "scores": {
+   "safety": 19,
+   "weather": 23,
+   "season": 11,
+   "crowd": 7,
+   "cost": 11
+  },
+  "total": 71,
+  "weather": {
+   "highC": 26.4,
+   "lowC": 19.1,
+   "rainDays": 10.5,
+   "rainMm": 126.8,
+   "source": "JMA 1991–2020 (Wikipedia Sapporo weather box)"
+  },
+  "highlight": "본토 폭염을 피하는 시원한 여름(평균 최고 26°C)",
+  "why": "본토 폭염을 피하는 시원한 여름에 맞춰 가기 좋아요. 낮 평균 26°C, 밤 19°C에 비 오는 날은 월 10일 정도예요.",
+  "caution": "여름휴가 절정 시기라 항공·숙소를 일찍 잡으세요.",
+  "safety": {
+   "level": "없음(국가 일부 3단계)",
+   "note": "후쿠시마 원전 반경 30km·피난지시구역만 3단계(출국권고), 그 외 지역 미발령",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 112,
+   "maxManwon": 157,
+   "basis": "왕복 항공 38~52만원(KAYAK 최근 최저가~노선 평균, 월 계수 1.15) + 현지비 1인 1일 USD 120~170(중급, 숙박 2인 1실 1인 몫 포함)×4일, 1,340원/달러 성수기 +15%"
+  },
+  "days": 4,
+  "tags": [
+   "자연",
+   "미식",
+   "액티비티"
+  ],
+  "crowdNotes": [
+   "여름휴가 절정(-3)",
+   "오봉 연휴(-2)"
+  ],
+  "sources": [
+   {
+    "title": "Wikipedia – Sapporo weather box (JMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Sapporo",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 일본 안전정보(후쿠시마 원전 30km 출국권고)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/183/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "KAYAK – 인천→일본 항공권(최근 5일 왕복 최저가, 월별 평균)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/일본-JP0",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
   "month": 9,
   "rank": 1,
-  "city": "속초·설악산",
-  "nameEn": "Sokcho / Seoraksan",
+  "city": "서울",
+  "nameEn": "Seoul",
   "country": "대한민국",
   "countryCode": "KR",
-  "lat": 38.2069,
-  "lng": 128.5919,
+  "lat": 37.56,
+  "lng": 126.99,
   "scores": {
-   "safety": 24,
-   "weather": 20,
-   "season": 11,
-   "crowd": 12,
+   "safety": 25,
+   "weather": 24,
+   "season": 14,
+   "crowd": 11,
    "cost": 15
   },
-  "total": 82,
+  "total": 89,
   "weather": {
-   "highC": 24.0,
-   "lowC": 16.5,
-   "rainDays": 11.7,
-   "rainMm": 200.6,
-   "source": "KMA 1991–2020 (Wikipedia Sokcho weather box)"
+   "highC": 26.2,
+   "lowC": 17.7,
+   "rainDays": 6.5,
+   "rainMm": 141.5,
+   "source": "KMA 1991–2020 (Wikipedia Seoul weather box)"
   },
-  "highlight": "설악산 첫 단풍 평년 9/28(기상청)",
-  "why": "설악산 첫 단풍 평년 9/28에 맞춰 가기 좋아요. 낮 평균 24°C, 밤 16°C에 비 오는 날은 월 12일 정도예요.",
-  "caution": "태풍 접근 가능 시기라 일정 변동에 대비하세요.",
+  "highlight": "서울세계불꽃축제(2026년 9/5, 2027년 미발표)",
+  "why": "서울세계불꽃축제에 맞춰 가기 좋아요. 낮 평균 26°C, 밤 18°C에 비 오는 날은 월 6일 정도예요.",
+  "caution": "불꽃축제 인파 시기라 항공·숙소를 일찍 잡으세요.",
   "safety": {
    "level": "국내",
    "note": "해외 여행경보 대상 아님",
    "asOf": "2026-11-26",
-   "hazard": "태풍 접근 가능 (-1)"
+   "hazard": ""
   },
   "cost": {
-   "minManwon": 23,
-   "maxManwon": 35,
-   "basis": "교통(항공/KTX·버스) 왕복 5~7만원(추정, 월 계수 1.00) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×2일"
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(부산·지방 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
-  "days": 2,
+  "days": 3,
   "tags": [
-   "자연",
-   "액티비티",
+   "쇼핑",
+   "전시",
    "미식"
   ],
-  "crowdNotes": [],
+  "crowdNotes": [
+   "불꽃축제 인파(-1)"
+  ],
   "sources": [
    {
-    "title": "Wikipedia – Sokcho weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Sokcho",
+    "title": "Wikipedia – Seoul weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Seoul_weatherbox",
     "kind": "climate"
    },
    {
-    "title": "기상청 보도자료 – 설악산 첫 단풍 9/28(평년과 같음)",
-    "url": "https://www.weather.go.kr/kma/flexer/html/press/2026/09/28/ATC202609281120132_a20539d2-b72e-4dbc-af49-5aa5ccd041e8.hwp.files/Sections1.html",
-    "kind": "season"
-   },
-   {
-    "title": "JMA 台風の平年値(1991–2020, 월별 접근 수)",
-    "url": "https://www.data.jma.go.jp/typhoon/statistics/average/average.html",
+    "title": "서울시 – 서울세계불꽃축제 2026(9/4 전야제·9/5 본행사)",
+    "url": "https://news.seoul.go.kr/culture/archives/534160",
     "kind": "season"
    },
    {
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
     "kind": "cost"
    }
   ]
@@ -6463,69 +6636,6 @@
  {
   "month": 9,
   "rank": 6,
-  "city": "창원(진해)",
-  "nameEn": "Changwon (Jinhae)",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 35.2708,
-  "lng": 128.6631,
-  "scores": {
-   "safety": 24,
-   "weather": 22,
-   "season": 6,
-   "crowd": 12,
-   "cost": 15
-  },
-  "total": 79,
-  "weather": {
-   "highC": 26.9,
-   "lowC": 19.3,
-   "rainDays": 9.2,
-   "rainMm": 172.9,
-   "source": "KMA 1991–2020 (Wikipedia Changwon weather box)"
-  },
-  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 27°C, 밤 19°C에 비 오는 날은 월 9일 정도예요.",
-  "caution": "태풍 접근 가능 시기라 일정 변동에 대비하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": "태풍 접근 가능 (-1)"
-  },
-  "cost": {
-   "minManwon": 25,
-   "maxManwon": 37,
-   "basis": "교통(항공/KTX·버스) 왕복 9~11만원(추정, 월 계수 1.00) + 현지비 1인 1일 8~13만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "축제",
-   "산책",
-   "자연"
-  ],
-  "crowdNotes": [],
-  "sources": [
-   {
-    "title": "Wikipedia – Changwon weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Changwon",
-    "kind": "climate"
-   },
-   {
-    "title": "JMA 台風の平年値(1991–2020, 월별 접근 수)",
-    "url": "https://www.data.jma.go.jp/typhoon/statistics/average/average.html",
-    "kind": "season"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 9,
-  "rank": 7,
   "city": "부다페스트",
   "nameEn": "Budapest",
   "country": "헝가리",
@@ -6601,7 +6711,7 @@
  },
  {
   "month": 9,
-  "rank": 8,
+  "rank": 7,
   "city": "부산",
   "nameEn": "Busan",
   "country": "대한민국",
@@ -6633,9 +6743,9 @@
    "hazard": "태풍 접근 가능 (-2)"
   },
   "cost": {
-   "minManwon": 38,
-   "maxManwon": 54,
-   "basis": "교통(항공/KTX·버스) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×3일"
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(서울 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
   "days": 3,
   "tags": [
@@ -6659,12 +6769,17 @@
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
     "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
    }
   ]
  },
  {
   "month": 9,
-  "rank": 9,
+  "rank": 8,
   "city": "두브로브니크",
   "nameEn": "Dubrovnik",
   "country": "크로아티아",
@@ -6745,7 +6860,7 @@
  },
  {
   "month": 9,
-  "rank": 10,
+  "rank": 9,
   "city": "리스본",
   "nameEn": "Lisbon",
   "country": "포르투갈",
@@ -6820,32 +6935,122 @@
   ]
  },
  {
-  "month": 10,
-  "rank": 1,
-  "city": "속초·설악산",
-  "nameEn": "Sokcho / Seoraksan",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 38.2069,
-  "lng": 128.5919,
+  "month": 9,
+  "rank": 10,
+  "city": "칭다오",
+  "nameEn": "Qingdao",
+  "country": "중국",
+  "countryCode": "CN",
+  "lat": 36.0669,
+  "lng": 120.3827,
   "scores": {
-   "safety": 25,
+   "safety": 19,
    "weather": 25,
-   "season": 20,
+   "season": 6,
    "crowd": 10,
    "cost": 15
   },
-  "total": 95,
+  "total": 75,
   "weather": {
-   "highC": 19.5,
-   "lowC": 10.8,
-   "rainDays": 7.0,
-   "rainMm": 87.9,
-   "source": "KMA 1991–2020 (Wikipedia Sokcho weather box)"
+   "highC": 25.8,
+   "lowC": 19.5,
+   "rainDays": 7.2,
+   "rainMm": 69.4,
+   "source": "CMA 1991–2020 (Wikipedia Qingdao weather box)"
   },
-  "highlight": "설악산 단풍 절정(2026년 10/20, 산림청 예측)",
-  "why": "설악산 단풍 절정에 맞춰 가기 좋아요. 낮 평균 20°C, 밤 11°C에 비 오는 날은 월 7일 정도예요.",
-  "caution": "단풍 성수기 시기라 항공·숙소를 일찍 잡으세요.",
+  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
+  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 26°C, 밤 20°C에 비 오는 날은 월 7일 정도예요.",
+  "caution": "추석 연휴(2027.9.14~16) 시기라 항공·숙소를 일찍 잡으세요.",
+  "safety": {
+   "level": "1단계(국가 일부 특별여행주의보)",
+   "note": "티베트·신장위구르 특별여행주의보, 그 외 1단계",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 52,
+   "maxManwon": 76,
+   "basis": "왕복 항공 20~32만원(KAYAK 최근 최저가~노선 평균, 월 계수 1.05) + 현지비 1인 1일 USD 80~110(중급, 숙박 2인 1실 1인 몫 포함, 추정)×3일, 1,340원/달러"
+  },
+  "days": 3,
+  "tags": [
+   "미식",
+   "축제",
+   "휴양"
+  ],
+  "crowdNotes": [
+   "추석 연휴(2027.9.14~16)(-2)"
+  ],
+  "sources": [
+   {
+    "title": "Wikipedia – Qingdao weather box (CMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Qingdao",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 중국 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/189/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 특별여행주의보 연장(16개국, 중국 티베트·신장 등), 2026-06-19",
+    "url": "https://www.0404.go.kr/bbs/travelAlertAjmt/ATC0000000048551/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "KB Think – 2027 월력요항(설 2/6~9, 추석 9/14~16)",
+    "url": "https://kbthink.com/life/daily/2027-calendar-holidays.html",
+    "kind": "season"
+   },
+   {
+    "title": "KAYAK – 인천→중국(칭다오·상하이·베이징·하얼빈)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/중국-CN0",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   },
+   {
+    "title": "Topologica – Budget Travel Calculator 2026(국가별 1일 비용 비율)",
+    "url": "https://topologica.co/articles/budget-travel-calculator-country-costs/",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 10,
+  "rank": 1,
+  "city": "서울",
+  "nameEn": "Seoul",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 37.56,
+  "lng": 126.99,
+  "scores": {
+   "safety": 25,
+   "weather": 25,
+   "season": 12,
+   "crowd": 11,
+   "cost": 15
+  },
+  "total": 88,
+  "weather": {
+   "highC": 20.2,
+   "lowC": 10.6,
+   "rainDays": 4.8,
+   "rainMm": 52.2,
+   "source": "KMA 1991–2020 (Wikipedia Seoul weather box)"
+  },
+  "highlight": "고궁 가을 산책(2026 코리아 그랜드 페스티벌 4대궁 무료개방 10/29~11/15)",
+  "why": "고궁 가을 산책에 맞춰 가기 좋아요. 낮 평균 20°C, 밤 11°C에 비 오는 날은 월 5일 정도예요.",
+  "caution": "가을 행사 성수기 시기라 항공·숙소를 일찍 잡으세요.",
   "safety": {
    "level": "국내",
    "note": "해외 여행경보 대상 아님",
@@ -6853,33 +7058,38 @@
    "hazard": ""
   },
   "cost": {
-   "minManwon": 24,
-   "maxManwon": 36,
-   "basis": "교통(항공/KTX·버스) 왕복 6~8만원(추정, 월 계수 1.10) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×2일"
+   "minManwon": 52,
+   "maxManwon": 69,
+   "basis": "교통(부산·지방 출발 KTX) 왕복 12~13만원(공시 운임·최저가, 월 계수 1.10) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
-  "days": 2,
+  "days": 3,
   "tags": [
-   "자연",
-   "액티비티",
+   "쇼핑",
+   "전시",
    "미식"
   ],
   "crowdNotes": [
-   "단풍 성수기(-2)"
+   "가을 행사 성수기(-1)"
   ],
   "sources": [
    {
-    "title": "Wikipedia – Sokcho weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Sokcho",
+    "title": "Wikipedia – Seoul weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Seoul_weatherbox",
     "kind": "climate"
    },
    {
-    "title": "정책브리핑 – 산림청 2026 단풍 절정 예측(설악산 10/20)",
-    "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148972714",
+    "title": "서울시 미디어허브 – 11/15까지 고궁 무료 개방, 단풍 나들이",
+    "url": "https://mediahub.seoul.go.kr/archives/2019908",
     "kind": "season"
    },
    {
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
     "kind": "cost"
    }
   ]
@@ -6887,66 +7097,6 @@
  {
   "month": 10,
   "rank": 2,
-  "city": "경주",
-  "nameEn": "Gyeongju",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 35.85,
-  "lng": 129.2167,
-  "scores": {
-   "safety": 25,
-   "weather": 25,
-   "season": 12,
-   "crowd": 10,
-   "cost": 15
-  },
-  "total": 87,
-  "weather": {
-   "highC": 21.6,
-   "lowC": 9.3,
-   "rainDays": 6.7,
-   "rainMm": 108.2,
-   "source": "KMA 2011–2020 (Wikipedia Gyeongju weather box)"
-  },
-  "highlight": "가을 유적 산책·단풍",
-  "why": "가을 유적 산책·단풍에 맞춰 가기 좋아요. 낮 평균 22°C, 밤 9°C에 비 오는 날은 월 7일 정도예요.",
-  "caution": "단풍 성수기 시기라 항공·숙소를 일찍 잡으세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": ""
-  },
-  "cost": {
-   "minManwon": 26,
-   "maxManwon": 38,
-   "basis": "교통(항공/KTX·버스) 왕복 10~12만원(추정, 월 계수 1.10) + 현지비 1인 1일 8~13만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "문화",
-   "산책",
-   "사찰"
-  ],
-  "crowdNotes": [
-   "단풍 성수기(-2)"
-  ],
-  "sources": [
-   {
-    "title": "Wikipedia – Gyeongju weather box (KMA 2011–2020)",
-    "url": "https://en.wikipedia.org/wiki/Gyeongju",
-    "kind": "climate"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 10,
-  "rank": 3,
   "city": "사마르칸트",
   "nameEn": "Samarkand",
   "country": "우즈베키스탄",
@@ -7024,13 +7174,13 @@
  },
  {
   "month": 10,
-  "rank": 4,
-  "city": "창원(진해)",
-  "nameEn": "Changwon (Jinhae)",
+  "rank": 3,
+  "city": "부산",
+  "nameEn": "Busan",
   "country": "대한민국",
   "countryCode": "KR",
-  "lat": 35.2708,
-  "lng": 128.6631,
+  "lat": 35.18,
+  "lng": 129.075,
   "scores": {
    "safety": 25,
    "weather": 25,
@@ -7040,14 +7190,14 @@
   },
   "total": 81,
   "weather": {
-   "highC": 22.2,
-   "lowC": 13.3,
-   "rainDays": 4.7,
-   "rainMm": 72.3,
-   "source": "KMA 1991–2020 (Wikipedia Changwon weather box)"
+   "highC": 22.5,
+   "lowC": 14.5,
+   "rainDays": 5.3,
+   "rainMm": 79.6,
+   "source": "KMA 1991–2020 (Wikipedia Busan weather box)"
   },
   "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 22°C, 밤 13°C에 비 오는 날은 월 5일 정도예요.",
+  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 22°C, 밤 14°C에 비 오는 날은 월 5일 정도예요.",
   "caution": "단풍 성수기 시기라 항공·숙소를 일찍 잡으세요.",
   "safety": {
    "level": "국내",
@@ -7056,35 +7206,40 @@
    "hazard": ""
   },
   "cost": {
-   "minManwon": 26,
-   "maxManwon": 38,
-   "basis": "교통(항공/KTX·버스) 왕복 10~12만원(추정, 월 계수 1.10) + 현지비 1인 1일 8~13만원(숙박 2인 1실 1인 몫 포함)×2일"
+   "minManwon": 52,
+   "maxManwon": 69,
+   "basis": "교통(서울 출발 KTX) 왕복 12~13만원(공시 운임·최저가, 월 계수 1.10) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
-  "days": 2,
+  "days": 3,
   "tags": [
-   "축제",
-   "산책",
-   "자연"
+   "미식",
+   "휴양",
+   "축제"
   ],
   "crowdNotes": [
    "단풍 성수기(-2)"
   ],
   "sources": [
    {
-    "title": "Wikipedia – Changwon weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Changwon",
+    "title": "Wikipedia – Busan weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Busan_weatherbox",
     "kind": "climate"
    },
    {
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
     "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
    }
   ]
  },
  {
   "month": 10,
-  "rank": 5,
+  "rank": 4,
   "city": "알마티",
   "nameEn": "Almaty",
   "country": "카자흐스탄",
@@ -7162,7 +7317,7 @@
  },
  {
   "month": 10,
-  "rank": 6,
+  "rank": 5,
   "city": "베이징",
   "nameEn": "Beijing",
   "country": "중국",
@@ -7252,7 +7407,7 @@
  },
  {
   "month": 10,
-  "rank": 7,
+  "rank": 6,
   "city": "뮌헨",
   "nameEn": "Munich",
   "country": "독일",
@@ -7330,7 +7485,7 @@
  },
  {
   "month": 10,
-  "rank": 8,
+  "rank": 7,
   "city": "부다페스트",
   "nameEn": "Budapest",
   "country": "헝가리",
@@ -7398,7 +7553,7 @@
  },
  {
   "month": 10,
-  "rank": 9,
+  "rank": 8,
   "city": "장자제",
   "nameEn": "Zhangjiajie",
   "country": "중국",
@@ -7493,7 +7648,7 @@
  },
  {
   "month": 10,
-  "rank": 10,
+  "rank": 9,
   "city": "가오슝",
   "nameEn": "Kaohsiung",
   "country": "대만",
@@ -7575,6 +7730,79 @@
   ]
  },
  {
+  "month": 10,
+  "rank": 10,
+  "city": "하노이",
+  "nameEn": "Hanoi",
+  "country": "베트남",
+  "countryCode": "VN",
+  "lat": 21.0,
+  "lng": 105.85,
+  "scores": {
+   "safety": 21,
+   "weather": 17,
+   "season": 12,
+   "crowd": 12,
+   "cost": 13
+  },
+  "total": 75,
+  "weather": {
+   "highC": 30.4,
+   "lowC": 22.8,
+   "rainDays": 11.2,
+   "rainMm": 155.1,
+   "source": "IBST 1991–2020(Láng) (Wikipedia Hanoi weather box)"
+  },
+  "highlight": "선선한 가을(평균 최고 30°C)",
+  "why": "선선한 가을에 맞춰 가기 좋아요. 낮 평균 30°C, 밤 23°C에 비 오는 날은 월 11일 정도예요.",
+  "caution": "현지 행사·운영 일정은 출발 전에 다시 확인하세요.",
+  "safety": {
+   "level": "1단계(여행유의)",
+   "note": "전역 1단계",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 58,
+   "maxManwon": 88,
+   "basis": "왕복 항공 28~45만원(KAYAK 최근 최저가~노선 평균, 월 계수 1.05) + 현지비 1인 1일 USD 55~80(중급, 숙박 2인 1실 1인 몫 포함)×4일, 1,340원/달러"
+  },
+  "days": 4,
+  "tags": [
+   "미식",
+   "문화",
+   "산책"
+  ],
+  "crowdNotes": [],
+  "sources": [
+   {
+    "title": "Wikipedia – Hanoi weather box (IBST 1991–2020(Láng))",
+    "url": "https://en.wikipedia.org/wiki/Hanoi",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 베트남 안전정보",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/86/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "KAYAK – 인천→베트남(다낭·나트랑·푸꾸옥·하노이, 평균 43.5만원)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/베트남-VN0",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
   "month": 11,
   "rank": 1,
   "city": "부산",
@@ -7608,9 +7836,9 @@
    "hazard": ""
   },
   "cost": {
-   "minManwon": 38,
-   "maxManwon": 54,
-   "basis": "교통(항공/KTX·버스) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×3일"
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(서울 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
   "days": 3,
   "tags": [
@@ -7636,36 +7864,41 @@
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
     "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
    }
   ]
  },
  {
   "month": 11,
   "rank": 2,
-  "city": "경주",
-  "nameEn": "Gyeongju",
+  "city": "서울",
+  "nameEn": "Seoul",
   "country": "대한민국",
   "countryCode": "KR",
-  "lat": 35.85,
-  "lng": 129.2167,
+  "lat": 37.56,
+  "lng": 126.99,
   "scores": {
    "safety": 25,
-   "weather": 25,
-   "season": 12,
+   "weather": 21,
+   "season": 14,
    "crowd": 11,
    "cost": 15
   },
-  "total": 88,
+  "total": 86,
   "weather": {
-   "highC": 15.3,
-   "lowC": 3.0,
-   "rainDays": 6.8,
-   "rainMm": 37.8,
-   "source": "KMA 2011–2020 (Wikipedia Gyeongju weather box)"
+   "highC": 11.9,
+   "lowC": 3.5,
+   "rainDays": 6.4,
+   "rainMm": 51.1,
+   "source": "KMA 1991–2020 (Wikipedia Seoul weather box)"
   },
-  "highlight": "가을 유적 산책·단풍",
-  "why": "가을 유적 산책·단풍에 맞춰 가기 좋아요. 낮 평균 15°C, 밤 3°C에 비 오는 날은 월 7일 정도예요.",
-  "caution": "늦단풍 시기라 항공·숙소를 일찍 잡으세요.",
+  "highlight": "4대궁·종묘 단풍과 무료개방(2026년 10/29~11/15)",
+  "why": "4대궁·종묘 단풍과 무료개방에 맞춰 가기 좋아요. 낮 평균 12°C, 밤 4°C에 비 오는 날은 월 6일 정도예요.",
+  "caution": "단풍 나들이 시기라 항공·숙소를 일찍 잡으세요.",
   "safety": {
    "level": "국내",
    "note": "해외 여행경보 대상 아님",
@@ -7673,28 +7906,38 @@
    "hazard": ""
   },
   "cost": {
-   "minManwon": 25,
-   "maxManwon": 37,
-   "basis": "교통(항공/KTX·버스) 왕복 9~11만원(추정, 월 계수 1.00) + 현지비 1인 1일 8~13만원(숙박 2인 1실 1인 몫 포함)×2일"
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(부산·지방 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
-  "days": 2,
+  "days": 3,
   "tags": [
-   "문화",
-   "산책",
-   "사찰"
+   "쇼핑",
+   "전시",
+   "미식"
   ],
   "crowdNotes": [
-   "늦단풍(-1)"
+   "단풍 나들이(-1)"
   ],
   "sources": [
    {
-    "title": "Wikipedia – Gyeongju weather box (KMA 2011–2020)",
-    "url": "https://en.wikipedia.org/wiki/Gyeongju",
+    "title": "Wikipedia – Seoul weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Seoul_weatherbox",
     "kind": "climate"
+   },
+   {
+    "title": "서울시 미디어허브 – 11/15까지 고궁 무료 개방, 단풍 나들이",
+    "url": "https://mediahub.seoul.go.kr/archives/2019908",
+    "kind": "season"
    },
    {
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
     "kind": "cost"
    }
   ]
@@ -7702,76 +7945,6 @@
  {
   "month": 11,
   "rank": 3,
-  "city": "제주",
-  "nameEn": "Jeju",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 33.513,
-  "lng": 126.523,
-  "scores": {
-   "safety": 25,
-   "weather": 23,
-   "season": 13,
-   "crowd": 11,
-   "cost": 15
-  },
-  "total": 87,
-  "weather": {
-   "highC": 16.4,
-   "lowC": 10.4,
-   "rainDays": 9.8,
-   "rainMm": 69.5,
-   "source": "KMA 1991–2020 (Wikipedia Jeju City weather box)"
-  },
-  "highlight": "한라산 1100도로 단풍 절정(2026년 11/6 전망)",
-  "why": "한라산 1100도로 단풍 절정에 맞춰 가기 좋아요. 낮 평균 16°C, 밤 10°C에 비 오는 날은 월 10일 정도예요.",
-  "caution": "늦단풍 시기라 항공·숙소를 일찍 잡으세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": ""
-  },
-  "cost": {
-   "minManwon": 42,
-   "maxManwon": 75,
-   "basis": "교통(항공/KTX·버스) 왕복 12~30만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 10~15만원(숙박 2인 1실 1인 몫 포함)×3일"
-  },
-  "days": 3,
-  "tags": [
-   "자연",
-   "산책",
-   "휴양"
-  ],
-  "crowdNotes": [
-   "늦단풍(-1)"
-  ],
-  "sources": [
-   {
-    "title": "Wikipedia – Jeju City weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Template:Jeju_City_weatherbox",
-    "kind": "climate"
-   },
-   {
-    "title": "정책브리핑 – 한라산 1100도로 단풍 절정 11/6 전망",
-    "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148973372",
-    "kind": "season"
-   },
-   {
-    "title": "대한항공 국내선 최저가 안내(김포–제주 5.82만원~)",
-    "url": "https://www.koreanair.com/flights/ko/flights-from-korea",
-    "kind": "cost"
-   },
-   {
-    "title": "글래스월렛 – 제주 호텔 비용(4성 1박 14만원대, 2026-07)",
-    "url": "https://glasswallet.com/blog/jeju-hotel-cost-guide",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 11,
-  "rank": 4,
   "city": "교토",
   "nameEn": "Kyoto",
   "country": "일본",
@@ -7852,7 +8025,7 @@
  },
  {
   "month": 11,
-  "rank": 5,
+  "rank": 4,
   "city": "하노이",
   "nameEn": "Hanoi",
   "country": "베트남",
@@ -7925,7 +8098,7 @@
  },
  {
   "month": 11,
-  "rank": 6,
+  "rank": 5,
   "city": "홍콩",
   "nameEn": "Hong Kong",
   "country": "홍콩",
@@ -8003,7 +8176,7 @@
  },
  {
   "month": 11,
-  "rank": 7,
+  "rank": 6,
   "city": "타이베이",
   "nameEn": "Taipei",
   "country": "대만",
@@ -8076,7 +8249,7 @@
  },
  {
   "month": 11,
-  "rank": 8,
+  "rank": 7,
   "city": "장자제",
   "nameEn": "Zhangjiajie",
   "country": "중국",
@@ -8166,7 +8339,7 @@
  },
  {
   "month": 11,
-  "rank": 9,
+  "rank": 8,
   "city": "마카오",
   "nameEn": "Macau",
   "country": "마카오",
@@ -8244,7 +8417,7 @@
  },
  {
   "month": 11,
-  "rank": 10,
+  "rank": 9,
   "city": "치앙마이",
   "nameEn": "Chiang Mai",
   "country": "태국",
@@ -8318,6 +8491,91 @@
    {
     "title": "KAYAK – 인천→아시아 항공권(홍콩·치앙마이·싱가포르·코타키나발루 등)",
     "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/아시아-AS0",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 11,
+  "rank": 10,
+  "city": "도쿄",
+  "nameEn": "Tokyo",
+  "country": "일본",
+  "countryCode": "JP",
+  "lat": 35.6897,
+  "lng": 139.6922,
+  "scores": {
+   "safety": 19,
+   "weather": 24,
+   "season": 15,
+   "crowd": 11,
+   "cost": 11
+  },
+  "total": 80,
+  "weather": {
+   "highC": 16.7,
+   "lowC": 8.8,
+   "rainDays": 8.2,
+   "rainMm": 96.3,
+   "source": "JMA 1991–2020 (Wikipedia Tokyo weather box)"
+  },
+  "highlight": "단풍(JMA かえで 紅葉日 2025년 11/23)과 11월 중순 시작 일루미네이션",
+  "why": "단풍과 11월 중순 시작 일루미네이션에 맞춰 가기 좋아요. 낮 평균 17°C, 밤 9°C에 비 오는 날은 월 8일 정도예요.",
+  "caution": "단풍 시즌 시기라 항공·숙소를 일찍 잡으세요.",
+  "safety": {
+   "level": "없음(국가 일부 3단계)",
+   "note": "후쿠시마 원전 반경 30km·피난지시구역만 3단계(출국권고), 그 외 지역 미발령",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 87,
+   "maxManwon": 125,
+   "basis": "왕복 항공 23~34만원(KAYAK 최근 최저가~노선 평균, 월 계수 1.00) + 현지비 1인 1일 USD 120~170(중급, 숙박 2인 1실 1인 몫 포함)×4일, 1,340원/달러"
+  },
+  "days": 4,
+  "tags": [
+   "쇼핑",
+   "미식",
+   "전시"
+  ],
+  "crowdNotes": [
+   "단풍 시즌(-1)"
+  ],
+  "sources": [
+   {
+    "title": "Wikipedia – Tokyo weather box (JMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Tokyo",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 일본 안전정보(후쿠시마 원전 30km 출국권고)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/183/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "JMA かえでの紅葉日 2025–2026(평년차)",
+    "url": "https://www.data.jma.go.jp/sakura/data/phn_014.html",
+    "kind": "season"
+   },
+   {
+    "title": "트립스토어 – 2026 월별 해외여행 추천(6~12월, 2026-05-27)",
+    "url": "https://www.tripstore.kr/blog/%EC%9B%94%EB%B3%84-%ED%95%B4%EC%99%B8%EC%97%AC%ED%96%89-%EC%B6%94%EC%B2%9C-2026%EB%85%84-%ED%95%98%EB%B0%98%EA%B8%B0-%EC%97%B0%ED%9C%B4-%EA%B7%BC%EA%B1%B0%EB%A6%AC",
+    "kind": "agency"
+   },
+   {
+    "title": "KAYAK – 인천→일본 항공권(최근 5일 왕복 최저가, 월별 평균)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/일본-JP0",
     "kind": "cost"
    },
    {
@@ -8480,6 +8738,76 @@
  {
   "month": 12,
   "rank": 3,
+  "city": "서울",
+  "nameEn": "Seoul",
+  "country": "대한민국",
+  "countryCode": "KR",
+  "lat": 37.56,
+  "lng": 126.99,
+  "scores": {
+   "safety": 25,
+   "weather": 11,
+   "season": 16,
+   "crowd": 11,
+   "cost": 15
+  },
+  "total": 78,
+  "weather": {
+   "highC": 4.2,
+   "lowC": -3.4,
+   "rainDays": 4.2,
+   "rainMm": 22.6,
+   "source": "KMA 1991–2020 (Wikipedia Seoul weather box)"
+  },
+  "highlight": "서울빛초롱축제·서울윈터페스티벌 2026.12.11~2027.1.31",
+  "why": "서울빛초롱축제·서울윈터페스티벌 2026.12.11~2027.1.31에 맞춰 가기 좋아요. 낮 평균 4°C, 밤 -3°C에 비 오는 날은 월 4일 정도예요.",
+  "caution": "연말 시기라 항공·숙소를 일찍 잡으세요.",
+  "safety": {
+   "level": "국내",
+   "note": "해외 여행경보 대상 아님",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(부산·지방 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
+  },
+  "days": 3,
+  "tags": [
+   "쇼핑",
+   "전시",
+   "미식"
+  ],
+  "crowdNotes": [
+   "연말(-1)"
+  ],
+  "sources": [
+   {
+    "title": "Wikipedia – Seoul weather box (KMA 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Template:Seoul_weatherbox",
+    "kind": "climate"
+   },
+   {
+    "title": "유가크루 – 2026 서울빛초롱축제(2026.12.11~2027.1.31, 서울관광재단 안내 인용)",
+    "url": "https://www.yugacrew.com/crewletter/seoul-lantern-festival-2026",
+    "kind": "season"
+   },
+   {
+    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
+    "url": "https://www.metroseoul.co.kr/article/20260901500417",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 12,
+  "rank": 4,
   "city": "시드니",
   "nameEn": "Sydney",
   "country": "호주",
@@ -8560,7 +8888,7 @@
  },
  {
   "month": 12,
-  "rank": 4,
+  "rank": 5,
   "city": "홍콩",
   "nameEn": "Hong Kong",
   "country": "홍콩",
@@ -8641,7 +8969,7 @@
  },
  {
   "month": 12,
-  "rank": 5,
+  "rank": 6,
   "city": "부산",
   "nameEn": "Busan",
   "country": "대한민국",
@@ -8673,9 +9001,9 @@
    "hazard": ""
   },
   "cost": {
-   "minManwon": 38,
-   "maxManwon": 54,
-   "basis": "교통(항공/KTX·버스) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 9~14만원(숙박 2인 1실 1인 몫 포함)×3일"
+   "minManwon": 51,
+   "maxManwon": 68,
+   "basis": "교통(서울 출발 KTX) 왕복 11~12만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 USD 100~140(중급, 숙박 2인 1실 1인 몫 포함)×3일, 1,340원/달러"
   },
   "days": 3,
   "tags": [
@@ -8694,12 +9022,17 @@
     "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
     "url": "https://www.metroseoul.co.kr/article/20260901500417",
     "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
    }
   ]
  },
  {
   "month": 12,
-  "rank": 6,
+  "rank": 7,
   "city": "푸꾸옥",
   "nameEn": "Phu Quoc",
   "country": "베트남",
@@ -8775,7 +9108,7 @@
  },
  {
   "month": 12,
-  "rank": 7,
+  "rank": 8,
   "city": "마카오",
   "nameEn": "Macau",
   "country": "마카오",
@@ -8856,128 +9189,7 @@
  },
  {
   "month": 12,
-  "rank": 8,
-  "city": "제주",
-  "nameEn": "Jeju",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 33.513,
-  "lng": 126.523,
-  "scores": {
-   "safety": 25,
-   "weather": 18,
-   "season": 6,
-   "crowd": 12,
-   "cost": 15
-  },
-  "total": 76,
-  "weather": {
-   "highC": 11.0,
-   "lowC": 5.6,
-   "rainDays": 11.5,
-   "rainMm": 55.6,
-   "source": "KMA 1991–2020 (Wikipedia Jeju City weather box)"
-  },
-  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 11°C, 밤 6°C에 비 오는 날은 월 12일 정도예요.",
-  "caution": "현지 행사·운영 일정은 출발 전에 다시 확인하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": ""
-  },
-  "cost": {
-   "minManwon": 42,
-   "maxManwon": 75,
-   "basis": "교통(항공/KTX·버스) 왕복 12~30만원(공시 운임·최저가, 월 계수 1.00) + 현지비 1인 1일 10~15만원(숙박 2인 1실 1인 몫 포함)×3일"
-  },
-  "days": 3,
-  "tags": [
-   "자연",
-   "산책",
-   "휴양"
-  ],
-  "crowdNotes": [],
-  "sources": [
-   {
-    "title": "Wikipedia – Jeju City weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Template:Jeju_City_weatherbox",
-    "kind": "climate"
-   },
-   {
-    "title": "대한항공 국내선 최저가 안내(김포–제주 5.82만원~)",
-    "url": "https://www.koreanair.com/flights/ko/flights-from-korea",
-    "kind": "cost"
-   },
-   {
-    "title": "글래스월렛 – 제주 호텔 비용(4성 1박 14만원대, 2026-07)",
-    "url": "https://glasswallet.com/blog/jeju-hotel-cost-guide",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 12,
   "rank": 9,
-  "city": "창원(진해)",
-  "nameEn": "Changwon (Jinhae)",
-  "country": "대한민국",
-  "countryCode": "KR",
-  "lat": 35.2708,
-  "lng": 128.6631,
-  "scores": {
-   "safety": 25,
-   "weather": 17,
-   "season": 6,
-   "crowd": 12,
-   "cost": 15
-  },
-  "total": 75,
-  "weather": {
-   "highC": 9.2,
-   "lowC": 0.6,
-   "rainDays": 4.5,
-   "rainMm": 27.7,
-   "source": "KMA 1991–2020 (Wikipedia Changwon weather box)"
-  },
-  "highlight": "시기 한정 볼거리 없음(날씨·가격 위주)",
-  "why": "이 달만의 행사보다는 날씨와 가격을 보고 고른 곳이에요. 낮 평균 9°C, 밤 1°C에 비 오는 날은 월 4일 정도예요.",
-  "caution": "현지 행사·운영 일정은 출발 전에 다시 확인하세요.",
-  "safety": {
-   "level": "국내",
-   "note": "해외 여행경보 대상 아님",
-   "asOf": "2026-11-26",
-   "hazard": ""
-  },
-  "cost": {
-   "minManwon": 25,
-   "maxManwon": 37,
-   "basis": "교통(항공/KTX·버스) 왕복 9~11만원(추정, 월 계수 1.00) + 현지비 1인 1일 8~13만원(숙박 2인 1실 1인 몫 포함)×2일"
-  },
-  "days": 2,
-  "tags": [
-   "축제",
-   "산책",
-   "자연"
-  ],
-  "crowdNotes": [],
-  "sources": [
-   {
-    "title": "Wikipedia – Changwon weather box (KMA 1991–2020)",
-    "url": "https://en.wikipedia.org/wiki/Changwon",
-    "kind": "climate"
-   },
-   {
-    "title": "메트로서울 – KTX·SRT 통합, 서울~부산 5.44만원(2026-09)",
-    "url": "https://www.metroseoul.co.kr/article/20260901500417",
-    "kind": "cost"
-   }
-  ]
- },
- {
-  "month": 12,
-  "rank": 10,
   "city": "하노이",
   "nameEn": "Hanoi",
   "country": "베트남",
@@ -9041,6 +9253,87 @@
    {
     "title": "KAYAK – 인천→베트남(다낭·나트랑·푸꾸옥·하노이, 평균 43.5만원)",
     "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/베트남-VN0",
+    "kind": "cost"
+   },
+   {
+    "title": "Autopilot – Daily Travel Budget by Country 2026(중급 1인 1일 USD)",
+    "url": "https://withautopilot.com/blog/daily-travel-budget-by-country",
+    "kind": "cost"
+   }
+  ]
+ },
+ {
+  "month": 12,
+  "rank": 10,
+  "city": "치앙마이",
+  "nameEn": "Chiang Mai",
+  "country": "태국",
+  "countryCode": "TH",
+  "lat": 18.7953,
+  "lng": 98.9986,
+  "scores": {
+   "safety": 19,
+   "weather": 22,
+   "season": 13,
+   "crowd": 8,
+   "cost": 11
+  },
+  "total": 73,
+  "weather": {
+   "highC": 29.2,
+   "lowC": 16.9,
+   "rainDays": 1.2,
+   "rainMm": 14.1,
+   "source": "WMO/TMD 1991–2020 (Wikipedia Chiang Mai weather box)"
+  },
+  "highlight": "쿨시즌(아침 17°C, 월 강수 14mm)",
+  "why": "쿨시즌에 맞춰 가기 좋아요. 낮 평균 29°C, 밤 17°C에 비 오는 날은 월 1일 정도예요.",
+  "caution": "연말·겨울방학 시기라 항공·숙소를 일찍 잡으세요.",
+  "safety": {
+   "level": "1단계(국가 일부 2·3단계)",
+   "note": "딱 주 2단계, 남부 4개 주·캄보디아 국경 50km 3단계, 치앙센·매싸이 검문소 특별여행주의보",
+   "asOf": "2026-11-26",
+   "hazard": ""
+  },
+  "cost": {
+   "minManwon": 88,
+   "maxManwon": 122,
+   "basis": "왕복 항공 41~55만원(KAYAK 최근 최저가~노선 평균, 월 계수 1.10) + 현지비 1인 1일 USD 70~100(중급, 숙박 2인 1실 1인 몫 포함)×5일, 1,340원/달러"
+  },
+  "days": 5,
+  "tags": [
+   "사찰",
+   "산책",
+   "축제"
+  ],
+  "crowdNotes": [
+   "연말·겨울방학(-2)",
+   "건기 성수기(-2)"
+  ],
+  "sources": [
+   {
+    "title": "Wikipedia – Chiang Mai weather box (WMO/TMD 1991–2020)",
+    "url": "https://en.wikipedia.org/wiki/Chiang_Mai",
+    "kind": "climate"
+   },
+   {
+    "title": "외교부 태국 안전정보(딱 주 2단계·남부 3단계 등)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/260/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 해외안전여행 국가/지역별 정보 목록(여행경보 라벨, 2026-11-26 조회)",
+    "url": "https://www.0404.go.kr/ntnSafetyInfo/list",
+    "kind": "advisory"
+   },
+   {
+    "title": "외교부 특별여행주의보 연장(16개국, 중국 티베트·신장 등), 2026-06-19",
+    "url": "https://www.0404.go.kr/bbs/travelAlertAjmt/ATC0000000048551/detail",
+    "kind": "advisory"
+   },
+   {
+    "title": "KAYAK – 인천→아시아 항공권(홍콩·치앙마이·싱가포르·코타키나발루 등)",
+    "url": "https://www.kayak.co.kr/항공권/서울-인천국제공항-ICN/아시아-AS0",
     "kind": "cost"
    },
    {
