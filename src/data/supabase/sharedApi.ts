@@ -52,6 +52,8 @@ export interface SharedApi {
   get(token: string): Promise<SharedResult<SharedItinerary | null>>;
   /** 공유 일정을 올려요. token·author·copies·createdAt은 무시하고 새로 정해요. */
   publish(shared: SharedItinerary): Promise<SharedResult<SharedItinerary>>;
+  /** 이미 올린 내 공유 일정의 내용·공개 범위를 바꿔요 (토큰·복사 수 유지). */
+  update(token: string, shared: SharedItinerary): Promise<SharedResult<SharedItinerary>>;
   unpublish(token: string): Promise<SharedResult<null>>;
   /** 복사할 일정을 돌려주고 복사 수를 세요. 실제 여행 만들기는 화면(도메인 함수)이 해요. */
   copy(token: string): Promise<SharedResult<SharedItinerary | null>>;
@@ -155,6 +157,9 @@ function localApi(store: AppStore): SharedApi {
       } catch {
         return { ok: false, error: '공유 일정을 저장하지 못했어요. 이전 기록은 그대로예요.' };
       }
+    },
+    async update(token, input) {
+      return this.publish({ ...input, token });
     },
     async unpublish(token) {
       store.removeShared(token);
@@ -266,6 +271,32 @@ function cloudApi(store: AppStore, fallback: SharedApi): SharedApi {
         return { ok: true, data: published, mode: 'cloud' };
       } catch {
         return { ok: false, error: isOffline() ? '오프라인이에요. 연결된 뒤 다시 공유해 주세요.' : '공유하지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
+      }
+    },
+    async update(token, input) {
+      const supabase = await client();
+      if (!supabase) return { ok: false, error: NETWORK_ERROR };
+      if (!signedIn()) return { ok: false, error: '공유 일정을 바꾸려면 로그인해 주세요. 기기의 여행은 그대로예요.' };
+      const { tripId, ...publicInput } = input;
+      const checked = validateOne({ ...publicInput, token, createdAt: input.createdAt || getNow().toISOString() });
+      if (!checked) return { ok: false, error: '공유할 내용을 확인해 주세요. 제목·날짜·장소 중 비어 있는 곳이 있어요.' };
+      // 서버가 정하는 값(token·author·copies·createdAt·isSample·visibility)은 payload에 남기지 않아요 (publish_shared와 같은 규칙)
+      const { token: _token, author, visibility, copies: _copies, createdAt: _createdAt, isSample: _isSample, ...payload } = checked;
+      void [_token, _copies, _createdAt, _isSample];
+      try {
+        const { error } = await supabase
+          .from('shared_itineraries')
+          .update({ author_name: author.name.slice(0, 40), title: checked.title, month: checked.month, days: checked.days, style: checked.companionStyle.slice(0, 20), payload, visibility })
+          .eq('token', token);
+        if (error) throw error;
+        const { data, error: readError } = await supabase.rpc('get_shared_by_token', { p_token: token });
+        if (readError) throw readError;
+        const updated = validateOne(data);
+        if (!updated) return { ok: false, error: '바꾸기는 됐지만 결과를 읽지 못했어요. 내 공유 목록에서 확인해 주세요.' };
+        store.putShared(tripId ? { ...updated, tripId } : updated);
+        return { ok: true, data: updated, mode: 'cloud' };
+      } catch {
+        return { ok: false, error: isOffline() ? '오프라인이에요. 연결된 뒤 다시 공유해 주세요.' : '공유 일정을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
       }
     },
     async unpublish(token) {

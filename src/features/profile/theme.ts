@@ -2,10 +2,12 @@
  * 화면 테마 선택지 — 상단 바의 테마 버튼과 설정의 "화면 테마"가 같은 값을 써요.
  * 실제 적용은 src/app/App.tsx의 ThemeSync가 해요(기기 설정이면 prefers-color-scheme을 따라가요).
  * 손님은 방문마다 '기기 설정 따르기'로 시작해요(./themeSession.ts). 저장된 preferences.theme은 로그인 사용자만 써요.
+ * 로그인 여부는 src/data/supabase/authState.ts에서 읽어요(클라우드가 없는 빌드에서는 늘 손님이에요).
  */
 import { useSyncExternalStore } from 'react';
 import { usePreferences } from '@/data/hooks';
 import type { AppStore } from '@/data/store';
+import { isSignedInNow, useSignedIn } from '@/data/supabase/authState';
 import type { Preferences } from '@/domain/types';
 import { getSessionTheme, setSessionTheme, subscribeSessionTheme, subscribeSystemDark, systemPrefersDark } from './themeSession';
 
@@ -47,9 +49,9 @@ export function activeThemeChoice(isSignedIn: boolean, stored: ThemeChoice, sess
   return isSignedIn ? stored : session;
 }
 
-/** 로그인 여부. 아직 계정이 없어서 늘 false예요 — 로그인이 생기면 여기만 인증 상태로 바꿔요. */
+/** 지금 로그인해 있는지 (누르는 순간에 읽어요). 화면에 그릴 때는 바뀌면 다시 그리는 useThemeChoice를 써요. */
 export function isSignedIn(): boolean {
-  return false;
+  return isSignedInNow();
 }
 
 /**
@@ -65,7 +67,7 @@ export function persistThemeChoice(signedIn: boolean, choice: ThemeChoice, store
 export function useThemeChoice(): ThemeChoice {
   const stored = usePreferences().theme;
   const session = useSyncExternalStore(subscribeSessionTheme, getSessionTheme, () => 'system' as const);
-  return activeThemeChoice(isSignedIn(), stored, session);
+  return activeThemeChoice(useSignedIn(), stored, session);
 }
 
 /** 기기가 지금 다크인지 (바뀌면 다시 그려요) */
