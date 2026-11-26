@@ -122,6 +122,21 @@ test.describe('클라우드 빌드 — 로그인한 사용자', () => {
     expect(order).toEqual(['/storage/v1/object/list/photos', '/rest/v1/rpc/remaining_photo_objects', '/rest/v1/rpc/delete_my_account', '/auth/v1/logout']);
   });
 
+  test('차단한 작성자: 서버에 차단한 작성자가 설정에 보이고, 차단 해제하면 서버 blocks에서 지워요', async ({ page, context }) => {
+    const BLOCKED = '99999999-8888-4777-8666-555555555555';
+    const cloud = await mockCloud(context, { signedIn: true });
+    cloud.blocks.push({ blocked_id: BLOCKED, blocked_name: '서버차단님' });
+    await page.goto('/settings?tab=security');
+    const card = page.locator('[aria-labelledby="set-blocked"]');
+    await expect(card).toContainText('서버차단님');
+    await expect(card).toContainText('1명');
+    await card.getByRole('button', { name: '차단 해제' }).click();
+    await expect(page.getByText('서버차단님님 차단을 풀었어요.')).toBeVisible();
+    await expect(card.getByText('차단한 작성자가 없어요')).toBeVisible();
+    await expect.poll(() => cloud.find('/rest/v1/blocks').filter((call) => call.method === 'DELETE').map((call) => decodeURIComponent(call.search))).toEqual([`?blocked_id=eq.${BLOCKED}`]);
+    expect(cloud.blocks).toEqual([]);
+  });
+
   test('화면 테마: 로그인 사용자는 저장돼 새 창에서도 그대로, 손님은 새 창에서 기기 설정으로 돌아가요', async ({ page, context }) => {
     await mockCloud(context, { signedIn: true });
     await page.emulateMedia({ colorScheme: 'light' });

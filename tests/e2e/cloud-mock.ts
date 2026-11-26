@@ -41,6 +41,8 @@ export interface CloudMock {
   trips: Map<string, TripRow>;
   /** 서버의 공유 일정 (shared_to_json 모양) */
   shared: Record<string, unknown>[];
+  /** 서버의 내 차단 목록 (blocks 행) */
+  blocks: { blocked_id: string; blocked_name: string }[];
   /** true면 trips 읽기가 500으로 실패해요 */
   failTrips: boolean;
   /** 이 경로·이름으로 보낸 요청 */
@@ -57,6 +59,7 @@ export async function mockCloud(context: BrowserContext, options: { signedIn?: b
     calls: [],
     trips: new Map(),
     shared: [],
+    blocks: [],
     failTrips: false,
     find: (path) => mock.calls.filter((call) => call.path === path),
   };
@@ -140,7 +143,19 @@ export async function mockCloud(context: BrowserContext, options: { signedIn?: b
       mock.shared = mock.shared.filter((item) => item.token !== token);
       return route.fulfill({ status: 204, body: '' });
     }
-    if (path === '/rest/v1/reports' || path === '/rest/v1/blocks') return route.fulfill({ status: 201, body: '' });
+    if (path === '/rest/v1/blocks') {
+      if (request.method() === 'GET') return route.fulfill(json(mock.blocks));
+      if (request.method() === 'DELETE') {
+        const id = url.searchParams.get('blocked_id')?.replace(/^eq\./, '');
+        mock.blocks = mock.blocks.filter((row) => row.blocked_id !== id);
+        return route.fulfill({ status: 204, body: '' });
+      }
+      if (request.method() === 'POST') {
+        mock.blocks.push({ blocked_id: String(input.blocked_id), blocked_name: String(input.blocked_name) });
+        return route.fulfill({ status: 201, body: '' });
+      }
+    }
+    if (path === '/rest/v1/reports') return route.fulfill({ status: 201, body: '' });
 
     // ── 회원탈퇴 ──
     if (path === '/storage/v1/object/list/photos') return route.fulfill(json([]));

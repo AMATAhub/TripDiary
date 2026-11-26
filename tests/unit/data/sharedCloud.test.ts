@@ -242,6 +242,9 @@ class QueryBuilder implements PromiseLike<Result> {
         db.blocks.push({ blocker_id: uid, blocked_id: String(this.value?.blocked_id), blocked_name: String(this.value?.blocked_name) });
         return { data: null, error: null };
       }
+      if (this.op === 'select') {
+        return { data: db.blocks.filter((b) => b.blocker_id === uid).map((b) => ({ blocked_id: b.blocked_id, blocked_name: b.blocked_name })), error: null };
+      }
       if (this.op === 'delete') {
         db.blocks = db.blocks.filter((b) => !(b.blocker_id === uid && this.matches(b as unknown as Record<string, unknown>)));
         return { data: null, error: null };
@@ -593,6 +596,21 @@ describe('신고·차단·복사 수', () => {
     await api.unblock(OTHER);
     expect(store.getState().preferences.blockedAuthors).toEqual([]);
     expect(db.blocks).toEqual([]);
+  });
+
+  it('listBlocks는 서버 blocks(내 것만)를 읽고, 로그아웃이면 읽지 않고 빈 목록, 서버 오류면 실패예요', async () => {
+    const api = getSharedApi(store);
+    db.blocks.push({ blocker_id: UID, blocked_id: OTHER, blocked_name: '다른 여행자' }, { blocker_id: 'someone-else', blocked_id: '44444444-4444-4444-8444-444444444444', blocked_name: '남의 차단' });
+    expect(await api.listBlocks()).toEqual({ ok: true, data: [{ id: OTHER, name: '다른 여행자' }], mode: 'cloud' });
+    await api.unblock(OTHER);
+    expect(await api.listBlocks()).toEqual({ ok: true, data: [], mode: 'cloud' });
+    db.down = true;
+    expect((await api.listBlocks()).ok).toBe(false);
+    db.down = false;
+    signOut();
+    db.calls.length = 0;
+    expect(await api.listBlocks()).toEqual({ ok: true, data: [], mode: 'local' });
+    expect(db.calls).toEqual([]);
   });
 
   it('남의 서버 일정을 복사하면 copy_shared로 복사 수를 세요. 샘플·내 일정은 세지 않아요', async () => {
