@@ -65,6 +65,8 @@ export interface SharedApi {
   report(token: string, reason: string): Promise<SharedResult<{ message: string }>>;
   block(author: SharedAuthor): Promise<SharedResult<null>>;
   unblock(authorId: string): Promise<SharedResult<null>>;
+  /** 서버에 저장된 내 차단 목록 (로그인한 클라우드 빌드만). 그 밖에는 빈 목록이에요. */
+  listBlocks(): Promise<SharedResult<{ id: string; name: string }[]>>;
 }
 
 // ───────────── 공통 도우미 ─────────────
@@ -239,6 +241,9 @@ function localApi(store: AppStore): SharedApi {
     async unblock(authorId) {
       unblockLocally(store, authorId);
       return { ok: true, data: null, mode: 'local' };
+    },
+    async listBlocks() {
+      return { ok: true, data: [], mode: 'local' };
     },
   };
 }
@@ -434,6 +439,23 @@ function cloudApi(store: AppStore, fallback: SharedApi): SharedApi {
         return { ok: true, data: null, mode: 'cloud' };
       } catch {
         return { ok: false, error: '서버의 차단을 풀지 못했어요. 이 기기에서는 다시 보여요. 잠시 뒤 다시 시도해 주세요.' };
+      }
+    },
+    async listBlocks() {
+      const supabase = await client();
+      if (!supabase || !signedIn()) return { ok: true, data: [], mode: 'local' };
+      try {
+        const { data, error } = await supabase.from('blocks').select('blocked_id, blocked_name').order('created_at', { ascending: false });
+        if (error) throw error;
+        const rows: unknown[] = Array.isArray(data) ? data : [];
+        const list: { id: string; name: string }[] = [];
+        for (const row of rows) {
+          const entry = row as { blocked_id?: unknown; blocked_name?: unknown };
+          if (typeof entry.blocked_id === 'string' && entry.blocked_id) list.push({ id: entry.blocked_id, name: typeof entry.blocked_name === 'string' ? entry.blocked_name.slice(0, 40) : '' });
+        }
+        return { ok: true, data: list, mode: 'cloud' };
+      } catch {
+        return { ok: false, error: NETWORK_ERROR };
       }
     },
   };

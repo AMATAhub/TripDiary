@@ -4,6 +4,7 @@ import { useAppState, useStore, usePreferences } from '@/data/hooks';
 import { getNow } from '@/platform/clock';
 import { deleteAccount, signOut, useAuth } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
+import { useSharedApi } from '@/data/supabase/sharedApi';
 import { type CloudStatus, type SyncConflict, dismissConflicts, resolveAccountSwitch, resolveConflict, syncNow, useCloudStatus } from '@/data/supabase/sync';
 import { Button, Card, CardHead, Chip, Dialog, EmptyState, LinkButton, Note, useToast } from '@/ui';
 import { BackupCard } from './BackupCard';
@@ -342,9 +343,47 @@ function BlockedCard() {
   const preferences = usePreferences();
   const store = useStore();
   const toast = useToast();
-  const blocked = preferences.blockedAuthors;
+  const auth = useAuth();
+  const api = useSharedApi();
+  const server = isCloudConfigured() && auth.status === 'signed-in';
+  const [remote, setRemote] = useState<{ id: string; name: string }[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloads, setReloads] = useState(0);
+
+  useEffect(() => {
+    if (!server) {
+      setRemote([]);
+      setLoadError(null);
+      return undefined;
+    }
+    let live = true;
+    setLoading(true);
+    void api.listBlocks().then((result) => {
+      if (!live) return;
+      setLoading(false);
+      if (result.ok) {
+        setRemote(result.data);
+        setLoadError(null);
+      } else setLoadError(result.error);
+    });
+    return () => {
+      live = false;
+    };
+  }, [server, api, reloads]);
+
+  // 로그인했으면 서버 차단 + 이 기기 차단을 합쳐서 보여요 (같은 작성자는 한 번만)
+  const blocked = server ? [...remote, ...preferences.blockedAuthors.filter((author) => !remote.some((entry) => entry.id === author.id))] : preferences.blockedAuthors;
 
   const unblock = (id: string, name: string) => {
+    if (server) {
+      void api.unblock(id).then((result) => {
+        if (!result.ok) toast.error(result.error);
+        else toast.undo(`${name}님 차단을 풀었어요.`, () => void api.block({ id, name }).then(() => setReloads((n) => n + 1)));
+        setReloads((n) => n + 1);
+      });
+      return;
+    }
     const before = store.getState().preferences.blockedAuthors;
     store.updatePreferences((p) => ({ ...p, blockedAuthors: p.blockedAuthors.filter((author) => author.id !== id) }));
     toast.undo(`${name}님 차단을 풀었어요.`, () => store.updatePreferences((p) => ({ ...p, blockedAuthors: before })));
@@ -353,7 +392,17 @@ function BlockedCard() {
   return (
     <Card labelledBy="set-blocked">
       <CardHead title="차단한 작성자" id="set-blocked" right={<Chip>{blocked.length}명</Chip>} />
-      {blocked.length === 0 ? (
+      {server && loadError ? (
+        <Note tone="warn">
+          서버의 차단 목록을 불러오지 못했어요. 이 기기의 목록만 보여요.{' '}
+          <Button size="sm" onClick={() => setReloads((n) => n + 1)}>
+            다시 불러오기
+          </Button>
+        </Note>
+      ) : null}
+      {server && loading && blocked.length === 0 ? (
+        <p role="status">차단 목록을 불러오고 있어요.</p>
+      ) : blocked.length === 0 ? (
         <EmptyState title="차단한 작성자가 없어요" body="공유 일정에서 작성자를 차단하면 여기에 나타나요." />
       ) : (
         <ul className={styles.list}>
