@@ -1,4 +1,6 @@
-# 또떠나 × Supabase
+# TripDiary × Supabase
+
+**운영 프로젝트**: `tripdiary` (서울 ap-northeast-2, Free), 2026-11-26 만들고 0001~0004 적용. 주소와 공개 키(publishable)는 소스에 넣지 않고 배포 빌드 때 환경변수로만 넣어요(staticScan이 소스의 실제 프로젝트 주소를 막아요).
 
 환경변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`가 **없으면** 앱은 이 기기에만 저장하는 로컬 전용으로
 완전히 동작하고, Supabase SDK도 불러오지 않아요. 아래는 클라우드(로그인·동기화·공유 링크)를 켤 때의 설정이에요.
@@ -12,6 +14,7 @@
 | `0001_init.sql` | `profiles`, `trips`(여행 묶음 JSONB + `rev` + `deleted_at` 묘비), `photos`(메타), `shared_itineraries`, `blocks`, `reports`, `saved_shared`, `shared_copies` + 모든 테이블 RLS + `push_trip()` |
 | `0002_shared_rpc.sql` | `list_public_shared()`, `get_shared_by_token()`, `publish_shared()`, `copy_shared()` |
 | `0003_storage_account.sql` | 비공개 Storage 버킷 `photos` + 경로 정책(`<auth.uid()>/…`), `remaining_photo_objects()`, `delete_my_account()` |
+| `0004_lock_trigger_fn.sql` | 가입 트리거 함수 `handle_new_user()`의 API 실행 권한 회수(보안 점검 지적) |
 
 **Supabase CLI**
 
