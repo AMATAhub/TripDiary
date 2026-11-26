@@ -5,6 +5,7 @@ import { getNow } from '@/platform/clock';
 import { deleteAccount, signOut, useAuth } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { type CloudStatus, type SyncConflict, dismissConflicts, resolveAccountSwitch, resolveConflict, syncNow, useCloudStatus } from '@/data/supabase/sync';
+import { cloudSharedApi, isCloudShared } from '@/features/shared/cloudShared';
 import { Button, Card, CardHead, Chip, Dialog, EmptyState, LinkButton, Note, useToast } from '@/ui';
 import { BackupCard } from './BackupCard';
 import { Row, Switch } from './parts';
@@ -346,7 +347,13 @@ function BlockedCard() {
   const unblock = (id: string, name: string) => {
     const before = store.getState().preferences.blockedAuthors;
     store.updatePreferences((p) => ({ ...p, blockedAuthors: p.blockedAuthors.filter((author) => author.id !== id) }));
-    toast.undo(`${name}님 차단을 풀었어요.`, () => store.updatePreferences((p) => ({ ...p, blockedAuthors: before })));
+    // 서버 계정 작성자면 서버의 차단도 풀어요(클라우드 빌드·로그인했을 때만 실제로 보내요)
+    const server = isCloudConfigured() && isCloudShared({ author: { id, name } });
+    if (server) void cloudSharedApi(store).then((api) => api?.unblock(id));
+    toast.undo(`${name}님 차단을 풀었어요.`, () => {
+      store.updatePreferences((p) => ({ ...p, blockedAuthors: before }));
+      if (server) void cloudSharedApi(store).then((api) => api?.block({ id, name }));
+    });
   };
 
   return (
