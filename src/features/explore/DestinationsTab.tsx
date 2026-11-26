@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { useNow } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
 import { bestPerCity, picksForMonth, SCORE_KEYS, SCORE_LABEL, SCORE_MAX, SOURCE_KIND_LABEL, SOURCE_KINDS, type MonthlyPick, type ScoreKey } from '@/domain/monthlyPicks';
+import typhoonNow from '@/domain/typhoonNow.json';
 import { profileFor, PROFILE_SOURCE_KINDS, type CityProfile, type ProfileSourceKind } from '@/domain/cityProfiles';
 import { Button, Card, Chip, Dialog, EmptyState, LinkButton, PillTabs, TextField } from '@/ui';
 import styles from './explore.module.css';
@@ -93,6 +94,38 @@ function planCity(city: string): string {
   return city.replace(/\(.*?\)/g, '').split('·')[0]!.trim();
 }
 
+interface TyphoonStorm {
+  name: string;
+  status?: string;
+  forecast?: string;
+  affects?: string[];
+  source?: string;
+}
+
+/** 지금 활동 중인 태풍이 보이는 추천 여행지에 영향을 주면 알려요. 자료는 요청할 때 새로 확인해요(실시간 아님, 기준 시각 표시). */
+function TyphoonNotice({ cities }: { cities: string[] }) {
+  const data = typhoonNow as { asOf?: string; storms?: TyphoonStorm[] };
+  const shown = new Set(cities);
+  const storms = (data.storms ?? []).filter((storm) => storm && typeof storm.name === 'string' && (storm.affects ?? []).some((city) => shown.has(city)));
+  if (storms.length === 0) return null;
+  return (
+    <Card className={styles.typhoon} label="태풍 소식">
+      <p className={styles.typhoonHead}>태풍 소식 · {data.asOf ? `${data.asOf.slice(0, 16).replace('T', ' ')} 기준` : '기준 시각 없음'}</p>
+      <ul className={styles.profileList}>
+        {storms.map((storm) => (
+          <li key={storm.name}>
+            <strong>{storm.name}</strong>
+            {storm.status ? ` (${storm.status})` : ''}
+            {storm.forecast ? ` — ${storm.forecast}` : ''}
+            {storm.affects && storm.affects.length > 0 ? <span className={styles.profileMeta}> · 영향: {storm.affects.filter((city) => shown.has(city)).join(', ')}</span> : null}
+          </li>
+        ))}
+      </ul>
+      <p className={styles.reason}>실시간 정보가 아니에요. 떠나기 전에 기상청 태풍 정보를 꼭 확인해 주세요.</p>
+    </Card>
+  );
+}
+
 /** 그 달만의 볼거리를 못 찾은 달은 그렇다고 밝히고 기본 볼거리를 보여 줘요(점수도 낮아요). */
 function highlightText(pick: MonthlyPick): string {
   if (pick.seasonKind !== 'basic') return pick.highlight;
@@ -103,13 +136,15 @@ function highlightText(pick: MonthlyPick): string {
 function reasonFor(pick: MonthlyPick, key: ScoreKey): string {
   switch (key) {
     case 'safety': {
-      const { level, hazard, asOf } = pick.safety;
-      return [`여행경보 ${level}`, hazard ? `계절 위험: ${hazard}` : '', `기준일 ${asOf}`].filter(Boolean).join(' · ');
+      const { level, hazard, asOf, nearby } = pick.safety;
+      const typhoon = pick.typhoon && pick.typhoon.risk !== '없음' && pick.typhoon.season ? `태풍철 ${pick.typhoon.season} · 이 달 위험 ${pick.typhoon.risk}` : '';
+      return [`여행경보 ${level}`, hazard ? `계절 위험: ${hazard}` : '', typhoon, nearby ? `근처 지역 경보(점수에는 넣지 않음): ${nearby}` : '', `기준일 ${asOf}`].filter(Boolean).join(' · ');
     }
     case 'weather': {
       const { highC, lowC, rainDays, rainMm } = pick.weather;
       const rain = rainDays !== undefined ? ` · 비 오는 날 약 ${Math.round(rainDays)}일` : rainMm !== undefined ? ` · 강수량 ${Math.round(rainMm)}mm` : '';
-      return `낮 최고 ${highC}°C / 밤 최저 ${lowC}°C${rain} (월평균, ${pick.weather.source})`;
+      const note = pick.weather.note ? ` · ${pick.weather.note}` : '';
+      return `낮 최고 ${highC}°C / 밤 최저 ${lowC}°C${rain}${note} (월평균, ${pick.weather.source})`;
     }
     case 'season':
       return highlightText(pick);
@@ -368,6 +403,7 @@ export function DestinationsTab() {
           ))}
         </div>
       </Card>
+      <TyphoonNotice cities={list.map((pick) => pick.city)} />
       <section aria-labelledby="dest-title">
         <div className={styles.sectionHead}>
           <h2 className={styles.sectionTitle} id="dest-title">

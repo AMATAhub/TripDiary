@@ -474,3 +474,15 @@
 .profileMeta {
   color: var(--ink-2);
 }
+
+/* 태풍 소식 */
+.typhoon {
+  display: grid;
+  gap: 6px;
+}
+.typhoonHead {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}

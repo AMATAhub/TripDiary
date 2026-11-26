@@ -29,7 +29,7 @@ const pickSchema = z
     lng: z.number().min(-180).max(180),
     scores: z.object({ safety: part(25), weather: part(25), season: part(20), crowd: part(15), cost: part(15) }),
     total: z.number().int().min(0).max(100),
-    weather: z.object({ highC: z.number(), lowC: z.number(), rainDays: z.number().optional(), rainMm: z.number().optional(), source: z.string() }),
+    weather: z.object({ highC: z.number(), lowC: z.number(), rainDays: z.number().optional(), rainMm: z.number().optional(), source: z.string(), note: z.string().optional() }),
     highlight: text,
     why: text,
     caution: z.string(),
@@ -37,7 +37,13 @@ const pickSchema = z
     crowdNotes: z.array(z.string()).optional(),
     /** 시기 볼거리의 종류: event = 날짜가 있는 행사·현상, seasonal = 제철(날씨 아님), basic = 그 달만의 볼거리를 못 찾아 기본 볼거리를 적은 것(낮은 점수) */
     seasonKind: z.enum(['event', 'seasonal', 'basic']).optional(),
-    safety: z.object({ level: text, note: z.string().optional(), asOf: z.string(), hazard: z.string().optional() }),
+    /** 안전은 그 도시(섬이면 여행하는 섬과 공항이 있는 섬)만 평가해요. nearby = 점수에 넣지 않은 근처 지역 경보(알림용) */
+    safety: z.object({ level: text, note: z.string().optional(), asOf: z.string(), hazard: z.string().optional(), nearby: z.string().optional() }),
+    /** 태풍·사이클론 철(기후값). risk는 그 달의 위험도 */
+    typhoon: z
+      .object({ season: z.string(), peakMonths: z.array(z.number().int().min(1).max(12)).catch([]), risk: z.enum(['높음', '보통', '낮음', '없음']), source: z.string().optional() })
+      .optional()
+      .catch(undefined),
     cost: z.object({ minManwon: z.number().min(0), maxManwon: z.number().min(0), basis: z.string() }),
     days: z.number().int().min(1).max(60),
     tags: z.array(z.string()),
