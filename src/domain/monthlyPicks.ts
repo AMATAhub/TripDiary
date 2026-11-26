@@ -33,6 +33,8 @@ const pickSchema = z
     highlight: text,
     why: text,
     caution: z.string(),
+    /** 혼잡·가격 점수에서 빼거나 더한 이유(예: '겨울방학(-1)'). 없으면 성수기·연휴와 겹치지 않은 달이에요. */
+    crowdNotes: z.array(z.string()).optional(),
     safety: z.object({ level: text, note: z.string().optional(), asOf: z.string(), hazard: z.string().optional() }),
     cost: z.object({ minManwon: z.number().min(0), maxManwon: z.number().min(0), basis: z.string() }),
     days: z.number().int().min(1).max(60),

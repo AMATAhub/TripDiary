@@ -50,6 +50,9 @@ export const LANGUAGES: Readonly<Record<string, LanguageInfo>> = {
   is: { code: 'is', ko: '아이슬란드어', native: 'Íslenska', google: 'is' },
   ar: { code: 'ar', ko: '아랍어', native: 'العربية', google: 'ar' },
   sw: { code: 'sw', ko: '스와힐리어', native: 'Kiswahili', google: 'sw' },
+  ru: { code: 'ru', ko: '러시아어', native: 'Русский', google: 'ru', papago: 'ru' },
+  uz: { code: 'uz', ko: '우즈베크어', native: 'Oʻzbekcha', google: 'uz' },
+  kk: { code: 'kk', ko: '카자흐어', native: 'Қазақ тілі', google: 'kk' },
 };
 
 /** ISO 3166-1 숫자 코드 → 쓰는 말 (앞에 있을수록 먼저 제안해요) */
@@ -59,6 +62,9 @@ export const COUNTRY_LANGUAGES: Readonly<Record<string, readonly string[]>> = {
   '156': ['zh-CN'],
   '158': ['zh-TW'],
   '344': ['zh-TW', 'en'],
+  '446': ['zh-TW', 'pt'],
+  '860': ['uz', 'ru'],
+  '398': ['kk', 'ru'],
   '704': ['vi'],
   '764': ['th'],
   '702': ['en', 'zh-CN', 'ms'],

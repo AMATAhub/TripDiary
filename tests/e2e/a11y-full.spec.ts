@@ -466,8 +466,8 @@ interface FocusTarget {
 const FOCUS_TARGETS: FocusTarget[] = [
   { area: '셸 · 상단 메뉴 링크', path: '/', find: (p) => p.getByRole('link', { name: '내 여행', exact: true }).first() },
   { area: '셸 · 본문으로 건너뛰기', path: '/', find: (p) => p.getByRole('link', { name: '본문으로 건너뛰기' }) },
-  { area: '카드 · 홈 달력 카드 여행 칩', path: '/', find: (p) => p.getByRole('main').getByRole('link', { name: /파리 가을 산책/ }).first(),
-    // 좁은 화면에서는 달력이 접혀 있어요
+  { area: '카드 · 홈 달력 카드 여행 칩', path: '/', find: (p) => p.getByRole('list', { name: '이 기간의 여행' }).getByRole('link').first(),
+    // 좁은 화면에서는 달력이 접혀 있어요. 보이는 달 수가 폭·오늘 날짜에 따라 달라서 특정 여행 대신 보이는 첫 칩을 잡아요
     prepare: showCalendar,
   },
   { area: '카드 · 홈 지역 둘러보기 다음 버튼', path: '/', find: (p) => p.getByRole('button', { name: '다음 장소' }) },

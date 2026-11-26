@@ -78,13 +78,18 @@ function PickCard({ pick, rank, showMonth, onOpen }: { pick: MonthlyPick; rank: 
           <Button onClick={() => onOpen(pick)} aria-label={`${pick.city} 점수 자세히`}>
             점수 자세히
           </Button>
-          <LinkButton to={`/trips/new?city=${encodeURIComponent(pick.city)}`} variant="primary">
+          <LinkButton to={`/trips/new?city=${encodeURIComponent(planCity(pick.city))}`} variant="primary">
             이곳으로 여행 계획 만들기
           </LinkButton>
         </div>
       </div>
     </li>
   );
+}
+
+/** 여행 만들기에 넘길 도시 이름: '속초·설악산' → '속초', '오키나와(나하)' → '오키나와' (도시 사전 이름과 맞춰요) */
+function planCity(city: string): string {
+  return city.replace(/\(.*?\)/g, '').split('·')[0]!.trim();
 }
 
 function reasonFor(pick: MonthlyPick, key: ScoreKey): string {
@@ -95,13 +100,13 @@ function reasonFor(pick: MonthlyPick, key: ScoreKey): string {
     }
     case 'weather': {
       const { highC, lowC, rainDays, rainMm } = pick.weather;
-      const rain = rainDays !== undefined ? ` · 비 오는 날 ${rainDays}일` : rainMm !== undefined ? ` · 강수량 ${rainMm}mm` : '';
-      return `낮 최고 ${highC}°C / 밤 최저 ${lowC}°C${rain}`;
+      const rain = rainDays !== undefined ? ` · 비 오는 날 약 ${Math.round(rainDays)}일` : rainMm !== undefined ? ` · 강수량 ${Math.round(rainMm)}mm` : '';
+      return `낮 최고 ${highC}°C / 밤 최저 ${lowC}°C${rain} (월평균, ${pick.weather.source})`;
     }
     case 'season':
       return pick.highlight;
     case 'crowd':
-      return pick.why;
+      return pick.crowdNotes && pick.crowdNotes.length > 0 ? `감점·가점: ${pick.crowdNotes.join(', ')}` : '연휴·성수기와 겹치지 않는 달이에요';
     case 'cost':
       return `1인 ${costText(pick)}${pick.cost.basis ? ` · ${pick.cost.basis}` : ''}`;
   }
@@ -172,7 +177,7 @@ function PickDetail({ pick }: { pick: MonthlyPick }) {
         <strong>점수 기준</strong> 안전 25 · 날씨 25 · 시기 볼거리 20 · 혼잡·가격 15 · 평균 여행경비 15, 합계 100점이에요. 참고 정보라서 떠나기 전에 여행경보(기준일 {pick.safety.asOf})와 날씨, 요금을 다시 확인해 주세요.
         {pick.fixture ? ' 지금 보이는 값은 예시예요.' : ''}
       </p>
-      <LinkButton to={`/trips/new?city=${encodeURIComponent(pick.city)}`} variant="primary" block>
+      <LinkButton to={`/trips/new?city=${encodeURIComponent(planCity(pick.city))}`} variant="primary" block>
         이곳으로 여행 계획 만들기
       </LinkButton>
     </div>
