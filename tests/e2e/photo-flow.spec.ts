@@ -215,7 +215,10 @@ test.describe('사진으로 흐름 채우기', () => {
       const bg = flow.locator('[aria-hidden="true"][inert]').filter({ has: page.locator('svg') });
       await expect(bg).toHaveCount(1);
       await expect(bg.locator('button')).toHaveCount(6);
-      expect(await bg.evaluate((el) => el.matches(':focus-within') || getComputedStyle(el).pointerEvents)).toBe('none');
+      // 화면 읽기에서 빠지고(이름 붙은 지도 그룹이 접근성 트리에 없음), 눌리지 않고, 프로그램으로 포커스를 줘도 받지 않아요(inert)
+      await expect(flow.getByRole('group', { name: '견본 지도' })).toHaveCount(0);
+      await expect(bg).toHaveCSS('pointer-events', 'none');
+      expect(await bg.evaluate((el) => (el.querySelectorAll('button').forEach((b) => b.focus()), el.contains(document.activeElement)))).toBe(false);
       await settleLayout(page);
       expect(await lowContrastText(page)).toEqual([]);
       const axe = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'] }).withRules(['color-contrast']).analyze();

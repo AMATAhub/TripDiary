@@ -190,6 +190,10 @@
   -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, transparent 0%, transparent 55%, #000 100%);
   mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, transparent 0%, transparent 55%, #000 100%);
 }
+/* 다크: 밝은 종이·사진틀이 흐린 글자(--muted) 뒤에서 도드라져 대비가 4.5:1 아래로 떨어져서(390px 4.40:1) 더 옅게 */
+:global(:root[data-theme='dark']) .pickBg {
+  opacity: 0.22;
+}
 .pickBoard {
   pointer-events: none;
   user-select: none;
@@ -201,6 +205,9 @@
 }
 .pickDragging .pickBg {
   opacity: 0.18;
+}
+:global(:root[data-theme='dark']) .pickDragging .pickBg {
+  opacity: 0.14;
 }
 .pickDragging {
   border-color: var(--pink-ink);
