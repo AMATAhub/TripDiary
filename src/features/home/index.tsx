@@ -7,6 +7,7 @@ import {
   type HomeLayout,
   type HomeSize,
   type HomeWidgetId,
+  type PlacedWidget,
   defaultHomeLayout,
   hiddenWidgets,
   layoutToStore,
@@ -26,7 +27,6 @@ import { CalendarCard } from './CalendarCard';
 import { CardControls, EditBar, dragStyle, useCardDrag } from './HomeEditor';
 import { MapCard } from './MapCard';
 import { NextTripCard } from './NextTripCard';
-import { HomeEditingContext, PhotoReelCard } from './PhotoReelCard';
 import { RegionGuideCard } from './RegionGuideCard';
 import styles from './home.module.css';
 
@@ -41,7 +41,7 @@ interface HomeCard {
 
 /**
  * 홈 카드 목록. 새 카드를 추가하려면 컴포넌트를 만들고 여기에 한 줄 넣은 뒤 src/domain/homeLayout.ts의
- * HOME_WIDGET_IDS·기본 배치에 id를 더해요. 저장된 배치에 없는 새 카드는 맨 뒤에 붙어요(사진 카드·사용자의 차례를 밀어내지 않아요).
+ * HOME_WIDGET_IDS·기본 배치에 id를 더해요. 저장된 배치에 없는 새 카드는 맨 뒤에 붙어요(사용자의 차례를 밀어내지 않아요).
  * 자리·크기는 배치(Preferences.homeLayout)가 정해요 — README "홈 카드 추가하는 법"
  */
 export const HOME_CARDS: readonly HomeCard[] = [
@@ -50,7 +50,6 @@ export const HOME_CARDS: readonly HomeCard[] = [
   { id: 'next', name: '다음 여행', label: '다음 여행을', Component: NextTripCard },
   // 지난 여행은 다이어리 책장(/diary)에서 봐요. 이 자리는 나라·지역별 명소·축제 둘러보기예요.
   { id: 'region', name: '지역 둘러보기', label: '지역 둘러보기를', Component: RegionGuideCard },
-  { id: 'photos', name: '사진', label: '사진을', Component: PhotoReelCard },
   { id: 'map', name: '지도', label: '지도를', Component: MapCard },
 ];
 const CARD_BY_ID = new Map(HOME_CARDS.map((card) => [card.id, card]));
@@ -80,13 +79,13 @@ function useBreakpoint(): { breakpoint: HomeBreakpoint; wide: boolean } {
 
 // ───────────── 데스크톱 자리 ─────────────
 
-/** 한 줄의 카드 크기를 12칸에 맞게 늘려요(남는 칸은 크기 비율대로, 반올림 나머지는 큰 쪽부터). */
-function stretch(spans: readonly number[]): number[] {
+/** 한 줄(또는 빈 자리)의 카드 크기를 columns칸에 맞게 늘려요(남는 칸은 크기 비율대로, 반올림 나머지는 큰 쪽부터). */
+function stretch(spans: readonly number[], columns: number = HOME_COLUMNS): number[] {
   const total = spans.reduce((sum, span) => sum + span, 0);
   if (total <= 0) return spans.map(() => 0);
-  const exact = spans.map((span) => (span * HOME_COLUMNS) / total);
+  const exact = spans.map((span) => (span * columns) / total);
   const out = exact.map((value) => Math.max(1, Math.floor(value)));
-  let left = HOME_COLUMNS - out.reduce((sum, value) => sum + value, 0);
+  let left = columns - out.reduce((sum, value) => sum + value, 0);
   const order = exact.map((value, index) => ({ index, rest: value - Math.floor(value) })).sort((a, b) => b.rest - a.rest || a.index - b.index);
   for (let k = 0; left > 0 && order.length > 0; k = (k + 1) % order.length, left -= 1) out[order[k]!.index]! += 1;
   return out;
@@ -99,19 +98,55 @@ function rowsTemplate(rows: number): string {
   return `repeat(${rows}, calc((100% - var(--gap-card)) / 2))`;
 }
 
-function desktopPlaces(layout: HomeLayout): { places: Map<HomeWidgetId, CSSProperties>; rows: number; overflow: boolean } {
+function desktopPlaces(layout: HomeLayout): { places: Map<HomeWidgetId, CSSProperties>; tall: Set<HomeWidgetId>; rows: number; overflow: boolean } {
   const { rows, overflow } = resolveDesktopRows(layout);
   const places = new Map<HomeWidgetId, CSSProperties>();
-  rows.forEach((row, rowIndex) => {
-    const columns = stretch(row.map((item) => item.span));
-    let start = 1;
-    row.forEach((item, index) => {
-      const span = columns[index] ?? item.span;
-      places.set(item.id, { '--home-col': `${start} / span ${span}`, '--home-row': `${rowIndex + 1}` } as CSSProperties);
-      start += span;
+  // 두 줄 높이로 놓인 카드 (data-tall → 캘린더는 한 달 격자를 위, 고른 날 상세를 아래로)
+  const tall = new Set<HomeWidgetId>();
+  const place = (id: HomeWidgetId, start: number, span: number, row: string) => {
+    places.set(id, { '--home-col': `${start} / span ${span}`, '--home-row': row } as CSSProperties);
+    if (row.includes('span 2')) tall.add(id);
+    else tall.delete(id);
+  };
+  /** 한 묶음을 start칸부터 columns칸에 늘려 채우고, 놓인 자리를 돌려줘요 */
+  const fill = (items: readonly PlacedWidget[], start: number, columns: number, rowNumber: number) => {
+    const spans = stretch(items.map((item) => item.span), columns);
+    let at = start;
+    return items.map((item, index) => {
+      const span = spans[index] ?? item.span;
+      const spot = { item, start: at, span };
+      place(item.id, at, span, item.tall ? `${rowNumber} / span 2` : `${rowNumber}`);
+      at += span;
+      return spot;
     });
-  });
-  return { places, rows: rows.length, overflow };
+  };
+  // 위 줄의 세로로 큰 카드(캘린더)가 이 줄에서 차지한 자리
+  let above: { id: HomeWidgetId; start: number; span: number; rowNumber: number } | null = null;
+  rows.forEach((row, rowIndex) => {
+    const rowNumber = rowIndex + 1;
+    const tallAbove = above;
+    above = null;
+    if (tallAbove) {
+      // 큰 카드 왼쪽 자리에 차례대로 들어가는 만큼 왼쪽, 나머지는 오른쪽에 놓아요
+      const leftColumns = tallAbove.start - 1;
+      const rightColumns = HOME_COLUMNS - leftColumns - tallAbove.span;
+      let split = 0;
+      let leftUsed = 0;
+      while (split < row.length && leftUsed + row[split]!.span <= leftColumns) leftUsed += row[split++]!.span;
+      const left = row.slice(0, split);
+      const right = row.slice(split);
+      if ((leftColumns === 0 || left.length > 0) && (rightColumns === 0 || right.length > 0)) {
+        fill(left, 1, leftColumns, rowNumber);
+        fill(right, tallAbove.start + tallAbove.span, rightColumns, rowNumber);
+        return;
+      }
+      // 한쪽 자리가 비게 되면 큰 카드를 한 줄짜리로 되돌리고 이 줄을 다 써요
+      place(tallAbove.id, tallAbove.start, tallAbove.span, `${tallAbove.rowNumber}`);
+    }
+    const spots = fill(row, 1, HOME_COLUMNS, rowNumber);
+    const tall = spots.find((spot) => spot.item.tall);
+    if (tall) above = { id: tall.item.id, start: tall.start, span: tall.span, rowNumber };
+  });  return { places, tall, rows: rows.length, overflow };
 }
 
 // ───────────── 홈 ─────────────
@@ -233,7 +268,7 @@ export default function HomePage() {
   const sizeOf = (id: HomeWidgetId) => widgetSize(layout, id);
 
   return (
-    <HomeEditingContext.Provider value={editing}>
+    <>
       <div className={cx(styles.home, editing && styles.homeEditing)}>
         <h1 className="sr-only">홈</h1>
         <EditBar
@@ -269,6 +304,7 @@ export default function HomePage() {
                 className={styles.slot}
                 data-slot-id={id}
                 data-size={sizeOf(id)}
+                data-tall={desktop.tall.has(id) ? 'true' : undefined}
                 data-dragging={drag?.id === id ? 'true' : undefined}
                 data-drop={dropSide}
                 style={{ ...desktop.places.get(id), ...dragStyle(drag, id) }}
@@ -294,6 +330,6 @@ export default function HomePage() {
           {announcement}
         </p>
       </div>
-    </HomeEditingContext.Provider>
+    </>
   );
 }

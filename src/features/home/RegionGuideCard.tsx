@@ -136,7 +136,7 @@ export function RegionGuideCard() {
       <ul key={region.id} ref={listRef} className={styles.regionTrack} aria-label={`${region.city}의 명소와 축제`} tabIndex={0} onKeyDown={onKeyDown} onScroll={SCROLL_END ? undefined : onScroll} onScrollEnd={SCROLL_END ? syncFromScroll : undefined} onPointerDown={release} onWheel={release} onFocus={(event) => { if (event.target !== event.currentTarget) release(); }}>
         {region.items.map((item) => (
           <li key={item.id} className={styles.regionSlide}>
-            {/* 첫 화면의 가장 큰 사진은 이제 사진 카드(PhotoReelCard)라서 여기는 우선순위 없이 받아요(첫 화면 사진을 칠한 뒤, 화면에 가까운 것부터) */}
+            {/* 첫 화면의 우선순위 사진은 다음 여행 카드 사진이라 여기는 우선순위 없이 받아요(첫 화면 사진을 칠한 뒤, 화면에 가까운 것부터) */}
             <Cover src={item.image} seed={item.name} sizes={SLIDE_SIZES} className={styles.regionCover} />
             <div className={styles.regionScrim} />
             <div className={styles.regionKind}>

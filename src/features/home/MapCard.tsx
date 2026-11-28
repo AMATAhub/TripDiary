@@ -20,7 +20,7 @@ function useDeferredMap() {
   useEffect(() => {
     const element = ref.current;
     if (!element || ready) return;
-    // 모바일은 사진 카드가 맨 위라 지도 칸이 첫 화면 아래 약 1.4화면에 있어요 → 600px 안이면(첫 화면이 다 그려진 뒤) 미리 불러요
+    // 모바일은 지도 칸이 첫 화면 아래(다음 여행·캘린더·지역 다음)에 있어요 → 600px 안이면(첫 화면이 다 그려진 뒤) 미리 불러요
     return whenNearViewportAndSettled(element, () => setReady(true), '600px');
   }, [ready]);
   return { ref, ready };

@@ -1,7 +1,7 @@
 /*
  * 홈 카드 배치 (src/domain/homeLayout.ts)
  * - 1200px 이상: 12칸 격자. 자리(--home-col·--home-row)와 줄 높이(--home-rows)는 배치에서 계산해요.
- *   기본 2줄 = 시안 비율(행 높이 43% / 57%, 1줄 1 : 1.7 : 1.35 ≈ 3 : 5 : 4칸), 사진 카드는 둘째 줄 가운데 L(5칸).
+ *   기본 2줄 = 시안 비율(행 높이 43% / 57%, 1줄 1 : 1.7 : 1.35 ≈ 3 : 5 : 4칸), 캘린더는 두 줄 높이로 가운데 L(5칸).
  *   2줄을 넘는 배치는 한 줄 = 한 화면의 반으로 두고 홈 칸 안에서 스크롤해요(셸은 한 화면 그대로).
  * - 768~1199px: 2열, L 크기와 캘린더는 두 칸을 다 써요(빈 칸은 뒤 카드로 메워요).
  * - 767px 이하: 1열, 모바일 배치의 차례(DOM 차례 = 보이는 차례).
@@ -71,11 +71,11 @@
   }
   .slot[data-size='L'],
   .slot[data-slot-id='calendar'] { grid-column: 1 / -1; }
-  .slot[data-slot-id='calendar'] { height: 250px; }
-  .slot[data-slot-id='calendar']:has([data-view='month']) { height: auto; min-height: 250px; }
+  /* 캘린더는 크게 */
+  .slot[data-slot-id='calendar'] { height: 380px; }
+  .slot[data-slot-id='calendar']:has([data-view='month']) { height: auto; min-height: 380px; }
   .slot[data-slot-id='region'],
   .slot[data-slot-id='map'] { height: 360px; }
-  .slot[data-slot-id='photos'] { height: 380px; }
 }
 @media (max-width: 767px) {
   .grid {
@@ -84,9 +84,8 @@
   .slot,
   .slot[data-size='L'],
   .slot[data-slot-id='calendar'] { grid-column: auto; }
-  .slot[data-slot-id='photos'] { height: 286px; }
   .slot[data-slot-id='next'] { height: 318px; }
-  .slot[data-slot-id='calendar'] { height: 330px; }
+  .slot[data-slot-id='calendar'] { height: 400px; }
   /* 접힌 달력은 요약 한 줄만큼만 */
   .slot[data-slot-id='calendar']:has([data-collapsed='true']) { height: auto; min-height: 0; }
   .slot[data-slot-id='calendar']:has([data-view='month']:not([hidden])) { height: auto; min-height: 0; }
@@ -674,6 +673,14 @@
     gap: 12px;
   }
 }
+/* 두 줄 높이 캘린더(1200px 이상 기본 배치): 한 달 격자를 위에 넓게, 고른 날의 상세는 아래에 */
+.slot[data-tall='true'] .monthView {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.slot[data-tall='true'] .dateGrid {
+  grid-auto-rows: 62px;
+}
 .dateGrid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -913,10 +920,10 @@
 }
 .dday {
   flex: none;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   color: var(--on-lime);
-  padding: 2px 9px;
+  padding: 3px 11px;
   border-radius: var(--radius-pill);
   background: var(--lime-soft);
 }
@@ -986,6 +993,35 @@
   min-height: 0;
   border-radius: var(--radius-media);
   overflow: hidden;
+}
+/* 다음 여행 카드: 제목·경로·사진을 누르면 여행 계획으로 */
+.nextLink {
+  color: inherit;
+  text-decoration: none;
+}
+.nextLink:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.mediaLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: box-shadow var(--dur-nav) var(--ease);
+}
+/* 칸이 움직이면 안의 지도·글이 흔들려서, 테두리만 바꿔요 */
+.mediaLink:hover {
+  box-shadow: 0 0 0 2px var(--pink-ink);
+}
+.mediaLink:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mediaLink {
+    transition: none;
+  }
 }
 .caption {
   position: absolute;
@@ -1303,277 +1339,5 @@
     justify-content: space-between;
     gap: 8px;
     padding-bottom: 0;
-  }
-}
-
-/* ───── ⑥ 함께한 사진 (슬라이드쇼) ───── */
-.reelHost {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-}
-.reelHost > * {
-  flex: 1;
-}
-.reel {
-  container-type: inline-size;
-}
-.reelNav {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.reelPos {
-  margin: 0 2px 0 0;
-  min-width: 40px;
-  text-align: right;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.reelStage {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  border-radius: var(--radius-media);
-  background: var(--glass-chip);
-  /* 가로로 미는 동작은 슬라이드가, 세로 스크롤은 화면이 */
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.reelStage:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-.reelTrack {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  will-change: transform;
-}
-.reelSlide {
-  position: relative;
-  flex: 0 0 100%;
-  height: 100%;
-  overflow: hidden;
-}
-.reelImg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  -webkit-user-drag: none;
-}
-.reelStage[data-fit='contain'] .reelImg {
-  object-fit: contain;
-}
-/* 원본 비율: 사진 뒤 빈 곳을 같은 사진을 흐리게 채워요 */
-.reelBackdrop {
-  position: absolute;
-  inset: -24px;
-  width: calc(100% + 48px);
-  height: calc(100% + 48px);
-  object-fit: cover;
-  filter: blur(18px) saturate(1.1);
-  opacity: 0.85;
-}
-.reelCover {
-  position: absolute;
-  inset: 0;
-}
-.reelArrow {
-  position: absolute;
-  top: 50%;
-  z-index: 2;
-  transform: translateY(-50%);
-}
-.reelArrowPrev { left: 8px; }
-.reelArrowNext { right: 8px; }
-.reelArrow:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-/* 사진 위 글자: 진한 이름표(지역 둘러보기와 같은 방식)로 밝은 사진 위에서도 4.5:1 넘게 */
-.reelPlate {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 8px;
-  z-index: 2;
-  display: grid;
-  gap: 2px;
-  justify-items: start;
-  max-width: calc(100% - 16px);
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: rgb(14 26 34 / 0.88);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  color: var(--on-photo);
-}
-.reelTrip {
-  margin: 0;
-  max-width: 100%;
-  font-size: 18px;
-  line-height: 1.2;
-  color: var(--on-photo);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.reelMeta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-}
-.reelPlace {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgb(255 255 255 / 0.7);
-  background: var(--glass-on-photo);
-  color: var(--on-photo);
-  font-weight: 600;
-  text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.reelPlace::after {
-  content: '';
-  position: absolute;
-  inset: -8px -2px;
-}
-.reelPlace:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.reelPlace:focus-visible {
-  outline: 2px solid var(--on-photo);
-  outline-offset: 2px;
-}
-.reelSampleChip {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  z-index: 2;
-}
-.reelEmptyPlate {
-  gap: 8px;
-}
-.reelEmptyText {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
-}
-.reelActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-/* 설정: 사진 위에 얹는 판 */
-.reelPanel {
-  position: absolute;
-  /* 1px 넘겨 깔아서 둥근 모서리 가장자리로 뒤의 사진이 비쳐 보이지 않게(사진 칸이 넘친 부분을 잘라요) */
-  inset: -1px;
-  z-index: 3;
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  padding: 11px 15px;
-  overflow: auto;
-  border-radius: var(--radius-media);
-  background: var(--solid-card);
-  color: var(--ink);
-}
-.reelPanelHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.reelPanelTitle {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-}
-.reelPanelRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-}
-.reelSelect {
-  flex: 1;
-  min-width: 0;
-}
-.reelSelect select {
-  min-height: 34px;
-  padding: 4px 30px 4px 12px;
-  font-size: 13px;
-  background-position: right 10px center;
-  background-size: 14px;
-}
-@media (max-width: 767px) {
-  .reelSelect select {
-    min-height: 40px;
-    font-size: 16px;
-  }
-}
-.reelPanelLabel {
-  min-width: 64px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-2);
-}
-.reelCheck {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  font-size: 13px;
-  color: var(--ink);
-}
-.reelCheck input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--ink);
-}
-.reelPanelNote {
-  margin: 0;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-/* 좁은 카드(S 크기·좁은 화면): 위치 표시는 화면 낭독기용만 남기고, 이름표 글자를 줄여요 */
-@container (max-width: 300px) {
-  .reelPos > [aria-hidden='true'] {
-    display: none;
-  }
-  .reelPos {
-    min-width: 0;
-    margin: 0;
-  }
-  .reelTrip {
-    font-size: 15px;
-  }
-}
-@media (max-width: 767px) {
-  .reelPlace {
-    height: 32px;
   }
 }

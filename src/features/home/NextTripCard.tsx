@@ -1,7 +1,9 @@
-import { useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { BookOpen, MapPinned, Settings } from 'lucide-react';
 import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { countDays, dateInTimeZone, deviceTimeZone, formatDday, formatRange, formatTimeKo, parseDate, zonedNow } from '@/domain/date';
+import { isFramePlace } from '@/domain/dayPlan';
 import { pickGuide } from '@/domain/destinations';
 import { placeById, routePoints, scheduleForDate, selectHome, topPlaces, tripDayNumber, tripTitlePlace, tripToday, visitedScheduleItems } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
@@ -10,10 +12,34 @@ import styles from './home.module.css';
 
 /**
  * 다음 여행 카드 사진 칸의 그려질 너비(object-fit: cover라 "높이 × 1.5"와 너비 중 큰 쪽): 390~412px 화면에서 약 180×182px → 270px.
- * 첫 화면의 가장 큰 사진(LCP)은 사진 카드(PhotoReelCard)라서 이 사진은 우선순위 없이, 그 사진을 칠한 뒤에 받아요
- * (우선순위 사진이 둘이면 첫 화면에서 대역폭을 나눠 써서 LCP가 늦어져요).
+ * 이 사진이 홈 첫 화면의 우선순위 사진(LCP 후보)이에요 → 바로, 높은 우선순위로 받아요 (src/app/lcpHint.ts FIRST_RUN_HINTS['/']와 같은 sizes).
+ * 홈의 우선순위 사진은 이 한 장이에요(둘이면 첫 화면에서 대역폭을 나눠 써서 LCP가 늦어져요).
  */
 export const NEXT_MEDIA_SIZES = '(max-width: 767px) 270px, 250px';
+
+type SamplePhoto = { image: string; name: string; credit: { author: string; license: string } | null };
+
+/**
+ * 여행에 사진이 없을 때 쓰는 여행지 샘플 사진(일정 샘플 장소 사진). 샘플 목록은 커서 필요할 때만 따로 불러요(첫 화면 코드에 넣지 않아요).
+ */
+function useCitySamplePhoto(city: string | undefined, needed: boolean): SamplePhoto | null {
+  const [photo, setPhoto] = useState<SamplePhoto | null>(null);
+  useEffect(() => {
+    if (!needed || !city) {
+      setPhoto(null);
+      return undefined;
+    }
+    let alive = true;
+    void import('@/platform/citySamples').then(
+      ({ citySamplePhoto }) => alive && setPhoto(citySamplePhoto(city)),
+      () => alive && setPhoto(null),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [city, needed]);
+  return photo;
+}
 
 const won = (value: number) => `₩${value.toLocaleString('ko-KR')}`;
 
@@ -96,7 +122,7 @@ function SuggestionCard({ now }: { now: Date }) {
           <RouteMap points={[{ name: guide.city, lat: guide.lat, lng: guide.lng }]} label={`${guide.city} 위치`} />
         </div>
         <div className={cx(styles.mediaBox, styles.dim)}>
-          <Cover src={guide.image} seed={guide.city} sizes={NEXT_MEDIA_SIZES} />
+          <Cover src={guide.image} seed={guide.city} sizes={NEXT_MEDIA_SIZES} priority />
           <p className={styles.caption}>
             {guide.summary}
           </p>
@@ -113,7 +139,12 @@ function SuggestionCard({ now }: { now: Date }) {
 export function NextTripCard() {
   const trips = useTrips();
   const now = useNow();
+  const navigate = useNavigate();
   const { ongoing, next } = selectHome(trips, now);
+  // 항공편·빠른 채우기(식사·이동 등)는 일정 뼈대라 사진·이름으로 쓰지 않아요
+  const firstPlace = next?.places.find((place) => place.category !== '숙소' && !isFramePlace(place));
+  const ownImage = next ? (next.lodging?.image ?? firstPlace?.image ?? next.cover) : undefined;
+  const sample = useCitySamplePhoto(next?.destinations[0]?.city, !!next && !ownImage);
   if (ongoing) return <TodayCard trip={ongoing} now={now} />;
   if (!next) return <SuggestionCard now={now} />;
 
@@ -123,16 +154,19 @@ export function NextTripCard() {
   const places = topPlaces(trip, 3);
   const points = routePoints(trip).slice(0, 6);
   const nights = countDays(trip.startDate, trip.endDate) - 1;
-  const firstPlace = trip.places.find((place) => place.category !== '숙소');
-  const captionTitle = trip.lodging?.name || firstPlace?.name || trip.name;
-  const captionSub = trip.lodging?.name ? (nights > 0 ? `${nights}박` : '당일') : firstPlace ? '첫날 첫 일정' : `${nights > 0 ? `${nights}박 ${nights + 1}일` : '당일'}`;
+  const useSample = !ownImage && !!sample;
+  const captionTitle = useSample ? sample.name : trip.lodging?.name || firstPlace?.name || trip.name;
+  const planHref = `/plan?trip=${trip.id}`;
+  const captionSub = useSample ? '샘플 사진' : trip.lodging?.name ?(nights > 0 ? `${nights}박` : '당일') : firstPlace ? '첫날 첫 일정' : `${nights > 0 ? `${nights}박 ${nights + 1}일` : '당일'}`;
 
   return (
     <Card variant="strong" labelledBy="home-next">
       <div className={styles.nextHead}>
         <div className={styles.nextTitleRow}>
           <h2 className={`display ${styles.nextPlace}`} id="home-next">
-            {tripTitlePlace(trip)}
+            <Link to={planHref} className={styles.nextLink}>
+              {tripTitlePlace(trip)}
+            </Link>
           </h2>
           {dday ? <span className={styles.dday}>{dday}</span> : null}
         </div>
@@ -166,17 +200,23 @@ export function NextTripCard() {
           ) : null}
         </div>
       </div>
+      {/* 경로 미리보기 → 담은 장소(지도), 사진 → 여행 계획으로 가요 */}
       <div className={styles.nextMedia}>
-        <div className={styles.mediaBox}>
+        {/* 지도 안의 "원래 크기" 버튼과 겹치지 않게 링크 대신 클릭으로 열어요(키보드는 제목 링크로) */}
+        <div className={cx(styles.mediaBox, styles.mediaLink)} onClick={(event) => !(event.target as HTMLElement).closest('button') && navigate(planHref)}>
           <RouteMap points={points} label={`${trip.name} 경로 미리보기, 장소 ${points.length}곳`} />
         </div>
-        <div className={styles.mediaBox}>
-          <Cover src={trip.lodging?.image ?? firstPlace?.image ?? trip.cover} seed={captionTitle} sizes={NEXT_MEDIA_SIZES} />
+        <Link
+          to={planHref}
+          className={cx(styles.mediaBox, styles.mediaLink)}
+          title={`${trip.name} 여행 계획 열기${useSample && sample.credit ? ` · 샘플 사진: ${sample.credit.author} (${sample.credit.license}, 위키미디어 공용)` : ''}`}
+        >
+          <Cover src={ownImage ?? sample?.image} seed={captionTitle} sizes={NEXT_MEDIA_SIZES} priority />
           <p className={styles.caption}>
             {captionTitle}
             <span className={styles.captionSub}>{captionSub}</span>
           </p>
-        </div>
+        </Link>
       </div>
     </Card>
   );

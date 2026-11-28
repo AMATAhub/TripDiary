@@ -31,11 +31,12 @@ const SAFE_URL = /^\/img\/[a-z0-9-]+\.webp$/;
 const SAFE_SIZES = /^[\w\s().,:%-]{1,120}$/;
 
 /**
- * 첫 실행: 홈 = 사진 카드의 예시 사진(첫 화면의 가장 큰 사진이자 홈의 유일한 우선순위 사진, PhotoReelCard의 PHOTO_REEL_SAMPLE·PHOTO_REEL_SIZES),
+ * 첫 실행: 홈 = 다음 여행 카드의 사진(홈의 우선순위 사진은 이 한 장이에요.
+ *   샘플 여행의 첫 장소 사진, NextTripCard의 NEXT_MEDIA_SIZES),
  * 다이어리 = 배너(TripBanner의 BANNER_SIZES)
  */
 export const FIRST_RUN_HINTS: Readonly<Record<string, readonly ImageHint[]>> = {
-  '/': [{ src: '/img/kyoto-b.webp', srcset: '/img/kyoto-b-480.webp 480w, /img/kyoto-b-720.webp 720w, /img/kyoto-b.webp 900w', sizes: '(max-width: 767px) calc(100vw - 64px), (max-width: 1199px) 90vw, 34vw' }],
+  '/': [{ src: '/img/kyoto-a.webp', srcset: '/img/kyoto-a-480.webp 480w, /img/kyoto-a-720.webp 720w, /img/kyoto-a.webp 900w', sizes: '(max-width: 767px) 270px, 250px' }],
   '/diary': [{ src: '/img/kyoto-a.webp', srcset: '/img/kyoto-a-480.webp 480w, /img/kyoto-a-720.webp 720w, /img/kyoto-a.webp 900w', sizes: '(max-width: 767px) calc(100vw - 28px), 900px' }],
 };
 
