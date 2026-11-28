@@ -1,3 +1,4 @@
+import { isFramePlace } from '@/domain/dayPlan';
 import { CalendarPlus, CircleAlert, CircleCheck, MapPinOff, TriangleAlert } from 'lucide-react';
 import { type LocalDate, formatMonthDay } from '@/domain/date';
 import { type FarPlace, farPlacesMessage } from '@/domain/destinationFit';
@@ -55,7 +56,7 @@ export function ConflictPanel({ conflicts, onOpen, far = [], destinationNames = 
 /** 일정에 아직 없는 장소와 그 이유 */
 export function UnplacedPanel({ trip, unplaced, actions, defaultDate, onSelect }: { trip: Trip; unplaced: readonly UnplacedPlace[]; actions: PlanActions; defaultDate: LocalDate; onSelect: (placeId: string) => void }) {
   const scheduled = new Set(trip.schedule.map((item) => item.placeId));
-  const waiting = trip.places.filter((place) => !scheduled.has(place.id));
+  const waiting = trip.places.filter((place) => !scheduled.has(place.id) && !isFramePlace(place));
   if (waiting.length === 0) return null;
   return (
     <Card labelledBy="plan-unplaced">

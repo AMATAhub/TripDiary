@@ -26,7 +26,7 @@ const trip = (places: PlaceSeed[] = [place({ address: '교토시 후시미구', 
 
 async function openPlaces(page: Page, seed: TripSeed = trip()): Promise<Locator> {
   await openWithTrips(page, [seed], '/plan?trip=plan-tr');
-  await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+  await page.getByRole('tab', { name: /일정 만들기/ }).click();
   const card = page.locator('li[id="place-fushimi"]');
   await card.getByRole('button', { name: '후시미 이나리 신사 자세히' }).click();
   return card;
@@ -104,7 +104,7 @@ test.describe('계획: 현지어로 번역 (번역 사이트)', () => {
     await translateName(page, card);
     await flushStore(page);
     await page.reload();
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
     const again = page.locator('li[id="place-fushimi"]');
     await expect(again.locator('p[lang="ja"], span[lang="ja"]').first()).toHaveText('伏見稲荷大社');
     await again.getByRole('button', { name: '후시미 이나리 신사 자세히' }).click();

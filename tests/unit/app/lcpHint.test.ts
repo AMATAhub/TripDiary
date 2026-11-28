@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { FIRST_RUN_HINTS, LCP_HINT_KEY, hintKey, hintsFor, priorityImagesIn, recordHints, sanitizeHint } from '@/app/lcpHint';
 import { sampleKyotoTrip } from '@/data/seed';
 import { BANNER_SIZES } from '@/features/diary/TripBanner';
-import { PHOTO_REEL_SAMPLE, PHOTO_REEL_SIZES } from '@/features/home/PhotoReelCard';
+import { NEXT_MEDIA_SIZES } from '@/features/home/NextTripCard';
 import { coverSources } from '@/ui/Cover';
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -52,9 +52,10 @@ describe('첫 화면 사진 힌트', () => {
 
   it('첫 실행 힌트는 홈·다이어리가 실제로 그리는 우선순위 사진의 srcset·sizes와 같아요', () => {
     const sample = sampleKyotoTrip('2026-11-15');
-    // 홈의 가장 큰 사진은 사진 카드의 예시 사진(사진이 없는 첫 실행)이고, 홈의 우선순위 사진은 이 한 장이에요
-    const reel = coverSources(PHOTO_REEL_SAMPLE.replace('asset:', ''), 'full', false, PHOTO_REEL_SIZES);
-    expect(FIRST_RUN_HINTS['/']).toEqual([{ src: reel.src, srcset: reel.srcSet, sizes: reel.sizes }]);
+    // 홈의 우선순위 사진은 다음 여행 카드의 사진(샘플 여행의 첫 장소 사진) 한 장이에요
+    const firstPlace = sample.places.find((place) => place.category !== '숙소');
+    const next = coverSources((sample.lodging?.image ?? firstPlace?.image ?? sample.cover ?? '').replace('asset:', ''), 'full', false, NEXT_MEDIA_SIZES);
+    expect(FIRST_RUN_HINTS['/']).toEqual([{ src: next.src, srcset: next.srcSet, sizes: next.sizes }]);
     const diary = coverSources((sample.cover ?? '').replace('asset:', ''), 'full', false, BANNER_SIZES);
     expect(FIRST_RUN_HINTS['/diary']).toEqual([{ src: diary.src, srcset: diary.srcSet, sizes: diary.sizes }]);
   });

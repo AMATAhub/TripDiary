@@ -1,11 +1,13 @@
 import { type MutableRefObject, useLayoutEffect, useRef, useState } from 'react';
 import { CalendarPlus, ChevronDown, CornerUpRight, Repeat2, EyeOff, Lock, MapPin, Trash2, TriangleAlert } from 'lucide-react';
 import { type LocalDate, eachDate, formatMonthDay, parseDate, weekdayKo, formatDayNumber } from '@/domain/date';
+import { isFramePlace, stayRoleOf } from '@/domain/dayPlan';
 import { FAR_PLACE_CHIP, placesFarFromDestinations } from '@/domain/destinationFit';
 import { type UnplacedPlace, priorityLabel } from '@/domain/schedule';
 import { sortSchedule } from '@/domain/trip';
 import type { Place, Trip } from '@/domain/types';
-import { Button, Chip, EmptyState, IconButton, SelectField, cx } from '@/ui';
+import { Button, Chip, EmptyState, IconButton, SelectField, TimePicker, cx } from '@/ui';
+import { CopyButton } from './CopyButton';
 import { DateField, MemoField, NumberDraftField, TextDraftField, TimeField } from './fields';
 import { LocalNameLine, PlaceTranslations } from './PlaceTranslations';
 import type { PlanActions } from './usePlanActions';
@@ -28,13 +30,15 @@ export function SavedPlaces({ trip, actions, selectedId, onSelect, defaultDate, 
   useLayoutEffect(() => {
     if (listRef.current && scrollMemo) listRef.current.scrollTop = scrollMemo.current;
   }, [scrollMemo]);
-  if (trip.places.length === 0) {
+  // 항공편·빠른 채우기(식사·이동 등)는 일정 뼈대라 담은 장소 목록에서 빼요
+  const wishes = trip.places.filter((place) => !isFramePlace(place));
+  if (wishes.length === 0) {
     return <EmptyState icon={MapPin} title="첫 장소를 담아 보세요" body="장소를 담으면 날짜와 시간을 직접 정하거나 추천 일정을 만들 수 있어요." />;
   }
   const farIds = new Set(placesFarFromDestinations(trip).map((entry) => entry.place.id));
   return (
     <ul className={styles.savedList} aria-label="담은 장소" ref={listRef} onScroll={(event) => scrollMemo && (scrollMemo.current = event.currentTarget.scrollTop)}>
-      {trip.places.map((place) => (
+      {wishes.map((place) => (
         <SavedPlaceCard
           key={place.id}
           trip={trip}
@@ -54,6 +58,8 @@ export function SavedPlaces({ trip, actions, selectedId, onSelect, defaultDate, 
 function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate, unplaced, far }: { trip: Trip; place: Place; actions: PlanActions; selected: boolean; onSelect: (id: string) => void; defaultDate: LocalDate; unplaced?: UnplacedPlace; far: boolean }) {
   const [open, setOpen] = useState(false);
   const [targetDate, setTargetDate] = useState<LocalDate>(defaultDate);
+  // 시각을 바꾸는 중인 일정 (칩을 누르면 열려요)
+  const [editing, setEditing] = useState<{ id: string; start: string } | null>(null);
   const items = sortSchedule(trip.schedule.filter((item) => item.placeId === place.id));
   const hasHours = !!place.openTime && !!place.closeTime;
   const reserved = place.reservedDate || place.reservedTime;
@@ -66,6 +72,7 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
     const { m, d } = parseDate(value.date);
     return `${m}/${d} ${value.start}`;
   };
+  const editingItem = editing ? items.find((item) => item.id === editing.id) : undefined;
   const where = first ? `${slot(first)}${items.length > 1 ? ` 외 ${items.length - 1}` : ''}` : '';
 
   return (
@@ -84,10 +91,12 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
         <Chip>{priorityLabel(place.priority)}</Chip>
         <Chip>{place.stayMinutes}분</Chip>
         {items.length > 0 ? (
+          // 일정 시각 칩: 누르면 바로 아래에서 시각을 바꿔요 (분홍 = 고정한 일정)
           items.map((item) => (
-            <Chip key={item.id} variant={item.fixed ? 'pink' : 'lime'}>
+            <Chip key={item.id} variant={item.fixed ? 'pink' : 'lime'} onClick={() => setEditing(editing?.id === item.id ? null : { id: item.id, start: item.start })} pressed={editing?.id === item.id} title="눌러서 시각 바꾸기">
               {formatMonthDay(item.date)} {item.start}
-              {item.fixed ? ' · 고정' : ''}
+              {stayRoleOf(trip, item) ? ` ${stayRoleOf(trip, item)}` : ''}
+              <span className="sr-only"> 시각 바꾸기</span>
             </Chip>
           ))
         ) : (
@@ -98,13 +107,13 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
             예약 {place.reservedDate ? formatMonthDay(place.reservedDate) : ''} {place.reservedTime ?? ''}
           </Chip>
         ) : null}
+        {/* 영업시간은 있을 때만 보여 줘요("확인 안 됨" 문구는 빼요). 확인 표시는 자세히에서 해요. */}
         {hasHours ? (
-          <Chip variant={place.hoursVerified ? 'light' : 'warn'}>
-            {place.openTime}–{place.closeTime} · {place.hoursVerified ? '확인함' : '확인 안 됨'}
+          <Chip variant="light">
+            {place.openTime}–{place.closeTime}
+            {place.hoursVerified ? ' · 확인함' : ''}
           </Chip>
-        ) : (
-          <Chip variant="warn">영업시간 확인 안 됨</Chip>
-        )}
+        ) : null}
         {place.shareExclude ? (
           <Chip variant="dashed" icon={EyeOff}>
             공유 제외
@@ -118,6 +127,20 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
         {place.source === 'sample' ? <Chip variant="warn">샘플 정보</Chip> : null}
         {place.lat === undefined ? <Chip variant="dashed">좌표 없음</Chip> : null}
       </div>
+      {editingItem && editing ? (
+        <div className={styles.savedTimeEdit}>
+          <TimePicker
+            label={`${formatMonthDay(editingItem.date)} ${place.name} 시작 시각`}
+            value={editing.start}
+            onChange={(start) => setEditing({ ...editing, start })}
+            onDone={() => {
+              if (editing.start !== editingItem.start) actions.setTime(editingItem.id, { start: editing.start });
+              setEditing(null);
+            }}
+            defaultOpen
+          />
+        </div>
+      ) : null}
       {unplaced ? <p className={styles.unplacedInline}>{unplaced.message}</p> : null}
       {first ? <p className={styles.fineNote}>이미 일정에 있어요: {where}</p> : null}
       <div className={styles.savedQuick}>
@@ -191,7 +214,12 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
               </span>
             </div>
           </fieldset>
-          <TextDraftField label="주소" value={place.address} maxLength={200} onCommit={(value) => actions.updatePlace(place.id, { address: value })} />
+          <div className={styles.copyRow}>
+            <div className={styles.geoName}>
+              <TextDraftField label={place.category === '숙소' ? '숙소 주소' : '주소'} value={place.address} maxLength={200} onCommit={(value) => actions.updatePlace(place.id, { address: value })} />
+            </div>
+            {place.address ? <CopyButton text={place.address} what={place.category === '숙소' ? '숙소 주소' : '주소'} className={styles.copyInline} /> : null}
+          </div>
           <MemoField label="메모" value={place.note} onCommit={(value) => actions.updatePlace(place.id, { note: value })} />
           <PlaceTranslations trip={trip} place={place} actions={actions} />
         </div>

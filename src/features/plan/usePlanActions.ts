@@ -19,7 +19,8 @@ import {
   setItemTimeSource,
   setItemTravel,
 } from '@/domain/schedule';
-import type { Place, PlaceLocal, ScheduleItem, Trip } from '@/domain/types';
+import { type BlockKind, type FlightInput, type StayDates, QUICK_BLOCKS, blockItems, blockPlace, flightEntries, renameScheduleItem, stayEntries } from '@/domain/dayPlan';
+import { newId, type Place, type PlaceLocal, type ScheduleItem, type Trip } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import { type PlaceCandidate, candidateToPlace, isSaved } from '@/platform/places';
 import { useToast } from '@/ui';
@@ -107,6 +108,11 @@ export function usePlanActions(tripId: string) {
       updatePlace(placeId: string, patch: Partial<Place>) {
         update((trip) => ({ ...trip, places: trip.places.map((place) => (place.id === placeId ? { ...place, ...patch, updatedAt: stamp() } : place)) }));
       },
+      /** 일정 이름 바꾸기 (장소 이름, 빠른 채우기는 이 일정만 새 이름으로) */
+      renameItem(itemId: string, name: string) {
+        const at = stamp();
+        update((trip) => renameScheduleItem(trip, itemId, name, at));
+      },
       /** 번역 한 칸을 저장해요. 다른 언어로 저장해 이전 번역이 지워지면 되돌리기를 알려요. */
       saveLocalField(placeId: string, field: LocalField, lang: string, text: string, source: PlaceLocal['source']) {
         const place = store.getTrip(tripId)?.places.find((entry) => entry.id === placeId);
@@ -154,6 +160,78 @@ export function usePlanActions(tripId: string) {
         update(() => result.trip);
         const name = trip.places.find((place) => place.id === placeId)?.name ?? '장소';
         toast.undo(result.fits === false ? `${josa(name, '을/를')} ${formatMonthDay(item.date)} ${item.start}에 넣었어요. 빈 시간이 없어 겹치는지 확인해 주세요.` : `${josa(name, '을/를')} ${formatMonthDay(item.date)} ${item.start}에 넣었어요.`, () => restoreItems([], [item.id]));
+      },
+      /**
+       * 왕복 항공편(가는 편·오는 편)을 한 번에 고정 일정으로 맞춰요. replaceId가 있으면 그 항공편을 바꾸고, input이 null이면 지워요.
+       * 되돌리기 한 번으로 둘 다 처음 상태로 돌아가요.
+       */
+      saveFlights(legs: { label: string; input: FlightInput | null; replaceId?: string }[]) {
+        const trip = store.getTrip(tripId);
+        if (!trip || legs.length === 0) return;
+        const created = legs.flatMap((leg) => (leg.input ? [flightEntries(leg.input, stamp())] : []));
+        const removeIds = new Set(legs.flatMap((leg) => (leg.replaceId ? [leg.replaceId] : [])));
+        const removedPlaces = trip.places.filter((place) => removeIds.has(place.id));
+        const removedItems = trip.schedule.filter((item) => removeIds.has(item.placeId));
+        const addedPlaces = created.map((entry) => entry.place);
+        const addedIds = new Set(addedPlaces.map((place) => place.id));
+        // 여행 뒤에 도착하는 귀국편(자정 넘김)은 여행 기간 안의 부분만 일정에 넣어요
+        const addedItems = created.flatMap((entry) => entry.items).filter((item) => item.date >= trip.startDate && item.date <= trip.endDate);
+        update((current) => ({
+          ...current,
+          places: [...current.places.filter((place) => !removeIds.has(place.id)), ...addedPlaces],
+          schedule: [...current.schedule.filter((item) => !removeIds.has(item.placeId)), ...addedItems],
+        }));
+        const saved = legs.filter((leg) => leg.input).map((leg) => leg.label);
+        const cleared = legs.filter((leg) => !leg.input).map((leg) => leg.label);
+        const message = [saved.length ? `${saved.join('·')} 항공편을 일정에 넣었어요.` : '', cleared.length ? `${cleared.join('·')} 항공편을 뺐어요.` : ''].filter(Boolean).join(' ');
+        toast.undo(message, () =>
+          update((current) => ({
+            ...current,
+            places: [...current.places.filter((place) => !addedIds.has(place.id)), ...removedPlaces],
+            schedule: [...current.schedule.filter((item) => !addedIds.has(item.placeId)), ...removedItems],
+          })),
+        );
+      },
+      /** 숙소 체크인·체크아웃을 고른 날짜·시각에 고정 일정으로. 이 숙소의 예전 체크인·체크아웃 고정 일정은 바꿔요(다른 숙소는 그대로). */
+      addStay(placeId: string, stay: StayDates) {
+        const trip = store.getTrip(tripId);
+        if (!trip) return;
+        const items = stayEntries(placeId, stay, stamp());
+        update((current) => ({ ...current, schedule: [...current.schedule.filter((item) => !(item.placeId === placeId && item.fixed)), ...items] }));
+        toast.show({ message: `체크인 ${formatMonthDay(stay.inDate)} ${stay.checkIn}${items.length > 1 ? `, 체크아웃 ${formatMonthDay(stay.outDate)} ${stay.checkOut}` : ''}을 일정에 넣었어요.` });
+      },
+      /** 빠른 채우기(식사·이동·휴식·취침·자유 시간)를 그 시각에 넣어요. 취침처럼 자정을 넘기면 이튿날 0시부터 이어요. */
+      addBlock(kind: BlockKind, date: LocalDate, start: string, end: string, title?: string) {
+        const trip = store.getTrip(tripId);
+        if (!trip) return;
+        const at = stamp();
+        const place = blockPlace(trip.places, kind, at, title);
+        const items = blockItems(place.id, date, start, end, at).filter((item) => item.date >= trip.startDate && item.date <= trip.endDate);
+        if (items.length === 0) return;
+        update((current) => ({ ...current, places: current.places.some((entry) => entry.id === place.id) ? current.places : [...current.places, place], schedule: [...current.schedule, ...items] }));
+        const label = title?.trim() || (QUICK_BLOCKS.find((block) => block.kind === kind)?.label ?? '일정');
+        toast.undo(`${label} ${formatMonthDay(date)} ${start}–${end}을 넣었어요.`, () => restoreItems([], items.map((item) => item.id)));
+      },
+      /** 담은 장소를 고른 시간(1시간 칸으로 고른 범위 그대로)에 넣어요(일정 만들기: 시간 먼저 고르고 장소 찾기). 시각은 직접 정한 것으로 봐서 추천 일정이 옮기지 않아요. */
+      placeInSlot(placeId: string, date: LocalDate, start: string, slotEnd: string) {
+        const trip = store.getTrip(tripId);
+        const place = trip?.places.find((entry) => entry.id === placeId);
+        if (!trip || !place) return;
+        // 사용자가 고른 시작·완료 시각을 그대로 써요. 완료가 시작보다 이르면 다음 날까지 이어져요(자정에서 나눠 넣어요). 24:00은 23:59로.
+        const end = slotEnd >= '24:00' ? '23:59' : slotEnd;
+        const items = blockItems(placeId, date, start, end, stamp()).filter((item) => item.date >= trip.startDate && item.date <= trip.endDate);
+        if (items.length === 0) return;
+        update((current) => ({ ...current, schedule: [...current.schedule, ...items] }));
+        toast.undo(`${josa(place.name, '을/를')} ${formatMonthDay(date)} ${start}–${end <= start ? '다음 날 ' : ''}${end}에 넣었어요.`, () => restoreItems([], items.map((item) => item.id)));
+      },
+      /** 추천을 그 시각에 넣어요(장소가 없으면 담고). 시각은 직접 정한 것으로 봐서 추천 일정이 옮기지 않아요. */
+      addAt(candidate: PlaceCandidate, date: LocalDate, start: string, end: string) {
+        const trip = store.getTrip(tripId);
+        if (!trip) return;
+        const place = isSaved(candidate, trip.places) ?? candidateToPlace(candidate, stamp());
+        const item: ScheduleItem = { id: newId('sc'), placeId: place.id, date, start, end, fixed: false, travelMinutes: 0, travelSource: 'estimated', timeSource: 'user', updatedAt: stamp() };
+        update((current) => ({ ...current, places: current.places.some((entry) => entry.id === place.id) ? current.places : [...current.places, place], schedule: [...current.schedule, item] }));
+        toast.undo(`${josa(place.name, '을/를')} ${formatMonthDay(date)} ${start}에 넣었어요.`, () => restoreItems([], [item.id]));
       },
       removeItem(itemId: string, name: string) {
         const trip = store.getTrip(tripId);

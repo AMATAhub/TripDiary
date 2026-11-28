@@ -90,6 +90,37 @@
   transform: scale(1.22);
   box-shadow: 0 0 0 3px var(--ink);
 }
+/* 구글 지도 마커: 기준점이 아래 가운데라서 반 칸 내려 가운데를 좌표에 맞춰요 */
+.googleMarkerHost {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  transform: translateY(50%);
+  cursor: pointer;
+}
+/* 아직 담지 않은 후보 위치: 분홍 점 + 퍼지는 점선 고리 */
+.markerFocus {
+  width: 22px;
+  height: 22px;
+  background: var(--pink);
+  outline: 2px dashed var(--pink);
+  outline-offset: 5px;
+  animation: focusPulse 1.6s ease-out infinite;
+}
+@keyframes focusPulse {
+  0% {
+    outline-offset: 2px;
+  }
+  100% {
+    outline-offset: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .markerFocus {
+    animation: none;
+  }
+}
 .tonePink {
   background: var(--pink);
   color: var(--pink-btn-text);

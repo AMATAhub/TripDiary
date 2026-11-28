@@ -1,4 +1,4 @@
-import { debugReady, expect, openDebug, openWith, test, showCalendar } from './fixtures';
+import { calendarTripChip, debugReady, expect, openDebug, openWith, test, showCalendar } from './fixtures';
 
 
 type Api = {
@@ -54,12 +54,12 @@ test.describe('저장과 새로고침', () => {
   test('다른 탭에서 바꾼 내용이 열려 있는 탭에 반영돼요 (BroadcastChannel)', async ({ page, context }) => {
     await openWith(page, 4);
     await showCalendar(page);
-    await expect(page.locator('section[aria-labelledby="home-calendar"]').getByRole('link', { name: /파리 가을 산책/ })).toBeVisible();
+    await expect(await calendarTripChip(page, /파리 가을 산책/)).toBeVisible();
 
     const second = await context.newPage();
     await openDebug(second);
     await showCalendar(second);
-    await expect(second.locator('section[aria-labelledby="home-calendar"]').getByRole('link', { name: /파리 가을 산책/ })).toBeVisible();
+    await expect(await calendarTripChip(second, /파리 가을 산책/)).toBeVisible();
 
     await second.evaluate(async () => {
       const api = (window as unknown as { __ttotteona: Api }).__ttotteona;
@@ -104,7 +104,7 @@ test.describe('저장 실패 장애 주입', () => {
     expect(await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips.find((t) => t.id === 'demo-paris')?.name)).toBe('파리 가을 산책');
     expect(await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips.length)).toBe(5);
     await showCalendar(page);
-    await expect(page.locator('section[aria-labelledby="home-calendar"]').getByRole('link', { name: /파리 가을 산책/ })).toBeVisible();
+    await expect(await calendarTripChip(page, /파리 가을 산책/)).toBeVisible();
   });
 
   test('용량 초과: 저장 공간 안내 토스트', async ({ page, allowConsole }) => {

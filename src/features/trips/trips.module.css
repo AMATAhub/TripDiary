@@ -305,6 +305,15 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+/* 떠나기 전 준비 안의 준비물 체크리스트는 칸 너비를 다 써요 */
+.pre > section {
+  align-self: stretch;
+}
+.preLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .preStatus {
   display: inline-flex;
   align-items: center;

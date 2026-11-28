@@ -209,19 +209,35 @@ async function createTrip(page: Page): Promise<TripDates> {
   return dates;
 }
 
+/** 지도 검색(Nominatim)을 가짜 응답으로 바꿔요: 찾는 이름에 맞는 좌표 한 곳을 돌려줘요. */
+async function mockGeocode(page: Page, places: readonly { name: string; lat: string | number; lng: string | number }[]): Promise<void> {
+  await page.route('https://nominatim.openstreetmap.org/**', async (route) => {
+    const query = new URL(route.request().url()).searchParams.get('q') ?? '';
+    const hit = places.find((place) => place.name === query);
+    await route.fulfill({ json: hit ? [{ place_id: 1, name: hit.name, display_name: `${hit.name}, 도쿄`, lat: String(hit.lat), lon: String(hit.lng) }] : [] });
+  });
+}
+
+/** 직접 입력: 이름으로 지도에서 찾아(가짜 응답) 한 곳이 나오면 바로 골라져요 */
+async function findOnMap(form: ReturnType<Page['getByRole']>): Promise<void> {
+  await form.getByRole('button', { name: '지도에서 찾기' }).click();
+  await expect(form.getByText('지도에 표시했어요')).toBeVisible();
+}
+
 async function addPlacesByHand(page: Page): Promise<void> {
-  await expect(page.getByText('도쿄 장소 검색은 아직 준비 중이에요')).toBeVisible();
+  // 계획은 날짜별 일정이 기본이에요. 장소는 "일정 만들기" 탭에서 담아요 (도쿄는 이제 도시 샘플이 있어요)
+  await page.getByRole('tab', { name: /^일정 만들기/ }).click();
+  await mockGeocode(page, PLACES);
   for (const place of PLACES) {
-    await page.getByRole('button', { name: '직접 입력' }).click();
-    const form = page.getByRole('form', { name: '직접 입력' });
+    await page.getByRole('button', { name: '맵 검색' }).click();
+    const form = page.getByRole('form', { name: '맵 검색' });
     await form.getByLabel('장소 이름').pressSequentially(place.name);
     await form.getByLabel('분류').selectOption(place.category);
-    await form.getByLabel('위도 (선택)').pressSequentially(place.lat);
-    await form.getByLabel('경도 (선택)').pressSequentially(place.lng);
-    await form.getByRole('button', { name: '가고 싶은 곳에 담기' }).click();
+    await findOnMap(form);
+    await form.getByRole('button', { name: '일정 추가', exact: true }).click();
     await expect(form).toHaveCount(0);
   }
-  await expect(page.getByRole('tab', { name: '가고 싶은 곳 4' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: '일정 만들기 4' })).toBeVisible();
 }
 
 const row = (page: Page, name: string) => page.locator('li[data-item-id]').filter({ has: page.getByRole('button', { name, exact: true }) });
@@ -306,7 +322,8 @@ test.describe('핵심 흐름 한 바퀴', () => {
     const checks = page.getByRole('region', { name: '확인할 점' });
     await expect(checks).toContainText('충돌 1');
     await expect(checks).toContainText('쓰키지 장외시장과 메이지 신궁 시간이 겹쳐요.');
-    await expect(page.getByRole('list', { name: '쓰키지 장외시장 확인할 점' })).toContainText('겹쳐요');
+    // 일정 줄에는 겹침 문구를 달지 않아요(위 "확인할 점" 칸에서만 모아 봐요)
+    await expect(row(page, '쓰키지 장외시장')).not.toContainText('겹쳐요');
     await shot('conflict');
 
     // ⑦ 일정 삭제 → 되돌리기
@@ -329,7 +346,7 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await expect(next.getByRole('heading', { name: '도쿄, 일본' })).toBeVisible();
     await expect(next).toContainText(/D-\d+/);
     await expect(next).toContainText(`${dates.month}월 3 – 6일`);
-    await expect(next.getByRole('link', { name: '센소지' })).toBeVisible();
+    await expect(next.getByRole('link', { name: '센소지', exact: true })).toBeVisible();
     await expect(mapStat(page, '계획한 여행')).toHaveText('1');
     await expect(homeCard(page, 'home-map').getByRole('listitem').filter({ hasText: '일본 · 계획' })).toHaveCount(1);
     await shot('home-planned');
@@ -516,12 +533,13 @@ test.describe('핵심 흐름 한 바퀴', () => {
 async function tripWithPhotos(page: Page): Promise<TripDates> {
   await openWith(page, 0);
   const dates = await createTrip(page);
-  await page.getByRole('button', { name: '직접 입력' }).click();
-  const form = page.getByRole('form', { name: '직접 입력' });
+  await mockGeocode(page, [{ name: '센소지', lat: SENSOJI.lat, lng: SENSOJI.lng }]);
+  await page.getByRole('tab', { name: /^일정 만들기/ }).click();
+  await page.getByRole('button', { name: '맵 검색' }).click();
+  const form = page.getByRole('form', { name: '맵 검색' });
   await form.getByLabel('장소 이름').pressSequentially('센소지');
-  await form.getByLabel('위도 (선택)').pressSequentially(String(SENSOJI.lat));
-  await form.getByLabel('경도 (선택)').pressSequentially(String(SENSOJI.lng));
-  await form.getByRole('button', { name: '가고 싶은 곳에 담기' }).click();
+  await findOnMap(form);
+  await form.getByRole('button', { name: '일정 추가', exact: true }).click();
   await page.getByRole('button', { name: '일정에 넣기' }).first().click();
   await expect(page.getByRole('tab', { name: '날짜별 일정 1' })).toBeVisible();
   await goHome(page);
@@ -539,16 +557,7 @@ test.describe('핵심 흐름에서 드러난 결함', () => {
     test.skip(testInfo.project.name !== 'desktop', '핵심 흐름과 같은 조건(데스크톱)에서 확인해요');
   });
 
-  // 결함 P28 (AUDIT.md 재진단 1회차): 다이어리 "이 날 한눈에"가 "다녀옴 0"이라고 하면서 바로 아래에는 "계획한 1곳 중 1곳을 다녀왔어요"라고 해요.
-  // 사진으로 일정에 연결된 곳을 문장은 '다녀옴'으로 세고(dayCounts.visited), 숫자 칸은 방문 기록 수(dayCounts.visits)를 보여요.
-  // (src/features/diary/index.tsx "이 날 한눈에" 블록) 숫자와 문장이 같은 기준이어야 해요.
-  test('다이어리 "이 날 한눈에"의 다녀옴 숫자와 문장이 서로 맞아요', async ({ page }) => {
-    test.setTimeout(120_000);
-    await tripWithPhotos(page);
-    const summary = page.getByRole('region', { name: '이 날 한눈에' });
-    await expect(summary).toContainText('계획한 1곳 중 1곳을 다녀왔어요.');
-    await expect(summary.locator('dl > div').filter({ has: page.locator('dt', { hasText: '다녀옴' }) }).locator('dd')).toHaveText('1');
-  });
+  // (P28 "이 날 한눈에" 숫자·문장 검사는 그 카드가 다이어리 경비 카드로 바뀌어 없어졌어요.)
 
   // P27 / PRD P-10 (고침): 기록 백업(JSON)에는 여전히 사진 파일이 없지만, "사진까지 함께 내려받기"(ZIP)는
   // 사진 파일까지 담아요. 핵심 흐름의 "기록 백업 → 초기화 → 가져오기로 복구"에서 ZIP으로 사진까지 돌아와요.

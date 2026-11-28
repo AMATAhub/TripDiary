@@ -35,6 +35,8 @@
   --pink-soft: rgb(245 188 234 / 0.32);
   --lime: #c9e680;
   --lime-soft: #e6f6c8;
+  /* 일정 종류 파스텔을 카드 면에 섞는 양 (다크에서는 글자 대비를 위해 적게) */
+  --kind-mix: 34%;
   --lime-ink: #4d6c10;
   /* 연두 면(--lime-soft) 위의 글자. 다크에서는 면이 어두워져 글자가 밝아져요 */
   --on-lime: #2b3d07;
@@ -121,6 +123,7 @@
   --pink-ink: #fad0f1;
   --lime-ink: #d4ee94;
   --lime-soft: #34471a;
+  --kind-mix: 16%;
   --on-lime: #eef9cf;
   --pink-soft: rgb(245 188 234 / 0.18);
   --danger: #ffb4ab;

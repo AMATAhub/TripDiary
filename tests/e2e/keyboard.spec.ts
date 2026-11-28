@@ -288,10 +288,17 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/plan\?trip=/);
 
-  // 2) 장소 담기 (검색창 → 결과 담기 버튼)
-  // (샘플 장소는 교토만 있어서 여행지를 교토로 만들었어요)
+  // 2) 장소 담기: 계획은 날짜별 일정이 기본이라, 탭 목록에서 → 로 "일정 만들기"을 골라요 (검색창 → 결과 담기 버튼)
+  await tabTo(page, page.getByRole('tab', { name: /^날짜별 일정/ }), { label: '계획 탭', max: 80 });
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: /^일정 만들기/ })).toHaveAttribute('aria-selected', 'true');
   const search = page.getByLabel('장소 검색');
   await tabTo(page, search, { label: '장소 검색', max: 120 });
+  // 샘플 정보는 기본으로 접혀 있어요: 머리줄로 가서 Enter로 펴요
+  const samples = page.getByRole('button', { name: /^샘플 정보/ });
+  await tabTo(page, samples, { label: '샘플 정보 펴기', max: 40 });
+  await page.keyboard.press('Enter');
+  await expect(samples).toHaveAttribute('aria-expanded', 'true');
   const adders = page.getByRole('button', { name: /가고 싶은 곳에 담기$/ });
   await expect(adders.first()).toBeVisible();
   for (let n = 0; n < 3; n += 1) {

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  timeDifferenceText,
+  zoneOffsetMinutes,
   addDays,
   addMinutes,
   addMonths,
@@ -401,5 +403,24 @@ describe('formatting', () => {
     expect(formatDuration(125)).toBe('2시간 5분');
     expect(formatDuration(-10)).toBe('0분');
     expect(formatDuration(59.6)).toBe('1시간');
+  });
+});
+
+describe('시차 (여행자 시간 ↔ 여행지 시간)', () => {
+  const winter = new Date('2026-12-14T12:00:00Z');
+  const summer = new Date('2026-07-14T12:00:00Z');
+  it('UTC 차이(분)', () => {
+    expect(zoneOffsetMinutes(winter, 'Asia/Seoul')).toBe(540);
+    expect(zoneOffsetMinutes(winter, 'Asia/Kolkata')).toBe(330);
+    expect(zoneOffsetMinutes(winter, 'America/New_York')).toBe(-300);
+  });
+  it('말로: 느려요·빨라요·분 단위·시차 없음, 서머타임은 그 날짜 기준', () => {
+    expect(timeDifferenceText('Asia/Seoul', 'Asia/Manila', winter)).toBe('한국보다 1시간 느려요');
+    expect(timeDifferenceText('Asia/Seoul', 'Asia/Tokyo', winter)).toBe('한국과 시차 없어요');
+    expect(timeDifferenceText('Asia/Seoul', 'Asia/Kolkata', winter)).toBe('한국보다 3시간 30분 느려요');
+    expect(timeDifferenceText('Asia/Seoul', 'Europe/Paris', winter)).toBe('한국보다 8시간 느려요');
+    expect(timeDifferenceText('Asia/Seoul', 'Europe/Paris', summer)).toBe('한국보다 7시간 느려요');
+    expect(timeDifferenceText('Asia/Seoul', 'Pacific/Auckland', winter)).toBe('한국보다 4시간 빨라요');
+    expect(timeDifferenceText('Etc/GMT-3', 'Asia/Seoul', winter)).toBe('내 시간보다 6시간 빨라요');
   });
 });

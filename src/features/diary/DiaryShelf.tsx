@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { Camera, ChevronDown, Compass, ImagePlus, NotebookPen, PenLine, Plus, Search, X } from 'lucide-react';
 import { usePhotos } from '@/data/hooks';
 import { formatDayNumber, formatRange } from '@/domain/date';
-import { planVsActual, planVsActualLabel, tripCoverRef, tripDayNumber } from '@/domain/trip';
+import { planVsActual, planVsActualLabel, shelfCoverRef, tripDayNumber } from '@/domain/trip';
 import type { PhotoMeta, Trip } from '@/domain/types';
 import { Button, Card, Chip, Cover, EmptyState, Icon, IconButton, LinkButton, PageHeader, cx } from '@/ui';
 import { useTripActions } from '@/features/trips/actions';
@@ -15,9 +15,9 @@ import styles from './shelf.module.css';
 /** 책 표지 카드의 사진 너비: 모바일 2열, 데스크톱 약 220px */
 const COVER_SIZES = '(max-width: 767px) calc(50vw - 30px), 240px';
 
-type Tone = 'tidy' | 'complete' | 'archived';
+type Tone = 'upcoming' | 'tidy' | 'complete' | 'archived';
 
-const CTA: Record<Tone, string> = { tidy: '이어서 쓰기', complete: '다시 보기', archived: '열어 보기' };
+const CTA: Record<Tone, string> = { upcoming: '열기', tidy: '이어서 쓰기', complete: '다시 보기', archived: '열어 보기' };
 
 function rangeText(entry: ShelfEntry): string {
   const year = entry.trip.startDate.slice(0, 4);
@@ -63,11 +63,13 @@ function ShelfCard({ entry, photos, tone, priority, onArchive, onRemove }: { ent
   const { trip } = entry;
   // "계획 N곳 · 다녀옴 M곳" (PRD AC-ID1-3): 지난 여행 카드는 이제 책장에 있어요
   const plan = useMemo(() => planVsActualLabel(planVsActual(trip, photos)), [trip, photos]);
+  // 사진이 있으면 책장을 열 때마다 그중 한 장을 표지로 (고른 표지가 있으면 그대로)
+  const [roll] = useState(Math.random);
   return (
     <li className={styles.item}>
       <Link to={`/diary?trip=${trip.id}`} className={cx(styles.book, styles[`tone_${tone}`])}>
         <div className={styles.bookCover}>
-          <Cover src={tripCoverRef(trip, photos)} seed={trip.name} className={styles.coverImg} sizes={priority ? BANNER_SIZES : COVER_SIZES} priority={priority} />
+          <Cover src={shelfCoverRef(trip, photos, roll)} seed={trip.name} className={styles.coverImg} sizes={priority ? BANNER_SIZES : COVER_SIZES} priority={priority} />
           <div className={styles.coverScrim} aria-hidden="true" />
           {/* 링크 이름이 여행 이름으로 시작하도록 글을 칩보다 먼저 둬요 (칩은 위치로 위에 떠요) */}
           <div className={styles.coverText}>
@@ -106,10 +108,11 @@ function OngoingCard({ entry, photos, priority }: { entry: ShelfEntry; photos: r
   const { trip } = entry;
   const day = tripDayNumber(trip, entry.today);
   const titleId = useId();
+  const [roll] = useState(Math.random);
   return (
     <article className={styles.hero} aria-labelledby={titleId}>
       <Link to={`/diary?trip=${trip.id}`} className={styles.heroCover} tabIndex={-1} aria-hidden="true">
-        <Cover src={tripCoverRef(trip, photos)} seed={trip.name} className={styles.coverImg} sizes={BANNER_SIZES} priority={priority} />
+        <Cover src={shelfCoverRef(trip, photos, roll)} seed={trip.name} className={styles.coverImg} sizes={BANNER_SIZES} priority={priority} />
       </Link>
       <div className={styles.heroBody}>
         <div className={styles.heroChips}>
@@ -272,7 +275,7 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
           </p>
         </div>
       ) : null}
-      {lived === 0 && !searching ? <StartCard hasTrips={trips.length > 0} hasUpcoming={full.upcoming.length > 0} /> : null}
+      {lived === 0 && full.upcoming.length === 0 && !searching ? <StartCard hasTrips={trips.length > 0} hasUpcoming={false} /> : null}
       {searching && found === 0 ? (
         <Card className={styles.start} label="검색 결과">
           <EmptyState icon={Search} title="찾는 다이어리가 보이지 않아요" body="다른 이름이나 도시로 찾아보세요. 떠나기 전 여행은 내 여행에서 찾을 수 있어요." actions={<Button onClick={() => setText('')}>검색 지우기</Button>} />
@@ -290,6 +293,8 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
           </div>
         </Card>
       ) : null}
+      {/* 떠나기 전 여행도 만들자마자 다이어리를 열어 항공편·준비물·기대되는 점을 적어요 (여행 중 다음 칸) */}
+      {full.upcoming.length > 0 && !searching ? <Shelf id="shelf-upcoming" title="떠나기 전" entries={full.upcoming} photos={photos} tone="upcoming" priorityId={priorityId} {...card} /> : null}
       {shelf.tidy.length > 0 ? <Shelf id="shelf-tidy" title="정리할 여행" entries={shelf.tidy} photos={photos} tone="tidy" priorityId={priorityId} {...card} /> : null}
       {shelf.complete.length > 0 ? <Shelf id="shelf-complete" title="완성한 다이어리" entries={shelf.complete} photos={photos} tone="complete" priorityId={priorityId} {...card} /> : null}
       {shelf.archived.length > 0 ? (

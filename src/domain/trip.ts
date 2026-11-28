@@ -430,3 +430,14 @@ export function firstPhotoCover(tripId: string, photos: readonly PhotoMeta[]): s
 export function tripCoverRef(trip: Pick<Trip, 'id' | 'cover'>, photos: readonly PhotoMeta[]): string | undefined {
   return trip.cover ?? firstPhotoCover(trip.id, photos);
 }
+
+/**
+ * 다이어리 책장 표지: 고른 표지(`trip.cover`)가 있으면 그대로, 없으면 이 여행 사진 가운데 한 장을 roll(0 이상 1 미만)로 골라요.
+ * 화면이 roll을 열 때마다 새로 정해서 책장을 열 때마다 표지가 바뀌어요. 사진이 없으면 undefined(생성 그림).
+ */
+export function shelfCoverRef(trip: Pick<Trip, 'id' | 'cover'>, photos: readonly PhotoMeta[], roll: number): string | undefined {
+  if (trip.cover) return trip.cover;
+  const mine = photos.filter((photo) => photo.tripId === trip.id).sort((a, b) => a.id.localeCompare(b.id));
+  const pick = mine[Math.min(mine.length - 1, Math.max(0, Math.floor(roll * mine.length)))];
+  return pick ? `photo:${pick.id}` : undefined;
+}

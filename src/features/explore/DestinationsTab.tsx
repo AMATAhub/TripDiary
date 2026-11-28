@@ -14,7 +14,17 @@ function normalize(text: string): string {
   return text.normalize('NFKC').toLocaleLowerCase('ko-KR');
 }
 
-function matches(pick: MonthlyPick, query: string): boolean {
+interface Filters {
+  categories: readonly string[];
+  days: readonly number[];
+}
+
+const NO_FILTERS: Filters = { categories: [], days: [] };
+
+/** 카테고리와 추천일 수를 둘 다 고르면 둘 다 맞아야 해요. 한 메뉴 안에서 여러 개를 고르면 그중 하나만 맞아도 돼요. */
+function matches(pick: MonthlyPick, query: string, filters: Filters = NO_FILTERS): boolean {
+  if (filters.categories.length > 0 && !pick.tags.some((tag) => filters.categories.includes(tag))) return false;
+  if (filters.days.length > 0 && !filters.days.includes(pick.days)) return false;
   if (!query) return true;
   return normalize([pick.city, pick.nameEn, pick.country, pick.highlight, ...pick.tags].join(' ')).includes(query);
 }
@@ -146,8 +156,12 @@ function reasonFor(pick: MonthlyPick, key: ScoreKey): string {
       const note = pick.weather.note ? ` · ${pick.weather.note}` : '';
       return `낮 최고 ${highC}°C / 밤 최저 ${lowC}°C${rain}${note} (월평균, ${pick.weather.source})`;
     }
-    case 'season':
-      return highlightText(pick);
+    case 'season': {
+      const parts = pick.seasonParts;
+      const local = pick.localEvents && pick.localEvents.length > 0 ? ` · 숨은 지역 축제: ${pick.localEvents.join(', ')}` : '';
+      const breakdown = parts ? ` (기본 ${parts.base} · 연중 볼거리 +${parts.sights} · 그 달 인기 +${parts.popularity} · 대표 행사·제철 +${parts.events} · 지역 축제 +${parts.local})` : '';
+      return `${highlightText(pick)}${local}${breakdown}`;
+    }
     case 'crowd':
       return pick.crowdNotes && pick.crowdNotes.length > 0 ? `감점·가점: ${pick.crowdNotes.join(', ')}` : '연휴·성수기와 겹치지 않는 달이에요';
     case 'cost':
@@ -373,7 +387,7 @@ function PickDetail({ pick }: { pick: MonthlyPick }) {
         </div>
       ) : null}
       <p className={styles.footnote}>
-        <strong>점수 기준</strong> 안전 25 · 날씨 25 · 시기 볼거리 20 · 혼잡·가격 15 · 평균 여행경비 15, 합계 100점이에요. 참고 정보라서 떠나기 전에 여행경보(기준일 {pick.safety.asOf})와 날씨, 요금을 다시 확인해 주세요.
+        <strong>점수 기준</strong> 안전 {SCORE_MAX.safety} · 날씨 {SCORE_MAX.weather} · 시기 볼거리 {SCORE_MAX.season} · 혼잡·가격 {SCORE_MAX.crowd} · 평균 여행경비 {SCORE_MAX.cost}, 합계 100점이에요. 참고 정보라서 떠나기 전에 여행경보(기준일 {pick.safety.asOf})와 날씨, 요금을 다시 확인해 주세요.
         {pick.fixture ? ' 지금 보이는 값은 예시예요.' : ''}
       </p>
       <LinkButton to={`/trips/new?city=${encodeURIComponent(planCity(pick.city))}`} variant="primary" block>
@@ -400,7 +414,9 @@ function useAllCandidates(enabled: boolean, month: number | null): CandidatePick
 }
 
 /** 여행지 탭: 달을 고르면 그 달의 추천 TOP 10을 100점 만점 점수순으로 보여 줘요. 카드를 열면 점수 근거를 대화상자로 보여 줘요. */
-export function DestinationsTab() {
+export function DestinationsTab({ categories = [], days = [], onClearFilters }: { categories?: readonly string[]; days?: readonly number[]; onClearFilters?: () => void }) {
+  const filters = useMemo<Filters>(() => ({ categories, days }), [categories, days]);
+  const filterText = [categories.join('·'), days.map((day) => `${day}일`).join('·')].filter(Boolean).join(' · ');
   const now = useNow();
   const currentMonth = parseDate(dateInTimeZone(now, deviceTimeZone())).m;
   const [month, setMonth] = useState<number | null>(currentMonth);
@@ -408,15 +424,16 @@ export function DestinationsTab() {
   const [selected, setSelected] = useState<MonthlyPick | null>(null);
   const normalized = normalize(query.trim());
   const base = useMemo(() => (month === null ? bestPerCity() : picksForMonth(month)), [month]);
-  const list = base.filter((pick) => matches(pick, normalized));
+  const list = base.filter((pick) => matches(pick, normalized, filters));
   const sourceCount = new Set(list.flatMap((pick) => pick.sources.map((source) => source.url))).size;
-  const all = useAllCandidates(normalized.length > 0, month);
+  const filtering = normalized.length > 0 || filterText.length > 0;
+  const all = useAllCandidates(filtering, month);
   const outside = useMemo(() => {
-    if (!normalized || all.length === 0) return [];
+    if (!filtering || all.length === 0) return [];
     const listed = new Set(list.map((pick) => pick.city));
     const pool = month === null ? bestPerCity(all) : all.filter((pick) => pick.month === month);
-    return (pool as CandidatePick[]).filter((pick) => !listed.has(pick.city) && matches(pick, normalized)).sort((a, b) => b.total - a.total);
-  }, [all, list, month, normalized]);
+    return (pool as CandidatePick[]).filter((pick) => !listed.has(pick.city) && matches(pick, normalized, filters)).sort((a, b) => b.total - a.total);
+  }, [all, list, month, normalized, filters, filtering]);
   const noData = month !== null && base.length === 0;
 
   return (
@@ -441,12 +458,15 @@ export function DestinationsTab() {
         <div className={styles.sectionHead}>
           <h2 className={styles.sectionTitle} id="dest-title">
             {month === null ? '도시별 최고 점수 순위' : `${month}월 추천 TOP 10`}
+            {filterText ? ` · ${filterText}` : ''}
           </h2>
           <span className={styles.sectionCount}>
             {list.length}곳 · 참고 정보 · 출처 {sourceCount}개
           </span>
         </div>
-        {list.length === 0 ? (
+        {list.length === 0 && outside.length > 0 ? (
+          <p className={styles.reason}>{month === null ? '순위 안에는' : `${month}월 TOP 10 안에는`} 조건에 맞는 곳이 없어요. 아래에서 같은 기준으로 매긴 다른 여행지를 볼 수 있어요.</p>
+        ) : list.length === 0 ? (
           <Card>
             <EmptyState
               icon={Search}
@@ -458,6 +478,7 @@ export function DestinationsTab() {
                     onClick={() => {
                       setMonth(null);
                       setQuery('');
+                      onClearFilters?.();
                     }}
                   >
                     조건 지우기
@@ -483,7 +504,9 @@ export function DestinationsTab() {
             <h2 className={styles.sectionTitle} id="dest-outside-title">
               {month === null ? '순위 밖 여행지' : `${month}월 TOP 10 밖 여행지`}
             </h2>
-            <span className={styles.sectionCount}>검색한 도시 {outside.length}곳 · 같은 기준으로 매긴 점수예요</span>
+            <span className={styles.sectionCount}>
+              {normalized ? '검색한' : '조건에 맞는'} 도시 {outside.length}곳 · 같은 기준으로 매긴 점수예요
+            </span>
           </div>
           <ol className={styles.picks}>
             {outside.map((pick) => (

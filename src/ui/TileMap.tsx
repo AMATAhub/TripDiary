@@ -6,16 +6,20 @@
  * - 키보드·화면 낭독기 사용자를 위해 같은 장소를 목록으로도 제공해요.
  * Leaflet CSS는 이 지연 로딩 조각 안에서만 불러와요.
  */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { List, MapPin, RotateCw, X } from 'lucide-react';
 import { getFaults, subscribeFaults } from '@/debug/faults';
+import { hasGoogleMaps } from '@/platform/googleMaps';
 import { getTileConfig } from '@/platform/mapTiles';
 import { MAP_HINT_TEXT } from './mapGestures';
 import { cx, Icon } from './primitives';
 import { MARKER_GAP, spreadPoints } from './spreadPoints';
 import styles from './TileMap.module.css';
+
+/** 구글 지도 보기는 키가 있을 때만 받아요 */
+const GoogleMapView = lazy(() => import('./GoogleMapView'));
 
 export interface TileMapPoint {
   id: string;
@@ -31,9 +35,14 @@ export interface TileMapProps {
   route?: boolean;
   selectedId?: string;
   onSelect?: (id: string) => void;
+  /** 잠깐 보여 줄 위치(아직 담지 않은 후보 등). 점선 테두리 마커로 표시하고 그곳으로 확대해요. */
+  focus?: TileMapPoint;
   className?: string;
   ariaLabel: string;
 }
+
+/** 후보 위치를 보여 줄 때의 확대 단계 (업체·건물이 보이는 정도) */
+const FOCUS_ZOOM = 16;
 
 type FailReason = 'tile' | 'offline' | 'fault';
 
@@ -67,7 +76,7 @@ function useOnline(): boolean {
 
 // ───────────────────────── Leaflet ─────────────────────────
 
-function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileMapProps, 'className' | 'ariaLabel'> & { onFail: () => void }) {
+function LeafletView({ points, route, selectedId, onSelect, focus, onFail }: Omit<TileMapProps, 'className' | 'ariaLabel'> & { onFail: () => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
@@ -212,8 +221,31 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pointKey·visualKey가 points의 변화를 대표해요 (spreadMarkers는 안정적)
   }, [pointKey, visualKey, route]);
 
-  // 보이는 범위 맞추기 (장소 목록이 바뀔 때만)
+  // 후보 위치: 점선 마커 하나를 따로 두고 그곳으로 확대해요. 닫으면 지우고 담은 장소 범위로 돌아가요.
+  const focusKey = focus ? `${focus.id}:${focus.lat},${focus.lng}` : '';
+  const focusLayerRef = useRef<L.LayerGroup | null>(null);
+  const hadFocus = useRef(false);
   useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    focusLayerRef.current?.remove();
+    focusLayerRef.current = null;
+    if (!focus) {
+      if (hadFocus.current) fitPoints();
+      hadFocus.current = false;
+      return;
+    }
+    hadFocus.current = true;
+    const element = document.createElement('span');
+    element.className = cx(styles.marker, styles.markerFocus);
+    const icon = L.divIcon({ html: element, className: styles.markerHost, iconSize: [HOST_SIZE, HOST_SIZE], iconAnchor: [HOST_SIZE / 2, HOST_SIZE / 2] });
+    focusLayerRef.current = L.layerGroup([L.marker([focus.lat, focus.lng], { icon, title: `${focus.name} (대략 위치)`, keyboard: false, zIndexOffset: 2000 })]).addTo(map);
+    map.setView([focus.lat, focus.lng], FOCUS_ZOOM, { animate: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- focusKey가 focus를 대표해요
+  }, [focusKey]);
+
+  // 보이는 범위 맞추기 (장소 목록이 바뀔 때만)
+  const fitPoints = () => {
     const map = mapRef.current;
     if (!map) return;
     if (points.length === 0) {
@@ -225,6 +257,10 @@ function LeafletView({ points, route, selectedId, onSelect, onFail }: Omit<TileM
       map.fitBounds(L.latLngBounds(points.map((point) => [point.lat, point.lng] as [number, number])), { padding: [48, 48], maxZoom: 16 });
     }
     spreadMarkers();
+  };
+  useEffect(() => {
+    // 후보를 보고 있는 동안에는 범위를 다시 맞추지 않아요(담으면 목록이 바뀌어도 그 자리에 머물러요)
+    if (!hadFocus.current) fitPoints();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 선택이 바뀔 때는 범위를 다시 맞추지 않아요
   }, [pointKey]);
 
@@ -334,7 +370,7 @@ function VectorView({ points, route, selectedId, onSelect, label, topInset = 0 }
 
 // ───────────────────────── 겉 ─────────────────────────
 
-export default function TileMap({ points, route, selectedId, onSelect, className, ariaLabel }: TileMapProps) {
+export default function TileMap({ points, route, selectedId, onSelect, focus, className, ariaLabel }: TileMapProps) {
   const faults = useSyncExternalStore(subscribeFaults, getFaults, getFaults);
   const online = useOnline();
   const [tileFailed, setTileFailed] = useState(false);
@@ -344,6 +380,10 @@ export default function TileMap({ points, route, selectedId, onSelect, className
   const config = useMemo(() => getTileConfig(), []);
   const reason: FailReason | null = faults.tileFail ? 'fault' : !online ? 'offline' : tileFailed ? 'tile' : null;
   const handleFail = useCallback(() => setTileFailed(true), []);
+  // 구글 지도 키가 있으면 구글 지도, 불러오기 실패·키 거부면 이번 실행 동안 무료 지도(OSM)로 돌아가요
+  const [googleFailed, setGoogleFailed] = useState(false);
+  const handleGoogleFail = useCallback(() => setGoogleFailed(true), []);
+  const useGoogle = hasGoogleMaps() && !googleFailed;
   const retry = () => {
     setTileFailed(false);
     setAttempt((value) => value + 1);
@@ -353,11 +393,15 @@ export default function TileMap({ points, route, selectedId, onSelect, className
     <div className={cx(styles.root, className)} role="region" aria-label={ariaLabel}>
       <div className={styles.canvas} aria-hidden={listOpen ? true : undefined}>
         {reason ? (
-          <VectorView points={points} route={route} selectedId={selectedId} onSelect={onSelect} label={`${ariaLabel} (배경 지도 없이 위치만 표시)`} topInset={reason === 'tile' ? 120 : 96} />
+          <VectorView points={focus && !route ? [...points, { ...focus, tone: 'pink', label: '' }] : points} route={route} selectedId={focus?.id ?? selectedId} onSelect={onSelect} label={`${ariaLabel} (배경 지도 없이 위치만 표시)`} topInset={reason === 'tile' ? 120 : 96} />
+        ) : useGoogle ? (
+          <Suspense fallback={null}>
+            <GoogleMapView points={points} route={route} selectedId={selectedId} onSelect={onSelect} focus={focus} onFail={handleGoogleFail} markerText={markerText} toneClass={toneClass} />
+          </Suspense>
         ) : (
-          <LeafletView key={attempt} points={points} route={route} selectedId={selectedId} onSelect={onSelect} onFail={handleFail} />
+          <LeafletView key={attempt} points={points} route={route} selectedId={selectedId} onSelect={onSelect} focus={focus} onFail={handleFail} />
         )}
-        {points.length === 0 ? (
+        {points.length === 0 && !focus ? (
           <p className={styles.emptyNote}>
             <Icon icon={MapPin} size={14} />
             좌표가 있는 장소를 담으면 지도에 표시돼요
@@ -405,6 +449,8 @@ export default function TileMap({ points, route, selectedId, onSelect, className
       <p className={styles.attribution}>
         {reason ? (
           '배경 지도 없이 위치만 표시 · 점선은 개략 연결선'
+        ) : useGoogle ? (
+          route ? '점선은 개략 연결선' : null
         ) : (
           <>
             <a href={config.attributionUrl} target="_blank" rel="noopener noreferrer">

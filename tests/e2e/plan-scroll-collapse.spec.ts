@@ -73,7 +73,7 @@ test.describe('계획: 날짜별 일정 접기', () => {
     await open(page);
     await toggle(page, '11월 30일', '접기').click();
     await expect(toggle(page, '11월 30일', '펴기')).toBeVisible();
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
     const card = page.locator('#place-p5');
     await card.getByLabel('아사쿠사 넣을 날짜').selectOption('2026-11-30');
     await card.getByRole('button', { name: '일정에 넣기' }).click();
@@ -98,7 +98,7 @@ test.describe('계획: 담은 장소 스크롤', () => {
   test('목록이 자체 스크롤 영역이고, 끝의 장소도 키보드로 닿고 일정에 넣을 수 있어요', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page);
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
     const list = page.getByRole('list', { name: '담은 장소', exact: true });
     await expect(list).toBeVisible();
     const sizes = await list.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight, overflowY: getComputedStyle(el).overflowY }));
@@ -116,12 +116,12 @@ test.describe('계획: 담은 장소 스크롤', () => {
     // 폰(≤767px)에서는 목록이 페이지와 함께 늘어나서 안쪽 스크롤이 없어요(r55-fixes.spec.ts)
     await page.setViewportSize({ width: 1024, height: 800 });
     await open(page);
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
     const list = page.getByRole('list', { name: '담은 장소', exact: true });
     await list.evaluate((el) => el.scrollTo(0, 300));
     await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(300);
     await page.getByRole('tab', { name: /날짜별 일정/ }).click();
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
     await expect.poll(() => page.getByRole('list', { name: '담은 장소', exact: true }).evaluate((el) => el.scrollTop)).toBe(300);
   });
 });
@@ -129,7 +129,7 @@ test.describe('계획: 담은 장소 스크롤', () => {
 test.describe('앱 전체 스크롤바', () => {
   test('얇은 스크롤바 토큰이 담은 장소 목록에 적용돼요', async ({ page }) => {
     await open(page);
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
     const styles = await page.getByRole('list', { name: '담은 장소', exact: true }).evaluate((el) => {
       const cs = getComputedStyle(el);
       return { width: cs.scrollbarWidth, color: cs.scrollbarColor };
@@ -144,7 +144,7 @@ test.describe('앱 전체 스크롤바', () => {
       await open(page);
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
       await toggle(page, '11월 28일', '접기').click();
-      for (const tab of [/날짜별 일정/, /가고 싶은 곳/]) {
+      for (const tab of [/날짜별 일정/, /일정 만들기/]) {
         await page.getByRole('tab', { name: tab }).click();
         const results = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'] }).exclude('[data-debug-root]').analyze();
         expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target.join(' ')) }))).toEqual([]);

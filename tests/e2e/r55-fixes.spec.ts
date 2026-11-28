@@ -1,10 +1,9 @@
 /**
  * 5.5회차 재진단 수정: 담은 장소 날짜 선택 · 홈 다음 여행 카드(768~1199) · 폰 목록 스크롤 · 날짜 칩 가장자리 ·
- * 현지인에게 보여 주기 가운데 정렬 · 사진 슬라이드 연타 · 설정 판 모서리 · 지도 확대 서체 · 로고 누름 영역 · 여행 이름 서체.
+ * 현지인에게 보여 주기 가운데 정렬 · 지도 확대 서체 · 로고 누름 영역 · 여행 이름 서체.
  */
 import type { Page } from '@playwright/test';
 import { expect, openWith, test } from './fixtures';
-import { addReelPhotos, photoCard, reelPosition } from './home-helpers';
 import { type PlaceSeed, type TripSeed, openWithTrips } from './prd-helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -14,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 async function openParisPlaces(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: 844 });
   await openWith(page, 4, '/plan?trip=demo-paris');
-  await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+  await page.getByRole('tab', { name: /일정 만들기/ }).click();
   await expect(page.getByRole('list', { name: '담은 장소', exact: true })).toBeVisible();
 }
 
@@ -70,7 +69,8 @@ test.describe('홈: 다음 여행 카드 (768~1199)', () => {
       expect(avatars.length).toBeGreaterThan(0);
       for (const w of avatars) expect(w, '아바타 너비').toBeGreaterThanOrEqual(27.5);
       const result = await card.evaluate((node) => {
-        const tags = node.querySelector('a')?.parentElement;
+        // 장소 칩 묶음 (여행 이름도 링크라서 첫 링크가 아니라 칩 묶음을 찾아요)
+        const tags = node.querySelector('[class*="tags"]');
         if (!tags) return null;
         const area = tags.getBoundingClientRect();
         const chips = [...tags.children].map((chip) => chip.getBoundingClientRect());
@@ -85,49 +85,12 @@ test.describe('홈: 다음 여행 카드 (768~1199)', () => {
   }
 });
 
-test.describe('홈: 사진 카드', () => {
-  async function openWithPhotos(page: Page): Promise<void> {
-    await openWith(page, 4);
-    await addReelPhotos(page);
-    await page.reload();
-    await expect(reelPosition(page)).toContainText('1 / 5');
-    await page.mouse.move(0, 0);
-  }
-
-  test('넘어가는 중에 이전·다음을 눌러도 누른 만큼 넘어가요', async ({ page }) => {
-    await openWithPhotos(page);
-    const card = photoCard(page);
-    const next = card.getByRole('button', { name: '다음 사진' });
-    await next.click();
-    await next.click();
-    await next.click();
-    await expect(reelPosition(page)).toContainText('4 / 5');
-    await card.getByRole('button', { name: '이전 사진' }).click();
-    await card.getByRole('button', { name: '이전 사진' }).click();
-    await expect(reelPosition(page)).toContainText('2 / 5');
-  });
-
-  test('설정 판이 사진 칸을 가장자리까지 덮어요(모서리로 사진이 비치지 않아요)', async ({ page }) => {
-    await openWithPhotos(page);
-    const card = photoCard(page);
-    await card.getByRole('button', { name: '사진 보기 설정' }).click();
-    const panel = card.getByRole('group', { name: '사진 보기 설정' });
-    await expect(panel).toBeVisible();
-    const boxes = await panel.evaluate((node) => {
-      const stage = node.parentElement!.getBoundingClientRect();
-      const rect = node.getBoundingClientRect();
-      return { left: rect.left - stage.left, top: rect.top - stage.top, right: stage.right - rect.right, bottom: stage.bottom - rect.bottom };
-    });
-    for (const [side, gap] of Object.entries(boxes)) expect(gap, side).toBeLessThanOrEqual(-0.5);
-  });
-});
-
 test.describe('계획: 현지인에게 보여 주기', () => {
   test('번역문이 가로·세로 가운데에 놓여요', async ({ page }) => {
     const place = { id: 'fushimi', name: '후시미 이나리 신사', lat: 34.9671, lng: 135.7727 } as PlaceSeed;
     const seed: TripSeed = { id: 'plan-tr', name: '교토 번역', startDate: '2026-12-10', endDate: '2026-12-12', timezone: 'Asia/Tokyo', destinations: [{ city: '교토', country: '일본', countryCode: '392', lat: 35.01, lng: 135.77 }], places: [place], schedule: [] };
     await openWithTrips(page, [seed], '/plan?trip=plan-tr');
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
     const card = page.locator('li[id="place-fushimi"]');
     await card.getByRole('button', { name: '후시미 이나리 신사 자세히' }).click();
     await card.getByRole('button', { name: '후시미 이나리 신사 이름을 일본어로' }).click();

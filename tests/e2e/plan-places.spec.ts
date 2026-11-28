@@ -28,7 +28,7 @@ const card = (page: import('@playwright/test').Page, name: string) => page.locat
 test.describe('계획: 이미 일정에 있는 장소', () => {
   test('일정에 있는 장소는 위치를 보여 주고 옮기기·한 번 더 넣기를 나눠요. 없는 장소는 일정에 넣기', async ({ page }) => {
     await openWithTrips(page, [trip()], '/plan?trip=plan-p4');
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
     const scheduled = card(page, '센소지');
     await expect(scheduled.getByText('이미 일정에 있어요: 12/10 09:00')).toBeVisible();
     await expect(scheduled.getByRole('button', { name: '일정에 넣기' })).toHaveCount(0);
@@ -45,7 +45,7 @@ test.describe('계획: 이미 일정에 있는 장소', () => {
 
   test('한 번 더 넣기는 같은 장소를 하나 더 만들고 "외 n"으로 보여 줘요', async ({ page }) => {
     await openWithTrips(page, [trip()], '/plan?trip=plan-p4');
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
     const scheduled = card(page, '센소지');
     await scheduled.getByLabel('센소지 넣을 날짜').selectOption('2026-12-12');
     await scheduled.getByRole('button', { name: /센소지 .*한 번 더 넣기/ }).click();

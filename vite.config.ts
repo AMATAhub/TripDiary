@@ -1,8 +1,9 @@
 import { defineConfig } from 'vitest/config';
-import { type Plugin, build as viteBuild } from 'vite';
+import { type Connect, type Plugin, build as viteBuild, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { flightResponseHeaders, handleFlightRequest } from './src/platform/flightData';
 
 const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
@@ -92,8 +93,37 @@ function bootPreload(): Plugin {
   };
 }
 
+/**
+ * 개발·미리보기 서버에서도 `/api/flight`(항공편 조회)가 동작하게 해요. 배포에서는 api/flight.ts 서버 함수가 맡아요.
+ * 키는 서버 쪽에서만 읽어요: `.env.local`의 `FLIGHT_API_KEY`(예전 이름 `VITE_FLIGHT_API_KEY`도 읽어요). 브라우저 코드는 키를 몰라요.
+ */
+function flightApi(): Plugin {
+  let key: string | undefined;
+  const handle: Connect.NextHandleFunction = (req, res, next) => {
+    if (req.method !== 'GET') return next();
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    void handleFlightRequest(url.searchParams, key, (input, init) => fetch(input, init)).then((result) => {
+      res.statusCode = result.status;
+      for (const [name, value] of Object.entries(flightResponseHeaders(result.status))) res.setHeader(name, value);
+      res.end(JSON.stringify(result.body));
+    }, next);
+  };
+  return {
+    name: 'ttotteona-flight-api',
+    configResolved(config) {
+      const env = loadEnv(config.mode, config.root, '');
+      key = (process.env.FLIGHT_API_KEY ?? env.FLIGHT_API_KEY ?? env.VITE_FLIGHT_API_KEY ?? '').trim() || undefined;
+    },
+    configureServer(server) {
+      server.middlewares.use('/api/flight', handle);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/api/flight', handle);
+    },
+  };
+}
 export default defineConfig({
-  plugins: [react(), bootPreload()],
+  plugins: [react(), bootPreload(), flightApi()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: { host: true, port: 5173, allowedHosts: true, headers: securityHeaders },
   preview: { host: true, port: 4173, allowedHosts: true, headers: securityHeaders },

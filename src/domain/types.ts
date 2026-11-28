@@ -24,6 +24,11 @@ export const LIMITS = {
   photoNote: 300,
   maxTombstonesPerKind: 2000,
   maxReadNotifications: 300,
+  /** 준비물 한 줄 글자 수 · 여행 하나의 준비물 개수 · 저장해 둘 준비물 목록 수 */
+  packingItem: 80,
+  maxPackingItems: 200,
+  maxPackingTemplates: 5,
+  packingTemplateName: 30,
 } as const;
 
 const zDate = z.string().refine(isValidDate, '날짜 형식이 맞지 않아요');
@@ -158,6 +163,44 @@ export const companionSchema = z.object({
 });
 export type Companion = z.infer<typeof companionSchema>;
 
+/** 준비물 한 줄 (체크하면 done) */
+export const packingItemSchema = z.object({
+  id: zId,
+  text: z.string().trim().min(1).max(LIMITS.packingItem),
+  done: z.boolean().default(false),
+});
+export type PackingItem = z.infer<typeof packingItemSchema>;
+
+export const EXPENSE_CATEGORIES = ['교통', '숙박', '여행 준비', '식사', '카페·간식', '관광', '액티비티', '쇼핑', '기념품', '기타'] as const;
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+
+/** 경비 한 건. payer·split은 동행 이름(나 = '나'). split이 비어 있으면 여행에 함께 간 모두가 똑같이 나눠요. */
+export const expenseSchema = z.object({
+  id: zId,
+  title: z.string().trim().max(60).default(''),
+  amount: z.number().positive().max(10_000_000_000),
+  /** ISO 4217 통화 (KRW, JPY …) */
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  category: z.enum(EXPENSE_CATEGORIES).catch('기타'),
+  date: zDate,
+  time: zTime.optional(),
+  payer: z.string().trim().min(1).max(20).default('나'),
+  split: z.array(z.string().trim().min(1).max(20)).max(13).default([]),
+  memo: z.string().max(300).optional(),
+  createdAt: zIso,
+  updatedAt: zIso,
+});
+export type Expense = z.infer<typeof expenseSchema>;
+
+/** 저장해 두고 꺼내 쓰는 준비물 목록 (이 기기 설정, 최대 5개) */
+export const packingTemplateSchema = z.object({
+  id: zId,
+  name: z.string().trim().min(1).max(LIMITS.packingTemplateName),
+  items: z.array(z.string().trim().min(1).max(LIMITS.packingItem)).min(1).max(LIMITS.maxPackingItems),
+  updatedAt: zIso,
+});
+export type PackingTemplate = z.infer<typeof packingTemplateSchema>;
+
 export const tripSchema = z.object({
   id: zId,
   name: z.string().trim().min(1).max(LIMITS.tripName),
@@ -185,6 +228,12 @@ export const tripSchema = z.object({
   schedule: z.array(scheduleItemSchema).max(LIMITS.maxScheduleItems).default([]),
   visits: z.array(visitSchema).max(2000).default([]),
   notes: z.array(dayNoteSchema).max(LIMITS.maxTripDays).default([]),
+  /** 준비물 체크리스트(2026-11 추가, 선택). 없으면 빈 목록으로 봐요. 형식이 틀리면 버려요(여행 전체는 살려요). 공유 일정에는 들어가지 않아요. */
+  packing: z.array(packingItemSchema).max(LIMITS.maxPackingItems).optional().catch(undefined),
+  /** 경비(2026-11 추가, 선택). 형식이 틀리면 버려요(여행 전체는 살려요). 공유 일정에는 들어가지 않아요. */
+  expenses: z.array(expenseSchema).max(3000).optional().catch(undefined),
+  /** 경비 환율: 통화 1단위 = 몇 원 (사용자가 적은 값). 예: { JPY: 9.1 } */
+  expenseRates: z.record(z.string().regex(/^[A-Z]{3}$/), z.number().positive().max(1_000_000)).optional().catch(undefined),
   /** 지운 항목의 표식. 없거나 형식이 틀리면 표식 없음으로 봐요(여행 전체를 버리지 않아요). */
   deleted: tombstonesSchema.optional().catch(undefined),
   /** 저장할 때마다 1씩 올라가요. 탭·기기 사이 충돌 감지에 써요. */
@@ -290,6 +339,8 @@ export const preferencesSchema = z.object({
   homeLayout: homeLayoutSchema.optional().catch(undefined),
   /** 디스플레이 서체(고유명사). 없거나 모르는 값이면 기본(Gamja Flower). 이 기기의 선택이고, 앱 코드보다 먼저 읽도록 localStorage `ttotteona:display-font`에도 적어요. */
   displayFont: z.enum(['gamja', 'jua', 'body']).optional().catch(undefined),
+  /** 저장한 준비물 목록(최대 5개, 2026-11 추가). 형식이 틀리면 버려요(설정의 나머지는 살려요). */
+  packingTemplates: z.array(packingTemplateSchema).max(LIMITS.maxPackingTemplates).optional().catch(undefined),
   updatedAt: zIso.default('1970-01-01T00:00:00.000Z'),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;

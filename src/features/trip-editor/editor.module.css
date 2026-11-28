@@ -247,16 +247,33 @@
 .details {
   border-radius: var(--radius-media);
 }
+/* 눈에 잘 띄게 "다음" 버튼과 같은 분홍 알약 모양 (펼침 단추는 그대로 details/summary) */
 .summaryToggle {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--pink);
   font-size: 13px;
   font-weight: 700;
-  color: var(--ink);
+  color: var(--pink-btn-text);
   cursor: pointer;
   list-style: none;
+}
+.summaryToggle:hover {
+  filter: brightness(1.04);
+}
+.summaryToggle:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.summaryToggle .optional {
+  color: var(--pink-btn-text);
+  font-weight: 500;
+}
+.details[open] .summaryToggle {
+  margin-bottom: 4px;
 }
 .summaryToggle::-webkit-details-marker {
   display: none;

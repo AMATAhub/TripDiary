@@ -4,7 +4,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useAppState, useStore } from '@/data/hooks';
-import { demoTrips, sampleKyotoTrip } from '@/data/seed';
+import { demoTrips, sampleKyotoTrip, sampleOngoingTrip, samplePastTrip } from '@/data/seed';
 import { addDays, dateInTimeZone, deviceTimeZone, formatFullDate, formatTimeKo } from '@/domain/date';
 import { selectHome } from '@/domain/trip';
 import { SCHEMA_VERSION, type Trip } from '@/domain/types';
@@ -215,6 +215,10 @@ export default function DebugPanel() {
               </button>
               <button type="button" className={styles.btn} disabled={busy} onClick={() => void run('샘플 여행 넣기', () => store.importTrips([sampleKyotoTrip(today)], [], { overwrite: true }))}>
                 샘플 여행 넣기
+              </button>
+              {/* 다이어리 단계별 화면 확인용: 여행 중(다낭, 오늘이 2일 차) · 다녀온 후(타이베이, 3주 전) 샘플 */}
+              <button type="button" className={styles.btn} disabled={busy} onClick={() => void run('여행 중·다녀온 샘플 넣기', () => store.importTrips([sampleOngoingTrip(today), samplePastTrip(today)], [], { overwrite: true }))}>
+                여행 중·다녀온 샘플
               </button>
               <button
                 type="button"

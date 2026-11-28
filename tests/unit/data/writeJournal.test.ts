@@ -266,6 +266,34 @@ describe('다음 실행 때 넣기', () => {
     expect(storage.journalKeys()).toEqual([`${JOURNAL_PREFIX}A:trip:t1`]);
   });
 
+  it('시작할 때 아직 닫히는 중이던 탭이 닫히면(잠금이 풀리면) 열려 있는 탭이 그 탭의 기록을 바로 넣어요', async () => {
+    await seedTrips(makeTrip({ id: 't1', name: '처음' }));
+    const a = await openTab('A');
+    a.repo.frozen = true;
+    a.store.updateTrip('t1', (t) => ({ ...t, name: 'A가 닫기 직전에 고친 이름' }));
+    // A는 아직 잠금을 쥐고 있어요(닫히는 중) → B는 시작할 때 A의 기록을 건너뛰고, A의 잠금이 풀리길 기다려요
+    let releaseA: () => void = () => undefined;
+    const aClosed = new Promise<void>((resolve) => {
+      releaseA = resolve;
+    });
+    let aAlive = true;
+    const locks: TabLocks = {
+      hold: () => undefined,
+      held: async () => new Set(aAlive ? ['ttotteona:journal-tab:A', 'ttotteona:journal-tab:B'] : ['ttotteona:journal-tab:B']),
+      whenReleased: (name) => (name === 'ttotteona:journal-tab:A' ? aClosed : new Promise<void>(() => undefined)),
+      exclusive: (_name, task) => task(),
+    };
+    const b = await openTab('B', locks);
+    expect(b.store.getTrip('t1')?.name).toBe('처음');
+    expect(storage.journalKeys()).toEqual([`${JOURNAL_PREFIX}A:trip:t1`]);
+    // A가 닫혀요 → B가 다음 실행을 기다리지 않고 넣어요
+    aAlive = false;
+    releaseA();
+    await vi.waitFor(() => expect(b.store.getTrip('t1')?.name).toBe('A가 닫기 직전에 고친 이름'));
+    await vi.waitFor(() => expect(storage.journalKeys()).toEqual([]));
+    expect((await stored('t1'))?.name).toBe('A가 닫기 직전에 고친 이름');
+  });
+
   it('다른 탭이 나중에 저장한 여행을 덮지 않고 항목 단위로 합쳐요 (나중 이름·삭제 표식 유지, 내 메모 추가)', async () => {
     await seedTrips(makeTrip({ id: 't1', name: '처음', places: [makePlace('p1'), makePlace('p2')] }));
     setFakeNow(new Date('2026-11-10T00:00:00.000Z'));

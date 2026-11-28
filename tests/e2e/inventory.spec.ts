@@ -84,7 +84,7 @@ test.describe('계획 (F12·F15·F22)', () => {
 
   test('F15: 담은 장소의 머무는 시간·우선순위·예약을 고치고 지울 수 있어요 (지우기는 되돌리기)', async ({ page }) => {
     await openWith(page, 4, '/plan?trip=demo-paris');
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
     await page.getByRole('button', { name: '몽마르트르 자세히' }).click();
     const stay = page.getByLabel('머무는 시간').first();
     await stay.fill('120');

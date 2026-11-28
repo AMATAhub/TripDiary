@@ -117,7 +117,7 @@ test.describe('예전 주소는 다이어리로', () => {
     await expect(page).toHaveURL(/\/trips\?filter=upcoming/);
     await page.goto('/trips?trip=soon&debug=1');
     await debugReady(page);
-    await expect(tripCard(page, '겨울 교토').getByRole('button', { name: '겨울 교토 떠나기 전 준비' })).toHaveAttribute('aria-expanded', 'true');
+    await expect(tripCard(page, '겨울 교토').getByRole('link', { name: '겨울 교토 여행 수정' })).toBeVisible();
     await expect(page).toHaveURL(/\/trips\?trip=soon/);
   });
 });
@@ -134,6 +134,9 @@ test.describe('다이어리 책장: 지난 여행 관리', () => {
     await page.goto('/trips/tidy/edit?debug=1');
     await debugReady(page);
     await page.getByLabel('여행 이름').fill('가을 삿포로 산책');
+    // 여행 수정 2단계: 다음 → 여행 계획 → 변경 저장 (지난 여행이면 다이어리로 마무리)
+    await page.getByRole('button', { name: '다음', exact: true }).click();
+    await expect(page).toHaveURL(/\/plan\?trip=tidy&flow=edit/);
     await page.getByRole('button', { name: '변경 저장' }).click();
     await expect(page).toHaveURL(/\/diary\?trip=tidy/);
     await expect(page.getByRole('heading', { level: 1, name: '여행 다이어리' })).toBeVisible();

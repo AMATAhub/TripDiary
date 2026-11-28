@@ -1,9 +1,11 @@
-import { expect, openWith, test, waitPastLoad } from './fixtures';
+import { calendarTripChip, expect, openWith, test, waitPastLoad } from './fixtures';
+import { openWithTrips } from './prd-helpers';
 
-const CARDS = ['home-account', 'home-calendar', 'home-next', 'home-region', 'home-photos', 'home-map'] as const;
+// 홈 카드 5장 (사진 카드는 없앴어요)
+const CARDS = ['home-account', 'home-calendar', 'home-next', 'home-region', 'home-map'] as const;
 const card = (page: import('@playwright/test').Page, id: (typeof CARDS)[number]) => page.locator(`section[aria-labelledby="${id}"]`);
 
-/** 세계지도는 지도 칸이 화면 가까이 와야 불러와요(모바일은 사진 카드 아래라 스크롤해야 해요). 카드 머리 아이콘(svg)이 아니라 지도 svg를 기다려요. */
+/** 세계지도는 지도 칸이 화면 가까이 와야 불러와요(모바일은 아래쪽이라 스크롤해야 해요). 카드 머리 아이콘(svg)이 아니라 지도 svg를 기다려요. */
 async function waitForMap(page: import('@playwright/test').Page): Promise<void> {
   const map = page.locator('section[aria-labelledby="home-map"]');
   await map.scrollIntoViewIfNeeded();
@@ -11,7 +13,7 @@ async function waitForMap(page: import('@playwright/test').Page): Promise<void> 
 }
 
 test.describe('홈 (여행 4개)', () => {
-  test('카드 6장이 모두 보이고 1280×800·1440×900에서 스크롤이 0이에요', async ({ page }, testInfo) => {
+  test('카드 5장이 모두 보이고 1280×800·1440×900에서 스크롤이 0이에요', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile', '데스크톱 전용');
     for (const size of [
       { width: 1280, height: 800 },
@@ -20,6 +22,11 @@ test.describe('홈 (여행 4개)', () => {
       await page.setViewportSize(size);
       await openWith(page, 4);
       for (const id of CARDS) await expect(card(page, id), `${id} @${size.width}`).toBeVisible();
+      await expect(page.locator('section[aria-labelledby="home-photos"]')).toHaveCount(0);
+      // 캘린더는 두 줄 높이로 가운데를 차지해요 (한 줄 카드보다 두 배 넘게 높아요)
+      const calendarBox = (await card(page, 'home-calendar').boundingBox())!;
+      const nextBox = (await card(page, 'home-next').boundingBox())!;
+      expect(calendarBox.height, `캘린더 높이 @${size.width}`).toBeGreaterThan(nextBox.height * 2);
       await expect(card(page, 'home-region').getByRole('list', { name: '파리의 명소와 축제' }).getByRole('listitem')).toHaveCount(7);
       await waitForMap(page);
       const metrics = await page.evaluate(() => ({ scrollHeight: document.documentElement.scrollHeight, innerHeight: window.innerHeight, scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
@@ -49,10 +56,23 @@ test.describe('홈 (여행 4개)', () => {
     await expect(card(page, 'home-next').getByText(/D-/).first()).toBeVisible();
   });
 
+  test('다음 여행에 사진이 없으면(장소 없음·항공편만) 여행지 일정 샘플 사진을 넣고 "샘플 사진"이라고 알려요', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-11-27T03:00:00Z') });
+    await openWithTrips(page, [
+      { id: 'bohol-next', name: '보홀 여행', startDate: '2026-12-14', endDate: '2026-12-17', timezone: 'Asia/Manila', destinations: [{ city: '보홀', country: '필리핀', countryCode: '608', lat: 9.85, lng: 124.14 }], places: [], schedule: [] },
+    ]);
+    const media = card(page, 'home-next').locator('a[title^="보홀 여행 여행 계획 열기"]');
+    await expect(media.locator('img')).toHaveAttribute('src', /\/img\/places\/bohol-chocolate-hills\.jpg$/);
+    await expect(media).toContainText('초콜릿 힐');
+    await expect(media).toContainText('샘플 사진');
+    // 사진 출처(위키미디어 공용)를 함께 알려요
+    await expect(media).toHaveAttribute('title', /샘플 사진: .+위키미디어 공용/);
+  });
+
   test('캘린더 카드에 여행 칩이 올라와요', async ({ page }, testInfo) => {
     await openWith(page, 4);
     if (testInfo.project.name === 'mobile') await card(page, 'home-calendar').getByRole('button', { name: '달력 펼치기' }).click();
-    await expect(card(page, 'home-calendar').getByRole('link', { name: /파리 가을 산책/ })).toBeVisible();
+    await expect(await calendarTripChip(page, /파리 가을 산책/)).toBeVisible();
   });
 
   test('지난 여행 카드는 홈에 없어요 (지난 여행은 다이어리 책장에서)', async ({ page }) => {

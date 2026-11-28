@@ -8,6 +8,7 @@ import { tripToday } from '@/domain/trip';
 import { COMPANION_STYLES, TRIP_THEMES, type Trip, newId } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import { Button, Card, Chip, Cover, EmptyState, LinkButton, Note, PageHeader, SelectField, Skeleton, TextField, cx, useToast } from '@/ui';
+import { EditFlowBar, editFlowHref } from '@/features/shared/EditFlowBar';
 import { DestinationField } from './DestinationField';
 import { RangeCalendar } from './RangeCalendar';
 import {
@@ -207,8 +208,9 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     }
     finish();
     if (trip) {
-      toast.show({ message: '여행 설정을 저장했어요.' });
-      navigate(homeOf(parsed.trip) === '/diary' ? `/diary?trip=${parsed.trip.id}` : '/trips');
+      // 여행 수정 2단계: 1 시간 설정(여기) → 2 여행 계획 → 변경 저장
+      toast.show({ message: '시간 설정을 저장했어요. 이어서 여행 계획을 다듬어 볼까요?' });
+      navigate(editFlowHref(parsed.trip.id, 2));
     } else {
       // 다이어리 책장에서 왔으면(지난 여행 기록·사진으로 시작) 계획 대신 그 여행 다이어리로 이어가요
       const intent = params.get('intent');
@@ -262,6 +264,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   return (
     <div className={styles.page}>
       <PageHeader title={trip ? '여행 수정' : '여행 만들기'} sub={trip ? undefined : '여행지와 날짜만 정하면 돼요. 나머지는 나중에 바꿔도 괜찮아요.'} />
+      {trip ? <EditFlowBar tripId={trip.id} step={1} /> : null}
       <Card variant="strong" label={trip ? '여행 수정' : '여행 만들기'} className={styles.card}>
         <form className={styles.form} onSubmit={submit} onKeyDown={onFormKeyDown} noValidate>
           {restored ? (
@@ -425,7 +428,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
             ) : null}
             <Button onClick={cancel}>취소</Button>
             <Button variant="primary" type="submit" id={FIELD_ID.form} disabled={saving} icon={ArrowRight} className={cx(styles.submit)}>
-              {trip ? '변경 저장' : '여행 만들기'}
+              {trip ? '다음' : '여행 만들기'}
             </Button>
           </div>
         </form>

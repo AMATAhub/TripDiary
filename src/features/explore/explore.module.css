@@ -1,5 +1,120 @@
 .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 14px;
+}
+
+/* ───── 카테고리 메뉴 (탭 옆) ───── */
+.categoryWrap {
+  position: relative;
+}
+.categoryButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px 0 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--nav-track);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.categoryButton:hover,
+.categoryButton[aria-expanded='true'] {
+  color: var(--ink);
+}
+.categoryButtonOn {
+  font-weight: 700;
+  color: var(--ink);
+}
+.categorySummary {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--pink-ink);
+  color: var(--solid-card);
+  font-size: 12px;
+  font-weight: 700;
+}
+.categoryChevron {
+  transition: transform var(--dur-nav) var(--ease);
+}
+.categoryChevronOpen {
+  transform: rotate(180deg);
+}
+.categoryMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  min-width: 240px;
+  padding: 6px;
+  border-radius: var(--radius-field);
+  background: var(--solid-card);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-shell);
+}
+.categoryItem,
+.categoryClear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.categoryItem:hover,
+.categoryItem:focus-visible,
+.categoryClear:hover:not(:disabled),
+.categoryClear:focus-visible {
+  background: var(--nav-track);
+}
+.categoryItemOn {
+  font-weight: 700;
+}
+.categoryCheck {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--hairline-strong);
+  border-radius: 5px;
+}
+.categoryItemOn .categoryCheck {
+  border-color: var(--pink-ink);
+  background: var(--pink-ink);
+  color: var(--solid-card);
+}
+.categoryClear {
+  grid-column: 1 / -1;
+  justify-content: center;
+  margin-top: 2px;
+  border-top: 1px solid var(--hairline-strong);
+  border-radius: 0 0 10px 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.categoryClear:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .panel {
   display: grid;

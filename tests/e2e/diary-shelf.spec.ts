@@ -41,12 +41,13 @@ async function openShelf(page: Page, trips: TripSeed[] = SHELF, path = '/diary')
 const dayNav = (page: Page) => page.getByRole('navigation', { name: '여행 날짜 이동' });
 
 test.describe('내 다이어리 (책장)', () => {
-  test('칸 순서: 여행 중 → 정리할 여행 → 완성한 다이어리 → 보관한 여행(접힘), 떠나기 전 칸은 없어요. 진행률·사진·감상 수', async ({ page }) => {
+  test('칸 순서: 여행 중 → 떠나기 전 → 정리할 여행 → 완성한 다이어리 → 보관한 여행(접힘). 진행률·사진·감상 수', async ({ page }) => {
     await openShelf(page);
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: '내 다이어리' })).toBeVisible();
     await expect.poll(() => main.getByRole('heading', { level: 2 }).allInnerTexts()).toEqual([
       expect.stringMatching(/^여행 중/),
+      expect.stringMatching(/^떠나기 전\s*1/),
       expect.stringMatching(/^정리할 여행\s*1/),
       expect.stringMatching(/^완성한 다이어리\s*1/),
       expect.stringMatching(/^보관한 여행\s*1/),
@@ -67,10 +68,9 @@ test.describe('내 다이어리 (책장)', () => {
     await expect(live).toContainText('4일 중 1일 기록');
     await expect(live.getByRole('link', { name: '오늘 기록하기' })).toHaveAttribute('href', '/diary?trip=live&date=2026-11-15');
 
-    // 떠나기 전 칸과 예정 여행의 표지는 책장에 없어요 (내 여행에서 다뤄요)
-    await expect(main.getByRole('button', { name: /^떠나기 전/ })).toHaveCount(0);
-    await expect(main.getByText('미리 적기')).toHaveCount(0);
-    await expect(main.getByRole('link', { name: /^겨울 교토 다이어리/ })).toHaveCount(0);
+    // 떠나기 전 칸: 예정 여행 표지가 있고 "열기"로 다이어리를 바로 열어요
+    await expect(main.getByRole('link', { name: /^겨울 교토 다이어리/ })).toHaveAttribute('href', '/diary?trip=soon');
+    await expect(main.getByRole('link', { name: /^겨울 교토 다이어리/ })).toContainText('열기');
     // 보관은 접혀 있다가 펼쳐요
     const archived = main.getByRole('button', { name: /^보관한 여행/ });
     await expect(archived).toHaveAttribute('aria-expanded', 'false');
@@ -125,14 +125,12 @@ test.describe('내 다이어리 (책장)', () => {
     await expect(page.getByRole('combobox', { name: '다이어리 여행 선택' }).or(page.getByRole('region', { name: '기록 여행' })).first()).toBeVisible();
   });
 
-  test('예정 여행만 있으면 "여행이 시작되면 다이어리가 열려요" 안내와 내 여행 링크가 보여요 (책장 칸은 없어요)', async ({ page }) => {
+  test('예정 여행만 있어도 다이어리가 바로 열려요: "떠나기 전" 칸에 그 여행 표지가 있어요', async ({ page }) => {
     await openShelf(page, SHELF.filter((trip) => trip.id === 'soon'));
     const main = page.getByRole('main');
-    await expect(main.getByText('여행이 시작되면 다이어리가 열려요')).toBeVisible();
-    await expect(main.getByRole('link', { name: '내 여행에서 준비하기' })).toHaveAttribute('href', '/trips?filter=upcoming');
-    await expect(main.getByRole('link', { name: '사진으로 시작하기' })).toHaveAttribute('href', '/trips/new?intent=photos');
-    await expect(main.getByRole('button', { name: /^떠나기 전/ })).toHaveCount(0);
-    await expect(main.getByRole('link', { name: /^겨울 교토 다이어리/ })).toHaveCount(0);
+    await expect(main.getByText('여행이 시작되면 다이어리가 열려요')).toHaveCount(0);
+    await expect(main.getByRole('heading', { level: 2, name: /^떠나기 전/ })).toBeVisible();
+    await expect(main.getByRole('link', { name: /^겨울 교토 다이어리/ })).toHaveAttribute('href', '/diary?trip=soon');
   });
 
   for (const scheme of ['light', 'dark'] as const) {
@@ -188,7 +186,7 @@ test.describe('그날의 이야기', () => {
     await expect(rows.nth(4).getByText('계획 밖', { exact: true })).toBeVisible();
     await expect(page.getByText('가려던 여행', { exact: true })).toHaveCount(0);
     // 계획만 있는 줄도 지어내지 않아요: 사용자가 "다녀왔어요"를 눌러야 다녀옴
-    await expect(rows.nth(1).getByRole('button', { name: '메이지 신궁 다녀왔어요로 표시' })).toBeVisible();
+    await expect(rows.nth(1).getByRole('button', { name: '메이지 신궁 다녀왔어요' })).toBeVisible();
   });
 
   test('"계획과 비교"를 켜면 예전 두 칸 비교(가려던 여행 / 다녀온 여행)가 그대로 나오고, 이 기기에 기억돼요', async ({ page }) => {
@@ -211,21 +209,16 @@ test.describe('그날의 이야기', () => {
     await expect(page.getByRole('list', { name: '그날의 타임라인' })).toBeVisible();
   });
 
-  test('시작 전 여행 딥링크: 계획 대신 "여행이 시작되면 여기서 기록해요" 안내와 내 여행·계획 링크, 여행 고르기에는 시작한 여행만', async ({ page }) => {
+  test('시작 전 여행 딥링크: 다이어리가 열리고 배너에 D-day, 비행기 예약 일정·준비물 체크리스트, 여행 고르기에는 예정 여행도', async ({ page }) => {
     await openShelf(page, SHELF, '/diary?trip=soon&date=2026-12-20');
     await expect(page.getByRole('heading', { level: 1, name: '여행 다이어리' })).toBeVisible();
-    const card = page.getByRole('region', { name: '아직 시작하지 않은 여행' });
-    await expect(card.getByText('여행이 시작되면 여기서 기록해요')).toBeVisible();
-    await expect(card.getByRole('link', { name: '내 여행에서 준비하기' })).toHaveAttribute('href', '/trips?trip=soon');
-    await expect(card.getByRole('link', { name: '계획 보러 가기' })).toHaveAttribute('href', '/plan?trip=soon');
-    await expect(page.getByRole('region', { name: /^아직 떠나기 전/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '기대되는 점 미리 적어 두기' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '감상 쓰기' })).toHaveCount(0);
-    // 고르기 목록: 시작한 여행 + 지금 열어 둔 여행. 다른 예정 여행은 없어요
+    await expect(page.getByRole('region', { name: '겨울 교토' })).toContainText(/출발까지 \d+일 남았어요/);
+    await expect(page.getByRole('heading', { name: '비행기 예약 일정' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '준비물 체크리스트' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '감상 쓰기' })).toBeVisible();
     const picker = page.getByRole('combobox', { name: '다이어리 여행 선택' });
     await expect(picker).toHaveValue('soon');
-    await expect(picker.locator('option')).toHaveText([/겨울 교토/, /지금 오사카/, /가을 삿포로/, /여름 오키나와/, /보관한 부산/]);
     await picker.selectOption('tidy');
-    await expect(page.getByRole('combobox', { name: '다이어리 여행 선택' }).locator('option', { hasText: '겨울 교토' })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: '다이어리 여행 선택' }).locator('option', { hasText: '겨울 교토' })).toHaveCount(1);
   });
 });

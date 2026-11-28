@@ -54,13 +54,23 @@ function useLaneCapacity() {
   return { ref, lanes, width };
 }
 
-/** ② 캘린더: 기간 가로 타임라인(폭에 맞춰 2~6개월). 여행 칩은 실제 시작일 위치에, 겹치면 계단식으로. */
+/**
+ * ② 캘린더: 기간 가로 타임라인(폭에 맞춰 2~6개월)과 날짜별 보기. 여행 칩은 실제 시작일 위치에, 겹치면 계단식으로.
+ * 처음에는 예정된 여행의 시작일을 기준으로 보여 줘요(그 달·그 날을 골라 둠). 예정된 여행이 없으면 오늘 기준이에요.
+ */
 export function CalendarCard() {
   const trips = useTrips();
   const photos = usePhotos();
   const now = useNow();
   const today = dateInTimeZone(now, deviceTimeZone());
-  const [start, setStart] = useState(() => defaultTimelineStart(today));
+  const upcoming = useMemo(
+    () => trips.filter((trip) => { const status = tripStatus(trip, now); return status === 'upcoming' || status === 'ongoing'; }).sort((a, b) => a.startDate.localeCompare(b.startDate)),
+    [trips, now],
+  );
+  const nextTrip = upcoming[0];
+  // 처음 보여 줄 기준 날: 예정된 여행이 있으면 그 여행의 시작일(여행 중이면 오늘), 없으면 오늘
+  const [anchor] = useState(() => (nextTrip && nextTrip.startDate > today ? nextTrip.startDate : today));
+  const [start, setStart] = useState(() => defaultTimelineStart(anchor));
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
   const [narrow, setNarrow] = useState(() => globalThis.matchMedia?.('(max-width: 767px)').matches ?? false);
   useEffect(() => {
@@ -73,11 +83,6 @@ export function CalendarCard() {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   const expanded = !narrow || open;
-  const upcoming = useMemo(
-    () => trips.filter((trip) => { const status = tripStatus(trip, now); return status === 'upcoming' || status === 'ongoing'; }).sort((a, b) => a.startDate.localeCompare(b.startDate)),
-    [trips, now],
-  );
-  const nextTrip = upcoming[0];
   const nextStart = nextTrip ? parseDate(nextTrip.startDate) : null;
   const summary = nextTrip && nextStart ? `다가오는 여행 ${upcoming.length}개 · 다음: ${nextTrip.name} ${nextStart.m}/${nextStart.d}` : '다가오는 여행이 없어요';
   const capacity = useLaneCapacity();
@@ -92,8 +97,9 @@ export function CalendarCard() {
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
   const [view, setView] = useState<CalendarView>(readView);
-  const [cursor, setCursor] = useState<string>(today);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<string>(anchor);
+  // 예정된 여행이 있으면 그 시작일을 골라 둬서 날짜별 보기에서 바로 그 여행이 보여요
+  const [selected, setSelected] = useState<string | null>(anchor !== today ? anchor : null);
   const first = window.months[0];
   const last = window.months[window.months.length - 1];
   const todayYm = parseDate(today);

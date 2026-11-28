@@ -91,7 +91,9 @@ export function VisitEntry({ visit, onWriteVisit, onDeleteVisit }: { visit: Visi
 export function PendingActions({ row, date, placeName, onMarkVisited, onWriteVisit }: { row: TimelineRow; date: LocalDate; placeName: string; onMarkVisited: (row: TimelineRow) => void; onWriteVisit: (draft: VisitDraft) => void }) {
   return (
     <div className={styles.pendingActions}>
-      <Button size="sm" variant="ghost" icon={CheckCheck} className={styles.markButton} onClick={() => onMarkVisited(row)} aria-label={`${placeName} 다녀왔어요로 표시`}>
+      {/* 화면 글자("다녀왔어요")가 이름에 그대로 들어가도록 장소 이름은 앞에 숨겨 붙여요 (label-content-name-mismatch) */}
+      <Button size="sm" variant="ghost" icon={CheckCheck} className={styles.markButton} onClick={() => onMarkVisited(row)}>
+        <span className="sr-only">{placeName} </span>
         다녀왔어요
       </Button>
       <Button size="sm" variant="quiet" onClick={() => onWriteVisit({ date, title: placeName, time: row.plan?.start, placeId: row.plan?.placeId, memo: '' })} aria-label={`${placeName} 방문 기록 쓰기`}>

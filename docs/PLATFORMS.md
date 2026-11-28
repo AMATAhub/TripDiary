@@ -48,6 +48,11 @@
 
 | 날짜 | 커밋 | 바뀐 것 | 다른 쪽이 할 일 |
 |---|---|---|---|
+| 2026-11-28 | (이 PR) | 항공편 조회 키를 서버 함수로(`api/flight`, 서버 전용 `FLIGHT_API_KEY`). 바뀐 공용 설정: `vercel.json`(rewrites에서 `api/` 제외, CSP에서 aerodatabox 제거), `vite.config.ts`(개발·미리보기 서버에 `/api/flight`), `tsconfig.json`(include `api`) | 네이티브 앱은 `VITE_FLIGHT_ENDPOINT`에 전체 주소(`https://<배포 주소>/api/flight`)를 넣어요. 키는 앱에 넣지 않아요 |
+| 2026-11-28 | `7fb95a5` | `Trip.packing?`·`Trip.expenses?`·`Trip.expenseRates?`, `Preferences.packingTemplates?`(최대 5개), `packingItemSchema`·`expenseSchema`·`packingTemplateSchema`·`EXPENSE_CATEGORIES`, `LIMITS` 준비물 한도 — 모두 선택 칸(`.optional().catch(undefined)`), 공유 일정에는 안 들어가요. 경비는 지금 여행 단위 최신 우선 병합 | 앱도 같은 코드라 할 일 없음. 같이 편집 작업에서 경비를 항목별 병합으로 바꿀 예정 |
+| 2026-11-28 | `7fb95a5` | `TabLocks`에 선택 함수 `whenReleased`·`exclusive`, `WriteJournal`에 `otherLiveTabs`·`whenTabClosed`·`exclusiveReplay`. 다른 탭이 닫히면 열린 탭이 남은 기록을 바로 합쳐요(잠금 `ttotteona:journal-replay`). 저장 모양 그대로 | 할 일 없음 |
+| 2026-11-28 | `7fb95a5`·`4865dad` | 구글 지도(키 있을 때만, 없으면 OpenStreetMap 그대로): `@types/google.maps`(개발용), `tsconfig` types, `src/platform/googleMaps.ts`·`geocode.ts`·`flights.ts` 어댑터 추가, `vercel.json` CSP(구글 지도·aerodatabox), `.env.example` 선택 키 3개 | 앱은 지도 키 제한·CSP를 앱용으로 따로 설정해야 할 수 있어요. `VITE_FLIGHT_API_KEY`는 브라우저에 들어가니 공개 배포 전에 서버 함수로 옮기기 |
+| 2026-11-28 | `7fb95a5` | `seed.ts`: 여행 중(다낭)·다녀온(타이베이) 샘플 여행 추가 | 할 일 없음 |
 | 2026-11-26 | `0b0cd81` | `SharedApi.listBlocks()` 추가(추가만, 기존 함수 그대로). 설정의 차단한 작성자가 로그인 시 서버 차단 목록을 합쳐 보여 주고, 해제는 서버에서도 풀려요 | 앱도 같은 코드라 할 일 없음 |
 | 2026-11-26 | `2e82588` | 로그인 상태를 `src/data/supabase/authState.ts`로 분리(`auth.ts`는 다시 내보내기만). `npm run e2e:cloud`(가짜 서버로 클라우드 흐름 E2E) 추가 | 새 코드는 로그인 상태를 `authState`에서 읽어요(첫 번들을 가볍게). 앱도 같은 코드라 그 밖에 할 일 없음 |
 | 2026-11-26 | `b650f4c` | `Preferences.cloudSync` → `cloudSyncOff`(기본 false). 로그인하면 저절로 동기화 | 앱도 같은 코드라 할 일 없음. 옛 `cloudSync` 값은 읽지 않아요 |

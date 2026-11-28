@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { lowContrastText } from './contrast';
 import { expect, nextFrames, openWith, settleLayout, showCalendar, test } from './fixtures';
+import { openWithTrips } from './prd-helpers';
 
 // 데모 여행 날짜는 '오늘' 기준이라, 서울(모바일)·뉴욕(데스크톱) 날짜가 다른 시각에 돌리면 하루 밀려요(예: 파리 11.27–30 → 11.28–12.1).
 // 두 시간대 모두 2026-11-15인 시각으로 시계를 맞춰 언제 돌려도 같은 결과가 나오게 해요(시간은 그 뒤로 그대로 흘러요).
@@ -394,3 +395,25 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(await prev.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
   });
 }
+
+test.describe('처음 보이는 달: 예정된 여행 기준', () => {
+  const far = { id: 'far-trip', name: '내년 겨울 여행', startDate: '2027-02-10', endDate: '2027-02-13', timezone: 'Asia/Tokyo', destinations: [{ city: '삿포로', country: '일본', countryCode: '392', lat: 43.06, lng: 141.35 }], places: [], schedule: [] };
+
+  test('예정된 여행이 있으면 날짜별 보기는 그 여행의 달·시작일을 골라 두고, 기간 보기도 그 달이 보여요', async ({ page }) => {
+    await openWithTrips(page, [far]);
+    await showCalendar(page);
+    // 기간 보기: 여행 달(2월)이 창 안에 있어요
+    await expect(calendar(page).getByRole('link', { name: /내년 겨울 여행/ })).toBeVisible();
+    await calendar(page).getByText('날짜별 보기', { exact: true }).click();
+    await expect(calendar(page).getByText('2027년 2월', { exact: true })).toBeVisible();
+    await expect(calendar(page)).toContainText('2월 10일');
+    await expect(calendar(page)).toContainText('내년 겨울 여행');
+  });
+
+  test('예정된 여행이 없으면 지금처럼 오늘 달이에요', async ({ page }) => {
+    await openWith(page, 0);
+    await showCalendar(page);
+    await calendar(page).getByText('날짜별 보기', { exact: true }).click();
+    await expect(calendar(page).getByText('2026년 11월', { exact: true })).toBeVisible();
+  });
+});

@@ -517,12 +517,14 @@ test.describe('여행 계획 (/plan)', () => {
     await openWith(page, 4, '/plan?trip=demo-kyoto');
     const before = (await tripOf(page, 'demo-kyoto')).places.length;
     const ime = await newIme(page);
-    await page.getByRole('tab', { name: /^가고 싶은 곳/ }).click();
+    await page.getByRole('tab', { name: /^일정 만들기/ }).click();
     const search = page.getByRole('searchbox', { name: '장소 검색' });
     await ime.type(search, '아라시야마', { enterWhileComposing: 'chrome' });
     await expect(search).toHaveValue('아라시야마');
     await ime.enter();
     await expect(search).toHaveValue('아라시야마');
+    // 샘플 정보는 기본으로 접혀 있어요
+    await page.getByRole('button', { name: /^샘플 정보/ }).click();
     const results = page.getByRole('list', { name: '검색 결과' }).getByRole('listitem');
     await expect(results).toHaveCount(1);
     await expect(results.first()).toContainText('아라시야마 대나무숲');
@@ -533,13 +535,19 @@ test.describe('여행 계획 (/plan)', () => {
   });
 
   for (const mode of ENTER_MODES) {
-    test(`직접 입력 장소 이름 — 조합 중 Enter(${mode})는 담지 않고, 확정 뒤 Enter는 한 번만 담아요`, async ({ page }) => {
+    // 장소 이름의 Enter는 "지도에서 찾기"예요(담기는 버튼). 조합 중 Enter는 찾지 않고, 확정 뒤 Enter는 확정된 이름으로 한 번 찾아요.
+    test(`직접 입력 장소 이름 — 조합 중 Enter(${mode})는 찾지 않고, 확정 뒤 Enter는 확정된 이름으로 한 번 찾아요`, async ({ page }) => {
       await openWith(page, 4, '/plan?trip=demo-paris');
       const before = (await tripOf(page, 'demo-paris')).places.length;
+      const queries: string[] = [];
+      await page.route('https://nominatim.openstreetmap.org/**', async (route) => {
+        queries.push(new URL(route.request().url()).searchParams.get('q') ?? '');
+        await route.fulfill({ json: [] });
+      });
       const ime = await newIme(page);
-      await page.getByRole('tab', { name: /^가고 싶은 곳/ }).click();
-      await page.getByRole('button', { name: '직접 입력' }).click();
-      const form = page.getByRole('form', { name: '직접 입력' });
+      await page.getByRole('tab', { name: /^일정 만들기/ }).click();
+      await page.getByRole('button', { name: '맵 검색' }).click();
+      const form = page.getByRole('form', { name: '맵 검색' });
       const name = form.getByLabel('장소 이름');
       await expect(name).toBeFocused();
 
@@ -549,8 +557,13 @@ test.describe('여행 계획 (/plan)', () => {
       await expect(form).toBeVisible();
       await expect(form.getByRole('alert')).toHaveCount(0);
       expect((await tripOf(page, 'demo-paris')).places).toHaveLength(before);
+      expect(queries).toEqual([]);
 
       await ime.enter();
+      await expect(form.getByText(/지도에서 찾지 못했어요/)).toBeVisible();
+      expect(queries).toEqual(['에펠탑 근처 빵집']);
+      expect((await tripOf(page, 'demo-paris')).places).toHaveLength(before);
+      await form.getByRole('button', { name: '일정 추가', exact: true }).click();
       await expect(form).toBeHidden();
       await settle(page);
       const after = await tripOf(page, 'demo-paris');
@@ -560,15 +573,19 @@ test.describe('여행 계획 (/plan)', () => {
     });
   }
 
-  test('직접 입력 장소 이름 — 확정 뒤 Enter를 연달아 눌러도 한 번만 담아요', async ({ page }) => {
+  test('직접 입력 장소 이름 — 확정 뒤 Enter를 연달아 눌러도 담기지 않고, 담기 버튼으로 한 번만 담아요', async ({ page }) => {
     await openWith(page, 4, '/plan?trip=demo-paris');
     const before = (await tripOf(page, 'demo-paris')).places.length;
+    await page.route('https://nominatim.openstreetmap.org/**', (route) => route.fulfill({ json: [] }));
     const ime = await newIme(page);
-    await page.getByRole('tab', { name: /^가고 싶은 곳/ }).click();
-    await page.getByRole('button', { name: '직접 입력' }).click();
+    await page.getByRole('tab', { name: /^일정 만들기/ }).click();
+    await page.getByRole('button', { name: '맵 검색' }).click();
     await ime.typeFocused('몽수리 공원');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
+    await settle(page);
+    expect((await tripOf(page, 'demo-paris')).places).toHaveLength(before);
+    await page.getByRole('form', { name: '맵 검색' }).getByRole('button', { name: '일정 추가', exact: true }).click();
     await settle(page);
     const after = await tripOf(page, 'demo-paris');
     expect(after.places.filter((place) => place.name === '몽수리 공원')).toHaveLength(1);

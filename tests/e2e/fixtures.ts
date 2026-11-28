@@ -103,6 +103,22 @@ export async function openDebug(page: Page, path = '/'): Promise<void> {
   await debugReady(page);
 }
 
+/**
+ * 홈 캘린더(기간 보기)에서 그 여행 칩을 찾아요. 데모 여행은 실제 오늘 기준이라, 좁은 화면(두 달 보기)에서는
+ * 다가오는 달이 창 밖일 수 있어요 → "다음 기간"으로 최대 2번 넘겨 봐요. 찾은 칩 링크를 돌려줘요.
+ */
+export async function calendarTripChip(page: Page, name: RegExp): Promise<ReturnType<Page['locator']>> {
+  const calendar = page.locator('section[aria-labelledby="home-calendar"]');
+  const chip = calendar.getByRole('link', { name });
+  for (let step = 0; step < 2; step += 1) {
+    if (await chip.count()) break;
+    const next = calendar.getByRole('button', { name: '다음 기간' });
+    if (!(await next.count())) break;
+    await next.click();
+  }
+  return chip;
+}
+
 /** 빈 여행장 → 데모 n개 (0이면 빈 상태 그대로) */
 export async function openWith(page: Page, count: 0 | 1 | 4 | 50, path = '/'): Promise<void> {
   await openDebug(page, path);

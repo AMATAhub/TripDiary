@@ -86,6 +86,22 @@
   font-weight: 700;
   margin-right: 3px;
 }
+/* 떠나기 전 D-day: 연두 알약 + 문구 */
+.bannerDday {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.bannerStats .bannerDday strong {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--lime);
+  color: var(--pink-btn-text);
+  font-size: 14px;
+  margin-right: 0;
+}
 .bannerActions {
   position: relative;
   display: flex;
@@ -1142,4 +1158,420 @@
 /* 아직 시작하지 않은 여행 */
 .notStarted {
   padding: 4px 0;
+}
+/* 사진 동선 (오른쪽 요약 칸) */
+.routeCard {
+  display: grid;
+  gap: 10px;
+}
+.routeList {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.routeStop {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.routeStop:last-child {
+  border-bottom: 0;
+}
+.routeTime {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  padding-top: 4px;
+}
+.routeBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.routeName {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.routeName:hover {
+  background: var(--nav-track);
+}
+.routeMeta {
+  font-weight: 500;
+  color: var(--muted);
+}
+.routeDone {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lime-ink);
+}
+.routeNote {
+  font-size: 12px;
+  color: var(--muted);
+}
+/* 떠나기 전: 비행기 예약 일정 (탑승권 모양) */
+.flights {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.ticketList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ticket {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--glass-chip);
+  border-left: 4px solid var(--lime);
+}
+.ticketBack {
+  border-left-color: var(--pink);
+}
+/* 오는 편이 아직 없을 때 자리 표시 (점선) */
+.ticketMissing {
+  padding: 12px 14px;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.ticketKind {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.ticketRoute {
+  display: grid;
+  grid-template-columns: auto minmax(24px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.ticketEnd {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.ticketEnd strong {
+  font-size: 20px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.ticketLine {
+  height: 0;
+  border-top: 2px dashed var(--hairline-strong);
+}
+.ticketMeta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+/* 떠나기 전: 출발 안내 + 준비물 체크리스트 */
+.preTrip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--gap-card);
+  align-items: start;
+}
+@media (max-width: 899px) {
+  .preTrip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ───── 여행 중: 맨 위 오늘 일정 ───── */
+.todayPlan {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.todayPlanMeta {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.todayPlanEmpty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: 14px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.todayPlanList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.todayPlanItem {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--glass-chip);
+  border-left: 4px solid transparent;
+}
+.todayPlanNow {
+  border-left-color: var(--lime);
+  box-shadow: inset 0 0 0 1px var(--lime-ink);
+}
+.todayPlanDone .todayPlanName {
+  color: var(--ink-2);
+}
+.todayPlanTime {
+  display: grid;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.todayPlanTime > span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.todayPlanName {
+  display: grid;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.todayPlanName > span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ───── 경비 카드 (여행 중: 여행 경비 / 다녀온 후: 경비 결산) ───── */
+.money {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.moneyStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+.moneyStats > div:first-child {
+  grid-column: 1 / -1;
+}
+.moneyStats > div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--glass-chip);
+  min-width: 0;
+}
+.moneyStats dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.moneyStats dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+/* 첫 숫자(오늘 쓴 돈·모두 쓴 돈)는 크게만, 글꼴은 다른 숫자와 같은 본문 서체 */
+.moneyStats dd.moneyStatMain {
+  font-size: 24px;
+  line-height: 1.15;
+}
+.moneyBudget {
+  display: grid;
+  gap: 4px;
+}
+.moneyBudget p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.moneyBar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgb(127 127 127 / 0.28);
+}
+.moneyBar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lime);
+}
+.moneyBar > span.moneyOver {
+  background: var(--pink);
+}
+.moneyHint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.moneyLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.moneyQuick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.moneyQuickButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.moneyQuickButton:hover {
+  border-color: var(--ink-2);
+}
+.moneyQuickButton:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.moneyToday,
+.moneyChart {
+  display: grid;
+  gap: 8px;
+}
+.moneyToday h3,
+.moneyChart h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.moneyList {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.moneyItem {
+  display: grid;
+  grid-template-columns: 40px 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.moneyItem:hover,
+.moneyItem:focus-visible {
+  background: var(--nav-track);
+}
+.moneyItemTime {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.moneyItemTitle {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.moneyItemAmount {
+  display: grid;
+  justify-items: end;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.moneyItemAmount > span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.moneyActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ───── 여행 중·다녀온 후: 맨 아래 항공편과 준비물 ───── */
+.prepBottom {
+  display: grid;
+  gap: 8px;
+}
+.prepTitle {
+  margin: 6px 4px 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--on-shell);
 }
