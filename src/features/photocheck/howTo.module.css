@@ -1,0 +1,84 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fold {
+  border-top: 1px solid var(--hairline);
+}
+.fold:first-child {
+  border-top: 0;
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius-field);
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.fold summary svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--dur-slide) var(--ease);
+}
+.fold[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 12px;
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.step dt {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.step dd {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.tips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 12px 18px;
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold summary svg {
+    transition: none;
+  }
+}
