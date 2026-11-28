@@ -42,7 +42,10 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
-| (지금 없음) | | | |
+| 준비물 체크리스트·다이어리 바로 열기·사진 동선 | 로컬 작업(깃 없음) | `src/domain/types.ts`(`Trip.packing`, `Preferences.packingTemplates` 선택 칸 추가만) | 진행 중 |
+| 경비 기록·정산 | 로컬 작업(깃 없음) | `src/domain/types.ts`(`Trip.expenses`, `Trip.expenseRates` 선택 칸 추가만. 지금은 여행 단위 최신 우선 병합, 같이 편집 작업에서 항목별 병합으로) | 진행 중 |
+| 닫힌 탭의 남은 변경을 열려 있는 탭이 바로 합치기 | 로컬 작업(깃 없음) | `src/data/journal.ts`(`TabLocks`에 선택 함수 `whenReleased`·`exclusive` 추가, 기존 함수 그대로), `src/data/store.ts`(시작 뒤 열린 탭이 닫히면 남은 기록을 다시 넣어요). 저장 모양은 그대로 | 진행 중 (2026-11-28) |
+| 구글 지도 전환 (지도·맵 검색·장소 정보) | 로컬 작업(깃 없음) | `package.json`·`package-lock.json`(`@types/google.maps` 개발용 추가), `tsconfig.json`(types에 `google.maps`), `src/platform/**`(geocode·googleMaps 어댑터 추가, 기존 함수 그대로), `vercel.json` CSP | 로컬에서 실제 키로 확인 완료 (2026-11-27) |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 
