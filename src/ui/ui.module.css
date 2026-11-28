@@ -261,6 +261,17 @@ a.chip {
   font-weight: 700;
   color: var(--ink);
 }
+/* 파스텔 포인트: 연두 바탕 + 진한 연두 글자 (선택됐을 때도 바탕을 남겨서 미끄러지는 알약과 겹쳐 보여요) */
+.trackItemAccent {
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+  font-weight: 700;
+}
+.trackItemAccent.trackItemActive {
+  /* 포커스 고리(box-shadow)를 덮지 않게 테두리는 outline으로 */
+  outline: 1.5px solid var(--lime-ink);
+  outline-offset: -1.5px;
+}
 @media (max-width: 767px) {
   .trackItem {
     height: 44px;
@@ -499,6 +510,131 @@ a.chip {
   margin-top: 14px;
 }
 
+/* 쓰던 내용이 있을 때 바깥을 누르면 대화상자 안에 띄우는 "저장되지 않아요" 확인 */
+.dialogConfirm {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(16 32 40 / 0.55);
+  border-radius: inherit;
+  z-index: 2;
+}
+.dialogConfirmBox {
+  width: min(360px, 100%);
+  padding: 18px;
+  border-radius: var(--radius-media);
+  background: var(--solid-card);
+  border: 1px solid var(--shell-border);
+  box-shadow: var(--shadow-shell);
+}
+.dialogConfirmTitle {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.dialogConfirmBody {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+/* ───── 누르기로 시각 고르기 (오전·오후 → 시 → 5분 단위 분) ───── */
+.timePicker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.timePickerButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--hairline-strong);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+.timePickerButtonOpen {
+  border-color: var(--lime-ink);
+  box-shadow: inset 0 0 0 1px var(--lime-ink);
+}
+.timePickerButton:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.timePickerHint {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pink-ink);
+}
+.timePickerPanel {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--hairline-strong);
+  background: var(--solid-card);
+}
+.timePickerRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.timePickerGrid {
+  display: grid;
+  /* 좁은 칸(대화상자 두 칸 줄)에서도 "12시"·"05분"이 한 줄에 들어가게 4칸씩 */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.timePickerCell {
+  white-space: nowrap;
+  min-height: 40px;
+  padding: 0 2px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 10px;
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.timePickerCell[aria-pressed='true'] {
+  border-color: var(--lime-ink);
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+  font-weight: 800;
+}
+.timePickerCell:focus-visible,
+.timePickerDone:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.timePickerDone {
+  justify-self: end;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--pink);
+  color: var(--pink-btn-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
 /* ───── 토스트 ───── */
 .toasts {
   position: fixed;

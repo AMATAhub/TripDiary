@@ -4,6 +4,7 @@ import {
   type InputHTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
   useEffect,
@@ -127,6 +128,7 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'cla
   block?: boolean;
   icon?: LucideIcon;
   className?: string;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 function buttonClass(variant: ButtonVariant, size: 'md' | 'sm', block?: boolean, className?: string) {
@@ -202,6 +204,8 @@ export interface TabItem<T extends string> {
   value: T;
   label: string;
   icon?: LucideIcon;
+  /** 파스텔 바탕으로 살짝 강조해요 (예: 계획의 "일정 만들기") */
+  accent?: boolean;
 }
 
 /**
@@ -267,7 +271,7 @@ export function PillTabs<T extends string>({ items, value, onChange, label, clas
       {items.map((item) => {
         const active = item.value === value;
         return (
-          <button key={item.value} type="button" role="tab" aria-selected={active} tabIndex={active ? 0 : -1} className={cx(styles.trackItem, active && styles.trackItemActive)} onClick={() => onChange(item.value)}>
+          <button key={item.value} type="button" role="tab" aria-selected={active} tabIndex={active ? 0 : -1} className={cx(styles.trackItem, active && styles.trackItemActive, item.accent && styles.trackItemAccent)} onClick={() => onChange(item.value)}>
             {item.icon ? <Icon icon={item.icon} size={16} /> : null}
             {item.label}
           </button>
@@ -447,9 +451,27 @@ function restoreFocus(target: HTMLElement | null) {
   if (target && target.isConnected && target !== document.body) target.focus({ preventScroll: true });
 }
 
-export function Dialog({ open, onClose, title, children, actions, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; actions?: ReactNode; wide?: boolean }) {
+/**
+ * 대화상자. 바깥(배경)을 누르거나 Esc를 누르면 닫혀요.
+ * unsaved가 true면(쓰던 내용이 있으면) 바로 닫지 않고 "지금 나가면 저장되지 않아요" 확인을 대화상자 안에 띄워요.
+ * 행동 줄의 "취소"처럼 직접 닫는 버튼은 확인 없이 onClose를 불러요.
+ */
+export function Dialog({ open, onClose, title, children, actions, wide, unsaved = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; actions?: ReactNode; wide?: boolean; unsaved?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const confirmId = useId();
+  const [confirming, setConfirming] = useState(false);
+  const stayRef = useRef<HTMLButtonElement>(null);
+  const dismiss = () => {
+    if (unsaved) setConfirming(true);
+    else onClose();
+  };
+  useEffect(() => {
+    if (confirming) stayRef.current?.focus();
+  }, [confirming]);
+  useEffect(() => {
+    if (!open) setConfirming(false);
+  }, [open]);
 
   const openerRef = useRef<HTMLElement | null>(null);
 
@@ -482,10 +504,12 @@ export function Dialog({ open, onClose, title, children, actions, wide }: { open
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        // 확인이 떠 있을 때 Esc는 "계속 쓰기"
+        if (confirming) setConfirming(false);
+        else dismiss();
       }}
       onClick={(event) => {
-        if (event.target === ref.current) onClose();
+        if (event.target === ref.current) dismiss();
       }}
     >
       {open ? (
@@ -493,8 +517,38 @@ export function Dialog({ open, onClose, title, children, actions, wide }: { open
           <h2 className={styles.dialogTitle} id={titleId}>
             {title}
           </h2>
-          <div className={styles.dialogBody}>{children}</div>
-          {actions ? <div className={styles.dialogActions}>{actions}</div> : null}
+          <div className={styles.dialogBody} inert={confirming}>
+            {children}
+          </div>
+          {actions ? (
+            <div className={styles.dialogActions} inert={confirming}>
+              {actions}
+            </div>
+          ) : null}
+          {confirming ? (
+            <div className={styles.dialogConfirm} role="alertdialog" aria-modal="true" aria-labelledby={confirmId}>
+              <div className={styles.dialogConfirmBox}>
+                <p className={styles.dialogConfirmTitle} id={confirmId}>
+                  지금 나가면 저장되지 않아요
+                </p>
+                <p className={styles.dialogConfirmBody}>쓰던 내용이 사라져요. 저장하려면 계속 쓰기를 누른 뒤 저장 버튼을 눌러 주세요.</p>
+                <div className={styles.dialogActions}>
+                  <Button
+                    variant="danger"
+                    onClick={() => {
+                      setConfirming(false);
+                      onClose();
+                    }}
+                  >
+                    나가기
+                  </Button>
+                  <Button ref={stayRef} variant="primary" onClick={() => setConfirming(false)}>
+                    계속 쓰기
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : null}
         </>
       ) : null}
     </dialog>
