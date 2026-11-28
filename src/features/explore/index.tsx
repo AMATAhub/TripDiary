@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { PageHeader, PillTabs } from '@/ui';
+import { CategoryMenu, DaysMenu } from './CategoryMenu';
 import { DestinationsTab } from './DestinationsTab';
 import { SharedTab } from './SharedTab';
 import styles from './explore.module.css';
@@ -20,6 +21,20 @@ export default function ExplorePage() {
   // ?share=로 들어오면 공유하기 대화상자를 바로 열어요. 닫으면 주소에서 지워요.
   const [manualOpen, setManualOpen] = useState(false);
   const publishOpen = manualOpen || shareParam !== null;
+  // 여행지 거르기: 카테고리·추천일 수(각각 여러 개). 공유 일정 탭에서 고르면 여행지 탭으로 넘어가요.
+  const [categories, setCategories] = useState<string[]>([]);
+  const [days, setDays] = useState<number[]>([]);
+  const toDestinations = (picked: boolean) => {
+    if (tab !== 'destinations' && picked) changeTab('destinations');
+  };
+  const changeCategories = (next: string[]) => {
+    setCategories(next);
+    toDestinations(next.length > 0);
+  };
+  const changeDays = (next: number[]) => {
+    setDays(next);
+    toDestinations(next.length > 0);
+  };
 
   const changeTab = (next: Tab) => {
     setParams(
@@ -50,12 +65,23 @@ export default function ExplorePage() {
   return (
     <>
       <PageHeader title="탐색" />
-      <PillTabs className={styles.tabs} label="탐색 메뉴" items={TABS} value={tab} onChange={changeTab} />
+      <div className={styles.tabs}>
+        <PillTabs label="탐색 메뉴" items={TABS} value={tab} onChange={changeTab} />
+        <CategoryMenu selected={categories} onChange={changeCategories} />
+        <DaysMenu selected={days} onChange={changeDays} />
+      </div>
       <div role="tabpanel" aria-label={tab === 'shared' ? '공유 일정' : '여행지'}>
         {tab === 'shared' ? (
           <SharedTab shareTripId={shareParam || null} publishOpen={publishOpen} onPublishOpen={() => setManualOpen(true)} onPublishClose={closePublish} />
         ) : (
-          <DestinationsTab />
+          <DestinationsTab
+            categories={categories}
+            days={days}
+            onClearFilters={() => {
+              setCategories([]);
+              setDays([]);
+            }}
+          />
         )}
       </div>
     </>

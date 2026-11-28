@@ -1,11 +1,13 @@
 /**
  * 월별 추천 여행지 TOP 10 (100점 만점). 자료는 `monthlyPicks.json`에 있고, 읽을 때 검사해서 잘못된 줄은 버려요.
- * 점수 기준: 안전 25 · 날씨 25 · 시기 볼거리 20 · 혼잡·가격 15 · 평균 여행경비 15.
+ * 점수 기준(2026-11-27 변경): 안전 20 · 날씨 20 · 시기 볼거리 30 · 혼잡·가격 15 · 평균 여행경비 15.
+ * (이전 25·25·20을 비례로 바꿨어요: 안전·날씨 ×0.8, 시기 볼거리 ×1.5, 반올림)
+ * 시기 볼거리(v3): 기본 10 + 연중 볼거리 4 + 그 달 인기도 6 + 대표 행사·제철 6 + 숨은 지역 축제 4 (seasonParts·localEvents, docs/research/monthly-picks.md)
  */
 import { z } from 'zod';
 import raw from './monthlyPicks.json';
 
-export const SCORE_MAX = { safety: 25, weather: 25, season: 20, crowd: 15, cost: 15 } as const;
+export const SCORE_MAX = { safety: 20, weather: 20, season: 30, crowd: 15, cost: 15 } as const;
 export type ScoreKey = keyof typeof SCORE_MAX;
 export const SCORE_KEYS = ['safety', 'weather', 'season', 'crowd', 'cost'] as const satisfies readonly ScoreKey[];
 export const SCORE_LABEL: Record<ScoreKey, string> = { safety: '안전', weather: '날씨', season: '시기 볼거리', crowd: '혼잡·가격', cost: '평균 여행경비' };
@@ -27,7 +29,7 @@ const pickSchema = z
     countryCode: z.string(),
     lat: z.number().min(-90).max(90),
     lng: z.number().min(-180).max(180),
-    scores: z.object({ safety: part(25), weather: part(25), season: part(20), crowd: part(15), cost: part(15) }),
+    scores: z.object({ safety: part(SCORE_MAX.safety), weather: part(SCORE_MAX.weather), season: part(SCORE_MAX.season), crowd: part(SCORE_MAX.crowd), cost: part(SCORE_MAX.cost) }),
     total: z.number().int().min(0).max(100),
     weather: z.object({ highC: z.number(), lowC: z.number(), rainDays: z.number().optional(), rainMm: z.number().optional(), source: z.string(), note: z.string().optional() }),
     highlight: text,
@@ -37,6 +39,16 @@ const pickSchema = z
     crowdNotes: z.array(z.string()).optional(),
     /** 시기 볼거리의 종류: event = 날짜가 있는 행사·현상, seasonal = 제철(날씨 아님), basic = 그 달만의 볼거리를 못 찾아 기본 볼거리를 적은 것(낮은 점수) */
     seasonKind: z.enum(['event', 'seasonal', 'basic']).optional(),
+    /**
+     * 시기 볼거리 점수 내역(2026-11-27 v3, 선택): 기본 10 + 연중 볼거리(최대 4) + 그 달 인기도(최대 6)
+     * + 대표 행사·제철(최대 6) + 숨은 지역 축제(최대 4) = 최대 30. 형식이 틀리면 내역만 버려요.
+     */
+    seasonParts: z
+      .object({ base: z.number().int().min(0).max(10), sights: z.number().int().min(0).max(4), popularity: z.number().int().min(0).max(6), events: z.number().int().min(0).max(6), local: z.number().int().min(0).max(4) })
+      .optional()
+      .catch(undefined),
+    /** 조사로 찾은 그 달의 숨은 지역 축제 이름(날짜 포함, 선택) */
+    localEvents: z.array(z.string()).optional().catch(undefined),
     /** 안전은 그 도시(섬이면 여행하는 섬과 공항이 있는 섬)만 평가해요. nearby = 점수에 넣지 않은 근처 지역 경보(알림용) */
     safety: z.object({ level: text, note: z.string().optional(), asOf: z.string(), hazard: z.string().optional(), nearby: z.string().optional() }),
     /** 태풍·사이클론 철(기후값). risk는 그 달의 위험도 */
