@@ -9,6 +9,8 @@ import { filesFromDataTransfer, isFileDrag, photoPlatform } from '@/platform/pho
 import { Button, Chip, Icon, IconButton, Note, SelectField, TextField, cx } from '@/ui';
 import { PhotoConsentDialog } from '@/features/diary/import/PhotoConsentDialog';
 import { tripDates } from '@/features/diary/model';
+import { LocationNotice } from '@/features/photocheck/LocationNotice';
+import { summarizeLocations } from '@/features/photocheck/locationSummary';
 import { buildSavePlan, flowPhotoCount, pendingReview, progressStep } from './flowEdit';
 import { FlowPreview } from './FlowPreview';
 import { FlowReview } from './FlowReview';
@@ -108,6 +110,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
   const hints = useMemo(() => new Map((flow?.deviceHints ?? []).map((hint) => [hint.device, hint.evidence])), [flow]);
   const firstPhotoOf = useCallback((stopId: string) => edited?.flow.days.flatMap((day) => day.stops).find((stop) => stop.id === stopId)?.photoIds[0], [edited]);
 
+  const locationSummary = useMemo(() => summarizeLocations(session.items), [session.items]);
   const failed = session.items.filter((item) => item.state === 'failed');
   const duplicates = session.items.filter((item) => item.duplicateOf);
   const otherDays = scopeDate && edited ? edited.flow.days.filter((day) => day.date !== scopeDate).reduce((sum, day) => sum + day.stops.reduce((acc, stop) => acc + stop.photoIds.length, 0) + day.dayOnlyPhotoIds.length, 0) : 0;
@@ -342,6 +345,8 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                 {duplicates.length > 0 ? <Chip variant="dashed">이미 가져온 사진 {duplicates.length}</Chip> : null}
                 {failed.length > 0 ? <Chip variant="warn">열지 못함 {failed.length}</Chip> : null}
               </div>
+              {/* 위치 없는 사진이 많으면 막지 않는 안내 (확인 단계에서는 감추되 닫기 상태는 남겨요) */}
+              <LocationNotice summary={locationSummary} newTrip={!trip} hidden={phase !== 'preview'} />
 
               {phase === 'preview' ? (
                 <>
