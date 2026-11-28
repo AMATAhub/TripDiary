@@ -48,7 +48,7 @@ export AGENT_BROWSER_CA_CERT=/root/.ccr/ca-bundle.crt
 
 ## Multi-agent usage
 
-Start with a single agent. Use multiple agents only when a concrete reason applies, and state that reason before starting.
+Start with a single agent. Use a project agent only when one of the triggers in "담당 에이전트 자동 활용" below applies, and state that reason before starting.
 
 Use multiple agents for:
 
@@ -68,3 +68,27 @@ Guidelines:
 - Give verification agents concrete criteria: run the full test suite, include negative cases, and do not accept a quick partial pass.
 - Keep parallel agents to a small number (2–3) unless the task clearly needs more.
 - For many tools, use deferred tool search (ToolSearch) rather than adding agents just to hold tools. The Vercel MCP server is an example.
+
+## 담당 에이전트 자동 활용 (TripDiary 세션 기본 규칙)
+
+이 저장소의 세션은 아래 조건에 해당하면 소유자가 따로 말하지 않아도 담당 에이전트를 씁니다. 역할과 모델은 `docs/PROCESS.md` §8을 따르고, 호출 한도(§3)와 중복 금지 규칙은 그대로 지켜요.
+
+| 상황 | 자동으로 쓰는 담당 |
+| --- | --- |
+| 새 기능 요청 | `planner`로 범위와 AC를 먼저 정함 → AC마다 `developer` |
+| 버그 수정, 도메인 규칙 변경 | `tdd-guide` (실패 테스트 먼저) |
+| typecheck, lint, build 실패 | `build-error-resolver` |
+| 사용자 흐름(화면 동선) 변경 | `e2e-runner`로 스펙 작성·3회 검증 |
+| 회차 끝 또는 AC 검수 요청 | `qa-tester` (회차당 1회) |
+| 5개 이상 파일 또는 공용 계약 변경 | 커밋 전 `code-reviewer` |
+| 인증, RLS, 키, 사진 권한, 서버 함수 변경 | `security-reviewer` |
+| 새 화면이나 레이아웃 구조 변경 | `designer` |
+| 출시 문안, 공지 | `marketer` (출시·큰 기능 공개 때만) |
+| 출시 전 FAQ, 문의 정리 | `cs-manager` |
+| PR 리뷰 | 공식 `code-review` 플러그인 |
+| 넓은 코드 탐색 | 내장 `Explore` (단순 검색은 `model: haiku`) |
+| 실기기·Xcode·서명 문제가 두 번 시도 뒤에도 불명확 | `ios-debugger` |
+
+**쓰지 않는 경우**: 오타, 한 줄 문구, 설정 값처럼 작은 수정은 담당 없이 직접 처리합니다. 같은 일을 두 담당이 동시에 하지 않습니다.
+
+**보고**: 담당을 부르면 결과의 핵심(파일, 확인 명령, 미실행 항목)을 소유자에게 짧게 알립니다. 담당의 요약을 그대로 믿지 않고, 구현에 쓸 사실은 원본에서 한 번 확인합니다.
