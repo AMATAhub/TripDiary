@@ -2,7 +2,7 @@
 
 ## 웹·앱 동시 개발 (먼저 읽기)
 
-웹(Vercel)과 네이티브 앱(Capacitor)을 여러 세션이 함께 만들어요. 작업을 시작하기 전에 `docs/PLATFORMS.md`를 읽고 따라요.
+웹(Vercel)과 네이티브 앱(Expo, `mobile/`)을 여러 세션이 함께 만들어요. 작업을 시작하기 전에 `docs/PLATFORMS.md`를 읽고 따라요.
 
 - 최신 main에서 새 브랜치를 만들어요. 한 브랜치는 한 영역만 고쳐요.
 - 공용 계약(`src/domain/types.ts`, `src/data/**`, `supabase/migrations/**`, `package.json` 등)을 고칠 때는 먼저 `docs/PLATFORMS.md` §5 "진행 중 작업"에 적어요.
