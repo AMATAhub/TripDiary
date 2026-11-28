@@ -17,7 +17,7 @@
 | [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser) | `agent-browser` — browser automation / QA. Load the real guide with `agent-browser skills get core`. |
 | [anthropics/skills](https://github.com/anthropics/skills) | `frontend-design`, `webapp-testing`, `web-artifacts-builder`, `mcp-builder`, `theme-factory`, `canvas-design`, `algorithmic-art`, `doc-coauthoring` |
 | [meta/astryx](https://github.com/meta/astryx) | `astryx` — design system / UI library via the `astryx` CLI |
-| [WorldFlowAI/everything-claude-code](https://github.com/WorldFlowAI/everything-claude-code) | Skills: `coding-standards`, `frontend-patterns`, `backend-patterns`, `tdd-workflow`, `verification-loop`, `web-security-checklist` (renamed from `security-review`). Agents: `architect`, `planner`, `code-reviewer`, `security-reviewer`, `e2e-runner`, `tdd-guide`, `build-error-resolver`. Commands: `/plan`, `/tdd`, `/e2e`, `/verify`, `/build-fix` |
+| [WorldFlowAI/everything-claude-code](https://github.com/WorldFlowAI/everything-claude-code) | Skills: `coding-standards`, `frontend-patterns`, `backend-patterns`, `tdd-workflow`, `verification-loop`, `web-security-checklist` (renamed from `security-review`). Agents: project-tailored copies in `.claude/agents/` (see the roster in `docs/PROCESS.md` §8). Commands: `/plan`, `/tdd`, `/e2e`, `/verify`, `/build-fix` |
 
 docx/pdf/pptx/xlsx/skill-creator/claude-api from anthropics/skills are not copied because they are already built in.
 
@@ -53,7 +53,7 @@ Start with a single agent. Use multiple agents only when a concrete reason appli
 Use multiple agents for:
 
 - **Verification after implementation:** once a change is finished, run `code-reviewer` as a separate pass. Add `security-reviewer` when the change touches auth, user input, or secrets. Run `e2e-runner` for changes that affect user flows.
-- **Parallel research across context boundaries:** for example, surveying the Next.js web app and the Expo app separately, or exploring a large part of the codebase with `Explore`. Each agent returns a summary, not full file contents.
+- **Parallel research across context boundaries:** for example, surveying the web app and the native app (Capacitor) separately, or exploring a large part of the codebase with `Explore` (use `model: haiku` for pure search). Each agent returns a summary, not full file contents.
 - **Cross-platform changes with a clear interface:** split the work along a shared API contract. Keep the contract definition in one place.
 
 Do not use multiple agents for:

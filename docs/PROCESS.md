@@ -86,3 +86,34 @@ N.5회차 재진단 → (문제 있음) 수정 → 해당 범위 검증 + 추가
 - Vercel 배포: 무료 플랜은 조직 비공개 저장소 연결이 안 돼서, 총괄이 빌드 결과를 API로 올려요(토큰은 환경 비밀값, `api.vercel.com`). Node `fetch`는 `NODE_USE_ENV_PROXY=1`이어야 프록시(토큰 주입)를 거쳐요. 올리는 `dist/vercel.json`에서는 `buildCommand`·`outputDirectory`·`framework`를 빼야 해요(남기면 Vercel이 빌드 결과를 다시 빌드하려다 실패). 무료 플랜은 파일 업로드가 하루 5000개라서, 배포를 먼저 만들어 Vercel이 `missing_files`로 돌려준 파일만 올려요(매번 전부 올리면 900개씩 써서 몇 번 만에 막혀요). 클라우드 빌드는 `VITE_SUPABASE_URL`·`VITE_SUPABASE_ANON_KEY`를 빌드 명령에만 넣어요(소스에는 넣지 않아요, supabase/README.md).
 - 커밋 훅: 총괄이 응답을 마칠 때 작업 트리에 커밋 안 된 변경이 있으면 커밋을 요구해요 → 담당 진행 중에는 `WIP:` 체크포인트로 올리고, 끝나면 정식 커밋을 해요.
 - 작업 트리 분리(`isolation: worktree`)는 main에서 만들어지고, 담당의 `git merge`는 권한 검사에서 막혀요 → 쓰지 않아요.
+
+## 8. 담당 에이전트 역할 (2026-11-28 개편)
+
+`.claude/agents/`의 담당 정의와 호출 기준이에요. 모델은 §6을 따르고, 호출은 아래 "언제"에만 해요(자동 호출 금지).
+
+| 담당 | 모델 | 도구 | 언제 | 결과 위치 |
+|---|---|---|---|---|
+| planner | Opus | 읽기 | 기능 하나의 범위·완료 조건 정할 때 (기능당 1회) | 응답 |
+| developer | Opus | 읽기·쓰기 | AC 하나씩 구현 | 소유 파일 + 보고 |
+| tdd-guide | Sonnet | 읽기·쓰기 | 버그 수정·도메인 규칙 변경에서 테스트 먼저 | 테스트 파일 |
+| build-error-resolver | Sonnet | 읽기·쓰기 | 타입·린트·빌드 실패 | 최소 diff |
+| e2e-runner | Sonnet | 읽기·쓰기 | 사용자 흐름 스펙을 쓰거나 고칠 때 | 스펙 + 3회 결과 |
+| qa-tester | Sonnet | 읽기·실행 | 회차당 1회, AC 목록 검수 | 통과·실패·미실행 표 |
+| code-reviewer | Opus | 읽기 | 커밋 전 큰 변경(5파일 이상·공용 계약) | 심각도 순 발견 사항 |
+| security-reviewer | Opus | 읽기 | 인증·RLS·키·사진 권한·서버 함수 변경 | 발견 사항(수정 안 함) |
+| designer | Opus | 읽기·쓰기 | 새 화면·레이아웃 구조 변경 | docs/design/ |
+| marketer | Sonnet | 읽기·쓰기 | 출시·큰 기능 공개 문안 | docs/marketing/ (초안만) |
+| cs-manager | Sonnet | 읽기·쓰기 | 출시 전 FAQ, 문의 묶음 정리 | docs/support/ (초안만) |
+| ios-debugger | Fable (소유자 지정) | 읽기·편집 | 실기기·Xcode·서명처럼 원인이 안 보일 때 | 응답 |
+
+**외부 도구**: 탐색은 내장 `Explore`를 쓰고, 단순 검색이면 `model: haiku`로 부른다. PR 리뷰는 공식 `code-review` 플러그인이 맡는다.
+
+**토큰·시간 가드레일**
+- 같은 목적의 담당을 중복으로 부르지 않는다(예: 구현 후 qa-tester와 code-reviewer를 같은 파일에 동시에 쓰지 않는다).
+- 입력은 AC 번호, 소유 파일 목록, 필요한 PRD 절로 제한한다. 전체 PRD를 읽히지 않는다.
+- 회차당 동시 담당 한도는 §3을 그대로 따른다.
+
+**에스컬레이션**
+- qa-tester에서 같은 AC가 두 번 실패하면 developer(Opus)를 재배정한다.
+- e2e-runner에서 흔들림 원인 분석이 두 번 막히면 Opus 담당이 본다.
+- 서브에이전트 결과 중 구현에 쓸 핵심 사실(파일 경로, 규칙 값)은 Opus나 Sonnet이 원본에서 한 번 더 확인한 뒤 쓴다.
