@@ -145,11 +145,13 @@ describe('PhotoRoute 화면', () => {
     const card = screen.getByRole('region', { name: '사진 동선' });
     const thumbs = within(within(card).getByRole('list', { name: '머문 곳 순서' })).getAllByRole('button');
     expect(thumbs.map((thumb) => thumb.getAttribute('aria-label'))).toEqual([
-      '1. 09:10–09:40 기요미즈데라 · 사진 2장',
-      '2. 10:30 산넨자카 · 사진 1장',
-      '3. 12:30 니시키 시장 · 사진 1장',
-      '4. 21:40 – 다음 날 00:30 이름 없는 곳 · 숙소(추정) · 사진 2장',
+      '1. 기요미즈데라, 09:10–09:40, 사진 2장',
+      '2. 산넨자카, 10:30, 사진 1장',
+      '3. 니시키 시장, 12:30, 사진 1장',
+      '4. 이름 없는 곳 · 숙소(추정), 21:40 – 다음 날 00:30, 사진 2장',
     ]);
+    // 그림 지도: 걸어서 스티커의 글, 날 도장
+    expect(within(card).getByRole('group', { name: /사진 동선 지도$/ }).textContent).toContain('1일 차');
     expect(card.textContent).toContain('약 1.8 km · 2시간 · 걸어서(추정)');
     expect(card.textContent).toContain('위치 없는 사진 1장은 이 날에만 담았어요');
     fireEvent.click(within(card).getByRole('button', { name: '4번째 머문 곳 방문 기록으로 남기기' }));

@@ -1585,9 +1585,8 @@
   gap: 6px;
 }
 
-/* 사진 동선의 흐름 지도 (머문 곳 대표 사진 썸네일) */
+/* 사진 동선의 그림 여행 지도 (높이는 머문 곳 수에 따라 지도가 정해요) */
 .routeFlowMap {
-  height: 200px;
   margin-bottom: 10px;
 }
 .routeStopOn {

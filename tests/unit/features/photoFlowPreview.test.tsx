@@ -1,13 +1,12 @@
 /**
  * 사진 흐름 화면 부품 (엔진 없이 손으로 만든 TripFlow): 미리보기 타임라인, 흐름 지도(키보드·목록), 확인 질문.
  */
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CONFIDENCE_LABEL, applyOps } from '@/features/photoflow/flowEdit';
 import { FlowPreview } from '@/features/photoflow/FlowPreview';
 import { FlowReview } from '@/features/photoflow/FlowReview';
 import { pendingReview } from '@/features/photoflow/flowEdit';
-import { PhotoFlowMap } from '@/ui/PhotoFlowMap';
 import { makePlace, makeTrip } from '../helpers/factories';
 import { flowFixture } from '../helpers/photoFlowFixture';
 
@@ -95,11 +94,17 @@ describe('FlowPreview — "이렇게 다니셨어요"', () => {
     const order = within(map).getByRole('list', { name: '머문 곳 순서' });
     const buttons = within(order).getAllByRole('button');
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
-      '1. 11월 20일 (금) 10:00–11:00 센소지 · 사진 3장',
-      '2. 11월 20일 (금) 13:00 시부야 · 사진 1장',
-      '3. 11월 20일 (금) 22:00 이름 없는 곳 · 숙소(추정) · 사진 1장',
-      '4. 11월 21일 (토) 09:00 이름 없는 곳 · 사진 1장',
+      '1. 센소지, 11월 20일 (금) 10:00–11:00, 사진 3장',
+      '2. 시부야, 11월 20일 (금) 13:00, 사진 1장',
+      '3. 이름 없는 곳 · 숙소(추정), 11월 20일 (금) 22:00, 사진 1장',
+      '4. 이름 없는 곳, 11월 21일 (토) 09:00, 사진 1장',
     ]);
+    // 이동은 목록 안 글로도: 같은 날은 추정 수단, 날이 바뀌면 밤을 지나요
+    expect(order.textContent).toContain('다음 곳까지 약 9.2 km · 2시간 · 대중교통(추정)');
+    expect(order.textContent).toContain('하룻밤 지나 다음 날로 이어져요');
+    // 날 도장
+    expect(map.textContent).toContain('1일 차');
+    expect(map.textContent).toContain('2일 차');
     fireEvent.click(buttons[1] as HTMLElement);
     expect(document.activeElement?.id).toBe('flow-stop-p4');
     expect(buttons[1]?.getAttribute('aria-current')).toBe('true');
@@ -110,44 +115,6 @@ describe('FlowPreview — "이렇게 다니셨어요"', () => {
     fireEvent.change(screen.getByLabelText('지도에 보일 날'), { target: { value: '2026-11-21' } });
     const map = screen.getByRole('group', { name: '11월 21일 (토) 흐름 지도' });
     expect(within(map).getAllByRole('button').filter((button) => button.dataset.flowStop !== undefined)).toHaveLength(1);
-  });
-});
-
-describe('PhotoFlowMap', () => {
-  it('썸네일 위에서 화살표 키로 다음·이전 머문 곳으로 옮겨 가요', () => {
-    const onSelect = vi.fn();
-    render(
-      <PhotoFlowMap
-        label="흐름 지도"
-        stops={[
-          { id: 'a', lat: 35.71, lng: 139.79, label: 'A' },
-          { id: 'b', lat: 35.66, lng: 139.7, label: 'B' },
-          { id: 'c', lat: 34.69, lng: 135.5, label: 'C' },
-        ]}
-        legs={['ground', 'flight']}
-        renderThumb={() => null}
-        onSelect={onSelect}
-      />,
-    );
-    const [a, b, c] = screen.getAllByRole('button');
-    act(() => a?.focus());
-    fireEvent.keyDown(a as HTMLElement, { key: 'ArrowRight' });
-    expect(document.activeElement).toBe(b);
-    fireEvent.keyDown(b as HTMLElement, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(c);
-    fireEvent.keyDown(c as HTMLElement, { key: 'ArrowLeft' });
-    expect(document.activeElement).toBe(b);
-    fireEvent.click(b as HTMLElement);
-    expect(onSelect).toHaveBeenCalledWith('b');
-    // 비행 구간은 긴 점선 호(Q), 걸어서는 직선
-    const paths = [...document.querySelectorAll('path')].map((path) => path.getAttribute('d') ?? '');
-    expect(paths[0]).toMatch(/ L/);
-    expect(paths[1]).toMatch(/ Q/);
-  });
-
-  it('위치 있는 곳이 없으면 안내 문구를 보여요', () => {
-    render(<PhotoFlowMap label="흐름 지도" stops={[]} renderThumb={() => null} />);
-    expect(screen.getByText('위치가 있는 사진이 없어 지도에 놓을 곳이 없어요')).toBeTruthy();
   });
 });
 

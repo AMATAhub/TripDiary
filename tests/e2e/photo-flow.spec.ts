@@ -1,6 +1,6 @@
 /**
  * 사진으로 여행 흐름 복원 (웹 1차): 세 입구(여행 다이어리 · 책장 맨 위 · 여행 중 오늘 카드) → 분석 → "이렇게 다니셨어요" 미리보기
- * → 흐름 지도(키보드) → 애매한 것만 확인 → 저장 + 되돌리기, axe(라이트·다크).
+ * → 그림 여행 지도(키보드) → 애매한 것만 확인 → 저장 + 되돌리기, axe(라이트·다크).
  * 사진은 디버그 API(testPhotosFrom)로 EXIF(촬영 시각·시간대·GPS)를 넣은 작은 JPEG를 만들어 파일 선택 창에 넣어요.
  */
 import AxeBuilder from '@axe-core/playwright';
@@ -108,12 +108,19 @@ test.describe('사진으로 흐름 채우기', () => {
     // 흐름 지도: 시간순 번호 목록 · 화살표로 옮겨 가고 Enter로 아래 기록의 그곳에 포커스
     const map = flow.getByRole('group', { name: '여행 전체 흐름 지도' });
     const thumbs = map.getByRole('list', { name: '머문 곳 순서' }).getByRole('button');
-    await expect(thumbs.first()).toHaveAccessibleName(/^1\. .*기요미즈데라 · 사진 2장$/);
+    await expect(thumbs.first()).toHaveAccessibleName(/^1\. 기요미즈데라, .+, 사진 2장$/);
     expect(await thumbs.count()).toBeGreaterThanOrEqual(6);
+    // 그림 지도: 날 도장, 탭 자리는 하나(Home·End로 처음·끝)
+    await expect(map).toContainText('1일 차');
+    await expect(map).toContainText('2일 차');
     await thumbs.first().focus();
+    await page.keyboard.press('End');
+    await expect(thumbs.last()).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(thumbs.first()).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await expect(thumbs.nth(1)).toBeFocused();
-    await expect(thumbs.nth(1)).toHaveAccessibleName(/^2\. .*산넨자카/);
+    await expect(thumbs.nth(1)).toHaveAccessibleName(/^2\. 산넨자카, /);
     await page.keyboard.press('Enter');
     await expect(thumbs.nth(1)).toHaveAttribute('aria-current', 'true');
     await expect(flow.locator('li[id^="flow-stop-"]:focus')).toContainText('산넨자카');
@@ -143,10 +150,11 @@ test.describe('사진으로 흐름 채우기', () => {
     // 다이어리 사진 동선 = 미리보기와 같은 흐름: 1일 차 끝에 새벽 사진이 "다음 날 00:30"으로 이어진 숙소(추정), 썸네일은 실제 사진
     const route = page.getByRole('region', { name: '사진 동선' });
     const routeThumbs = route.getByRole('list', { name: '머문 곳 순서' }).getByRole('button');
-    await expect(routeThumbs.first()).toHaveAccessibleName(/^1\. 09:10–09:40 기요미즈데라 · 사진 2장$/);
-    await expect(routeThumbs.last()).toHaveAccessibleName(/21:40 – 다음 날 00:30 이름 없는 곳 · 숙소\(추정\) · 사진 2장$/);
+    await expect(routeThumbs.first()).toHaveAccessibleName(/^1\. 기요미즈데라, 09:10–09:40, 사진 2장$/);
+    await expect(routeThumbs.last()).toHaveAccessibleName(/이름 없는 곳 · 숙소\(추정\), 21:40 – 다음 날 00:30, 사진 2장$/);
     await expect(route).toContainText(/약 [\d.]+ km · .+ · 걸어서\(추정\)/);
-    await expect(route.locator('[data-flow-stop] img')).toHaveCount(await routeThumbs.count());
+    await expect(route.getByRole('list', { name: '머문 곳 순서' }).locator('img')).toHaveCount(await routeThumbs.count());
+    await expect(route.getByRole('group', { name: /사진 동선 지도$/ })).toContainText('1일 차');
 
     // 되돌리기: 이번에 넣은 사진과 방문 기록만 빠져요
     await toast.getByRole('button', { name: '되돌리기' }).click();

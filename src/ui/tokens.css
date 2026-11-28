@@ -91,6 +91,38 @@
   --scroll-thumb: rgb(60 100 130 / 0.38);
   --scroll-thumb-hover: rgb(40 80 110 / 0.7);
   --scroll-track: transparent;
+
+  /* 그림 여행 지도(TravelBoardMap): 손그림 종이 지도 + 스티커 다이어리. 낮 = 크림 종이 */
+  --board-paper: #f2e8cf;
+  --board-paper-shade: rgb(150 118 60 / 0.16);
+  --board-fold: rgb(120 92 40 / 0.07);
+  --board-grain: 0.35;
+  --board-ink: #2e2a40;
+  --board-muted: #5e566b;
+  --board-doodle: #8b7652;
+  --board-glow: none;
+  --board-frame: #fffcf3;
+  --board-frame-shadow: 0 1px 1px rgb(60 40 10 / 0.18), 0 6px 14px rgb(60 40 10 / 0.16);
+  --board-frame-ink: #2e2a40;
+  --board-frame-muted: #5e566b;
+  --board-stamp: #a8323f;
+  --board-path-1: #c03c6e;
+  --board-path-2: #1d7f80;
+  --board-path-3: #4c55b8;
+  --board-path-4: #7b6b12;
+  --board-sticker-rim: #fffaf0;
+  --board-sticker-ink: #2e2a40;
+  --board-sticker-1: #f9c9dc;
+  --board-sticker-2: #c5ecd9;
+  --board-sticker-3: #c8dcfb;
+  --board-sticker-4: #fbe7a1;
+  --board-sticker-5: #ddd0f7;
+  --board-tape-1: rgb(244 160 196 / 0.72);
+  --board-tape-2: rgb(132 206 186 / 0.72);
+  --board-tape-3: rgb(250 214 110 / 0.75);
+  --board-tape-4: rgb(170 180 240 / 0.72);
+  --board-select: #c03c6e;
+  --board-focus: #2e2a40;
 }
 
 /* 디스플레이 서체 선택(설정 > 화면·데이터). gamja가 기본이라 위 :root 값을 그대로 써요. */
@@ -138,6 +170,38 @@
   --scroll-thumb: rgb(170 205 225 / 0.34);
   --scroll-thumb-hover: rgb(190 220 238 / 0.65);
   --scroll-track: transparent;
+
+  /* 그림 여행 지도: 밤 = 짙은 남색 밤 종이, 낙서는 은은하게 빛나요 */
+  --board-paper: #18213a;
+  --board-paper-shade: rgb(0 0 0 / 0.32);
+  --board-fold: rgb(200 215 255 / 0.05);
+  --board-grain: 0.22;
+  --board-ink: #f3ecdc;
+  --board-muted: #c3bfd6;
+  --board-doodle: #9fb2e6;
+  --board-glow: drop-shadow(0 0 3px rgb(160 190 255 / 0.55));
+  --board-frame: #efe8d8;
+  --board-frame-shadow: 0 1px 1px rgb(0 0 0 / 0.4), 0 8px 18px rgb(0 0 0 / 0.42);
+  --board-frame-ink: #2e2a40;
+  --board-frame-muted: #5a5468;
+  --board-stamp: #ff9fae;
+  --board-path-1: #f7a8cb;
+  --board-path-2: #84e0c8;
+  --board-path-3: #f4d97c;
+  --board-path-4: #b3bcff;
+  --board-sticker-rim: #f2ecdf;
+  --board-sticker-ink: #2e2a40;
+  --board-sticker-1: #f6b6d0;
+  --board-sticker-2: #a9e3c8;
+  --board-sticker-3: #b3cdf7;
+  --board-sticker-4: #f6dc86;
+  --board-sticker-5: #cfbff2;
+  --board-tape-1: rgb(244 160 196 / 0.62);
+  --board-tape-2: rgb(132 206 186 / 0.6);
+  --board-tape-3: rgb(250 214 110 / 0.6);
+  --board-tape-4: rgb(170 180 240 / 0.62);
+  --board-select: #f7a8cb;
+  --board-focus: #f3ecdc;
 }
 
 @media (max-width: 1199px) {

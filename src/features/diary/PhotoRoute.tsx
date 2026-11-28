@@ -5,7 +5,8 @@ import { formatMonthDayWeek } from '@/domain/date';
 import { thresholdsFromPreferences } from '@/domain/photoMatch';
 import type { PhotoMeta, Trip } from '@/domain/types';
 import { Button, Card, CardHead, Chip, Cover, Icon, cx } from '@/ui';
-import { type FlowMapStop, PhotoFlowMap } from '@/ui/PhotoFlowMap';
+import { boardDayLabel, boardMove } from '@/features/photoflow/boardMove';
+import { type BoardMove, type BoardStop, TravelBoardMap } from '@/ui/TravelBoardMap';
 import { diaryFlow, flowTripKey, routeDay } from './diaryFlow';
 import type { VisitDraft } from './useDiaryActions';
 import styles from './diary.module.css';
@@ -29,10 +30,14 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
   const flow = useMemo(() => diaryFlow(flowTrip, deferredPhotos, thresholds), [flowTrip, deferredPhotos, thresholds]);
   const day = useMemo(() => routeDay(flow, trip, deferredPhotos, date), [flow, trip, deferredPhotos, date]);
   const [selected, setSelected] = useState<string | null>(null);
-  const mapStops = useMemo<FlowMapStop[]>(
-    () => (day?.stops ?? []).map((item) => ({ id: item.stop.id, lat: item.stop.lat, lng: item.stop.lng, label: `${item.time} ${item.name}${item.lodging ? ' · 숙소(추정)' : ''} · 사진 ${item.stop.photoIds.length}장` })),
-    [day],
-  );
+  const startDate = trip.startDate;
+  const board = useMemo(() => {
+    const items = day?.stops ?? [];
+    const stops: BoardStop[] = items.map((item) => ({ id: item.stop.id, name: item.name, time: item.time, photoCount: item.stop.photoIds.length, lodging: item.lodging, day: date, ...boardDayLabel(startDate, date) }));
+    // 다이어리는 한 날만 보여서 날이 바뀌는 구간이 없어요
+    const moves: (BoardMove | undefined)[] = items.slice(1).map((item) => boardMove(item.move, false));
+    return { stops, moves };
+  }, [day, date, startDate]);
 
   if (!day) {
     const withoutGps = photos.filter((photo) => photo.date === date && (photo.lat === undefined || photo.lng === undefined)).length;
@@ -47,18 +52,19 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
   return (
     <Card className={styles.routeCard} labelledBy="diary-route">
       <CardHead id="diary-route" icon={Footprints} title="사진 동선" level={2} right={<Chip>{day.stops.length}곳</Chip>} />
-      {/* 흐름 지도: 머문 곳마다 대표 사진을 위치에 놓고 시간순 점선으로 이어요. 사진을 누르면 아래 목록에서 그곳을 짚어요 */}
-      <PhotoFlowMap
+      {/* 그림 여행 지도: 머문 곳마다 대표 사진을 폴라로이드로 시간순 보드게임 길에 놓아요. 사진을 누르면 아래 목록에서 그곳을 짚어요 */}
+      <TravelBoardMap
         className={styles.routeFlowMap}
-        stops={mapStops}
-        legs={day.legs}
+        stops={board.stops}
+        moves={board.moves}
+        seed={trip.id}
         label={`${formatMonthDayWeek(date)} 사진 동선 지도`}
         selectedId={selected}
         onSelect={(id) => {
           setSelected(id);
           document.getElementById(`diary-route-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         }}
-        renderThumb={(stop) => {
+        renderPhoto={(stop) => {
           const cover = covers.get(stop.id) ?? stop.id;
           return <Cover src={`photo:${cover}`} seed={cover} variant="thumb" alt="" />;
         }}

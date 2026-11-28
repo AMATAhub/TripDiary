@@ -313,9 +313,6 @@
   min-width: 0;
   max-width: 100%;
 }
-.map {
-  height: 260px;
-}
 .timeline {
   display: flex;
   flex-direction: column;
@@ -331,23 +328,13 @@
     padding-left: 24px;
     padding-right: 24px;
   }
-  .map {
-    height: 320px;
-  }
 }
 @media (min-width: 1100px) {
   .preview {
     grid-template-columns: minmax(380px, 5fr) 6fr;
     align-items: start;
   }
-  .mapCol {
-    position: sticky;
-    top: 0;
-  }
-  .map {
-    height: min(520px, calc(100dvh - 300px));
-    min-height: 320px;
-  }
+  /* 그림 지도는 머문 곳 수만큼 아래로 자라서 붙여 두지 않고 쪽과 함께 넘어가요 */
 }
 
 .day {

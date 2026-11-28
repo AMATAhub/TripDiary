@@ -1,0 +1,412 @@
+/* 그림 여행 지도 (TravelBoardMap.tsx · travelBoard/art.tsx) — 손그림 종이 지도 + 스티커 다이어리.
+   색은 모두 tokens.css의 --board-* (낮 = 크림 종이, 밤 = 남색 밤 종이). 높이는 자리 잡기(layout.ts)가 정해요. */
+.board {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 종이: 결(작은 잡티) + 접힌 자국 + 가장자리 그늘 */
+.paper {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px 14px 12px 9px;
+  background-color: var(--board-paper);
+  background-image:
+    linear-gradient(90deg, transparent calc(33.33% - 1px), var(--board-fold) 33.33%, transparent calc(33.33% + 1px), transparent calc(66.66% - 1px), var(--board-fold) 66.66%, transparent calc(66.66% + 1px)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .2 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 0 1px var(--board-paper-shade), inset 0 0 38px var(--board-paper-shade);
+}
+:root[data-theme='dark'] .paper {
+  background-image:
+    linear-gradient(90deg, transparent calc(33.33% - 1px), var(--board-fold) 33.33%, transparent calc(33.33% + 1px), transparent calc(66.66% - 1px), var(--board-fold) 66.66%, transparent calc(66.66% + 1px)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .8 0 0 0 0 1 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+}
+.art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* ── 길: 연한 마커 자국 위에 동글동글 점선 ── */
+.path0 {
+  --path: var(--board-path-1);
+}
+.path1 {
+  --path: var(--board-path-2);
+}
+.path2 {
+  --path: var(--board-path-3);
+}
+.path3 {
+  --path: var(--board-path-4);
+}
+.pathWash {
+  fill: none;
+  stroke: var(--path);
+  stroke-width: 9px;
+  stroke-linecap: round;
+  opacity: 0.13;
+}
+.pathDots {
+  fill: none;
+  stroke: var(--path);
+  stroke-width: 3.6px;
+  stroke-dasharray: 0.1 8.4;
+  stroke-linecap: round;
+}
+.pathFlight {
+  fill: none;
+  stroke: var(--path);
+  stroke-width: 2.6px;
+  stroke-dasharray: 9 7;
+  stroke-linecap: round;
+}
+
+/* ── 낙서 ── */
+.doodle {
+  filter: var(--board-glow);
+}
+.doodleInk {
+  fill: none;
+  stroke: var(--board-doodle);
+  stroke-width: 1.7px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.doodleSolid {
+  fill: var(--board-doodle);
+  opacity: 0.85;
+}
+.wash0 {
+  fill: var(--board-sticker-1);
+  opacity: 0.7;
+}
+.wash1 {
+  fill: var(--board-stamp);
+  opacity: 0.55;
+}
+.wash2 {
+  fill: var(--board-sticker-2);
+  opacity: 0.75;
+}
+.wash3 {
+  fill: var(--board-sticker-3);
+  opacity: 0.7;
+}
+.wash4 {
+  fill: var(--board-sticker-4);
+  opacity: 0.8;
+}
+.wash5 {
+  fill: var(--board-sticker-5);
+  opacity: 0.7;
+}
+:root[data-theme='dark'] .wash0,
+:root[data-theme='dark'] .wash2,
+:root[data-theme='dark'] .wash3,
+:root[data-theme='dark'] .wash4,
+:root[data-theme='dark'] .wash5 {
+  opacity: 0.32;
+}
+
+/* ── 스티커: 흰 다이컷 테두리 + 파스텔 + 잉크 선 ── */
+.stickerRim {
+  fill: var(--board-sticker-rim);
+  stroke: rgb(46 42 64 / 0.22);
+  stroke-width: 1px;
+  filter: drop-shadow(0 1.5px 1.5px rgb(40 30 10 / 0.22));
+}
+.tone1 {
+  fill: var(--board-sticker-1);
+}
+.tone2 {
+  fill: var(--board-sticker-2);
+}
+.tone3 {
+  fill: var(--board-sticker-3);
+}
+.tone4 {
+  fill: var(--board-sticker-4);
+}
+.tone5 {
+  fill: var(--board-sticker-5);
+}
+.iconLine {
+  fill: none;
+  stroke: var(--board-sticker-ink);
+  stroke-width: 1.6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.iconFill {
+  fill: var(--board-sticker-rim);
+  opacity: 0.85;
+}
+.iconDot {
+  fill: var(--board-sticker-ink);
+}
+
+/* ── 출발 깃발 · 도착 핀 ── */
+.marker {
+  filter: var(--board-glow);
+}
+.pole {
+  fill: none;
+  stroke: var(--board-ink);
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+.poleCap {
+  fill: var(--board-ink);
+}
+.flagCloth {
+  fill: var(--board-sticker-1);
+  stroke: var(--board-ink);
+  stroke-width: 1.6px;
+  stroke-linejoin: round;
+}
+.pinBody {
+  fill: var(--board-sticker-4);
+  stroke: var(--board-ink);
+  stroke-width: 1.6px;
+  stroke-linejoin: round;
+}
+.pinStar {
+  fill: var(--board-stamp);
+}
+.groundShadow {
+  fill: var(--board-ink);
+  opacity: 0.16;
+}
+.flagText {
+  fill: var(--board-sticker-ink);
+  font: 400 15px/1 var(--font-display);
+  text-anchor: middle;
+}
+.markerText {
+  fill: var(--board-ink);
+  font: 400 17px/1 var(--font-display);
+}
+
+/* ── 날 도장: 고무 도장(두 줄 테두리, 살짝 바랜 잉크) ── */
+.stamp {
+  opacity: 0.92;
+}
+.stampOuter {
+  fill: none;
+  stroke: var(--board-stamp);
+  stroke-width: 2.4px;
+}
+.stampInner {
+  fill: none;
+  stroke: var(--board-stamp);
+  stroke-width: 1.1px;
+  stroke-dasharray: 5 1.6 9 1.4;
+}
+.stampTitle {
+  fill: var(--board-stamp);
+  font: 400 18px/1 var(--font-display);
+  text-anchor: middle;
+}
+.stampSub {
+  fill: var(--board-stamp);
+  font: 600 12px/1 var(--font-body);
+  text-anchor: middle;
+}
+
+/* ── 머문 곳: 폴라로이드 + 마스킹 테이프 + 번호 스티커 ── */
+.stops {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stopItem {
+  position: absolute;
+}
+.frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 7px 7px 0;
+  border-radius: 2px;
+  background: var(--board-frame);
+  box-shadow: var(--board-frame-shadow);
+  color: var(--board-frame-ink);
+  text-align: left;
+  transform: rotate(var(--rot));
+  transition: transform 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+.frame:hover {
+  transform: rotate(calc(var(--rot) * 0.4)) translateY(-3px);
+}
+.frame:has(.hit:active) {
+  transform: rotate(calc(var(--rot) * 0.4)) translateY(-1px) scale(0.985);
+}
+/* 폴라로이드 전체를 덮는 투명 버튼 (포커스 테두리는 기울기를 따라가요) */
+.hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+}
+.hit:focus-visible {
+  outline: 3px solid var(--board-focus);
+  outline-offset: 4px;
+}
+.frameSelected {
+  box-shadow: 0 0 0 3px var(--board-select), var(--board-frame-shadow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    transition: none;
+  }
+}
+.photo {
+  display: block;
+  flex: none;
+  width: var(--photo);
+  height: var(--photo);
+  overflow: hidden;
+  background: rgb(46 42 64 / 0.08);
+}
+.photo > img,
+.photo > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.caption {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  gap: 1px;
+  padding: 2px 1px 4px;
+}
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 400 16px/1.06 var(--font-display);
+  color: var(--board-frame-ink);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.time {
+  overflow: hidden;
+  font: 500 12px/1.25 var(--font-body);
+  letter-spacing: -0.01em;
+  color: var(--board-frame-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 좁은 칸(사진 칸 100px 아래): 이름 글씨를 조금 작게 */
+.compact .name {
+  font-size: 14px;
+}
+/* "21:40 – 다음 날 00:30"처럼 긴 시각: 이름은 한 줄, 시각은 두 줄까지 */
+.captionLongTime .name {
+  -webkit-line-clamp: 1;
+}
+.captionLongTime .time {
+  white-space: normal;
+}
+/* 마스킹 테이프: 지그재그 끝, 줄무늬, 폴라로이드 위 테두리에만 걸쳐요(사진은 안 가려요) */
+.tape {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 46px;
+  height: 17px;
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.28) 0 3px, transparent 3px 7px);
+  clip-path: polygon(0 0, 6% 22%, 0 46%, 6% 72%, 0 100%, 100% 100%, 94% 76%, 100% 50%, 94% 24%, 100% 0);
+  transform: translateX(calc(-50% + var(--tape-shift))) rotate(var(--tape-rot));
+  pointer-events: none;
+}
+.tape0 {
+  background-color: var(--board-tape-1);
+}
+.tape1 {
+  background-color: var(--board-tape-2);
+}
+.tape2 {
+  background-color: var(--board-tape-3);
+}
+.tape3 {
+  background-color: var(--board-tape-4);
+}
+/* 번호: 동그란 스티커, 날마다 길과 같은 색 테두리 */
+.num {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  display: grid;
+  place-items: center;
+  min-width: 25px;
+  height: 25px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--board-ink);
+  box-shadow: 0 0 0 2px var(--board-frame), 0 0 0 4px var(--num-ring);
+  color: var(--board-paper);
+  font: 700 12px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.num0 {
+  --num-ring: var(--board-path-1);
+}
+.num1 {
+  --num-ring: var(--board-path-2);
+}
+.num2 {
+  --num-ring: var(--board-path-3);
+}
+.num3 {
+  --num-ring: var(--board-path-4);
+}
+.house {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 26px;
+  height: 26px;
+  overflow: visible;
+}
+
+.note {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.emptyPaper {
+  display: grid;
+  min-height: 140px;
+  place-items: center;
+  padding: 20px;
+}
+.empty {
+  margin: 0;
+  max-width: 26ch;
+  font: 400 18px/1.35 var(--font-display);
+  color: var(--board-ink);
+  text-align: center;
+}

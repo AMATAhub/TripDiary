@@ -7,12 +7,11 @@
  * - 장소는 사진에 저장한 연결(placeId)이 먼저, 없으면 엔진이 맞춘 담은 장소예요.
  */
 import type { LocalDate } from '@/domain/date';
-import { type FlowDay, type FlowMove, type FlowPhotoInput, type FlowStop, type FlowTrip, type TripFlow, buildPhotoFlow } from '@/domain/photoFlow';
+import { type FlowDay, type FlowMove, type FlowPhotoInput, type FlowStop, type FlowTrip, type MoveMode, type TripFlow, buildPhotoFlow } from '@/domain/photoFlow';
 import { haversineKm } from '@/domain/geo';
 import type { MatchThresholds } from '@/domain/photoMatch';
 import type { PhotoMeta, Trip } from '@/domain/types';
 import { moveText, stopTimeText } from '@/features/photoflow/flowEdit';
-import type { FlowMapLeg } from '@/ui/PhotoFlowMap';
 
 /** 저장한 사진 정보 → 엔진 입력 */
 export function flowInputFromMeta(photo: PhotoMeta): FlowPhotoInput {
@@ -65,7 +64,7 @@ export function flowTripKey(trip: FlowTrip): string {
 export interface RouteStop {
   stop: FlowStop;
   /** 앞 머문 곳에서 온 이동 "약 0.4 km · 50분 · 걸어서(추정)" (전날 마지막 곳에서 온 것도) */
-  move?: { text: string; flight: boolean };
+  move?: { text: string; flight: boolean; mode: MoveMode; km: number; minutes: number };
   /** "09:10–09:40", 새벽이면 "다음 날 01:10" */
   time: string;
   name: string;
@@ -80,8 +79,6 @@ export interface RouteStop {
 export interface RouteDay {
   date: LocalDate;
   stops: RouteStop[];
-  /** i번째 → i+1번째 머문 곳 이동 (지도 선 모양) */
-  legs: FlowMapLeg[];
   /** 날짜에만 둔 사진 (위치 없음 등) */
   dayOnly: number;
 }
@@ -120,7 +117,7 @@ export function routeDay(flow: TripFlow, trip: Trip, photos: readonly PhotoMeta[
     const move: FlowMove | undefined = day.moves.find((item) => item.toStopId === stop.id);
     return {
       stop,
-      ...(move ? { move: { text: moveText(move), flight: move.mode === 'flight' } } : {}),
+      ...(move ? { move: { text: moveText(move), flight: move.mode === 'flight', mode: move.mode, km: move.km, minutes: move.minutes } } : {}),
       time,
       name: place?.name ?? '이름 없는 곳',
       ...(place ? { placeId: place.id } : {}),
@@ -129,9 +126,5 @@ export function routeDay(flow: TripFlow, trip: Trip, photos: readonly PhotoMeta[
       recorded,
     };
   });
-  const legs: FlowMapLeg[] = day.stops.slice(1).map((stop, index) => {
-    const from = day.stops[index] as FlowStop;
-    return day.moves.find((move) => move.fromStopId === from.id && move.toStopId === stop.id)?.mode === 'flight' ? 'flight' : 'ground';
-  });
-  return { date, stops, legs, dayOnly: day.dayOnlyPhotoIds.length };
+  return { date, stops, dayOnly: day.dayOnlyPhotoIds.length };
 }

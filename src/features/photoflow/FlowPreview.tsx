@@ -5,7 +5,8 @@ import type { FlowDay, FlowMove, FlowStop, TripFlow } from '@/domain/photoFlow';
 import { haversineKm } from '@/domain/geo';
 import type { Trip } from '@/domain/types';
 import { Button, Chip, Icon, SelectField, cx } from '@/ui';
-import { type FlowMapLeg, type FlowMapStop, PhotoFlowMap } from '@/ui/PhotoFlowMap';
+import { type BoardMove, type BoardStop, TravelBoardMap } from '@/ui/TravelBoardMap';
+import { boardDayLabel, boardMove } from './boardMove';
 import { CONFIDENCE_LABEL, type EditedFlow, type FlowOp, defaultVisit, moveText, placeLinked, stopKey, stopTimeText } from './flowEdit';
 import styles from './photoflow.module.css';
 
@@ -45,27 +46,28 @@ function stopName(stop: FlowStop): string {
   return stop.place?.name ?? '이름 없는 곳';
 }
 
-/** 지도 표식 이름: "10:30–11:00 센소지 · 사진 3장" */
-function mapLabel(stop: FlowStop, flow: TripFlow): string {
-  return `${stopTimeText(stop, flow)} ${stopName(stop)}${stop.kind === 'lodging' ? ' · 숙소(추정)' : ''} · 사진 ${stop.photoIds.length}장`;
-}
-
 export const stopDomId = (stop: FlowStop) => `flow-stop-${stopKey(stop)}`;
 
-/** 흐름 지도: 그날 또는 여행 전체의 머문 곳을 시간순으로 */
-function FlowMapCard({ flow, days, firstDate, thumbs, selected, onSelect, mapDay, onMapDay }: { flow: TripFlow; days: readonly FlowDay[]; firstDate: LocalDate; thumbs: ReadonlyMap<string, string>; selected: string | null; onSelect: (stop: FlowStop) => void; mapDay: string; onMapDay: (value: string) => void }) {
+/** 흐름 지도: 그날 또는 여행 전체의 머문 곳을 시간순으로 (손그림 보드게임 길, TravelBoardMap) */
+function FlowMapCard({ flow, days, firstDate, thumbs, selected, onSelect, mapDay, onMapDay, seed }: { flow: TripFlow; days: readonly FlowDay[]; firstDate: LocalDate; thumbs: ReadonlyMap<string, string>; selected: string | null; onSelect: (stop: FlowStop) => void; mapDay: string; onMapDay: (value: string) => void; seed: string }) {
   const titleId = useId();
   const shown = mapDay === ALL_DAYS ? days : days.filter((day) => day.date === mapDay);
   const stops = shown.flatMap((day) => day.stops);
   const byId = new Map(stops.map((stop) => [stop.id, stop]));
   const moves = new Map<string, FlowMove>(shown.flatMap((day) => day.moves.map((move) => [`${move.fromStopId}>${move.toStopId}`, move] as const)));
-  const mapStops: FlowMapStop[] = stops.map((stop) => ({ id: stop.id, lat: stop.lat, lng: stop.lng, label: `${mapDay === ALL_DAYS ? `${formatMonthDayWeek(stop.date)} ` : ''}${mapLabel(stop, flow)}` }));
-  const legs: FlowMapLeg[] = stops.slice(1).map((stop, index) => {
+  const boardStops: BoardStop[] = stops.map((stop) => ({
+    id: stop.id,
+    name: stopName(stop),
+    time: stopTimeText(stop, flow),
+    ...(mapDay === ALL_DAYS ? { date: formatMonthDayWeek(stop.date) } : {}),
+    photoCount: stop.photoIds.length,
+    lodging: stop.kind === 'lodging',
+    day: stop.date,
+    ...boardDayLabel(firstDate, stop.date),
+  }));
+  const boardMoves: (BoardMove | undefined)[] = stops.slice(1).map((stop, index) => {
     const from = stops[index] as FlowStop;
-    const move = moves.get(`${from.id}>${stop.id}`);
-    if (move) return move.mode === 'flight' ? 'flight' : 'ground';
-    // 날이 바뀌는 구간: 멀면 비행으로 그려요
-    return haversineKm(from, stop) >= 300 ? 'flight' : 'ground';
+    return boardMove(moves.get(`${from.id}>${stop.id}`), from.date !== stop.date, haversineKm(from, stop));
   });
   const options = [{ value: ALL_DAYS, label: '여행 전체' }, ...days.map((day) => ({ value: day.date, label: dayTitle(firstDate, day.date) }))];
   const label = mapDay === ALL_DAYS ? '여행 전체 흐름 지도' : `${formatMonthDayWeek(mapDay)} 흐름 지도`;
@@ -77,17 +79,17 @@ function FlowMapCard({ flow, days, firstDate, thumbs, selected, onSelect, mapDay
         </h3>
         {days.length > 1 ? <SelectField label="지도에 보일 날" hideLabel value={mapDay} options={options} onChange={onMapDay} className={styles.mapSelect} /> : null}
       </div>
-      <PhotoFlowMap
-        className={styles.map}
-        stops={mapStops}
-        legs={legs}
+      <TravelBoardMap
+        stops={boardStops}
+        moves={boardMoves}
         label={label}
+        seed={seed}
         selectedId={selected}
         onSelect={(id) => {
           const stop = byId.get(id);
           if (stop) onSelect(stop);
         }}
-        renderThumb={(item) => <FlowThumb url={thumbs.get(byId.get(item.id)?.coverPhotoId ?? '')} />}
+        renderPhoto={(item) => <FlowThumb url={thumbs.get(byId.get(item.id)?.coverPhotoId ?? '')} />}
       />
     </section>
   );
@@ -291,7 +293,7 @@ export function FlowPreview(props: PreviewProps) {
   return (
     <div className={styles.preview}>
       <div className={styles.mapCol}>
-        <FlowMapCard flow={props.edited.flow} days={days} firstDate={props.firstDate} thumbs={props.thumbs} selected={selected} onSelect={showInTimeline} mapDay={mapDay} onMapDay={setMapDay} />
+        <FlowMapCard flow={props.edited.flow} days={days} firstDate={props.firstDate} thumbs={props.thumbs} selected={selected} onSelect={showInTimeline} mapDay={mapDay} onMapDay={setMapDay} seed={props.trip?.id ?? ''} />
       </div>
       <div className={styles.timeline}>
         {days.length === 0 ? <p className={styles.small}>흐름으로 묶을 사진이 없어요. 촬영 시각이 있는 사진을 골라 주세요.</p> : null}
