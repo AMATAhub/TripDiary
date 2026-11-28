@@ -356,6 +356,7 @@
 /* 번호: 동그란 스티커, 날마다 길과 같은 색 테두리 */
 .num {
   position: absolute;
+  z-index: 2;
   top: -9px;
   left: -9px;
   display: grid;
@@ -369,6 +370,7 @@
   color: var(--board-paper);
   font: 700 12px/1 var(--font-body);
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 .num0 {
   --num-ring: var(--board-path-1);
@@ -384,11 +386,13 @@
 }
 .house {
   position: absolute;
+  z-index: 2;
   top: -10px;
   right: -10px;
   width: 26px;
   height: 26px;
   overflow: visible;
+  pointer-events: none;
 }
 
 .note {
