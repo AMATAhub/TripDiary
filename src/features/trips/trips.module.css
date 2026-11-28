@@ -1,0 +1,350 @@
+/* 내 여행 */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+.page > header {
+  margin-bottom: 2px;
+}
+
+/* 곧 떠나는 여행 */
+.banner {
+  padding: var(--pad-card);
+}
+/* 카드 제목: 작은 라벨이 아니라 제목으로 읽히게 */
+.banner > div:first-child h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.bannerRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.bannerThumb {
+  flex: none;
+  width: 72px;
+  height: 56px;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+}
+.bannerText {
+  flex: 1;
+  min-width: 0;
+}
+.bannerTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.bannerPlace {
+  font-size: var(--fs-display-2);
+  color: var(--pink-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dday {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--lime-soft);
+  color: var(--on-lime);
+  font-size: 12px;
+  font-weight: 700;
+}
+.bannerMeta {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bannerActions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.bannerEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+  flex-wrap: wrap;
+}
+
+/* 검색·필터 */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  max-width: 420px;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  padding: 0 8px 0 40px;
+}
+.searchIcon {
+  position: absolute;
+  left: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  color: var(--ink);
+}
+.searchInput:focus-visible {
+  box-shadow: none;
+}
+.search:has(.searchInput:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+.searchInput::placeholder {
+  color: var(--muted);
+}
+.filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.count {
+  font-size: 12px;
+  color: var(--on-shell);
+}
+
+/* 카드 목록 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--gap-card);
+  /* 준비 패널을 펼친 카드만 길어져도 옆 카드가 같이 늘어나 빈 면이 생기지 않게 */
+  align-items: start;
+}
+.card {
+  content-visibility: auto;
+  /* 실제 카드 높이(≈331px, "계획 N곳 · 다녀옴 M곳" 줄 포함)와 맞춰 둬야 그리기 전 자리와 그린 뒤 자리가 같아요 */
+  contain-intrinsic-size: auto 332px;
+}
+.cardArchived {
+  opacity: 0.82;
+}
+.photo {
+  position: relative;
+  height: 150px;
+  margin: 8px 8px 0;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  /* 분홍 지명(--pink, 큰 글자 3:1)이 밝은 생성 그림 위에서도 읽히게 아래쪽 스크림을 두 겹으로 */
+  background: var(--photo-scrim), var(--photo-scrim);
+}
+.photoTop {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.place {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
+  font-size: var(--fs-display-3);
+  color: var(--pink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px var(--pad-card) 14px;
+}
+.name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+/* 반은 연두(계획) 반은 분홍(다녀옴) — 글자가 같은 뜻을 말해요 */
+.progressDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--lime) 50%, var(--pink) 50%);
+}
+.origin {
+  font-size: 12px;
+  color: var(--muted);
+  /* "원본이 더 이상 공개되지 않아요" 같은 안내가 잘리지 않게 줄바꿈해요 */
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.mainActions {
+  display: flex;
+  gap: 6px;
+}
+.iconActions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+@media (max-width: 767px) {
+  .bannerRow {
+    flex-wrap: wrap;
+  }
+  .bannerText {
+    flex-basis: calc(100% - 90px);
+  }
+  .bannerActions {
+    flex-basis: 100%;
+  }
+  .bannerPlace {
+    font-size: var(--fs-display-3);
+  }
+  .iconActions {
+    gap: 12px;
+  }
+}
+
+.originLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 예정 여행: D-day 칩 + 떠나기 전 준비 패널 (연두 = 앞으로·나) */
+.ddayChip {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--lime-soft);
+  color: var(--on-lime);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cardFocused {
+  box-shadow: var(--focus-ring);
+}
+.chevron {
+  transition: transform var(--dur-fast, 150ms) ease;
+}
+.chevronOpen {
+  transform: rotate(180deg);
+}
+.pre {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: var(--radius-media);
+  background: var(--glass-chip);
+}
+.pre > div {
+  align-self: stretch;
+}
+.preStats {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* 떠나기 전 준비 안의 준비물 체크리스트는 칸 너비를 다 써요 */
+.pre > section {
+  align-self: stretch;
+}
+.preLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.preStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+/* 맨 아래: 지난 여행은 다이어리에 있어요 (조용한 링크 한 줄) */
+.diaryRow {
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+}
+.diaryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-shell);
+  text-decoration: none;
+}
+.diaryLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

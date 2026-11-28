@@ -1,0 +1,421 @@
+/* 캘린더: 월 격자 + 날짜 패널. 막대 = 여행 기간(연두 = 예정·여행 중, 분홍 = 다녀옴). */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--gap-card);
+  align-items: start;
+}
+@media (max-width: 1099px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ───── 도구줄 ───── */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 12px;
+}
+.monthNav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.jump {
+  width: auto;
+}
+.jump select {
+  min-height: 44px;
+  padding-right: 8px;
+}
+.spacer {
+  flex: 1;
+  min-width: 0;
+}
+.filter {
+  min-width: 190px;
+  max-width: 100%;
+}
+@media (max-width: 767px) {
+  .toolbar {
+    gap: 8px 6px;
+  }
+  .filter {
+    flex: 1 1 100%;
+  }
+  .spacer {
+    display: none;
+  }
+}
+.navBtn {
+  width: 44px;
+  height: 44px;
+}
+
+/* ───── 격자 ───── */
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.weekdays,
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.weekday {
+  padding: 4px 0 6px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.week {
+  position: relative;
+}
+.cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 96px;
+  padding: 6px 7px 5px;
+  border-radius: 12px;
+  background: var(--glass-card);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--dur-slide, 0.2s) var(--ease, ease);
+}
+.cell:hover {
+  background: var(--glass-chip);
+}
+/* 여행 시작일: 대표 사진 동그라미 (이름은 아래 막대에 있어요) */
+.startThumb {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--glass-chip);
+  pointer-events: none;
+}
+.cell:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  z-index: 3;
+}
+.outside {
+  background: transparent;
+  color: var(--muted);
+}
+.outside .num {
+  color: var(--muted);
+}
+.selected {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.selected:focus-visible {
+  outline: 2px solid var(--ink);
+}
+.num {
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.today {
+  background: var(--ink);
+  color: var(--solid-card);
+}
+.outside .today {
+  color: var(--solid-card);
+}
+.counts {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+/* 개수는 글자가 아니라 가상 요소로 그려요 (칸의 이름이 보이는 글자와 어긋나지 않게) */
+.count::after,
+.more::after {
+  content: attr(data-n);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.dotPlan {
+  background: var(--lime);
+  box-shadow: 0 0 0 1px var(--lime-ink);
+}
+.dotVisit {
+  background: var(--pink);
+  box-shadow: 0 0 0 1px var(--pink-ink);
+}
+.more {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/* 여행 기간 막대: 날짜 숫자 아래 줄에 얹어요. 클릭은 칸이 받아요. */
+.bars {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: 20px;
+  gap: 3px 4px;
+  padding-top: 34px;
+  pointer-events: none;
+  z-index: 2;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--pink-btn-text);
+  background: var(--lime);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.barPast {
+  background: var(--pink);
+}
+.barBefore {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.barAfter {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.barText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 767px) {
+  .grid,
+  .weekdays,
+  .week {
+    gap: 3px;
+  }
+  .cell {
+    height: 66px;
+    padding: 4px 3px 3px;
+    border-radius: 10px;
+    align-items: center;
+  }
+  .startThumb {
+    top: 2px;
+    right: 2px;
+    width: 16px;
+    height: 16px;
+    border-width: 1px;
+  }
+  .num {
+    align-self: flex-start;
+    min-width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  .counts {
+    left: 2px;
+    right: 2px;
+    bottom: 3px;
+    justify-content: center;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .more {
+    display: none;
+  }
+  .bars {
+    grid-auto-rows: 5px;
+    gap: 3px;
+    padding-top: 28px;
+  }
+  .bar {
+    padding: 0;
+    font-size: 0;
+    line-height: 0;
+  }
+  .barText {
+    display: none;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  width: 22px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--lime);
+}
+.swatchPast {
+  background: var(--pink);
+}
+
+/* ───── 날짜 패널 ───── */
+.panel {
+  gap: 12px;
+}
+@media (min-width: 1100px) {
+  .panel {
+    position: sticky;
+    top: 12px;
+  }
+}
+.panelHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.panelDate {
+  font-size: var(--fs-title);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.sectionTitle {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tripList,
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.trip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--glass-chip);
+}
+.tripTop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.tripName {
+  font-size: var(--fs-display-4);
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tripMeta {
+  font-size: 12px;
+  color: var(--muted);
+}
+.tripActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--glass-chip);
+  font-size: 13px;
+  color: var(--ink);
+  min-width: 0;
+}
+.rowTime {
+  flex: none;
+  width: 64px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.rowName {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rowTrip {
+  flex: none;
+  max-width: 40%;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowMark {
+  flex: none;
+  align-self: center;
+}
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+.cta {
+  margin-top: 2px;
+}

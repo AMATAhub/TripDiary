@@ -1,0 +1,36 @@
+{
+ "asOf": "2026-11-26T09:35:00Z",
+ "storms": [],
+ "disturbances": [
+  {
+   "name": "Invest 97S",
+   "basin": "남인도양",
+   "status": "열대요란(태풍 아님), 디에고가르시아 서남서 약 450km, 24시간 정체하며 서서히 발달",
+   "forecast": "향후 24시간 거의 정체하며 서서히 조직화할 전망이에요. 후보 도시와는 멀어요.",
+   "affects": [],
+   "source": "https://www.metoc.navy.mil/jtwc/products/abioweb.txt"
+  }
+ ],
+ "checked": [
+  {
+   "basin": "북서태평양",
+   "result": "활동 중인 태풍 없음",
+   "source": "https://www.jma.go.jp/bosai/typhoon/data/targetTc.json (JMA, 빈 목록)"
+  },
+  {
+   "basin": "북서태평양·남태평양",
+   "result": "열대저기압·요란 없음(JTWC 260600Z)",
+   "source": "https://www.metoc.navy.mil/jtwc/products/abpwweb.txt"
+  },
+  {
+   "basin": "북인도양",
+   "result": "없음(JTWC 251800Z)",
+   "source": "https://www.metoc.navy.mil/jtwc/products/abioweb.txt"
+  },
+  {
+   "basin": "대서양·동/중태평양",
+   "result": "활동 중인 폭풍 없음",
+   "source": "https://www.nhc.noaa.gov/CurrentStorms.json"
+  }
+ ]
+}

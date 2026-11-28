@@ -1,0 +1,438 @@
+import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { ArrowRight, ChevronDown, Trash2, X } from 'lucide-react';
+import { useAppState, usePhotos, useNow, useStore, useTrip } from '@/data/hooks';
+import { countDays, dateInTimeZone, deviceTimeZone, formatFullDate, weekdayKo } from '@/domain/date';
+import { tripToday } from '@/domain/trip';
+import { COMPANION_STYLES, TRIP_THEMES, type Trip, newId } from '@/domain/types';
+import { getNow } from '@/platform/clock';
+import { Button, Card, Chip, Cover, EmptyState, LinkButton, Note, PageHeader, SelectField, Skeleton, TextField, cx, useToast } from '@/ui';
+import { EditFlowBar, editFlowHref } from '@/features/shared/EditFlowBar';
+import { DestinationField } from './DestinationField';
+import { RangeCalendar } from './RangeCalendar';
+import {
+  DETAIL_FIELDS,
+  type FormErrors,
+  type FormField,
+  type RangeSelection,
+  type TripForm,
+  addCompanion,
+  applyDestinations,
+  draftKey,
+  emptyForm,
+  firstInvalid,
+  formFromTrip,
+  formsEqual,
+  outsideMessage,
+  outsideRangeCounts,
+  parseDraft,
+  parseTrip,
+  prefillForm,
+  sanitizeBudget,
+  serializeDraft,
+  timezoneOptions,
+  timezoneSummary,
+  validateForm,
+} from './model';
+import styles from './editor.module.css';
+
+const FIELD_ID: Record<FormField, string> = {
+  name: 'tf-name',
+  destinations: 'tf-dest',
+  dates: 'tf-dates',
+  timezone: 'tf-tz',
+  dayTime: 'tf-daystart',
+  budget: 'tf-budget',
+  lodging: 'tf-lodging',
+  companions: 'tf-companion',
+  form: 'tf-submit',
+};
+
+const BUILTIN_COVERS = [
+  { value: '', label: '자동 그림' },
+  { value: 'asset:/img/kyoto-a.webp', label: '교토 A' },
+  { value: 'asset:/img/kyoto-b.webp', label: '교토 B' },
+] as const;
+
+function readDraft(key: string): string | null {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function writeDraft(key: string, value: string | null): void {
+  try {
+    if (value === null) window.sessionStorage.removeItem(key);
+    else window.sessionStorage.setItem(key, value);
+  } catch {
+    /* 저장 공간을 쓸 수 없어도 화면은 그대로 동작해요 */
+  }
+}
+
+const dateLabel = (date: string) => `${formatFullDate(date)} ${weekdayKo(date)}`;
+
+/** 여행 만들기(/trips/new)와 수정(/trips/:id/edit) 공용 화면 */
+export default function TripEditorPage() {
+  const { id } = useParams<{ id: string }>();
+  const status = useAppState().status;
+  const trip = useTrip(id);
+
+  if (id && !trip) {
+    if (status === 'loading') return <EditorSkeleton />;
+    return (
+      <>
+        <PageHeader title="여행 수정" />
+        <EmptyState
+          title="여행을 찾을 수 없어요"
+          body="삭제됐거나 이 기기에 없는 여행이에요. 저장된 다른 여행은 그대로예요."
+          actions={<LinkButton to="/trips" variant="primary">내 여행으로</LinkButton>}
+        />
+      </>
+    );
+  }
+  if (!id && status === 'loading') return <EditorSkeleton />;
+  return <EditorForm key={id ?? 'new'} trip={trip ?? null} />;
+}
+
+function EditorSkeleton() {
+  return (
+    <div className={styles.page} aria-busy="true">
+      <Skeleton height={28} width={160} style={{ marginBottom: 14 }} />
+      <Skeleton height={520} style={{ borderRadius: 'var(--radius-card)' }} />
+    </div>
+  );
+}
+
+function EditorForm({ trip }: { trip: Trip | null }) {
+  const store = useStore();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const now = useNow();
+  const today = dateInTimeZone(now, deviceTimeZone());
+  const photos = usePhotos(trip?.id);
+
+  const key = draftKey(trip?.id ?? null);
+  const base = trip?.updatedAt ?? null;
+
+  const [seed] = useState(() => {
+    const initial = trip ? formFromTrip(trip) : prefillForm(emptyForm(today), { city: params.get('city'), start: params.get('start'), end: params.get('end') });
+    const restored = parseDraft(readDraft(key), base);
+    return { initial, restored: restored && !formsEqual(restored, initial) ? restored : null };
+  });
+  const [form, setForm] = useState<TripForm>(seed.restored ?? seed.initial);
+  const [restored, setRestored] = useState(seed.restored !== null);
+  const [picking, setPicking] = useState(false);
+  // 새 여행은 날짜를 고르기 전까지 범위를 미리 칠하지 않아요 (주소로 받은 날짜·이어 쓰는 글은 이미 고른 것으로 봐요)
+  const [datesChosen, setDatesChosen] = useState(() => Boolean(trip) || params.has('start') || (seed.restored !== null && (seed.restored.startDate !== seed.initial.startDate || seed.restored.endDate !== seed.initial.endDate)));
+  const [clamped, setClamped] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [schemaErrors, setSchemaErrors] = useState<FormErrors>({});
+  const [saving, setSaving] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [companionText, setCompanionText] = useState('');
+
+  const idRef = useRef(trip?.id ?? newId('trip'));
+  const lockRef = useRef(false);
+  const doneRef = useRef(false); // 저장·취소·삭제 뒤에는 임시저장을 다시 쓰지 않아요
+
+  // 임시저장: 처음 값과 같으면 지우고, 다르면 이 탭(sessionStorage)에 남겨요
+  useEffect(() => {
+    if (doneRef.current) return;
+    writeDraft(key, formsEqual(form, seed.initial) ? null : serializeDraft(form, base));
+  }, [form, key, base, seed.initial]);
+
+  const update = (patch: Partial<TripForm>) => setForm((current) => ({ ...current, ...patch }));
+  const check = (): FormErrors => {
+    const found = validateForm(form, { picking });
+    if (!datesChosen && !found.dates) found.dates = '떠나는 날과 돌아오는 날을 달력에서 골라 주세요.';
+    return found;
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const errors = useMemo<FormErrors>(() => (submitted ? { ...check(), ...schemaErrors } : {}), [submitted, form, picking, datesChosen, schemaErrors]);
+  const tzOptions = useMemo(() => timezoneOptions(form.timezone), [form.timezone]);
+  const nights = countDays(form.startDate, form.endDate) - 1;
+  const outside = useMemo(() => (trip ? outsideRangeCounts(trip, form.startDate, form.endDate) : null), [trip, form.startDate, form.endDate]);
+  const coverOptions = useMemo(() => [...BUILTIN_COVERS, ...photos.slice(0, 8).map((photo, index) => ({ value: `photo:${photo.id}`, label: `다이어리 사진 ${index + 1}` }))], [photos]);
+
+  // 지난 여행은 다이어리에서 관리해요: 저장·취소·삭제 뒤 다이어리로 돌아가요 (내 여행에는 다가오는·여행 중만 보여요)
+  const homeOf = (target: Trip): string => (tripToday(target, now) > target.endDate ? '/diary' : '/trips');
+
+  const finish = () => {
+    doneRef.current = true;
+    writeDraft(key, null);
+  };
+
+  const focusField = (field: FormField | null) => {
+    if (!field) return;
+    if (DETAIL_FIELDS.includes(field)) flushSync(() => setDetailsOpen(true));
+    const element = field === 'dates' ? document.querySelector<HTMLElement>('[data-date][tabindex="0"]') : document.getElementById(FIELD_ID[field]);
+    element?.focus();
+    element?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+
+  const onRange = (selection: RangeSelection) => {
+    setForm((current) => ({ ...current, startDate: selection.start, endDate: selection.end }));
+    setPicking(selection.picking);
+    setDatesChosen(true);
+    setClamped(false);
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (lockRef.current) return;
+    setSubmitted(true);
+    setSchemaErrors({});
+    const found = check();
+    if (Object.keys(found).length > 0) {
+      focusField(firstInvalid(found));
+      return;
+    }
+    const parsed = parseTrip(form, trip, { id: idRef.current, nowIso: getNow().toISOString() });
+    if (!parsed.ok) {
+      setSchemaErrors(parsed.errors);
+      focusField(firstInvalid(parsed.errors));
+      return;
+    }
+    lockRef.current = true;
+    setSaving(true);
+    try {
+      store.putTrip(parsed.trip);
+    } catch {
+      lockRef.current = false;
+      setSaving(false);
+      toast.error('저장하지 못했어요. 작성한 내용은 그대로 남아 있어요.');
+      return;
+    }
+    finish();
+    if (trip) {
+      // 여행 수정 2단계: 1 시간 설정(여기) → 2 여행 계획 → 변경 저장
+      toast.show({ message: '시간 설정을 저장했어요. 이어서 여행 계획을 다듬어 볼까요?' });
+      navigate(editFlowHref(parsed.trip.id, 2));
+    } else {
+      // 다이어리 책장에서 왔으면(지난 여행 기록·사진으로 시작) 계획 대신 그 여행 다이어리로 이어가요
+      const intent = params.get('intent');
+      if (intent === 'photos') {
+        toast.show({ message: '여행을 만들었어요. 사진을 골라 기록을 시작해요.' });
+        navigate(`/diary?trip=${idRef.current}&import=1`);
+      } else if (intent === 'memory') {
+        toast.show({ message: '여행을 만들었어요. 그날의 이야기를 남겨 보세요.' });
+        navigate(`/diary?trip=${idRef.current}`);
+      } else {
+        toast.show({ message: '여행을 만들었어요. 가고 싶은 곳을 골라 보세요.' });
+        navigate(`/plan?trip=${idRef.current}`);
+      }
+    }
+  };
+
+  const cancel = () => {
+    finish();
+    navigate(trip && homeOf(trip) === '/diary' ? `/diary?trip=${trip.id}` : '/trips');
+  };
+
+  const remove = () => {
+    if (!trip) return;
+    finish();
+    const undo = store.removeTrip(trip.id);
+    toast.undo(`“${trip.name}” 여행을 삭제했어요.`, undo);
+    navigate(homeOf(trip));
+  };
+
+  const resetDraft = () => {
+    setForm(seed.initial);
+    setRestored(false);
+    setPicking(false);
+    setSubmitted(false);
+    writeDraft(key, null);
+  };
+
+  // 입력창에서 Enter는 폼 제출 대신 막아요 (한글 조합 중 Enter 오작동 방지). 제출은 버튼으로.
+  const onFormKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    const target = event.target as HTMLElement;
+    if (event.key === 'Enter' && target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'radio') event.preventDefault();
+  };
+
+  const toggleTheme = (theme: string) => update({ themes: form.themes.includes(theme) ? form.themes.filter((item) => item !== theme) : [...form.themes, theme] });
+
+  const addCompanionName = () => {
+    update({ companions: addCompanion(form.companions, companionText) });
+    setCompanionText('');
+  };
+
+  return (
+    <div className={styles.page}>
+      <PageHeader title={trip ? '여행 수정' : '여행 만들기'} sub={trip ? undefined : '여행지와 날짜만 정하면 돼요. 나머지는 나중에 바꿔도 괜찮아요.'} />
+      {trip ? <EditFlowBar tripId={trip.id} step={1} /> : null}
+      <Card variant="strong" label={trip ? '여행 수정' : '여행 만들기'} className={styles.card}>
+        <form className={styles.form} onSubmit={submit} onKeyDown={onFormKeyDown} noValidate>
+          {restored ? (
+            <Note>
+              <span className={styles.noteRow}>
+                작성하던 내용을 이어서 불러왔어요.
+                <Button variant="quiet" size="sm" onClick={resetDraft}>
+                  처음 상태로
+                </Button>
+              </span>
+            </Note>
+          ) : null}
+
+          <div className={styles.twoCol}>
+            <TextField
+              id={FIELD_ID.name}
+              label="여행 이름"
+              value={form.name}
+              onChange={(value) => update({ name: value, nameTouched: true })}
+              placeholder="예: 교토 가을 산책"
+              autoComplete="off"
+              error={errors.name}
+              hint={`${form.name.trim().length}/60`}
+              required
+            />
+            <DestinationField id={FIELD_ID.destinations} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} error={errors.destinations} />
+          </div>
+
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>여행 기간</legend>
+            <div className={styles.summary} id={FIELD_ID.dates} aria-live="polite">
+              <div>
+                <span className={styles.summaryLabel}>떠나는 날</span>
+                <strong>{datesChosen ? dateLabel(form.startDate) : '날짜를 골라 주세요'}</strong>
+              </div>
+              <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+              <div>
+                <span className={styles.summaryLabel}>돌아오는 날</span>
+                <strong>{!datesChosen ? '—' : picking ? '날짜를 눌러 주세요' : dateLabel(form.endDate)}</strong>
+              </div>
+              {datesChosen ? <span className={styles.badge}>{nights <= 0 ? '당일 · 1일' : `${nights}박 ${nights + 1}일`}</span> : null}
+            </div>
+            <RangeCalendar value={{ start: form.startDate, end: form.endDate, picking }} onChange={onRange} today={today} onClamp={() => setClamped(true)} invalid={Boolean(errors.dates)} empty={!datesChosen} />
+            {clamped ? <Note tone="warn">한 여행은 최대 120일까지예요. 120일에 맞춰 골랐어요.</Note> : null}
+            {errors.dates ? <Note tone="error">{errors.dates}</Note> : null}
+            {outside && outside.total > 0 ? <Note tone="warn">{outsideMessage(outside)}</Note> : null}
+          </fieldset>
+
+          <details className={styles.details} open={detailsOpen} onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
+            <summary className={styles.summaryToggle}>
+              <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
+              스타일·세부 설정
+              <span className={styles.optional}>선택</span>
+            </summary>
+            <div className={styles.detailsBody}>
+              <div className={styles.group}>
+                <p className={styles.groupLabel} id="tf-with">누구와 가나요</p>
+                <div className={styles.chips} role="group" aria-labelledby="tf-with">
+                  {COMPANION_STYLES.map((item) => (
+                    <Chip key={item} selected={form.companionStyle === item} onClick={() => update({ companionStyle: form.companionStyle === item ? '' : item })}>
+                      {item}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+
+              <div className={styles.group}>
+                <p className={styles.groupLabel} id="tf-themes">여행 스타일</p>
+                <div className={styles.chips} role="group" aria-labelledby="tf-themes">
+                  {TRIP_THEMES.map((item) => (
+                    <Chip key={item} selected={form.themes.includes(item)} onClick={() => toggleTheme(item)}>
+                      {item}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+
+              <div className={styles.group}>
+                <TextField
+                  id={FIELD_ID.companions}
+                  label="함께 가는 사람"
+                  value={companionText}
+                  onChange={setCompanionText}
+                  onEnter={addCompanionName}
+                  onBlur={() => companionText.trim() && addCompanionName()}
+                  placeholder="이름을 쓰고 Enter"
+                  hint="홈 화면에 동그란 아바타로 보여요."
+                  autoComplete="off"
+                  error={errors.companions}
+                />
+                {form.companions.length > 0 ? (
+                  <ul className={styles.chips} aria-label="함께 가는 사람 목록">
+                    {form.companions.map((name) => (
+                      <li key={name}>
+                        <Chip variant="lime" icon={X} ariaLabel={`${name} 빼기`} onClick={() => update({ companions: form.companions.filter((item) => item !== name) })}>
+                          {name}
+                        </Chip>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+
+              <div className={styles.twoCol}>
+                <TextField
+                  id={FIELD_ID.budget}
+                  label="예산 (원)"
+                  value={form.budget}
+                  onChange={(value) => update({ budget: sanitizeBudget(value) })}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="예: 1200000"
+                  error={errors.budget}
+                  hint={form.budget ? `₩${Number(form.budget).toLocaleString('ko-KR')}` : '숫자만 적어요.'}
+                />
+                <TextField id={FIELD_ID.lodging} label="숙소 이름" value={form.lodging} onChange={(value) => update({ lodging: value })} placeholder="숙소 이름이나 동네" autoComplete="off" error={errors.lodging} />
+              </div>
+
+              <div className={styles.twoCol}>
+                <TextField id={FIELD_ID.dayTime} label="하루 시작" type="time" value={form.dayStart} onChange={(value) => update({ dayStart: value })} error={errors.dayTime} />
+                <TextField label="하루 마무리" type="time" value={form.dayEnd} onChange={(value) => update({ dayEnd: value })} />
+              </div>
+
+              <SelectField
+                id={FIELD_ID.timezone}
+                label="여행지 시간대"
+                value={form.timezone}
+                onChange={(value) => update({ timezone: value, tzTouched: true })}
+                options={tzOptions}
+                hint={errors.timezone ?? '첫 도시를 고르면 자동으로 정해져요. 바꾸려면 목록에서 골라요.'}
+              />
+
+              <div className={styles.group}>
+                <p className={styles.groupLabel} id="tf-cover">대표 이미지</p>
+                <div className={styles.covers} role="radiogroup" aria-labelledby="tf-cover">
+                  {coverOptions.map((option) => (
+                    <label key={option.value || 'auto'} className={styles.coverOption}>
+                      <input type="radio" name="cover" className="sr-only" checked={form.cover === option.value} onChange={() => update({ cover: option.value })} />
+                      <span className={styles.coverThumb}>
+                        <Cover src={option.value || undefined} seed={form.name || form.destinations[0]?.city || '여행'} variant="thumb" />
+                      </span>
+                      <span className={styles.coverLabel}>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+                {!trip ? <p className={styles.mutedNote}>여행을 만들고 다이어리에 사진을 담으면 여기서 대표 사진으로 고를 수 있어요.</p> : null}
+              </div>
+            </div>
+          </details>
+
+          {errors.form ? <Note tone="error">{errors.form}</Note> : null}
+
+          <p className={styles.settingsLine}>
+            {[form.companionStyle || '동행 미정', `${form.dayStart}–${form.dayEnd}`, timezoneSummary(form.timezone, form.destinations, form.startDate)].join(' · ')}
+          </p>
+          <div className={styles.actions}>
+            {trip ? (
+              <Button variant="danger" icon={Trash2} onClick={remove} className={styles.deleteButton}>
+                여행 삭제
+              </Button>
+            ) : null}
+            <Button onClick={cancel}>취소</Button>
+            <Button variant="primary" type="submit" id={FIELD_ID.form} disabled={saving} icon={ArrowRight} className={cx(styles.submit)}>
+              {trip ? '다음' : '여행 만들기'}
+            </Button>
+          </div>
+        </form>
+      </Card>
+    </div>
+  );
+}

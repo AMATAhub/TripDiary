@@ -1,0 +1,782 @@
+{
+  "_meta": {
+    "source": "legacy bundle (또떠나), app code near seed constants hr/sr/lr/cr/gr",
+    "note": "Extracted verbatim from minified JS. Dates in the original are computed from today (Asia/Seoul): demo-kyoto startDate = today+8, endDate = startDate+3; items[i].date = startDate + floor(i/2). Here these are expressed as *Offset* fields. Image values are placeholders (img05 = Kyoto photo A, img06 = Kyoto photo B, img04 = sea background). Hours: every weekday key 0..6 (Sun..Sat) = 09:00-17:00.",
+    "sampleFlag": "There is NO explicit isSample field on trips. In demo mode (no Supabase configured) a trip is 'sample' iff id starts with 'demo-'. Places carry provider:'sample'. The public shared sample has sample:true.",
+    "demoStateKey": "localStorage ttotteona:v1:demo",
+    "defaultSampleStateSelectedTripId": "demo-kyoto"
+  },
+  "places": [
+    {
+      "id": "kyoto-kiyomizu",
+      "name": "기요미즈데라",
+      "city": "교토",
+      "country": "일본",
+      "lat": 34.9949,
+      "lng": 135.785,
+      "category": "문화",
+      "image": "__ASSET__img05_619a326a.jpg__",
+      "address": "교토시 히가시야마구",
+      "website": "https://www.kiyomizudera.or.jp/",
+      "duration": 90,
+      "priority": 3,
+      "timezone": "Asia/Tokyo",
+      "provider": "sample",
+      "hours": {
+        "0": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ]
+      },
+      "checkedAt": "2026-11-12",
+      "note": "체험용 운영시간입니다. 실제 방문 전 공식 정보를 확인하세요."
+    },
+    {
+      "id": "kyoto-sannenzaka",
+      "name": "산넨자카",
+      "city": "교토",
+      "country": "일본",
+      "lat": 34.9959,
+      "lng": 135.7809,
+      "category": "산책",
+      "image": "__ASSET__img05_619a326a.jpg__",
+      "address": "교토시 히가시야마구",
+      "duration": 60,
+      "priority": 2,
+      "timezone": "Asia/Tokyo",
+      "provider": "sample",
+      "hours": {
+        "0": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ]
+      },
+      "checkedAt": "2026-11-12",
+      "note": "체험용 운영시간입니다. 실제 방문 전 공식 정보를 확인하세요."
+    },
+    {
+      "id": "kyoto-gion",
+      "name": "기온 거리",
+      "city": "교토",
+      "country": "일본",
+      "lat": 35.003,
+      "lng": 135.778,
+      "category": "산책",
+      "image": "__ASSET__img06_2686b57c.jpg__",
+      "address": "교토시 기온마치",
+      "duration": 80,
+      "priority": 2,
+      "timezone": "Asia/Tokyo",
+      "provider": "sample",
+      "hours": {
+        "0": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ]
+      },
+      "checkedAt": "2026-11-12",
+      "note": "체험용 운영시간입니다. 실제 방문 전 공식 정보를 확인하세요."
+    },
+    {
+      "id": "kyoto-nishiki",
+      "name": "니시키 시장",
+      "city": "교토",
+      "country": "일본",
+      "lat": 35.005,
+      "lng": 135.7649,
+      "category": "맛집",
+      "image": "__ASSET__img06_2686b57c.jpg__",
+      "address": "교토시 나카교구",
+      "duration": 70,
+      "priority": 1,
+      "timezone": "Asia/Tokyo",
+      "provider": "sample",
+      "hours": {
+        "0": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ]
+      },
+      "checkedAt": "2026-11-12",
+      "note": "체험용 운영시간입니다. 실제 방문 전 공식 정보를 확인하세요."
+    },
+    {
+      "id": "kyoto-fushimi",
+      "name": "후시미 이나리 신사",
+      "city": "교토",
+      "country": "일본",
+      "lat": 34.9671,
+      "lng": 135.7727,
+      "category": "문화",
+      "image": "__ASSET__img06_2686b57c.jpg__",
+      "address": "교토시 후시미구",
+      "website": "https://inari.jp/",
+      "duration": 120,
+      "priority": 2,
+      "timezone": "Asia/Tokyo",
+      "provider": "sample",
+      "hours": {
+        "0": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ]
+      },
+      "checkedAt": "2026-11-12",
+      "note": "체험용 운영시간입니다. 실제 방문 전 공식 정보를 확인하세요."
+    },
+    {
+      "id": "kyoto-arashiyama",
+      "name": "아라시야마 대나무숲",
+      "city": "교토",
+      "country": "일본",
+      "lat": 35.017,
+      "lng": 135.6715,
+      "category": "자연",
+      "image": "__ASSET__img05_619a326a.jpg__",
+      "address": "교토시 우쿄구",
+      "duration": 100,
+      "priority": 2,
+      "timezone": "Asia/Tokyo",
+      "provider": "sample",
+      "hours": {
+        "0": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "1": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "2": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "3": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "4": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "5": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ],
+        "6": [
+          {
+            "open": "09:00",
+            "close": "17:00"
+          }
+        ]
+      },
+      "checkedAt": "2026-11-12",
+      "note": "체험용 운영시간입니다. 실제 방문 전 공식 정보를 확인하세요."
+    }
+  ],
+  "placeHoursTemplate": {
+    "0": [
+      {
+        "open": "09:00",
+        "close": "17:00"
+      }
+    ],
+    "1": [
+      {
+        "open": "09:00",
+        "close": "17:00"
+      }
+    ],
+    "2": [
+      {
+        "open": "09:00",
+        "close": "17:00"
+      }
+    ],
+    "3": [
+      {
+        "open": "09:00",
+        "close": "17:00"
+      }
+    ],
+    "4": [
+      {
+        "open": "09:00",
+        "close": "17:00"
+      }
+    ],
+    "5": [
+      {
+        "open": "09:00",
+        "close": "17:00"
+      }
+    ],
+    "6": [
+      {
+        "open": "09:00",
+        "close": "17:00"
+      }
+    ]
+  },
+  "trips": [
+    {
+      "id": "demo-kyoto",
+      "name": "가을빛을 따라, 교토",
+      "cities": [
+        "교토"
+      ],
+      "startDateOffsetFromToday": 8,
+      "endDateOffsetFromStart": 3,
+      "status": "upcoming",
+      "cover": "__ASSET__img05_619a326a.jpg__",
+      "places": [
+        "kyoto-kiyomizu",
+        "kyoto-sannenzaka",
+        "kyoto-gion",
+        "kyoto-nishiki"
+      ],
+      "items": [
+        {
+          "id": "sample-item-0",
+          "placeId": "kyoto-kiyomizu",
+          "dayOffset": 0,
+          "time": "09:30",
+          "duration": 90,
+          "travelMinutes": 0,
+          "travelSource": "none",
+          "locked": false,
+          "note": "",
+          "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+          "order": 0
+        },
+        {
+          "id": "sample-item-1",
+          "placeId": "kyoto-sannenzaka",
+          "dayOffset": 0,
+          "time": "13:30",
+          "duration": 60,
+          "travelMinutes": 20,
+          "travelSource": "estimate",
+          "locked": false,
+          "note": "",
+          "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+          "order": 1
+        },
+        {
+          "id": "sample-item-2",
+          "placeId": "kyoto-gion",
+          "dayOffset": 1,
+          "time": "09:30",
+          "duration": 80,
+          "travelMinutes": 0,
+          "travelSource": "none",
+          "locked": false,
+          "note": "",
+          "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+          "order": 2
+        },
+        {
+          "id": "sample-item-3",
+          "placeId": "kyoto-nishiki",
+          "dayOffset": 1,
+          "time": "13:30",
+          "duration": 70,
+          "travelMinutes": 20,
+          "travelSource": "estimate",
+          "locked": false,
+          "note": "",
+          "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+          "order": 3
+        }
+      ],
+      "visits": [],
+      "dayNotes": {},
+      "timezone": "Asia/Tokyo",
+      "companion": "혼자",
+      "mode": "WALK",
+      "dayStart": "09:00",
+      "dayEnd": "18:00",
+      "pace": "balanced",
+      "routes": []
+    },
+    {
+      "id": "demo-kyoto-memory",
+      "name": "골목마다 남겨둔 교토",
+      "cities": [
+        "교토"
+      ],
+      "startDateOffsetFromToday": -45,
+      "endDateOffsetFromStart": 3,
+      "status": "completed",
+      "cover": "__ASSET__img05_619a326a.jpg__",
+      "places": [
+        "kyoto-kiyomizu",
+        "kyoto-sannenzaka",
+        "kyoto-gion",
+        "kyoto-nishiki"
+      ],
+      "items": [
+        {
+          "id": "memory-item-0",
+          "placeId": "kyoto-kiyomizu",
+          "dayOffset": 0,
+          "time": "09:30",
+          "duration": 90,
+          "travelMinutes": 0,
+          "travelSource": "none",
+          "locked": false,
+          "note": "",
+          "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+          "order": 0
+        },
+        {
+          "id": "memory-item-1",
+          "placeId": "kyoto-sannenzaka",
+          "dayOffset": 0,
+          "time": "13:30",
+          "duration": 60,
+          "travelMinutes": 20,
+          "travelSource": "estimate",
+          "locked": false,
+          "note": "",
+          "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+          "order": 1
+        },
+        {
+          "id": "memory-item-2",
+          "placeId": "kyoto-gion",
+          "dayOffset": 1,
+          "time": "09:30",
+          "duration": 80,
+          "travelMinutes": 0,
+          "travelSource": "none",
+          "locked": false,
+          "note": "",
+          "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+          "order": 2
+        },
+        {
+          "id": "memory-item-3",
+          "placeId": "kyoto-nishiki",
+          "dayOffset": 1,
+          "time": "13:30",
+          "duration": 70,
+          "travelMinutes": 20,
+          "travelSource": "estimate",
+          "locked": false,
+          "note": "",
+          "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+          "order": 3
+        }
+      ],
+      "visits": [
+        {
+          "id": "memory-visit-0",
+          "placeId": "kyoto-kiyomizu",
+          "name": "기요미즈데라",
+          "dayOffset": 0,
+          "time": "09:30",
+          "note": "샘플 방문 기록",
+          "lat": 34.9949,
+          "lng": 135.785,
+          "source": "manual"
+        },
+        {
+          "id": "memory-visit-1",
+          "placeId": "kyoto-sannenzaka",
+          "name": "산넨자카",
+          "dayOffset": 0,
+          "time": "13:30",
+          "note": "샘플 방문 기록",
+          "lat": 34.9959,
+          "lng": 135.7809,
+          "source": "manual"
+        }
+      ],
+      "dayNotes": {
+        "<startDate>": "천천히 걸어서 더 오래 기억에 남은 하루. (샘플 기록)"
+      },
+      "timezone": "Asia/Tokyo",
+      "companion": "혼자",
+      "mode": "WALK",
+      "dayStart": "09:00",
+      "dayEnd": "18:00",
+      "pace": "balanced",
+      "routes": []
+    },
+    {
+      "id": "demo-spring-memory",
+      "name": "봄날의 작은 산책",
+      "cities": [
+        "교토"
+      ],
+      "startDateOffsetFromToday": -180,
+      "endDateOffsetFromStart": 2,
+      "status": "completed",
+      "cover": "__ASSET__img06_2686b57c.jpg__",
+      "places": [
+        "kyoto-kiyomizu",
+        "kyoto-sannenzaka",
+        "kyoto-gion",
+        "kyoto-nishiki"
+      ],
+      "items": [],
+      "visits": [],
+      "dayNotes": {},
+      "timezone": "Asia/Tokyo",
+      "companion": "혼자",
+      "mode": "WALK",
+      "dayStart": "09:00",
+      "dayEnd": "18:00",
+      "pace": "balanced",
+      "routes": []
+    }
+  ],
+  "tripPlaceNote": "trips[].places is given as place ids for brevity; in the original each trip holds full copies ({...place}) of hr.slice(0,4) (all 4 trips get the same 4 places: kiyomizu, sannenzaka, gion, nishiki). demo-spring-memory is a structuredClone of demo-kyoto-memory so it also keeps those 4 places but items=[] visits=[] dayNotes={}. Cloned trips keep Date offsets as shown (demo-kyoto-memory: end = start+3; demo-spring-memory: end = start+2).",
+  "visitsNote": "memory visits date = trip.startDate (dayOffset 0). dayNotes key = trip.startDate of demo-kyoto-memory.",
+  "publicSampleTrip": {
+    "id": "sample-public-trip",
+    "name": "가을빛을 따라, 교토",
+    "cities": [
+      "교토"
+    ],
+    "status": "completed",
+    "cover": "__ASSET__img05_619a326a.jpg__",
+    "places": [
+      "kyoto-kiyomizu",
+      "kyoto-sannenzaka",
+      "kyoto-gion",
+      "kyoto-nishiki"
+    ],
+    "items": [
+      {
+        "id": "sample-item-0",
+        "placeId": "kyoto-kiyomizu",
+        "time": "09:30",
+        "duration": 90,
+        "travelMinutes": 0,
+        "travelSource": "none",
+        "locked": false,
+        "note": "",
+        "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+        "order": 0,
+        "date": "2025-11-15"
+      },
+      {
+        "id": "sample-item-1",
+        "placeId": "kyoto-sannenzaka",
+        "time": "13:30",
+        "duration": 60,
+        "travelMinutes": 20,
+        "travelSource": "estimate",
+        "locked": false,
+        "note": "",
+        "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+        "order": 1,
+        "date": "2025-11-15"
+      },
+      {
+        "id": "sample-item-2",
+        "placeId": "kyoto-gion",
+        "time": "09:30",
+        "duration": 80,
+        "travelMinutes": 0,
+        "travelSource": "none",
+        "locked": false,
+        "note": "",
+        "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+        "order": 2,
+        "date": "2025-11-16"
+      },
+      {
+        "id": "sample-item-3",
+        "placeId": "kyoto-nishiki",
+        "time": "13:30",
+        "duration": 70,
+        "travelMinutes": 20,
+        "travelSource": "estimate",
+        "locked": false,
+        "note": "",
+        "reason": "샘플 일정 · 실제 운영시간과 경로 재확인 필요",
+        "order": 3,
+        "date": "2025-11-16"
+      }
+    ],
+    "visits": [],
+    "dayNotes": {},
+    "timezone": "Asia/Tokyo",
+    "companion": "혼자",
+    "mode": "WALK",
+    "dayStart": "09:00",
+    "dayEnd": "18:00",
+    "pace": "balanced",
+    "routes": [],
+    "startDate": "2025-11-15",
+    "endDate": "2025-11-18"
+  },
+  "initialSampleState": {
+    "version": 1,
+    "selectedTripId": "demo-kyoto",
+    "bookmarks": [],
+    "photos": [],
+    "blockedAuthors": [],
+    "notifications": [
+      {
+        "id": "welcome",
+        "title": "새로운 여행이 기다리고 있어요",
+        "body": "지금은 샘플 데이터 체험 모드입니다. 여행을 직접 만들거나 빈 여행장으로 시작해 보세요.",
+        "createdAt": "<now ISO>",
+        "read": false
+      }
+    ],
+    "preferences": {
+      "nickname": "여행자",
+      "style": "느긋한 산책",
+      "cloudSync": false,
+      "notifications": false,
+      "quietStart": "22:00",
+      "quietEnd": "08:00",
+      "matchDistance": 150,
+      "matchMinutes": 90
+    }
+  },
+  "emptyState_cr": {
+    "version": 1,
+    "trips": [],
+    "bookmarks": [],
+    "photos": [],
+    "notifications": [],
+    "preferences": {
+      "nickname": "여행자",
+      "style": "느긋한 산책",
+      "cloudSync": false,
+      "notifications": false,
+      "quietStart": "22:00",
+      "quietEnd": "08:00",
+      "matchDistance": 150,
+      "matchMinutes": 90
+    },
+    "blockedAuthors": []
+  },
+  "newTripDefaults_or": {
+    "id": "<uuid>",
+    "name": "나의 새로운 여행",
+    "cities": [],
+    "startDate": "today+8",
+    "endDate": "today+10",
+    "timezone": "Asia/Seoul",
+    "status": "upcoming",
+    "companion": "혼자",
+    "mode": "WALK",
+    "dayStart": "09:00",
+    "dayEnd": "18:00",
+    "pace": "balanced",
+    "places": [],
+    "items": [],
+    "visits": [],
+    "routes": [],
+    "dayNotes": {}
+  }
+}

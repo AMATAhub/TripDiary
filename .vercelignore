@@ -1,0 +1,18 @@
+# Vercel에 올릴 것은 빌드에 필요한 파일뿐이에요 (나머지는 모두 제외)
+/*
+!/src
+# 서버 함수(Vercel Functions, 예: api/flight.ts)
+!/api
+!/public
+!/tests
+!/index.html
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/vite.config.ts
+!/playwright.config.ts
+!/vercel.json
+!/.nvmrc
+# 테스트 스크린샷·도구 스크립트는 타입 검사에 필요 없어요
+/tests/**/*.png
+/tests/**/*.mjs

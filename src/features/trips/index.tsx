@@ -1,0 +1,259 @@
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { BookOpen, Compass, Plus, Search, X } from 'lucide-react';
+import { useAppState, useNow, usePhotos, useTrips } from '@/data/hooks';
+import { formatDday } from '@/domain/date';
+import { firstPhotoCover, planVsActual, planVsActualLabel, selectHome, tripToday } from '@/domain/trip';
+import { Button, Chip, EmptyState, IconButton, LinkButton, Note, PageHeader, Skeleton } from '@/ui';
+import { useTripActions } from './actions';
+import { NextBanner } from './NextBanner';
+import { TripCard } from './TripCard';
+import { FILTERS, type TripFilter, applyFilter, countByFilter, legacyTripsRedirect, parseFilter, toEntries } from './model';
+import styles from './trips.module.css';
+
+const EMPTY_BY_FILTER: Record<Exclude<TripFilter, 'all'>, { title: string; body: string }> = {
+  upcoming: { title: '예정된 여행이 없어요', body: '새 여행을 만들면 여기에 D-day와 함께 모여요.' },
+  ongoing: { title: '지금 떠나 있는 여행이 없어요', body: '여행 기간이 시작되면 이곳에 자동으로 나타나요.' },
+  archived: { title: '보관한 여행이 없어요', body: '여행 카드의 보관 버튼을 누르면 여기서 다시 찾을 수 있어요. 다녀온 여행을 보관하면 다이어리의 ‘보관한 여행’에 있어요.' },
+};
+
+function ListSkeleton() {
+  return (
+    <div className={styles.grid} aria-busy="true" aria-label="내 여행을 불러오는 중">
+      {Array.from({ length: 6 }, (_, index) => (
+        <Skeleton key={index} height={280} style={{ borderRadius: 'var(--radius-card)' }} />
+      ))}
+    </div>
+  );
+}
+
+/** 맨 아래 조용한 안내: 지난 여행은 다이어리 책장에 있어요 */
+function DiaryLink({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <p className={styles.diaryRow}>
+      <Link to="/diary" className={styles.diaryLink}>
+        <BookOpen size={15} strokeWidth={1.75} aria-hidden="true" />
+        <span>지난 여행 {count}개는 다이어리에 있어요</span>
+        <span aria-hidden="true">›</span>
+      </Link>
+    </p>
+  );
+}
+
+/**
+ * 내 여행: 계획 중이거나 여행 중인 여행 + 검색·필터 + 여행 카드 목록.
+ * 지난 여행은 다이어리 책장(/diary)에서 봐요. 예전 주소(?filter=past, 지난 여행의 ?trip=)는 다이어리로 바꿔 보내요.
+ */
+export default function TripsPage() {
+  const state = useAppState();
+  const trips = useTrips();
+  const now = useNow();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const ready = state.status === 'ready';
+  // 기록이 필요 없는 예전 주소(?filter=past)는 바로 바꿔요
+  const immediate = legacyTripsRedirect(params, null, now);
+
+  // 기록이 필요한 규칙(지난 여행의 ?trip=, 지난 여행만 보관한 ?filter=archived)은 처음 불러왔을 때 한 번만 봐요.
+  // (보관 분류에서 마지막 여행을 꺼내도 다이어리로 튕기지 않게)
+  const checked = useRef(false);
+  const pending = ready && !checked.current ? legacyTripsRedirect(params, trips, now) : null;
+  useEffect(() => {
+    if (!ready || checked.current) return;
+    checked.current = true;
+    const target = legacyTripsRedirect(params, trips, now);
+    if (target) navigate(target, { replace: true });
+  }, [ready, params, trips, now, navigate]);
+
+  if (immediate) return <Navigate to={immediate} replace />;
+  return <TripsList hold={!!pending} />;
+}
+
+function TripsList({ hold }: { hold: boolean }) {
+  const actions = useTripActions();
+  const state = useAppState();
+  const trips = useTrips();
+  const allPhotos = usePhotos();
+  const now = useNow();
+  const [params, setParams] = useSearchParams();
+  const filter = parseFilter(params.get('filter'));
+  const [text, setText] = useState(() => params.get('q') ?? '');
+  const query = useDeferredValue(text);
+
+  // 검색어는 주소(?q=)에도 남겨요. 입력은 즉시 반영하고 주소는 잠깐 뒤에 바꿔요.
+  const urlQuery = params.get('q') ?? '';
+  useEffect(() => {
+    // 주소와 이미 같으면 아무것도 하지 않아요(켜자마자 도는 타이머가 방금 누른 분류 칩을 옛 주소로 되돌리지 않게)
+    if (text.trim() === urlQuery) return undefined;
+    const timer = setTimeout(() => {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (text.trim()) next.set('q', text.trim());
+          else next.delete('q');
+          return next.toString() === current.toString() ? current : next;
+        },
+        { replace: true },
+      );
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [text, urlQuery, setParams]);
+
+  const entries = useMemo(() => toEntries(trips, now), [trips, now]);
+  const counts = useMemo(() => countByFilter(entries), [entries]);
+  const visible = useMemo(() => applyFilter(entries, filter, query), [entries, filter, query]);
+  const home = useMemo(() => selectHome(trips, now), [trips, now]);
+  const photoCovers = useMemo(() => new Map(trips.map((trip) => [trip.id, firstPhotoCover(trip.id, allPhotos)] as const)), [trips, allPhotos]);
+  const progress = useMemo(() => new Map(trips.map((trip) => [trip.id, planVsActualLabel(planVsActual(trip, allPhotos))] as const)), [trips, allPhotos]);
+  const bannerTrip = home.ongoing ?? home.next;
+  // 다이어리 등에서 ?trip=<id>로 오면 그 예정 여행의 떠나기 전 준비를 펼쳐 둬요
+  const focusId = params.get('trip');
+
+  const setFilter = (value: TripFilter) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value === 'all') next.delete('filter');
+        else next.set('filter', value);
+        return next;
+      },
+      { replace: true },
+    );
+
+  const loading = state.status === 'loading' || hold;
+  const searching = query.trim() !== '';
+  const filterLabel = FILTERS.find((item) => item.value === filter)?.label ?? '전체';
+  // 보관 칩은 보관한 예정·여행 중 여행이 있을 때만 (지금 보관 분류를 보고 있으면 0이어도 남겨요)
+  const filters = FILTERS.filter((item) => item.value !== 'archived' || counts.archived > 0 || filter === 'archived');
+  // 계획 중·여행 중인 여행이 하나도 없으면(보관 포함) 목록 대신 다음 행동을 보여요
+  const nothingAhead = counts.all + counts.archived === 0;
+
+  return (
+    <div className={styles.page}>
+      <PageHeader title="내 여행" />
+
+      {loading ? (
+        <ListSkeleton />
+      ) : state.status === 'error' ? (
+        <Note tone="error">여행 기록을 불러오지 못했어요. 기기에 저장된 기록은 그대로예요. 새로고침해 주세요.</Note>
+      ) : trips.length === 0 ? (
+        <EmptyState
+          icon={Compass}
+          title="아직 여행이 없어요"
+          body="가고 싶은 곳과 날짜만 정하면 여행장이 열려요. 어디로 갈지 모르겠다면 다른 사람의 일정을 구경해 보세요."
+          actions={
+            <>
+              <LinkButton to="/trips/new" variant="primary" icon={Plus}>
+                첫 여행 만들기
+              </LinkButton>
+              <LinkButton to="/explore" icon={Compass}>
+                탐색하기
+              </LinkButton>
+            </>
+          }
+        />
+      ) : nothingAhead ? (
+        <EmptyState
+          icon={Compass}
+          title="다가오는 여행이 없어요"
+          body={counts.past > 0 ? '다녀온 여행은 다이어리에 모여 있어요. 다음에 가고 싶은 곳이 생기면 새 여행을 계획해 보세요.' : '가고 싶은 곳과 날짜만 정하면 여행장이 열려요.'}
+          actions={
+            <>
+              <LinkButton to="/trips/new" variant="primary" icon={Plus}>
+                새 여행 계획
+              </LinkButton>
+              {counts.past > 0 ? (
+                <LinkButton to="/diary" icon={BookOpen}>
+                  다이어리 보기
+                </LinkButton>
+              ) : null}
+            </>
+          }
+        />
+      ) : (
+        <>
+          <NextBanner trip={bannerTrip} photoCover={bannerTrip ? photoCovers.get(bannerTrip.id) : undefined} ongoing={home.ongoing !== null} now={now} />
+
+          <div className={styles.toolbar}>
+            <div className={styles.search}>
+              <Search size={16} strokeWidth={1.5} aria-hidden="true" className={styles.searchIcon} />
+              <input
+                type="search"
+                className={styles.searchInput}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder="여행 이름이나 도시로 찾기"
+                aria-label="내 여행 검색"
+                autoComplete="off"
+                enterKeyHint="search"
+              />
+              {text ? <IconButton icon={X} label="내 여행 검색 지우기" size="sm" variant="bare" onClick={() => setText('')} /> : null}
+            </div>
+            <div className={styles.filters} role="group" aria-label="여행 분류">
+              {filters.map((item) => (
+                <Chip key={item.value} selected={filter === item.value} onClick={() => setFilter(item.value)}>
+                  {item.label} {counts[item.value]}
+                </Chip>
+              ))}
+            </div>
+          </div>
+
+          <p className={styles.count} role="status">
+            {filterLabel} · {visible.length}개{searching ? ` · “${query.trim()}” 검색 결과` : ''}
+          </p>
+
+          {visible.length > 0 ? (
+            <div className={styles.grid}>
+              {visible.map(({ trip, status }) => (
+                <TripCard key={trip.id} trip={trip} status={status} onArchive={actions.toggleArchive} onRemove={actions.remove} photoCover={photoCovers.get(trip.id)} progress={progress.get(trip.id)} dday={status === 'upcoming' ? formatDday(tripToday(trip, now), trip.startDate) : null} focused={focusId === trip.id} />
+              ))}
+            </div>
+          ) : searching ? (
+            <EmptyState
+              icon={Search}
+              title="찾는 여행이 보이지 않아요"
+              body={counts.past > 0 ? '다른 이름이나 도시로 찾아보거나, 분류를 바꿔 보세요. 다녀온 여행은 다이어리에서 찾을 수 있어요.' : '다른 이름이나 도시로 찾아보거나, 분류를 바꿔 보세요.'}
+              actions={
+                <>
+                  <Button onClick={() => setText('')}>검색 지우기</Button>
+                  {filter !== 'all' ? <Button onClick={() => setFilter('all')}>전체에서 찾기</Button> : null}
+                  {filter !== 'archived' && counts.archived > 0 ? <Button onClick={() => setFilter('archived')}>보관함에서 찾기</Button> : null}
+                </>
+              }
+            />
+          ) : filter === 'all' ? (
+            <EmptyState
+              title="보관하지 않은 여행이 없어요"
+              body="보관한 여행은 ‘보관’ 분류에서 볼 수 있어요."
+              actions={
+                <>
+                  <Button onClick={() => setFilter('archived')}>보관 보기</Button>
+                  <LinkButton to="/trips/new" variant="primary" icon={Plus}>
+                    새 여행 계획
+                  </LinkButton>
+                </>
+              }
+            />
+          ) : (
+            <EmptyState
+              title={EMPTY_BY_FILTER[filter].title}
+              body={EMPTY_BY_FILTER[filter].body}
+              actions={
+                <>
+                  <Button onClick={() => setFilter('all')}>전체 보기</Button>
+                  {filter !== 'archived' ? (
+                    <LinkButton to="/trips/new" variant="primary" icon={Plus}>
+                      새 여행
+                    </LinkButton>
+                  ) : null}
+                </>
+              }
+            />
+          )}
+        </>
+      )}
+      {!loading && state.status !== 'error' && !nothingAhead ? <DiaryLink count={counts.past} /> : null}
+    </div>
+  );
+}

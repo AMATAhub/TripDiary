@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { Crosshair } from 'lucide-react';
+import { usePreferences, useStore } from '@/data/hooks';
+import { PHOTO_MATCH_LIMITS } from '@/domain/types';
+import { Button, Card, CardHead, Chip, TextField } from '@/ui';
+import styles from './settings.module.css';
+
+type Key = keyof typeof PHOTO_MATCH_LIMITS;
+
+/** 숫자 입력: 쓰는 동안은 화면에만 두고, 칸을 벗어나거나 Enter를 누르면 범위 안으로 맞춰 저장해요. 빈 칸·문자는 저장하지 않아요. */
+function LimitField({ field, label, unit, value, onCommit }: { field: Key; label: string; unit: string; value: number; onCommit: (value: number) => void }) {
+  const limits = PHOTO_MATCH_LIMITS[field];
+  const [draft, setDraft] = useState(String(value));
+  const [source, setSource] = useState(value);
+  const [note, setNote] = useState<string | undefined>();
+  if (source !== value) {
+    setSource(value);
+    setDraft(String(value));
+  }
+  const commit = () => {
+    const parsed = Number(draft);
+    if (draft.trim() === '' || !Number.isFinite(parsed)) {
+      setDraft(String(value));
+      setNote(`숫자로 입력해 주세요. ${value}${unit} 그대로예요.`);
+      return;
+    }
+    const clamped = Math.min(limits.max, Math.max(limits.min, Math.round(parsed)));
+    setDraft(String(clamped));
+    setNote(clamped !== parsed ? `${limits.min}~${limits.max}${unit} 사이로 맞췄어요.` : undefined);
+    if (clamped !== value) onCommit(clamped);
+  };
+  return (
+    <TextField
+      label={`${label} (${unit})`}
+      type="number"
+      inputMode="numeric"
+      min={limits.min}
+      max={limits.max}
+      value={draft}
+      onChange={(next) => {
+        setDraft(next);
+        setNote(undefined);
+      }}
+      onBlur={commit}
+      onEnter={commit}
+      hint={note ?? `${limits.min}~${limits.max}${unit} · 기본 ${limits.default}${unit}`}
+    />
+  );
+}
+
+/** 사진 연결 기준 (원본 "사진 매칭 기준"): 다이어리 사진 가져오기가 장소·일정에 자동으로 붙이는 거리와 시간 */
+export function PhotoMatchCard() {
+  const store = useStore();
+  const { photoMatch } = usePreferences();
+  const isDefault = photoMatch.distanceM === PHOTO_MATCH_LIMITS.distanceM.default && photoMatch.minutes === PHOTO_MATCH_LIMITS.minutes.default;
+  const update = (patch: Partial<typeof photoMatch>) => store.updatePreferences((p) => ({ ...p, photoMatch: { ...p.photoMatch, ...patch } }));
+
+  return (
+    <Card labelledBy="set-photo-match">
+      <CardHead icon={Crosshair} title="사진 연결 기준" id="set-photo-match" right={<Chip>{photoMatch.distanceM}m · {photoMatch.minutes}분</Chip>} />
+      <div className={styles.stack}>
+        <p className={styles.desc}>사진을 가져올 때 이 기준 안에 드는 장소·일정이 하나뿐일 때만 자동으로 붙여요. 여러 곳이면 직접 골라요.</p>
+        <div className={styles.twoCols}>
+          <LimitField field="distanceM" label="장소와의 거리" unit="m" value={photoMatch.distanceM} onCommit={(distanceM) => update({ distanceM })} />
+          <LimitField field="minutes" label="촬영 시각 차이" unit="분" value={photoMatch.minutes} onCommit={(minutes) => update({ minutes })} />
+        </div>
+        <div className={styles.actions}>
+          <Button size="sm" variant="quiet" disabled={isDefault} onClick={() => update({ distanceM: PHOTO_MATCH_LIMITS.distanceM.default, minutes: PHOTO_MATCH_LIMITS.minutes.default })}>
+            기본값으로 (150m · 90분)
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
