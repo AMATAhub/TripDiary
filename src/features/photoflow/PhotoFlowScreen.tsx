@@ -12,6 +12,7 @@ import { tripDates } from '@/features/diary/model';
 import { buildSavePlan, flowPhotoCount, pendingReview } from './flowEdit';
 import { FlowPreview } from './FlowPreview';
 import { FlowReview } from './FlowReview';
+import { SampleBoard } from './SampleBoard';
 import { type NewTripDraft, type SuggestedTrip, defaultDraft, suggestedDestinations, tripFromSuggestion } from './newTrip';
 import { type SaveResult, saveFlow } from './saveFlow';
 import { type FlowPhase, useFlowSession } from './useFlowSession';
@@ -24,6 +25,8 @@ export interface PhotoFlowScreenProps {
   allPhotos: readonly PhotoMeta[];
   /** 이 날 사진만 정리해요 (여행 중 "오늘 사진 정리") */
   scopeDate?: LocalDate;
+  /** 열자마자 사진 고르기 창을 열어요 (책장 버튼에서, 이미 허용한 기기만) */
+  autoPick?: boolean;
   /** 기기 기준 오늘 (새 여행 폼의 기본값) */
   today: LocalDate;
   onClose: () => void;
@@ -41,7 +44,7 @@ const STEPS: { phase: FlowPhase[]; label: string }[] = [
  * 사진으로 여행 흐름 채우기 (전체 화면): 사진 고르기 → 분석(진행률·멈춤) → "이렇게 다니셨어요" 미리보기 → 애매한 것만 확인 → 저장.
  * 저장 전에는 아무것도 바꾸지 않아요. 닫기·Esc·뒤로 가기는 저장하지 않고 다이어리로 돌아가요.
  */
-export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, today, onClose, onSaved }: PhotoFlowScreenProps) {
+export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, today, autoPick, onClose, onSaved }: PhotoFlowScreenProps) {
   const store = useStore();
   const preferences = usePreferences();
   const [thresholds] = useState(() => thresholdsFromPreferences(preferences.photoMatch));
@@ -105,6 +108,15 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
   const pickNow = useCallback(() => {
     void photoPlatform.pick().then(session.start, () => setDeclined(true));
   }, [session.start]);
+  // 책장의 "사진으로 여행 만들기"를 누르면 같은 누름(사용자 동작)으로 바로 고르기 창을 열어요. 이미 허용한 기기에서만 (아니면 안내가 있는 고르기 화면)
+  const autoPickedRef = useRef(false);
+  useEffect(() => {
+    if (!autoPick || autoPickedRef.current) return;
+    autoPickedRef.current = true;
+    if (phase === 'pick' && preferences.permissions.photos === 'granted' && navigator.userActivation?.isActive) pickNow();
+    // 처음 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const requestPick = () => {
     if (preferences.permissions.photos === 'granted') pickNow();
     else setConsentOpen(true);
@@ -254,6 +266,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
 
           {phase === 'pick' ? (
             <div className={cx(styles.pick, dragging && styles.pickDragging)}>
+              <SampleBoard />
               <span className={styles.pickIcon} aria-hidden="true">
                 <Icon icon={ImagePlus} size={28} />
               </span>

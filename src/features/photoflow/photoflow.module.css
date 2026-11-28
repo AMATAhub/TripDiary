@@ -171,6 +171,36 @@
   border-radius: var(--radius-card);
   background: var(--solid-card);
   text-align: center;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.pick > :not(.pickBg) {
+  position: relative;
+  z-index: 1;
+}
+/* 완성된 지도 견본: 가장자리에만 옅게 보이고 가운데(글자 자리)는 거의 비워요. 길 위 점선은 멈춘 그림이라 움직임이 없어요 */
+.pickBg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.32;
+  -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, transparent 0%, transparent 55%, #000 100%);
+  mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, transparent 0%, transparent 55%, #000 100%);
+}
+.pickBoard {
+  pointer-events: none;
+  user-select: none;
+}
+.samplePhoto {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pickDragging .pickBg {
+  opacity: 0.18;
 }
 .pickDragging {
   border-color: var(--pink-ink);

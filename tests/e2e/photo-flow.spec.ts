@@ -5,6 +5,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
+import { lowContrastText } from './contrast';
 import { debugReady, expect, flushStore, openWith, settleLayout, test } from './fixtures';
 import { setFakeNow } from './prd-helpers';
 
@@ -181,8 +182,7 @@ test.describe('사진으로 흐름 채우기', () => {
   test('책장 맨 위 "사진으로 여행 만들기": 사진에서 기간·여행지를 제안받아 여행을 만들고, 되돌리면 지워요', async ({ page }) => {
     await openWith(page, 0, '/diary');
     const files = await makePhotos(page, kyotoSpecs('2026-10-03', '2026-10-04').filter(([, , offset]) => offset).filter(([name]) => name !== 'k07.jpg'));
-    const card = page.getByRole('region', { name: '사진으로 여행 만들기' });
-    await card.getByRole('button', { name: '사진 고르기' }).click();
+    await page.getByRole('main').getByRole('button', { name: '사진으로 여행 만들기' }).click();
     await expect(flowScreen(page).getByRole('heading', { level: 2, name: '사진으로 여행 만들기' })).toBeFocused();
     await pickInFlow(page, files);
     const flow = flowScreen(page);
@@ -204,6 +204,24 @@ test.describe('사진으로 흐름 채우기', () => {
     await expect(page.getByRole('heading', { level: 1, name: '내 다이어리' })).toBeVisible();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { trips: unknown[] } } } }).__ttotteona.store.getState().trips.length)).toBe(0);
   });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`고르기 화면: 점선 상자 안 지도 견본은 꾸밈(숨김·포커스 없음)이고 글자 대비 4.5:1 이상 (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await openWith(page, 0, '/diary');
+      await page.getByRole('main').getByRole('button', { name: '사진으로 여행 만들기' }).click();
+      const flow = flowScreen(page);
+      await expect(flow.getByRole('button', { name: '사진 고르기', exact: true }).first()).toBeVisible();
+      const bg = flow.locator('[aria-hidden="true"][inert]').filter({ has: page.locator('svg') });
+      await expect(bg).toHaveCount(1);
+      await expect(bg.locator('button')).toHaveCount(6);
+      expect(await bg.evaluate((el) => el.matches(':focus-within') || getComputedStyle(el).pointerEvents)).toBe('none');
+      await settleLayout(page);
+      expect(await lowContrastText(page)).toEqual([]);
+      const axe = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'] }).withRules(['color-contrast']).analyze();
+      expect(axe.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')))).toEqual([]);
+    });
+  }
 
   test('여행 중 오늘 카드 "오늘 사진 정리": 오늘 사진만 보여 주고, 다른 날 사진은 고르면 함께 담아요', async ({ page }) => {
     await openWith(page, 4);

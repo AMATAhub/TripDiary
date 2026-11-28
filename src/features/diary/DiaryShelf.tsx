@@ -212,24 +212,19 @@ function StartCard({ hasTrips, hasUpcoming }: { hasTrips: boolean; hasUpcoming: 
   );
 }
 
-/** 책장 맨 위: 여행을 만들지 않고 사진부터 골라 기간·여행지·흐름을 제안받아요 */
-function PhotoTripCard() {
+/** 책장 맨 위 얇은 줄: 여행을 만들지 않고 사진부터 골라 기간·여행지·흐름을 제안받아요 (누르면 바로 사진 고르기로) */
+function PhotoTripBar() {
   const openPhotoFlow = useOpenPhotoFlow();
   return (
-    <Card className={styles.photoTrip} labelledBy="shelf-photo-trip">
-      <span className={styles.photoTripIcon} aria-hidden="true">
-        <Icon icon={Route} size={20} />
-      </span>
-      <div className={styles.photoTripText}>
-        <h2 className={styles.photoTripTitle} id="shelf-photo-trip">
-          사진으로 여행 만들기
-        </h2>
-        <p className={styles.photoTripBody}>사진의 촬영 시각·위치로 기간과 여행지, 다닌 흐름을 먼저 보여 드려요.</p>
-      </div>
-      <Button variant="primary" size="sm" icon={ImagePlus} onClick={() => openPhotoFlow()}>
-        사진 고르기
+    <div className={styles.photoBar}>
+      <p className={styles.photoBarText}>
+        <Icon icon={Route} size={16} className={styles.photoBarIcon} />
+        <span>사진만 있어도 기간과 여행지, 다닌 흐름을 만들어 드려요.</span>
+      </p>
+      <Button variant="primary" size="sm" icon={ImagePlus} onClick={() => openPhotoFlow(undefined, undefined, true)}>
+        사진으로 여행 만들기
       </Button>
-    </Card>
+    </div>
   );
 }
 
@@ -289,7 +284,7 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
           ) : null
         }
       />
-      <PhotoTripCard />
+      <PhotoTripBar />
       {searchable ? (
         <div className={styles.toolbar}>
           <ShelfSearch value={text} onChange={setText} />

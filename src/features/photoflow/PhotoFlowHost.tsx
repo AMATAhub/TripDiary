@@ -28,9 +28,10 @@ export function photoFlowHref(tripId?: string, scope?: string): string {
 }
 
 /** 흐름 화면을 열어요. 연 곳(history)으로 돌아갈 수 있게 표시를 남겨요. */
-export function useOpenPhotoFlow(): (tripId?: string, scope?: string) => void {
+export function useOpenPhotoFlow(): (tripId?: string, scope?: string, autoPick?: boolean) => void {
   const navigate = useNavigate();
-  return useCallback((tripId?: string, scope?: string) => navigate(photoFlowHref(tripId, scope), { state: { photoFlowBack: true } }), [navigate]);
+  // autoPick: 누른 그 순간에 바로 사진 고르기 창을 열어요 (허용해 둔 기기에서만, 아니면 고르기 화면만)
+  return useCallback((tripId?: string, scope?: string, autoPick?: boolean) => navigate(photoFlowHref(tripId, scope), { state: { photoFlowBack: true, ...(autoPick ? { autoPick: true } : {}) } }), [navigate]);
 }
 
 /** 주소에 flow=photos가 있으면 전체 화면 흐름을 열어요 (다이어리 화면이 그려요) */
@@ -46,6 +47,7 @@ export function PhotoFlowHost({ trips, now }: { trips: readonly Trip[]; now: Dat
   const rawScope = params.get('scope');
   const scope = trip && rawScope && isValidDate(rawScope) && rawScope >= trip.startDate && rawScope <= trip.endDate ? rawScope : undefined;
   const fromDiary = (location.state as { photoFlowBack?: boolean } | null)?.photoFlowBack === true;
+  const autoPick = (location.state as { autoPick?: boolean } | null)?.autoPick === true;
 
   const close = useCallback(() => {
     if (fromDiary) navigate(-1);
@@ -82,7 +84,7 @@ export function PhotoFlowHost({ trips, now }: { trips: readonly Trip[]; now: Dat
   if (!open || (tripId && !trip)) return null;
   return (
     <Suspense fallback={null}>
-      <PhotoFlowScreen key={`${trip?.id ?? 'new'}:${scope ?? ''}`} trip={trip} trips={trips} allPhotos={allPhotos} scopeDate={scope} today={dateInTimeZone(now, deviceTimeZone())} onClose={close} onSaved={onSaved} />
+      <PhotoFlowScreen autoPick={autoPick} key={`${trip?.id ?? 'new'}:${scope ?? ''}`} trip={trip} trips={trips} allPhotos={allPhotos} scopeDate={scope} today={dateInTimeZone(now, deviceTimeZone())} onClose={close} onSaved={onSaved} />
     </Suspense>
   );
 }

@@ -390,35 +390,30 @@
   }
 }
 
-/* 책장 맨 위: 사진으로 여행 만들기 */
-.photoTrip {
+/* 책장 맨 위 얇은 줄: 사진으로 여행 만들기 */
+.photoBar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 14px;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 8px 8px 14px;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-card);
+  background: var(--solid-card);
 }
-.photoTripIcon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--pink-soft);
-  color: var(--pink-ink);
-}
-.photoTripText {
-  flex: 1 1 200px;
+.photoBarText {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 220px;
   min-width: 0;
-}
-.photoTripTitle {
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.photoTripBody {
-  margin: 2px 0 0;
   font-size: 13px;
+  line-height: 1.45;
   color: var(--ink-2);
+}
+.photoBarIcon {
+  flex: none;
+  color: var(--pink-ink);
 }
