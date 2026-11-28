@@ -1,10 +1,12 @@
-import { CalendarRange, ChevronsDownUp, ChevronsUpDown, MapPin, Sparkles } from 'lucide-react';
+import { Fragment } from 'react';
+import { CalendarRange, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { type LocalDate, eachDate, formatRangeShort, parseDate, weekdayKo } from '@/domain/date';
 import { type Conflict, sortItems } from '@/domain/schedule';
 import { tripDayNumber } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
-import { Button, Chip, EmptyState, LinkButton } from '@/ui';
+import { Button, Chip, LinkButton } from '@/ui';
 import { DayTimeline } from './DayTimeline';
+import { TripFrame } from './TripFrame';
 import type { DayCollapse } from './dayCollapse';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
@@ -30,23 +32,10 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
   const outsideDates = [...new Set(outside.map((item) => item.date))];
   const allDates = [...shownDays, ...(date ? [] : outsideDates)];
 
-  if (trip.places.length === 0) {
-    return (
-      <EmptyState
-        icon={MapPin}
-        title="먼저 가고 싶은 곳을 담아 주세요"
-        body="장소를 담으면 추천 일정을 만들거나 날짜와 시간을 직접 정할 수 있어요."
-        actions={
-          <Button variant="primary" onClick={onGoPlaces}>
-            장소 담으러 가기
-          </Button>
-        }
-      />
-    );
-  }
-
+  // 날짜가 중심이에요: 내가 정한 일정만 보여요. 빈 시간은 "일정 만들기"에서 정해요.
   return (
     <div className={styles.scheduleTab}>
+      <TripFrame trip={trip} actions={actions} onFindStay={onGoPlaces} />
       <div className={styles.dayChips} role="group" aria-label="날짜 고르기">
         <Chip onClick={() => onDate(null)} selected={date === null} icon={CalendarRange}>
           전체 {formatRangeShort(trip.startDate, trip.endDate)}
@@ -68,22 +57,17 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
       </div>
 
       {trip.schedule.length === 0 ? (
-        <EmptyState
-          icon={Sparkles}
-          title="아직 일정이 없어요"
-          body="추천 일정을 만들어 미리 본 뒤 적용하거나, 담은 장소에서 '일정에 넣기'로 직접 정할 수 있어요."
-          actions={
-            <>
-              <Button variant="primary" icon={Sparkles} onClick={onRecommend}>
-                추천 일정 만들기
-              </Button>
-              <Button onClick={onGoPlaces}>담은 장소 보기</Button>
-            </>
-          }
-        />
-      ) : (
+        <p className={styles.fineNote}>
+          아직 일정이 없어요. <strong>일정 만들기</strong>에서 시간을 정해 일정을 넣거나, 장소를 담은 뒤{' '}
+          <button type="button" className={styles.inlineLink} onClick={trip.places.length > 0 ? onRecommend : onGoPlaces}>
+            {trip.places.length > 0 ? '추천 일정 만들기' : '장소 담으러 가기'}
+          </button>
+          로 한 번에 만들 수 있어요.
+        </p>
+      ) : null}
+      {
         <>
-          {allDates.length > 1 ? (
+          {allDates.length > 1 && trip.schedule.length > 0 ? (
             <div className={styles.dayBulk} role="group" aria-label="날짜별 일정 접기">
               <Button size="sm" variant="quiet" icon={ChevronsDownUp} onClick={() => collapse.setAll(allDates, true)}>
                 모두 접기
@@ -94,19 +78,21 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
             </div>
           ) : null}
           {shownDays.map((day) => (
-            <DayTimeline
-              key={day}
-              trip={trip}
-              date={day}
-              dayNumber={tripDayNumber(trip, day)}
-              items={sortItems(trip.schedule.filter((item) => item.date === day))}
-              conflicts={conflicts}
-              actions={actions}
-              selectedPlaceId={selectedPlaceId}
-              onSelect={onSelect}
-              collapsed={collapse.isCollapsed(day)}
-              onToggle={() => collapse.toggle(day)}
-            />
+            <Fragment key={day}>
+              <DayTimeline
+                trip={trip}
+                date={day}
+                dayNumber={tripDayNumber(trip, day)}
+                items={sortItems(trip.schedule.filter((item) => item.date === day))}
+                conflicts={conflicts}
+                actions={actions}
+                selectedPlaceId={selectedPlaceId}
+                onSelect={onSelect}
+                collapsed={collapse.isCollapsed(day)}
+                onToggle={() => collapse.toggle(day)}
+                onMake={onGoPlaces}
+              />
+            </Fragment>
           ))}
           {!date && outside.length > 0
             ? outsideDates.map((day) => (
@@ -133,7 +119,7 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
             </div>
           ) : null}
         </>
-      )}
+      }
     </div>
   );
 }

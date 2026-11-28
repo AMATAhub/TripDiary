@@ -283,6 +283,12 @@ describe('detectConflicts', () => {
     expect(conflictsByItem(conflicts).get('b')).toHaveLength(1);
   });
 
+  it('숙소 체크인·체크아웃과 겹치는 건 충돌이 아니에요 (숙소를 잡아 두고 다른 일정을 보러 가요)', () => {
+    const places = EAST.map((place) => (place.id === 'sannen' ? { ...place, category: '숙소' as const } : place));
+    const t = trip({ places, schedule: [item('a', 'kiyomizu', '2026-11-22', '10:00', '11:30'), item('b', 'sannen', '2026-11-22', '11:00', '11:30')] });
+    expect(codes(t)).not.toContain('overlap');
+  });
+
   it('이동 시간 부족: 추정이면 "추정", 직접 입력이면 "직접 입력"이라고 말해요', () => {
     const base = [item('a', 'kiyomizu', '2026-11-22', '10:00', '11:00'), item('b', 'arashi', '2026-11-22', '11:05', '12:00')];
     const estimated = detectConflicts(trip({ places: [...EAST, ...WEST], schedule: base }));

@@ -1,11 +1,13 @@
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { BedDouble, ChevronDown } from 'lucide-react';
 import { type LocalDate, formatMonthDay, formatMonthDayWeek, formatDayNumber } from '@/domain/date';
 import { type Conflict } from '@/domain/schedule';
+import { staySpans } from '@/domain/dayPlan';
 import { placeById } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
 import { IconButton, cx } from '@/ui';
 import { daySummary } from './dayCollapse';
+import { DayBar, stayText } from './DayBar';
 import { ScheduleRow } from './ScheduleRow';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
@@ -24,6 +26,7 @@ interface DragState {
 /**
  * 하루 일정. 손잡이를 끌어 순서를 바꾸고(포인터), 키보드는 손잡이에서 위·아래 화살표 또는 위로/아래로 버튼을 써요.
  * 고정한 일정은 끌 수 없고 시각도 그대로예요.
+ * 내가 정한 일정만 보여요. 아직 정하지 않은 시간은 여기서 채우지 않고 "일정 만들기"에서 시간을 정해 넣어요(날짜 옆 막대에서는 회색).
  */
 export function DayTimeline({
   trip,
@@ -36,6 +39,7 @@ export function DayTimeline({
   onSelect,
   collapsed,
   onToggle,
+  onMake,
 }: {
   trip: Trip;
   date: LocalDate;
@@ -48,18 +52,22 @@ export function DayTimeline({
   /** 접힌 날은 한 줄 요약만 보여요 (일정은 그대로 있어요) */
   collapsed: boolean;
   onToggle: () => void;
+  /** 일정이 없는 날: "일정 만들기"로 가요 */
+  onMake?: () => void;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const movable = items.filter((item) => !item.fixed);
   const headingId = `day-${date}`;
   const bodyId = `day-body-${date}`;
+  // 이날 머무는 숙소 (체크인~체크아웃 사이): 목록 위 한 줄과 접힌 요약에 보여요
+  const stays = dayNumber === null ? [] : staySpans(trip, date);
 
   const onHandlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>, id: string) => {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
     const list = listRef.current;
     if (!list) return;
-    const rows = [...list.querySelectorAll<HTMLElement>(':scope > li')];
+    const rows = [...list.querySelectorAll<HTMLElement>(':scope > li[data-item-id]')];
     const mids = rows.map((row) => {
       const rect = row.getBoundingClientRect();
       return rect.top + rect.height / 2;
@@ -109,16 +117,40 @@ export function DayTimeline({
           {formatMonthDayWeek(date)}
           <span className={styles.dayCount}>{items.length > 0 ? `${items.length}곳` : ''}</span>
         </h3>
+        {/* 날짜 옆 24시간 막대: 보기 전용, 마우스·터치로 어떤 일정이 몇 시부터 몇 시까지인지 봐요 */}
+        <DayBar trip={trip} date={date} items={items} />
         <IconButton icon={ChevronDown} size="sm" variant="bare" label={`${formatMonthDay(date)} 일정 ${collapsed ? '펴기' : '접기'}`} aria-expanded={!collapsed} aria-controls={bodyId} className={cx(styles.chevron, !collapsed && styles.chevronOpen)} onClick={onToggle} />
       </div>
-      {collapsed ? <p className={styles.daySummary}>{daySummary(items)}</p> : null}
+      {collapsed ? (
+        <p className={styles.daySummary}>
+          {daySummary(items)}
+          {stays.length > 0 ? ` · 숙소 ${stays.map((span) => span.name).join(', ')}` : ''}
+        </p>
+      ) : null}
       <div id={bodyId} hidden={collapsed}>
+        {stays.map((span) => (
+          <p key={span.placeId} className={styles.stayLine}>
+            <BedDouble size={15} strokeWidth={1.8} aria-hidden="true" />
+            <span>
+              <strong>{stayText(span).split(' · ')[0]}</strong> · 숙소 · {span.name}
+              {span.part === 'in' ? ' · 체크인' : span.part === 'out' ? ' · 체크아웃' : span.part === 'both' ? ' · 당일' : ' · 머무는 중'}
+            </span>
+          </p>
+        ))}
         {items.length === 0 ? (
-          <p className={styles.dayEmpty}>이날은 아직 비어 있어요. 담은 장소에서 "일정에 넣기"를 눌러 보세요.</p>
+          <p className={styles.dayEmpty}>
+            아직 정한 일정이 없어요.{' '}
+            {onMake ? (
+              <button type="button" className={styles.inlineLink} onClick={onMake}>
+                일정 만들기에서 시간 정하기
+              </button>
+            ) : null}
+          </p>
         ) : (
-          <ol className={cx(styles.timeline, drag && styles.timelineDragging)} ref={listRef} onPointerMove={onPointerMove} onPointerUp={(event) => finish(event, false)} onPointerCancel={(event) => finish(event, true)}>
-            {items.map((item, index) => {
-              const movableIndex = movable.findIndex((entry) => entry.id === item.id);
+          <ol className={cx(styles.timeline, drag && styles.timelineDragging)} aria-label={`${formatMonthDay(date)} 하루 목록`} ref={listRef} onPointerMove={onPointerMove} onPointerUp={(event) => finish(event, false)} onPointerCancel={(event) => finish(event, true)}>
+            {items.map((item) => {
+              const index = items.findIndex((candidate) => candidate.id === item.id);
+              const movableIndex = movable.findIndex((candidate) => candidate.id === item.id);
               const place = placeById(trip, item.placeId);
               return (
                 <ScheduleRow

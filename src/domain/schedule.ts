@@ -556,7 +556,10 @@ export function detectConflicts(trip: Trip): Conflict[] {
     }
     const start = toMin(item.start);
     const end = toMin(item.end);
-    if (start < window.start || end > window.end) {
+    // 고정 일정(항공편·체크인 등)과, 운영 시간 안에 직접 정한 이른 아침·늦은 밤 활동은 하루 활동 시간 밖이어도 알리지 않아요
+    const placeHours = openingWindow(place);
+    const intended = item.fixed || place?.providerId?.startsWith('flight:') || (item.timeSource === 'user' && placeHours !== null && placeHours !== undefined && start >= placeHours.start && end <= placeHours.end);
+    if (!intended && (start < window.start || end > window.end)) {
       add({
         code: 'outside-day',
         severity: 'warn',
@@ -583,7 +586,8 @@ export function detectConflicts(trip: Trip): Conflict[] {
     }
   }
 
-  // 같은 날 겹침·이동 시간
+  // 같은 날 겹침·이동 시간. 숙소 체크인·체크아웃은 다른 일정과 겹쳐도 괜찮아요(숙소를 잡아 두고 다른 일정을 보러 가요).
+  const stayIds = new Set(trip.places.filter((place) => place.category === '숙소').map((place) => place.id));
   const byDate = new Map<LocalDate, ScheduleItem[]>();
   for (const item of valid) byDate.set(item.date, [...(byDate.get(item.date) ?? []), item]);
   for (const [date, items] of byDate) {
@@ -594,6 +598,7 @@ export function detectConflicts(trip: Trip): Conflict[] {
       for (let j = i + 1; j < sorted.length; j += 1) {
         const b = sorted[j];
         if (!b || toMin(b.start) >= toMin(a.end)) break;
+        if (stayIds.has(a.placeId) || stayIds.has(b.placeId)) continue;
         add({
           code: 'overlap',
           severity: 'error',
