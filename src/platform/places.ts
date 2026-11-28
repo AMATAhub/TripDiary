@@ -8,6 +8,7 @@
  */
 import { type LatLng, haversineKm } from '@/domain/geo';
 import { type Place, type PlaceCategory, PLACE_CATEGORIES, newId } from '@/domain/types';
+import { CITY_SAMPLE_CATALOG } from './citySamples';
 
 export type PlaceSource = Place['source'];
 
@@ -28,6 +29,14 @@ export interface PlaceCandidate {
   url?: string;
   image?: string;
   note?: string;
+  /** 한 줄 소개 (샘플) */
+  summary?: string;
+  /** 가기 좋은 시기 (샘플) */
+  bestSeason?: string;
+  /** 가기 좋은 시간대 (샘플) */
+  bestTime?: string;
+  /** 하면 좋은 활동 (샘플) */
+  activities?: readonly string[];
   source: PlaceSource;
   /** near를 줬을 때 그 지점에서의 직선거리(km) */
   distanceKm?: number;
@@ -106,7 +115,10 @@ export function createCatalogProvider(catalog: readonly PlaceCandidate[], meta: 
 
 export const samplePlaceProvider: PlaceProvider = createCatalogProvider(SAMPLE_CATALOG, { id: 'sample', label: '교토 샘플', sample: true });
 
-let currentProvider: PlaceProvider = samplePlaceProvider;
+/** 교토 + 도시별 샘플(citySamples.ts). 화면은 가까운 결과의 도시 이름으로 "보홀 샘플"처럼 보여 줘요. */
+export const allSamplesProvider: PlaceProvider = createCatalogProvider([...SAMPLE_CATALOG, ...CITY_SAMPLE_CATALOG], { id: 'sample', label: '샘플', sample: true });
+
+let currentProvider: PlaceProvider = allSamplesProvider;
 
 export function getPlaceProvider(): PlaceProvider {
   return currentProvider;
@@ -127,6 +139,7 @@ export interface ManualPlaceInput {
   lng?: number;
   stayMinutes?: number;
   note?: string;
+  address?: string;
 }
 
 /** "직접 입력" 후보. 좌표가 없어도 담을 수 있어요(지도에는 안 보이고 이동 시간은 기본 추정값을 써요). */
@@ -140,11 +153,24 @@ export function manualCandidate(input: ManualPlaceInput): PlaceCandidate {
     category: input.category && PLACE_CATEGORIES.includes(input.category) ? input.category : '기타',
     stayMinutes: input.stayMinutes ?? 60,
     note: input.note,
+    address: input.address?.trim() || undefined,
     source: 'manual',
   };
 }
 
 const clampStay = (minutes: number) => Math.min(720, Math.max(10, Math.round(minutes / 5) * 5));
+
+/** 샘플의 소개·시기·시간대·활동을 담은 장소 메모로 옮겨요(장소 모양은 바꾸지 않아요). */
+function candidateNote(candidate: PlaceCandidate): string {
+  const lines = [
+    candidate.summary,
+    candidate.bestSeason ? `좋은 시기: ${candidate.bestSeason}` : '',
+    candidate.bestTime ? `좋은 시간: ${candidate.bestTime}` : '',
+    candidate.activities && candidate.activities.length > 0 ? `할 거리: ${candidate.activities.join(' · ')}` : '',
+    candidate.note,
+  ].filter(Boolean);
+  return lines.join('\n');
+}
 
 /** 후보 → 여행에 담을 Place. 영업시간은 항상 "확인 안 됨"으로 시작해요. */
 export function candidateToPlace(candidate: PlaceCandidate, stamp: string, id: string = newId('pl')): Place {
@@ -161,7 +187,7 @@ export function candidateToPlace(candidate: PlaceCandidate, stamp: string, id: s
     closeTime: candidate.closeTime,
     hoursVerified: false,
     image: candidate.image,
-    note: (candidate.note ?? '').slice(0, 1000),
+    note: candidateNote(candidate).slice(0, 1000),
     address: candidate.address ? candidate.address.slice(0, 200) : undefined,
     url: candidate.url && /^https?:\/\//.test(candidate.url) ? candidate.url : undefined,
     // 직접 입력(`manual:이름`)은 공급자 id가 아니라서 저장하지 않아요: 같은 이름의 목록 장소와 이름으로 비교돼요
