@@ -131,6 +131,9 @@ export function toPhotoMeta(item: ImportItem, tripId: string, ids: { id: string;
     height: size.height,
     size: size.bytes,
     hash: photo.hash,
+    // 사진 흐름용 EXIF 정보 (있을 때만)
+    ...(photo.facts.gpsUtc ? { gpsUtc: photo.facts.gpsUtc } : {}),
+    ...(photo.facts.device ? { device: photo.facts.device } : {}),
     createdAt: ids.createdAt,
   };
 }

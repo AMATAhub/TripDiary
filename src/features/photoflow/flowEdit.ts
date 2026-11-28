@@ -5,7 +5,7 @@
  * 고친 것은 사진 id로 가리켜요: 기기 시계 보정·새벽 사진 답처럼 엔진을 다시 돌려도(머문 곳 id가 바뀌어도) 그대로 다시 적용돼요.
  * 더는 맞지 않는 고침(가리키던 사진이 다른 묶음으로 갔거나 빠짐)은 조용히 건너뛰어요.
  */
-import type { LocalDate } from '@/domain/date';
+import { type LocalDate, addDays } from '@/domain/date';
 import type { Confidence, FlowDay, FlowMove, FlowQuestion, FlowStop, MoveMode, TripFlow } from '@/domain/photoFlow';
 import { haversineKm } from '@/domain/geo';
 import type { PhotoMeta, Trip } from '@/domain/types';
@@ -93,6 +93,40 @@ function timeOf(flow: TripFlow, photoId: string): string | undefined {
   return flow.resolved.find((item) => item.id === photoId)?.local?.time;
 }
 
+function instantOf(flow: TripFlow, photoId: string | undefined): number | undefined {
+  return photoId ? flow.resolved.find((item) => item.id === photoId)?.instant : undefined;
+}
+
+/** 머문 곳 정렬 열쇠: 시각(분). 자정 넘은 새벽 머문 곳(전날에 붙인 곳)은 하루를 더해 전날 밤 뒤에 와요. */
+function stopOrder(flow: TripFlow, stop: FlowStop): number {
+  return minutesOf(stop.start) + (nextDay(flow, stop, stop.photoIds[0]) ? 1440 : 0);
+}
+
+/** 앞 머문 곳 끝 → 다음 머문 곳 시작 (분). 순간을 알면 그 차이, 아니면 시각 차이(자정을 넘으면 하루를 더해요) */
+function gapMinutes(flow: TripFlow, from: FlowStop, to: FlowStop): number {
+  const a = instantOf(flow, from.photoIds.at(-1));
+  const b = instantOf(flow, to.photoIds[0]);
+  if (a !== undefined && b !== undefined) return Math.max(0, Math.round((b - a) / 60_000));
+  const diff = minutesOf(to.start) - minutesOf(from.end);
+  return diff >= 0 ? diff : diff + 1440;
+}
+
+/** 이 사진이 그날(stop.date) 다음 날 새벽(06시 전)에 찍혔는지 — 자정 넘은 새벽 사진을 전날에 붙인 경우.
+ *  사용자가 다른 날로 옮긴 머문 곳은 여기에 들지 않아요(그날의 시각으로 봐요). */
+function nextDay(flow: TripFlow, stop: FlowStop, photoId: string | undefined): boolean {
+  const local = photoId ? flow.resolved.find((item) => item.id === photoId)?.local : undefined;
+  return !!local && local.date === addDays(stop.date, 1) && minutesOf(local.time) < 360;
+}
+
+/** "10:00–11:00", 자정을 넘으면 "23:40 – 다음 날 01:10", 통째로 새벽이면 "다음 날 00:30" */
+export function stopTimeText(stop: FlowStop, flow: TripFlow): string {
+  const startNext = nextDay(flow, stop, stop.photoIds[0]);
+  const endNext = !startNext && (nextDay(flow, stop, stop.photoIds.at(-1)) || stop.end < stop.start);
+  const start = `${startNext ? '다음 날 ' : ''}${stop.start}`;
+  if (stop.end === stop.start && !endNext) return start;
+  return endNext ? `${start} – 다음 날 ${stop.end}` : `${start}–${stop.end}`;
+}
+
 function applyOne(flow: TripFlow, op: FlowOp, edited: EditedFlow): void {
   switch (op.kind) {
     case 'split': {
@@ -125,11 +159,12 @@ function applyOne(flow: TripFlow, op: FlowOp, edited: EditedFlow): void {
       const { day, index, stop } = found;
       const prev = day.stops[index - 1] as FlowStop;
       const photoIds = [...prev.photoIds, ...stop.photoIds];
+      // 머문 곳은 시간순이라 앞 곳의 시작 → 뒤 곳의 끝 (자정을 넘어도 그대로)
       const merged: FlowStop = {
         ...prev,
         photoIds,
-        start: prev.start <= stop.start ? prev.start : stop.start,
-        end: prev.end >= stop.end ? prev.end : stop.end,
+        start: prev.start,
+        end: stop.end,
         kind: prev.kind === 'lodging' || stop.kind === 'lodging' ? 'lodging' : 'stop',
         confidence: lowest(prev.confidence, stop.confidence),
         place: prev.place ?? stop.place,
@@ -148,7 +183,7 @@ function applyOne(flow: TripFlow, op: FlowOp, edited: EditedFlow): void {
       const target = dayFor(flow, op.date);
       const moved: FlowStop = { ...found.stop, date: op.date };
       target.stops.push(moved);
-      target.stops.sort((a, b) => minutesOf(a.start) - minutesOf(b.start));
+      target.stops.sort((a, b) => stopOrder(flow, a) - stopOrder(flow, b));
       return;
     }
     case 'move-photos': {
@@ -176,13 +211,13 @@ function applyOne(flow: TripFlow, op: FlowOp, edited: EditedFlow): void {
 }
 
 /** 하루의 이동 구간을 다시 맞춰요: 엔진이 준 구간은 그대로, 새로 생긴 구간만 어림해요 */
-function relinkMoves(day: FlowDay, original: readonly FlowMove[]): FlowMove[] {
+function relinkMoves(flow: TripFlow, day: FlowDay, original: readonly FlowMove[]): FlowMove[] {
   return day.stops.slice(1).map((stop, index) => {
     const from = day.stops[index] as FlowStop;
     const known = original.find((move) => move.fromStopId === from.id && move.toStopId === stop.id);
     if (known) return known;
     const km = Math.round(haversineKm(from, stop) * 10) / 10;
-    const minutes = Math.max(0, minutesOf(stop.start) - minutesOf(from.end));
+    const minutes = gapMinutes(flow, from, stop);
     return { fromStopId: from.id, toStopId: stop.id, km, minutes, mode: estimateMode(km, minutes) };
   });
 }
@@ -193,7 +228,7 @@ export function applyOps(source: TripFlow, ops: readonly FlowOp[]): EditedFlow {
   for (const op of ops) applyOne(flow, op, edited);
   const moves = source.days.flatMap((day) => day.moves);
   flow.days = flow.days.filter((day) => day.stops.length > 0 || day.dayOnlyPhotoIds.length > 0 || day.skippedPlaceIds.length > 0);
-  for (const day of flow.days) day.moves = relinkMoves(day, moves);
+  for (const day of flow.days) day.moves = relinkMoves(flow, day, moves);
   return edited;
 }
 

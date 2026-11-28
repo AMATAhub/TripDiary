@@ -87,7 +87,7 @@
   height: 20px;
   border-radius: 50%;
   background: var(--hairline);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .stepOn {
@@ -122,7 +122,7 @@
 }
 .small {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .small svg {
@@ -195,10 +195,17 @@
 .pickList {
   margin: 0;
   padding: 0 0 0 18px;
+  list-style: disc;
   text-align: left;
   font-size: 13px;
   line-height: 1.6;
   color: var(--ink-2);
+}
+
+.pick .small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 /* ───── 진행 ───── */
@@ -438,7 +445,7 @@
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;

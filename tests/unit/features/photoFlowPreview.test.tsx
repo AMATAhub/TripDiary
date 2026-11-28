@@ -83,10 +83,10 @@ describe('FlowPreview — "이렇게 다니셨어요"', () => {
     const order = within(map).getByRole('list', { name: '머문 곳 순서' });
     const buttons = within(order).getAllByRole('button');
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
-      '1번째 · 11월 20일 (금) 10:00–11:00 센소지 · 사진 3장',
-      '2번째 · 11월 20일 (금) 13:00 시부야 · 사진 1장',
-      '3번째 · 11월 20일 (금) 22:00 이름 없는 곳 · 숙소(추정) · 사진 1장',
-      '4번째 · 11월 21일 (토) 09:00 이름 없는 곳 · 사진 1장',
+      '1. 11월 20일 (금) 10:00–11:00 센소지 · 사진 3장',
+      '2. 11월 20일 (금) 13:00 시부야 · 사진 1장',
+      '3. 11월 20일 (금) 22:00 이름 없는 곳 · 숙소(추정) · 사진 1장',
+      '4. 11월 21일 (토) 09:00 이름 없는 곳 · 사진 1장',
     ]);
     fireEvent.click(buttons[1] as HTMLElement);
     expect(document.activeElement?.id).toBe('flow-stop-p4');

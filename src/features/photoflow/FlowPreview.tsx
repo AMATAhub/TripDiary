@@ -1,12 +1,12 @@
 import { useId, useMemo, useState } from 'react';
 import { BedDouble, ChevronDown, Merge, MapPin, Plane, Scissors } from 'lucide-react';
 import { type LocalDate, formatDayNumber, formatMonthDayWeek } from '@/domain/date';
-import type { FlowDay, FlowMove, FlowStop } from '@/domain/photoFlow';
+import type { FlowDay, FlowMove, FlowStop, TripFlow } from '@/domain/photoFlow';
 import { haversineKm } from '@/domain/geo';
 import type { Trip } from '@/domain/types';
 import { Button, Chip, Icon, SelectField, cx } from '@/ui';
 import { type FlowMapLeg, type FlowMapStop, PhotoFlowMap } from '@/ui/PhotoFlowMap';
-import { CONFIDENCE_LABEL, type EditedFlow, type FlowOp, defaultVisit, moveText, placeLinked, stopKey } from './flowEdit';
+import { CONFIDENCE_LABEL, type EditedFlow, type FlowOp, defaultVisit, moveText, placeLinked, stopKey, stopTimeText } from './flowEdit';
 import styles from './photoflow.module.css';
 
 const STRIP_MAX = 8;
@@ -46,20 +46,20 @@ function stopName(stop: FlowStop): string {
 }
 
 /** 지도 표식 이름: "10:30–11:00 센소지 · 사진 3장" */
-function mapLabel(stop: FlowStop): string {
-  return `${stop.start}${stop.end !== stop.start ? `–${stop.end}` : ''} ${stopName(stop)}${stop.kind === 'lodging' ? ' · 숙소(추정)' : ''} · 사진 ${stop.photoIds.length}장`;
+function mapLabel(stop: FlowStop, flow: TripFlow): string {
+  return `${stopTimeText(stop, flow)} ${stopName(stop)}${stop.kind === 'lodging' ? ' · 숙소(추정)' : ''} · 사진 ${stop.photoIds.length}장`;
 }
 
 export const stopDomId = (stop: FlowStop) => `flow-stop-${stopKey(stop)}`;
 
 /** 흐름 지도: 그날 또는 여행 전체의 머문 곳을 시간순으로 */
-function FlowMapCard({ days, firstDate, thumbs, selected, onSelect, mapDay, onMapDay }: { days: readonly FlowDay[]; firstDate: LocalDate; thumbs: ReadonlyMap<string, string>; selected: string | null; onSelect: (stop: FlowStop) => void; mapDay: string; onMapDay: (value: string) => void }) {
+function FlowMapCard({ flow, days, firstDate, thumbs, selected, onSelect, mapDay, onMapDay }: { flow: TripFlow; days: readonly FlowDay[]; firstDate: LocalDate; thumbs: ReadonlyMap<string, string>; selected: string | null; onSelect: (stop: FlowStop) => void; mapDay: string; onMapDay: (value: string) => void }) {
   const titleId = useId();
   const shown = mapDay === ALL_DAYS ? days : days.filter((day) => day.date === mapDay);
   const stops = shown.flatMap((day) => day.stops);
   const byId = new Map(stops.map((stop) => [stop.id, stop]));
   const moves = new Map<string, FlowMove>(shown.flatMap((day) => day.moves.map((move) => [`${move.fromStopId}>${move.toStopId}`, move] as const)));
-  const mapStops: FlowMapStop[] = stops.map((stop) => ({ id: stop.id, lat: stop.lat, lng: stop.lng, label: `${mapDay === ALL_DAYS ? `${formatMonthDayWeek(stop.date)} ` : ''}${mapLabel(stop)}` }));
+  const mapStops: FlowMapStop[] = stops.map((stop) => ({ id: stop.id, lat: stop.lat, lng: stop.lng, label: `${mapDay === ALL_DAYS ? `${formatMonthDayWeek(stop.date)} ` : ''}${mapLabel(stop, flow)}` }));
   const legs: FlowMapLeg[] = stops.slice(1).map((stop, index) => {
     const from = stops[index] as FlowStop;
     const move = moves.get(`${from.id}>${stop.id}`);
@@ -179,10 +179,7 @@ function StopCard({ stop, index, day, move, props, selected, onShowOnMap }: { st
         </p>
       ) : null}
       <div className={styles.stopHead}>
-        <span className={styles.stopTime}>
-          {stop.start}
-          {stop.end !== stop.start ? `–${stop.end}` : ''}
-        </span>
+        <span className={styles.stopTime}>{stopTimeText(stop, props.edited.flow)}</span>
         <h4 className={styles.stopName} id={nameId}>
           <span className="sr-only">{index + 1}번째 머문 곳, </span>
           {stop.kind === 'lodging' ? <Icon icon={BedDouble} size={14} /> : <Icon icon={MapPin} size={14} />}
@@ -294,7 +291,7 @@ export function FlowPreview(props: PreviewProps) {
   return (
     <div className={styles.preview}>
       <div className={styles.mapCol}>
-        <FlowMapCard days={days} firstDate={props.firstDate} thumbs={props.thumbs} selected={selected} onSelect={showInTimeline} mapDay={mapDay} onMapDay={setMapDay} />
+        <FlowMapCard flow={props.edited.flow} days={days} firstDate={props.firstDate} thumbs={props.thumbs} selected={selected} onSelect={showInTimeline} mapDay={mapDay} onMapDay={setMapDay} />
       </div>
       <div className={styles.timeline}>
         {days.length === 0 ? <p className={styles.small}>흐름으로 묶을 사진이 없어요. 촬영 시각이 있는 사진을 골라 주세요.</p> : null}

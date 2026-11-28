@@ -45,7 +45,9 @@ test.describe('내 다이어리 (책장)', () => {
     await openShelf(page);
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: '내 다이어리' })).toBeVisible();
+    // 맨 위는 "사진으로 여행 만들기" 카드(사진 흐름 복원), 그 아래 책장 칸들
     await expect.poll(() => main.getByRole('heading', { level: 2 }).allInnerTexts()).toEqual([
+      '사진으로 여행 만들기',
       expect.stringMatching(/^여행 중/),
       expect.stringMatching(/^떠나기 전\s*1/),
       expect.stringMatching(/^정리할 여행\s*1/),

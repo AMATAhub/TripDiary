@@ -6,7 +6,7 @@
 import type { FlowStop, ResolvedPhoto, TripFlow } from '@/domain/photoFlow';
 
 export function flowPhoto(id: string, time: string, lat?: number, lng?: number, date = '2026-11-20'): ResolvedPhoto {
-  return { id, timeSource: 'exif-offset', instant: 0, local: { date, time, timezone: 'Asia/Tokyo' }, lat, lng };
+  return { id, timeSource: 'exif-offset', instant: Date.parse(`${date}T${time}:00+09:00`), local: { date, time, timezone: 'Asia/Tokyo' }, lat, lng };
 }
 
 export function flowStop(id: string, photoIds: string[], over: Partial<FlowStop> = {}): FlowStop {

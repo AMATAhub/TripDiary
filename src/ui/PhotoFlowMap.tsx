@@ -175,7 +175,7 @@ export function PhotoFlowMap({ stops, legs, renderThumb, selectedId, onSelect, l
                 type="button"
                 data-flow-stop=""
                 className={cx(styles.thumb, selected && styles.thumbSelected)}
-                aria-label={`${index + 1}번째 · ${stop.label}`}
+                aria-label={`${index + 1}. ${stop.label}`}
                 aria-current={selected ? 'true' : undefined}
                 onClick={() => onSelect?.(stop.id)}
                 onFocus={() => reveal(x, y)}

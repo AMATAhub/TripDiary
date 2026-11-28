@@ -3,8 +3,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { FlowStop } from '@/domain/photoFlow';
-import { applyOps, buildSavePlan, defaultVisit, moveText, pendingReview, questionKey, stopKey } from '@/features/photoflow/flowEdit';
-import { flowFixture as fixture } from '../helpers/photoFlowFixture';
+import { applyOps, buildSavePlan, defaultVisit, moveText, pendingReview, questionKey, stopKey, stopTimeText } from '@/features/photoflow/flowEdit';
+import { flowFixture as fixture, flowPhoto, flowStop } from '../helpers/photoFlowFixture';
 
 const noReview = { answered: new Set<string>(), deviceOffsets: {} };
 
@@ -147,5 +147,35 @@ describe('moveText', () => {
     expect(moveText({ km: 1.24, minutes: 15, mode: 'walk' })).toBe('약 1.2 km · 15분 · 걸어서(추정)');
     expect(moveText({ km: 1160.4, minutes: 135, mode: 'flight' })).toBe('약 1160 km · 2시간 15분 · 비행(추정)');
     expect(moveText({ km: 12, minutes: 60, mode: 'drive' })).toBe('약 12 km · 1시간 · 차(추정)');
+  });
+});
+
+describe('자정 넘은 새벽 머문 곳 (전날에 붙은 곳)', () => {
+  /** 11/20 밤 23:40 → 11/21 01:10 사진을 11/20에 붙인 흐름 */
+  function lateFlow() {
+    const base = fixture();
+    base.resolved.push(flowPhoto('n1', '23:40', 35.69, 139.7), flowPhoto('n2', '01:10', 35.69, 139.7, '2026-11-21'));
+    base.days[0]?.stops.push(flowStop('n', ['n1', 'n2'], { start: '23:40', end: '01:10', lat: 35.69, lng: 139.7, confidence: 'low' }));
+    return base;
+  }
+
+  it('끝 시각이 다음 날이면 "다음 날"을 붙여요', () => {
+    const flow = lateFlow();
+    const stops = flow.days[0]?.stops ?? [];
+    expect(stopTimeText(stops[3] as FlowStop, flow)).toBe('23:40 – 다음 날 01:10');
+    expect(stopTimeText(stops[0] as FlowStop, flow)).toBe('10:00–11:00');
+    expect(stopTimeText(flowStop('x', ['n2'], { start: '01:10', end: '01:10' }), flow)).toBe('다음 날 01:10');
+  });
+
+  it('다른 날로 옮긴 곳은 그날 시각 자리에, 새벽 머문 곳은 전날 밤 뒤에 두고, 합치면 앞 곳 시작 → 뒤 곳 끝이에요', () => {
+    const moved = applyOps(lateFlow(), [{ kind: 'move-stop', photoId: 'p7', date: '2026-11-20' }]).flow;
+    expect(moved.days[0]?.stops.map((item) => item.id)).toEqual(['d', 'a', 'b', 'c', 'n']);
+    const early = applyOps(lateFlow(), [{ kind: 'split', photoId: 'n2' }, { kind: 'move-stop', photoId: 'p7', date: '2026-11-20' }]).flow;
+    expect(early.days[0]?.stops.map((item) => item.photoIds[0])).toEqual(['p7', 'p1', 'p4', 'p5', 'n1', 'n2']);
+    const merged = applyOps(lateFlow(), [{ kind: 'merge', photoId: 'n1' }]).flow.days[0]?.stops.at(-1);
+    expect(merged).toMatchObject({ start: '22:00', end: '01:10', photoIds: ['p5', 'n1', 'n2'] });
+    // 새로 생긴 구간의 시간은 순간 차이로 (자정을 넘어도 음수가 아니에요)
+    const split = applyOps(lateFlow(), [{ kind: 'split', photoId: 'n2' }]).flow.days[0];
+    expect(split?.moves.at(-1)).toMatchObject({ minutes: 90 });
   });
 });
