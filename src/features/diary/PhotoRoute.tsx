@@ -1,26 +1,41 @@
-import { useMemo, useState } from 'react';
-import { Check, Footprints, MapPin, Plus } from 'lucide-react';
+import { useDeferredValue, useMemo, useState } from 'react';
+import { BedDouble, Check, ChevronDown, Footprints, MapPin, Plane, Plus } from 'lucide-react';
+import { usePreferences } from '@/data/hooks';
 import { formatMonthDayWeek } from '@/domain/date';
-import { STOP_GAP_MIN, STOP_RADIUS_M, photoStops } from '@/domain/photoStops';
+import { thresholdsFromPreferences } from '@/domain/photoMatch';
 import type { PhotoMeta, Trip } from '@/domain/types';
 import { Button, Card, CardHead, Chip, Cover, Icon, cx } from '@/ui';
-import { PhotoFlowMap } from '@/ui/PhotoFlowMap';
+import { type FlowMapStop, PhotoFlowMap } from '@/ui/PhotoFlowMap';
+import { diaryFlow, flowTripKey, routeDay } from './diaryFlow';
 import type { VisitDraft } from './useDiaryActions';
 import styles from './diary.module.css';
 
 /**
- * 사진 동선: 그날 사진을 위치·시각으로 묶어 머문 곳을 시간순으로 보여 줘요.
- * 담은 장소 근처면 그 이름으로, 아니면 "이름 없는 곳"으로. 한 번 눌러 방문 기록으로 남겨요(시각·장소가 채워진 채로 열려요).
+ * 사진 동선: "이렇게 다니셨어요" 미리보기와 같은 흐름 엔진으로 여행 사진 전체를 한 번 묶고, 고른 날의 머문 곳을 시간순으로 보여 줘요.
+ * 새벽 사진은 전날 밤 끝에("다음 날 01:10"), 이동은 거리·시간으로 추정("약 1.2 km · 15분 · 걸어서(추정)"), 밤·아침이 같은 곳이면 숙소(추정).
+ * 한 번 눌러 방문 기록으로 남겨요(시각·장소가 채워진 채로 열려요).
  */
 export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: { trip: Trip; date: string; photos: readonly PhotoMeta[]; onWriteVisit: (draft: VisitDraft) => void; onOpenPhotos: (ids: string[], index: number) => void }) {
-  const stops = useMemo(() => photoStops(trip, date, photos), [trip, date, photos]);
+  const { photoMatch } = usePreferences();
+  const distanceM = photoMatch?.distanceM;
+  const minutes = photoMatch?.minutes;
+  const thresholds = useMemo(() => thresholdsFromPreferences({ distanceM, minutes }), [distanceM, minutes]);
+  // 흐름은 여행 전체로 한 번: 날짜를 바꾸거나 감상을 쓸 때는 다시 계산하지 않아요(흐름과 상관있는 칸이 바뀔 때만).
+  // 사진을 많이 가져오는 동안에는 뒤로 미뤄 화면이 먼저 반응해요.
+  const tripKey = flowTripKey(trip);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- tripKey가 흐름에 쓰는 여행 칸의 변화를 대표해요
+  const flowTrip = useMemo(() => trip, [tripKey]);
+  const deferredPhotos = useDeferredValue(photos);
+  const flow = useMemo(() => diaryFlow(flowTrip, deferredPhotos, thresholds), [flowTrip, deferredPhotos, thresholds]);
+  const day = useMemo(() => routeDay(flow, trip, deferredPhotos, date), [flow, trip, deferredPhotos, date]);
   const [selected, setSelected] = useState<string | null>(null);
-  const mapStops = useMemo(
-    () => stops.map((stop) => ({ id: stop.photoIds[0] ?? stop.start, lat: stop.lat, lng: stop.lng, label: `${stop.start} ${stop.place?.name ?? '이름 없는 곳'} · 사진 ${stop.photoIds.length}장` })),
-    [stops],
+  const mapStops = useMemo<FlowMapStop[]>(
+    () => (day?.stops ?? []).map((item) => ({ id: item.stop.id, lat: item.stop.lat, lng: item.stop.lng, label: `${item.time} ${item.name}${item.lodging ? ' · 숙소(추정)' : ''} · 사진 ${item.stop.photoIds.length}장` })),
+    [day],
   );
-  const withoutGps = photos.filter((photo) => photo.date === date && (photo.lat === undefined || photo.lng === undefined)).length;
-  if (stops.length === 0) {
+
+  if (!day) {
+    const withoutGps = photos.filter((photo) => photo.date === date && (photo.lat === undefined || photo.lng === undefined)).length;
     return withoutGps > 0 ? (
       <Card className={styles.routeCard} labelledBy="diary-route">
         <CardHead id="diary-route" icon={Footprints} title="사진 동선" level={2} />
@@ -28,43 +43,58 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
       </Card>
     ) : null;
   }
+  const covers = new Map(day.stops.map((item) => [item.stop.id, item.stop.coverPhotoId]));
   return (
     <Card className={styles.routeCard} labelledBy="diary-route">
-      <CardHead id="diary-route" icon={Footprints} title="사진 동선" level={2} right={<Chip>{stops.length}곳</Chip>} />
+      <CardHead id="diary-route" icon={Footprints} title="사진 동선" level={2} right={<Chip>{day.stops.length}곳</Chip>} />
       {/* 흐름 지도: 머문 곳마다 대표 사진을 위치에 놓고 시간순 점선으로 이어요. 사진을 누르면 아래 목록에서 그곳을 짚어요 */}
       <PhotoFlowMap
         className={styles.routeFlowMap}
         stops={mapStops}
+        legs={day.legs}
         label={`${formatMonthDayWeek(date)} 사진 동선 지도`}
         selectedId={selected}
         onSelect={(id) => {
           setSelected(id);
           document.getElementById(`diary-route-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         }}
-        renderThumb={(stop) => <Cover src={`photo:${stop.id}`} seed={stop.id} variant="thumb" alt="" />}
+        renderThumb={(stop) => {
+          const cover = covers.get(stop.id) ?? stop.id;
+          return <Cover src={`photo:${cover}`} seed={cover} variant="thumb" alt="" />;
+        }}
       />
       <ol className={styles.routeList}>
-        {stops.map((stop, index) => (
-          <li key={`${stop.start}-${stop.photoIds[0]}`} id={`diary-route-${stop.photoIds[0] ?? stop.start}`} className={cx(styles.routeStop, selected === (stop.photoIds[0] ?? stop.start) && styles.routeStopOn)}>
+        {day.stops.map((item, index) => (
+          <li key={item.stop.id} id={`diary-route-${item.stop.id}`} className={cx(styles.routeStop, selected === item.stop.id && styles.routeStopOn)}>
+            {item.move ? (
+              <p className={styles.routeMove}>
+                <Icon icon={item.move.flight ? Plane : ChevronDown} size={13} />
+                {item.move.text}
+              </p>
+            ) : null}
+            {/* "21:40 – 다음 날 00:30"은 줄을 " – "에서만 바꿔요 */}
             <span className={styles.routeTime}>
-              {stop.start}
-              {stop.end !== stop.start ? `–${stop.end}` : ''}
+              {item.time.split(' – ').map((part, at) => (
+                <span key={part} className={styles.routeTimePart}>
+                  {at > 0 ? `– ${part}` : part}
+                </span>
+              ))}
             </span>
             <div className={styles.routeBody}>
-              <button type="button" className={styles.routeName} onClick={() => onOpenPhotos(stop.photoIds, 0)} aria-label={`${stop.place?.name ?? '이름 없는 곳'} 사진 ${stop.photoIds.length}장 보기`}>
-                <Icon icon={MapPin} size={13} />
-                {stop.place ? stop.place.name : '이름 없는 곳'}
+              <button type="button" className={styles.routeName} onClick={() => onOpenPhotos(item.stop.photoIds, 0)} aria-label={`${item.name}${item.lodging ? ' 숙소(추정)' : ''} 사진 ${item.stop.photoIds.length}장 보기`}>
+                <Icon icon={item.lodging ? BedDouble : MapPin} size={13} />
+                {item.name}
+                {item.lodging ? <span className={styles.routeLodging}>· 숙소(추정)</span> : null}
                 <span className={styles.routeMeta}>
-                  · 사진 {stop.photoIds.length}장{stop.place ? ` · ${stop.place.meters}m 안` : ''}
-                  {stop.fromPrevKm !== undefined && stop.fromPrevKm >= 0.3 ? ` · 앞에서 ${stop.fromPrevKm}km` : ''}
+                  · 사진 {item.stop.photoIds.length}장{item.meters !== undefined ? ` · ${item.meters}m 안` : ''}
                 </span>
               </button>
-              {stop.recorded ? (
+              {item.recorded ? (
                 <span className={styles.routeDone}>
                   <Icon icon={Check} size={13} /> 기록됨
                 </span>
               ) : (
-                <Button size="sm" variant="quiet" icon={Plus} onClick={() => onWriteVisit({ date, title: stop.place?.name ?? '', time: stop.start, placeId: stop.place?.id, memo: '' })} aria-label={`${index + 1}번째 머문 곳 방문 기록으로 남기기`}>
+                <Button size="sm" variant="quiet" icon={Plus} onClick={() => onWriteVisit({ date, title: item.placeId ? item.name : '', time: item.stop.start, placeId: item.placeId, memo: '' })} aria-label={`${index + 1}번째 머문 곳 방문 기록으로 남기기`}>
                   방문 기록
                 </Button>
               )}
@@ -72,7 +102,10 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
           </li>
         ))}
       </ol>
-      <p className={styles.routeNote}>사진의 위치·촬영 시각(현지)으로 {STOP_RADIUS_M}m·{STOP_GAP_MIN}분 안을 한 곳으로 묶었어요.{withoutGps > 0 ? ` 위치 없는 사진 ${withoutGps}장은 앞뒤 시각으로 붙였어요.` : ''}</p>
+      <p className={styles.routeNote}>
+        &lsquo;사진으로 흐름 채우기&rsquo;와 같은 규칙으로 사진의 위치·촬영 시각(찍은 곳 현지)을 머문 곳으로 묶었어요. 이동 수단은 거리·시간으로 추정했어요.
+        {day.dayOnly > 0 ? ` 위치 없는 사진 ${day.dayOnly}장은 이 날에만 담았어요.` : ''}
+      </p>
     </Card>
   );
 }

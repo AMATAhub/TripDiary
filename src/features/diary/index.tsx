@@ -107,8 +107,9 @@ export default function DiaryPage() {
   const requested = params.get('trip');
   const found = requested ? app.trips.find((trip) => trip.id === requested) : undefined;
 
-  // 사진으로 흐름 채우기(?flow=photos)는 전체 화면이라 그동안 뒤의 다이어리는 그리지 않아요
-  // (저장하는 동안 뒤 화면이 반쯤 저장된 사진을 읽지 않게 — 저장이 끝나면 다이어리가 새로 열려요)
+  // 사진으로 흐름 채우기(?flow=photos)는 전체 화면이라 그동안 뒤의 다이어리는 그리지 않아요.
+  // 가려서 보이지 않는 다이어리가 사진을 한 장 저장할 때마다(최대 500장) 앨범·사진 동선 흐름을 다시 그리지 않게요.
+  // (저장 중에 읽은 사진도 이제 useImageUrl이 저장이 끝나면 다시 읽어요. 저장이 끝나면 다이어리가 새로 열려요)
   if (params.get('flow') === 'photos' && (!requested || found)) return <PhotoFlowHost trips={app.trips} now={now} />;
 
   if (view === 'shelf') return <DiaryShelf trips={app.trips} now={now} />;

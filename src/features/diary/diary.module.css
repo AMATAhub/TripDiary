@@ -1173,7 +1173,8 @@
 }
 .routeStop {
   display: grid;
-  grid-template-columns: 74px minmax(0, 1fr);
+  /* 시각 칸: "09:10–09:40"·"다음 날 00:30"이 한 줄에 들어가는 너비 */
+  grid-template-columns: 84px minmax(0, 1fr);
   gap: 8px;
   padding: 6px 0;
   border-bottom: 1px solid var(--hairline);
@@ -1592,4 +1593,22 @@
 .routeStopOn {
   border-radius: 12px;
   box-shadow: 0 0 0 2px var(--pink-ink);
+}
+/* 앞 머문 곳에서 온 이동(추정) — 줄 전체 */
+.routeMove {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.routeTimePart {
+  display: block;
+  white-space: nowrap;
+}
+.routeLodging {
+  font-weight: 600;
+  color: var(--ink-2);
 }

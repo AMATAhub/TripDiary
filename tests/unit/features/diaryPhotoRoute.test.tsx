@@ -1,0 +1,158 @@
+/**
+ * 다이어리 "사진 동선"은 "이렇게 다니셨어요" 미리보기와 같은 흐름 엔진이에요.
+ * - 흐름으로 저장한 사진: 저장한 순간·날짜·머문 곳 그대로 → 미리보기와 같은 순서, 새벽 사진은 전날 밤 끝("다음 날 00:30").
+ * - 이 기능 전에 가져온 사진(흐름 칸 없음): 같은 규칙으로 다시 묶어요.
+ */
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StoreProvider } from '@/data/hooks';
+import { MemoryRepository } from '@/data/memoryRepository';
+import { AppStore } from '@/data/store';
+import { type FlowPhotoInput, type TripFlow, buildPhotoFlow } from '@/domain/photoFlow';
+import type { PhotoMeta } from '@/domain/types';
+import { DEFAULT_MATCH_THRESHOLDS } from '@/domain/photoMatch';
+import { PhotoRoute } from '@/features/diary/PhotoRoute';
+import { diaryFlow, flowTripKey, routeDay } from '@/features/diary/diaryFlow';
+import { applyOps, buildSavePlan } from '@/features/photoflow/flowEdit';
+import { makePhoto, makePlace, makeTrip } from '../helpers/factories';
+
+const D1 = '2026-11-04';
+const D2 = '2026-11-05';
+const trip = makeTrip({
+  startDate: D1,
+  endDate: '2026-11-07',
+  timezone: 'Asia/Tokyo',
+  places: [
+    makePlace('kiyomizu', { name: '기요미즈데라', lat: 34.9949, lng: 135.785 }),
+    makePlace('sannen', { name: '산넨자카', lat: 34.9959, lng: 135.7809 }),
+    makePlace('nishiki', { name: '니시키 시장', lat: 35.005, lng: 135.7649 }),
+  ],
+});
+
+type Spec = [id: string, takenAt: string, lat?: number, lng?: number];
+/** e2e(photo-flow)와 같은 교토 사진: 1일 차 밤 21:40 숙소 근처 → 2일 차 00:30 새벽 사진(같은 곳) → 아침 08:40 */
+const SPECS: Spec[] = [
+  ['k01', `${D1}T09:10:00`, 34.9949, 135.785],
+  ['k02', `${D1}T09:40:00`, 34.995, 135.7851],
+  ['k03', `${D1}T10:30:00`, 34.9959, 135.7809],
+  ['k04', `${D1}T12:30:00`, 35.005, 135.7649],
+  ['k05', `${D1}T14:00:00`],
+  ['k06', `${D1}T21:40:00`, 35.004, 135.76],
+  ['k07', `${D2}T00:30:00`, 35.0041, 135.7601],
+  ['k08', `${D2}T08:40:00`, 35.004, 135.76],
+  ['k10', `${D2}T15:00:00`, 35.017, 135.6715],
+];
+
+const inputs: FlowPhotoInput[] = SPECS.map(([id, takenAt, lat, lng]) => ({ id, takenAt, offset: '+09:00', ...(lat !== undefined ? { lat, lng } : {}) }));
+
+/** 미리보기 흐름 (고친 것 없이) */
+function previewFlow(): TripFlow {
+  return buildPhotoFlow(inputs, trip, { thresholds: DEFAULT_MATCH_THRESHOLDS });
+}
+
+/** 미리보기에서 저장한 모습 (saveFlow와 같은 칸) */
+function savedMetas(flow: TripFlow): PhotoMeta[] {
+  const plan = buildSavePlan(applyOps(flow, []), trip, { visits: {} });
+  return plan.photos.map((planned) => {
+    const spec = SPECS.find(([id]) => id === planned.id) as Spec;
+    const time = flow.resolved.find((photo) => photo.id === planned.id);
+    return makePhoto(planned.id, trip.id, {
+      takenAt: spec[1],
+      offset: '+09:00',
+      ...(spec[2] !== undefined ? { lat: spec[2], lng: spec[3] } : {}),
+      date: planned.date,
+      ...(planned.placeId ? { placeId: planned.placeId } : {}),
+      linkSource: planned.linkSource,
+      ...(planned.stopId ? { stopId: planned.stopId } : {}),
+      ...(time?.instant !== undefined ? { instant: time.instant, timeSource: time.timeSource, localTimezone: time.local?.timezone } : {}),
+    });
+  });
+}
+
+/** 이 기능 전에 가져온 사진: 흐름 칸 없이 찍은 날짜 그대로 */
+function legacyMetas(): PhotoMeta[] {
+  return SPECS.map(([id, takenAt, lat, lng]) => makePhoto(id, trip.id, { takenAt, offset: '+09:00', ...(lat !== undefined ? { lat, lng } : {}), date: takenAt.slice(0, 10) }));
+}
+
+const order = (flow: TripFlow, date: string) => flow.days.find((day) => day.date === date)?.stops.map((stop) => stop.id) ?? [];
+
+describe('다이어리 사진 동선 = 미리보기 흐름', () => {
+  it('흐름으로 저장한 사진: 미리보기와 같은 머문 곳 순서이고, 새벽 사진은 전날 밤 끝에 "다음 날"로 붙어요', () => {
+    const preview = previewFlow();
+    const metas = savedMetas(preview);
+    // 저장 계획도 새벽 사진을 전날로 넣어요
+    expect(metas.find((photo) => photo.id === 'k07')?.date).toBe(D1);
+    const flow = diaryFlow(trip, metas, DEFAULT_MATCH_THRESHOLDS);
+    const day1 = routeDay(flow, trip, metas, D1);
+    expect(day1?.stops.map((item) => item.stop.id)).toEqual(order(preview, D1));
+    expect(day1?.stops.map((item) => item.name)).toEqual(['기요미즈데라', '산넨자카', '니시키 시장', '이름 없는 곳']);
+    const last = day1?.stops.at(-1);
+    expect(last?.time).toBe('21:40 – 다음 날 00:30');
+    expect(last?.stop.photoIds).toEqual(['k06', 'k07']);
+    expect(last?.lodging).toBe(true);
+    // 첫 곳이 00:30이 아니에요 (예전 동선은 시각만 보고 맨 위에 놓았어요)
+    expect(day1?.stops[0]?.time).toBe('09:10–09:40');
+    expect(day1?.stops[1]?.move?.text).toMatch(/^약 0\.4 km · 50분 · 걸어서\(추정\)$/);
+    const day2 = routeDay(flow, trip, metas, D2);
+    expect(day2?.stops.map((item) => item.stop.id)).toEqual(order(preview, D2));
+    expect(day2?.stops.flatMap((item) => item.stop.photoIds)).not.toContain('k07');
+    expect(day2?.stops[0]?.lodging).toBe(true);
+  });
+
+  it('이 기능 전에 가져온 사진(흐름 칸 없음)도 같은 규칙: 새벽 사진은 전날 밤으로, 순서는 미리보기와 같아요', () => {
+    const preview = previewFlow();
+    const metas = legacyMetas();
+    const flow = diaryFlow(trip, metas, DEFAULT_MATCH_THRESHOLDS);
+    expect(order(flow, D1)).toEqual(order(preview, D1));
+    expect(order(flow, D2)).toEqual(order(preview, D2));
+    expect(routeDay(flow, trip, metas, D1)?.stops.at(-1)?.time).toBe('21:40 – 다음 날 00:30');
+  });
+
+  it('저장할 때 "찍은 날짜로" 답한 새벽 사진과 직접 나눈 머문 곳은 그대로 지켜요', () => {
+    const preview = buildPhotoFlow(inputs, trip, { thresholds: DEFAULT_MATCH_THRESHOLDS, lateNightMode: 'same-day' });
+    // 기요미즈데라(k01·k02)를 둘로 나눠 저장
+    const edited = applyOps(preview, [{ kind: 'split', photoId: 'k02' }]);
+    const metas = savedMetas(edited.flow);
+    const flow = diaryFlow(trip, metas, DEFAULT_MATCH_THRESHOLDS);
+    expect(routeDay(flow, trip, metas, D2)?.stops[0]?.stop.photoIds).toContain('k07');
+    expect(routeDay(flow, trip, metas, D1)?.stops.slice(0, 2).map((item) => item.stop.photoIds)).toEqual([['k01'], ['k02']]);
+  });
+
+  it('흐름 열쇠는 감상·이름 같은 변경에는 그대로라 다시 계산하지 않아요', () => {
+    const renamed = { ...trip, name: '새 이름', notes: [] };
+    expect(flowTripKey(renamed)).toBe(flowTripKey(trip));
+    expect(flowTripKey({ ...trip, visits: [{ id: 'v1', date: D1, title: '방문', memo: '', updatedAt: trip.updatedAt }] })).not.toBe(flowTripKey(trip));
+  });
+});
+
+describe('PhotoRoute 화면', () => {
+  let store: AppStore;
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+  beforeEach(async () => {
+    store = new AppStore(new MemoryRepository());
+    await store.init();
+  });
+  afterEach(cleanup);
+  const wrap = (children: ReactNode) => <StoreProvider store={store}>{children}</StoreProvider>;
+
+  it('그날 흐름: 지도 번호 목록·이동(추정)·숙소(추정)·"다음 날 00:30", 방문 기록은 그 흐름 날짜·시각으로 열려요', () => {
+    const metas = savedMetas(previewFlow());
+    const onWriteVisit = vi.fn();
+    render(wrap(<PhotoRoute trip={trip} date={D1} photos={metas} onWriteVisit={onWriteVisit} onOpenPhotos={vi.fn()} />));
+    const card = screen.getByRole('region', { name: '사진 동선' });
+    const thumbs = within(within(card).getByRole('list', { name: '머문 곳 순서' })).getAllByRole('button');
+    expect(thumbs.map((thumb) => thumb.getAttribute('aria-label'))).toEqual([
+      '1. 09:10–09:40 기요미즈데라 · 사진 2장',
+      '2. 10:30 산넨자카 · 사진 1장',
+      '3. 12:30 니시키 시장 · 사진 1장',
+      '4. 21:40 – 다음 날 00:30 이름 없는 곳 · 숙소(추정) · 사진 2장',
+    ]);
+    expect(card.textContent).toContain('약 1.8 km · 2시간 · 걸어서(추정)');
+    expect(card.textContent).toContain('위치 없는 사진 1장은 이 날에만 담았어요');
+    fireEvent.click(within(card).getByRole('button', { name: '4번째 머문 곳 방문 기록으로 남기기' }));
+    expect(onWriteVisit).toHaveBeenCalledWith({ date: D1, title: '', time: '21:40', placeId: undefined, memo: '' });
+  });
+});

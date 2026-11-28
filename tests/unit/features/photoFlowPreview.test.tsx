@@ -3,7 +3,7 @@
  */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { applyOps } from '@/features/photoflow/flowEdit';
+import { CONFIDENCE_LABEL, applyOps } from '@/features/photoflow/flowEdit';
 import { FlowPreview } from '@/features/photoflow/FlowPreview';
 import { FlowReview } from '@/features/photoflow/FlowReview';
 import { pendingReview } from '@/features/photoflow/flowEdit';
@@ -53,11 +53,23 @@ describe('FlowPreview — "이렇게 다니셨어요"', () => {
 
   it('신뢰도 칩을 누르면 근거를 펼쳐요', () => {
     renderPreview();
-    const chip = screen.getAllByRole('button', { name: /신뢰도: 확실해요/ })[0] as HTMLElement;
+    const chip = screen.getAllByRole('button', { name: /신뢰도: 위치·시각 확실/ })[0] as HTMLElement;
     expect(chip.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(chip);
     expect(chip.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByText('담은 장소 ‘센소지’에서 80m 떨어져 있어요.')).toBeTruthy();
+  });
+
+  it('신뢰도 칩은 위치·시각 근거만 말하고, 장소가 맞는지는 이름(이름 없는 곳)으로 따로 보여요', () => {
+    expect(CONFIDENCE_LABEL).toEqual({ high: '위치·시각 확실', medium: '위치 확실 · 시각 추정', low: '위치 확실 · 시각 확인 필요' });
+    renderPreview();
+    // 장소를 장담하는 말("확실해요")은 쓰지 않아요
+    expect(screen.queryByText('확실해요')).toBeNull();
+    const unnamed = screen.getAllByRole('listitem').find((item) => item.id === 'flow-stop-p7') as HTMLElement;
+    expect(within(unnamed).getByRole('heading', { level: 4, name: /이름 없는 곳/ })).toBeTruthy();
+    expect(within(unnamed).getByRole('button', { name: /^신뢰도: 위치·시각 확실/ })).toBeTruthy();
+    const estimated = screen.getAllByRole('listitem').find((item) => item.id === 'flow-stop-p4') as HTMLElement;
+    expect(within(estimated).getByRole('button', { name: /^신뢰도: 위치 확실 · 시각 추정/ })).toBeTruthy();
   });
 
   it('고치기: 나누기·합치기·장소·날짜를 사진 id로 알려 줘요', () => {

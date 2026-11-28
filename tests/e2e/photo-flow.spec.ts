@@ -100,7 +100,7 @@ test.describe('사진으로 흐름 채우기', () => {
     await expect(day1).toContainText('위치 없는 사진 1장');
     await expect(day1.getByText('계획대로').first()).toBeVisible();
     // 신뢰도 칩을 누르면 근거
-    const badge = day1.getByRole('button', { name: /^신뢰도: 확실해요/ }).first();
+    const badge = day1.getByRole('button', { name: /^신뢰도: 위치·시각 확실/ }).first();
     await badge.click();
     await expect(badge).toHaveAttribute('aria-pressed', 'true');
     await expect(day1.getByText(/담은 장소 ‘기요미즈데라’에서 \d+m 떨어져 있어요/)).toBeVisible();
@@ -140,7 +140,13 @@ test.describe('사진으로 흐름 채우기', () => {
     expect(saved.filter((photo) => photo.linkSource === 'user' && photo.placeId).length).toBe(1);
     expect(saved.filter((photo) => !photo.stopId)).toHaveLength(1);
     expect(saved.every((photo) => photo.timeSource && typeof photo.instant === 'number')).toBe(true);
-    await expect(page.getByRole('region', { name: '사진 동선' }).getByRole('list', { name: '머문 곳 순서' }).getByRole('button').first()).toBeVisible();
+    // 다이어리 사진 동선 = 미리보기와 같은 흐름: 1일 차 끝에 새벽 사진이 "다음 날 00:30"으로 이어진 숙소(추정), 썸네일은 실제 사진
+    const route = page.getByRole('region', { name: '사진 동선' });
+    const routeThumbs = route.getByRole('list', { name: '머문 곳 순서' }).getByRole('button');
+    await expect(routeThumbs.first()).toHaveAccessibleName(/^1\. 09:10–09:40 기요미즈데라 · 사진 2장$/);
+    await expect(routeThumbs.last()).toHaveAccessibleName(/21:40 – 다음 날 00:30 이름 없는 곳 · 숙소\(추정\) · 사진 2장$/);
+    await expect(route).toContainText(/약 [\d.]+ km · .+ · 걸어서\(추정\)/);
+    await expect(route.locator('[data-flow-stop] img')).toHaveCount(await routeThumbs.count());
 
     // 되돌리기: 이번에 넣은 사진과 방문 기록만 빠져요
     await toast.getByRole('button', { name: '되돌리기' }).click();

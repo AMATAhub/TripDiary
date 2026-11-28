@@ -18,6 +18,9 @@
   box-shadow: inset 0 0 0 2px var(--ink);
 }
 .svg {
+  /* 칸 안에 절대 위치: 그림(viewBox)이 칸 높이를 정하지 않게 (잰 크기 → viewBox → 칸이 커지는 고리 방지) */
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -101,10 +104,15 @@
   height: 100%;
   object-fit: cover;
 }
+.nums {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .num {
   position: absolute;
-  top: -7px;
-  left: -7px;
+  top: 0;
+  left: 0;
   min-width: 20px;
   height: 20px;
   padding: 0 5px;

@@ -7,6 +7,10 @@ import styles from './PhotoFlowMap.module.css';
 /** 사진 칸(px)과 칸 가장자리 여백 */
 const THUMB = 44;
 const EDGE = THUMB / 2 + 10;
+/** 사진 칸끼리 벌리는 중심 간격: 대각선으로 붙어도 네모 칸이 겹치지 않는 거리(44√2) + 여유 */
+const THUMB_GAP = Math.ceil(THUMB * Math.SQRT2) + 2;
+/** 번호 표식이 사진 칸 왼쪽 위로 나온 정도(px) */
+const NUM_OUT = 7;
 /** 도식 설명 글 자리 */
 const NOTE_SPACE = 30;
 const MAX_K = 8;
@@ -51,8 +55,11 @@ export function PhotoFlowMap({ stops, legs, renderThumb, selectedId, onSelect, l
   useEffect(() => {
     const element = wrapRef.current;
     if (!element || typeof ResizeObserver === 'undefined') return;
+    // 칸 크기는 쓰는 곳의 CSS로만 정해요(그림은 칸 안에 절대 위치라 칸 크기를 바꾸지 않아요) → 잰 크기가 다시 칸을 키우는 고리가 없어요
     const observer = new ResizeObserver(() => {
-      if (element.clientWidth > 0 && element.clientHeight > 0) setSize({ w: element.clientWidth, h: element.clientHeight });
+      const w = element.clientWidth;
+      const h = element.clientHeight;
+      if (w > 0 && h > 0) setSize((current) => (current.w === w && current.h === h ? current : { w, h }));
     });
     observer.observe(element);
     return () => observer.disconnect();
@@ -79,10 +86,10 @@ export function PhotoFlowMap({ stops, legs, renderThumb, selectedId, onSelect, l
     const offX = (W - spanX * scale) / 2;
     const offY = (Hp - spanY * scale) / 2;
     let placed = stops.map((stop) => ({ x: offX + (stop.lng - minLng) * kx * scale, y: Hp - (offY + (stop.lat - minLat) * scale) }));
-    // 같은 곳·가까운 곳의 사진이 서로 가리지 않게 벌려요(칸 밖으로 밀리면 안으로 되돌리고 다시)
+    // 같은 곳·가까운 곳의 사진이 서로 가리지 않게 벌려요(칸 밖으로 밀리면 안으로 되돌리고 다시). 서로의 방향은 그대로예요
     if (placed.length > 1) {
       for (let round = 0; round < 6; round += 1) {
-        placed = spreadPoints(placed, THUMB + 4).map((point) => ({ x: Math.min(W - EDGE, Math.max(EDGE, point.x)), y: Math.min(Hp - EDGE, Math.max(EDGE, point.y)) }));
+        placed = spreadPoints(placed, THUMB_GAP).map((point) => ({ x: Math.min(W - EDGE, Math.max(EDGE, point.x)), y: Math.min(Hp - EDGE, Math.max(EDGE, point.y)) }));
       }
     }
     return stops.map((stop, index) => ({ stop, x: placed[index]?.x ?? 0, y: placed[index]?.y ?? 0 }));
@@ -183,14 +190,19 @@ export function PhotoFlowMap({ stops, legs, renderThumb, selectedId, onSelect, l
                 <span className={styles.thumbImg} aria-hidden="true">
                   {renderThumb(stop)}
                 </span>
-                <span className={styles.num} aria-hidden="true">
-                  {index + 1}
-                </span>
               </button>
             </li>
           );
         })}
       </ol>
+      {/* 번호는 모든 사진 위 한 겹에 그려요: 가까운 곳의 사진이 앞 번호를 가리지 않게 */}
+      <div className={styles.nums} aria-hidden="true">
+        {layout.map(({ stop, x, y }, index) => (
+          <span key={stop.id} className={styles.num} style={{ transform: `translate(${(x * view.k + view.x - THUMB / 2 - NUM_OUT).toFixed(1)}px, ${(y * view.k + view.y - THUMB / 2 - NUM_OUT).toFixed(1)}px)` }}>
+            {index + 1}
+          </span>
+        ))}
+      </div>
       {zoomed ? (
         <button type="button" className={styles.reset} onClick={() => setView(HOME_VIEW)}>
           원래 크기

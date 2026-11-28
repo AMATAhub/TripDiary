@@ -394,7 +394,11 @@ export function moveText(move: Pick<FlowMove, 'km' | 'minutes' | 'mode'>): strin
   return `약 ${km} km · ${minutes} · ${MODE_LABEL[move.mode]}(추정)`;
 }
 
-export const CONFIDENCE_LABEL: Record<Confidence, string> = { high: '확실해요', medium: '아마도', low: '확인이 필요해요' };
+/**
+ * 신뢰도 표시: 엔진의 신뢰도는 **위치·시각 근거**예요(머문 곳은 늘 GPS가 있는 사진 묶음). 장소가 맞는지는 따로
+ * (장소 이름 / "이름 없는 곳" / "장소는 확인 뒤 연결해요") 보여 줘요.
+ */
+export const CONFIDENCE_LABEL: Record<Confidence, string> = { high: '위치·시각 확실', medium: '위치 확실 · 시각 추정', low: '위치 확실 · 시각 확인 필요' };
 
 /** 흐름 안의 사진 수 (머문 곳 + 위치 없는 사진) */
 export function flowPhotoCount(flow: TripFlow): number {

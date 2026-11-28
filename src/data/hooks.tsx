@@ -65,10 +65,17 @@ export function useNow(): Date {
 const urlCache = new Map<string, { url: string; refs: number }>();
 
 /**
+ * 사진 파일을 못 읽었을 때 다시 읽어 보는 최대 횟수. 사진 정보가 먼저 보이고 파일은 조금 뒤에 저장되기 때문에
+ * (가져오기·흐름 저장), 못 읽은 채로 굳지 않게 저장이 끝날 때(save가 'saving'이 아니게 될 때)마다 한 번씩 다시 읽어요.
+ */
+export const IMAGE_RETRY_MAX = 5;
+
+/**
  * 이미지 참조를 화면에 쓸 주소로 바꿔요.
  * - `asset:/img/x.webp` → 정적 파일 주소
  * - `photo:<id>` → IndexedDB에 저장한 사진의 object URL
  * - `art:<seed>` 또는 없음 → null (CoverArt로 그려요)
+ * 사진 파일이 아직 없으면 failed로 알리고, 저장이 끝나거나 사진 목록이 바뀌면 (최대 IMAGE_RETRY_MAX번) 다시 읽어요.
  */
 export function useImageUrl(ref: string | undefined, variant: 'full' | 'thumb' = 'full'): { url: string | null; loading: boolean; failed: boolean } {
   const store = useStore();
@@ -79,31 +86,87 @@ export function useImageUrl(ref: string | undefined, variant: 'full' | 'thumb' =
   useEffect(() => {
     if (!photoId || !key) return;
     let cancelled = false;
-    const cached = urlCache.get(key);
-    if (cached) {
-      cached.refs += 1;
-      setState({ key, url: cached.url, failed: false });
-    } else {
-      store.getPhotoBlob(photoId, variant).then(
+    /** 이 화면이 캐시 항목을 하나 잡았는지 (잡은 것만 정리할 때 놓아요) */
+    let acquired = false;
+    let reading = false;
+    let failed = false;
+    let attempts = 0;
+    // 읽기 시작한 뒤로 저장이 끝났거나 사진 목록이 바뀌었는지: 그럴 때만 다시 읽어요
+    let dirty = false;
+    let writing = store.getState().save === 'saving';
+    let lastPhotos = store.getState().photos;
+    let unsubscribe: (() => void) | null = null;
+    const stopWatching = () => {
+      unsubscribe?.();
+      unsubscribe = null;
+    };
+    const take = (entry: { url: string; refs: number }) => {
+      entry.refs += 1;
+      acquired = true;
+      stopWatching();
+      setState({ key, url: entry.url, failed: false });
+    };
+    const retry = () => {
+      // 쓰는 중이면 파일이 아직일 수 있어요: 쓰기가 끝날 때까지 기다려요
+      if (cancelled || acquired || reading || !failed || !dirty || writing) return;
+      if (attempts >= IMAGE_RETRY_MAX) {
+        stopWatching();
+        return;
+      }
+      read();
+    };
+    const fail = () => {
+      failed = true;
+      // 이미 실패로 보이고 있으면 같은 상태를 돌려줘서 다시 그리지 않아요
+      setState((current) => (current.key === key && current.failed && current.url === null ? current : { key, url: null, failed: true }));
+      retry();
+    };
+    function read() {
+      const cached = urlCache.get(key as string);
+      if (cached) {
+        take(cached);
+        return;
+      }
+      dirty = false;
+      attempts += 1;
+      reading = true;
+      store.getPhotoBlob(photoId as string, variant).then(
         (blob) => {
+          reading = false;
           if (cancelled) return;
           if (!blob) {
-            setState({ key, url: null, failed: true });
+            fail();
             return;
           }
-          const existing = urlCache.get(key);
+          const existing = urlCache.get(key as string);
           const entry = existing ?? { url: URL.createObjectURL(blob), refs: 0 };
-          entry.refs += 1;
-          urlCache.set(key, entry);
-          setState({ key, url: entry.url, failed: false });
+          urlCache.set(key as string, entry);
+          take(entry);
         },
         () => {
-          if (!cancelled) setState({ key, url: null, failed: true });
+          reading = false;
+          if (!cancelled) fail();
         },
       );
     }
+    unsubscribe = store.subscribe(() => {
+      const now = store.getState();
+      if (now.photos !== lastPhotos) {
+        lastPhotos = now.photos;
+        dirty = true;
+      }
+      if (now.save === 'saving') writing = true;
+      else if (writing) {
+        writing = false;
+        dirty = true;
+      }
+      retry();
+    });
+    read();
     return () => {
       cancelled = true;
+      stopWatching();
+      if (!acquired) return;
       const entry = urlCache.get(key);
       if (entry) {
         entry.refs -= 1;

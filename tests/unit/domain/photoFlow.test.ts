@@ -355,3 +355,25 @@ describe('통계·제안·입력', () => {
     expect(buildPhotoFlow([], null).suggestedTrip).toBeUndefined();
   });
 });
+
+describe('저장해 둔 흐름 결과(saved)', () => {
+  it('저장한 순간·근거·시간대를 다시 정하지 않아요 (기기 시계 보정이 들어 있어도 두 번 더하지 않아요)', () => {
+    const instant = Date.parse('2026-12-10T01:30:00Z');
+    const flow = buildPhotoFlow([{ id: 's1', takenAt: '2026-12-10T11:30:00', ...KIYOMIZU, device: 'Cam', saved: { instant, timeSource: 'assumed-trip-tz', timezone: 'Asia/Tokyo' } }], trip(), { deviceOffsets: { Cam: -60 } });
+    expect(flow.resolved[0]).toMatchObject({ instant, timeSource: 'assumed-trip-tz', local: { date: '2026-12-10', time: '10:30', timezone: 'Asia/Tokyo' } });
+    // 근거가 약하니 신뢰도도 그대로 낮춰요
+    expect(flow.days[0]?.stops[0]?.confidence).toBe('medium');
+  });
+
+  it('저장한 날짜를 지키고(질문 없음), 같은 머문 곳 id끼리는 거리·시간이 떨어져도 한 곳이에요', () => {
+    const night = at('2026-12-11T02:30:00', KIYOMIZU, { saved: { day: '2026-12-11' } });
+    const a = at('09:00', KIYOMIZU, { saved: { stopId: 'stop-a' } });
+    const b = at('13:00', BAMBOO, { saved: { stopId: 'stop-a' } });
+    const flow = buildPhotoFlow([at('23:30', KIYOMIZU), night, a, b], trip());
+    expect(flow.questions.filter((question) => question.kind === 'late-night')).toEqual([]);
+    expect(flow.days.find((day) => day.date === '2026-12-11')?.stops[0]?.photoIds).toEqual([night.id]);
+    const kept = flow.days[0]?.stops.find((stop) => stop.photoIds.includes(a.id));
+    expect(kept?.photoIds).toEqual([a.id, b.id]);
+    expect(kept?.reasons[1]).toBe('흐름에서 확인해 저장한 머문 곳이에요 (사진 2장).');
+  });
+});

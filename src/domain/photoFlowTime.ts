@@ -169,7 +169,13 @@ export function resolvePhotoTime(photo: FlowPhotoInput, options: ResolveOptions)
   let instant: number | undefined;
   let source: TimeSource = 'none';
   let tz: string | undefined;
-  if (wall !== undefined && offset !== undefined) {
+  const saved = photo.saved;
+  if (saved && typeof saved.instant === 'number' && Number.isFinite(saved.instant) && saved.timeSource && saved.timeSource !== 'none') {
+    // 흐름으로 저장해 둔 순간·근거 (기기 시계 보정이 이미 들어 있어요: 다시 더하지 않아요)
+    instant = saved.instant;
+    source = saved.timeSource;
+    tz = knownTimeZone(saved.timezone) ? saved.timezone : (placeTz ?? assumed);
+  } else if (wall !== undefined && offset !== undefined) {
     instant = wall - offset * MINUTE;
     source = 'exif-offset';
     tz = placeTz ?? zoneForOffset(offset, instant, options.hint) ?? assumed;

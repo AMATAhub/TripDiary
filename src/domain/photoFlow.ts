@@ -8,7 +8,7 @@
  * → ⑤ 머문 곳 묶기·장소 맞추기(photoFlowStops) → ⑥ 숙소 → ⑦ 이동 → ⑧ 여행이 없으면 기간·여행지 제안.
  */
 import { CITIES, type CityEntry } from './countries';
-import { type LocalDate, diffDays, formatDuration, formatMonthDay } from './date';
+import { type LocalDate, diffDays, formatDuration, formatMonthDay, isValidDate } from './date';
 import { haversineKm } from './geo';
 import { DEFAULT_MATCH_THRESHOLDS, type MatchThresholds } from './photoMatch';
 import { deviceClockHints } from './photoFlowDevices';
@@ -31,6 +31,22 @@ export interface FlowPhotoInput {
   lng?: number;
   /** 카메라 제조사·모델 (기기별 시계 보정용) */
   device?: string;
+  /** 흐름으로 이미 저장한 사진의 결과 (다이어리에서 다시 그릴 때). 있는 칸은 다시 정하지 않고 그대로 써요 */
+  saved?: SavedFlowFacts;
+}
+
+/**
+ * 저장해 둔 흐름 결과 (PhotoMeta의 instant·timeSource·localTimezone·date·stopId).
+ * - instant + timeSource: 저장할 때 정한 순간과 근거 (기기 시계 보정까지 들어 있어요) → 시각을 다시 정하지 않아요.
+ * - day: 사용자가 확인한 흐름 날짜 (새벽 사진을 전날 밤으로 묶었는지 등) → 하루 나누기를 다시 하지 않아요.
+ * - stopId: 같은 값끼리 한 머문 곳 (나누기·합치기 한 모양 그대로) → 다시 묶지 않아요.
+ */
+export interface SavedFlowFacts {
+  instant?: number;
+  timeSource?: TimeSource;
+  timezone?: string;
+  day?: LocalDate;
+  stopId?: string;
 }
 
 export interface ResolvedPhoto {
@@ -241,7 +257,18 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
   let prev: DayPhoto | undefined;
   /** 앞 사진이 속한 밤(새벽 사진이면 이어진 밤, 아니면 찍은 날짜) */
   let prevNight: LocalDate | undefined;
+  const savedDay = new Map<string, LocalDate>();
+  for (const photo of inputs) if (photo.saved?.day && isValidDate(photo.saved.day)) savedDay.set(photo.id, photo.saved.day);
   for (const photo of timed) {
+    // 저장해 둔 날짜는 사용자가 확인한 것이라 그대로 (질문하지 않아요). 찍은 날보다 앞이면 전날 밤에서 이어진 새벽이에요
+    const fixed = savedDay.get(photo.id);
+    if (fixed) {
+      dayOf.set(photo.id, fixed);
+      if (fixed < photo.local.date) photo.lateNight = true;
+      prev = photo;
+      prevNight = fixed;
+      continue;
+    }
     const minutes = minutesOfTime(photo.local.time);
     const late: boolean =
       !!prev && !!prevNight && minutes < LATE_NIGHT_END_MIN && photo.instant - prev.instant < LATE_NIGHT_GAP_MIN * MINUTE && prevNight < photo.local.date;
@@ -283,9 +310,11 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
   const times = new Map<string, StopTimes>();
   const stopPhotos = new Map<string, DayPhoto[]>();
   const days: FlowDay[] = [];
+  const savedStop = new Map<string, string>();
+  for (const photo of inputs) if (photo.saved?.stopId) savedStop.set(photo.id, photo.saved.stopId);
   for (const date of [...byDay.keys()].sort()) {
     const dayPhotos = byDay.get(date) as DayPhoto[];
-    const { clusters, dayOnly, radius } = clusterDay(dayPhotos);
+    const { clusters, dayOnly, radius, keptIds } = clusterWithSaved(dayPhotos, savedStop);
     const stops: FlowStop[] = [];
     const seenPlaces = new Set<string>();
     for (const cluster of clusters) {
@@ -295,7 +324,8 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
       const photoIds = cluster.photos.map((photo) => photo.id);
       const located = cluster.photos.filter((photo) => !cluster.inferredIds.includes(photo.id));
       const sources = located.map((photo) => photo.timeSource);
-      const reasons = [timeReason(sources), `사진 ${photoIds.length}장이 반경 ${radius}m 안에 모여 있어요.`];
+      const kept = keptIds.has(first.id);
+      const reasons = [timeReason(sources), kept ? `흐름에서 확인해 저장한 머문 곳이에요 (사진 ${photoIds.length}장).` : `사진 ${photoIds.length}장이 반경 ${radius}m 안에 모여 있어요.`];
       if (cluster.jitterIds.length) reasons.push(`위치가 잠깐 튄 사진 ${cluster.jitterIds.length}장을 같은 곳으로 봤어요.`);
       if (cluster.inferredIds.length) reasons.push(`위치 없는 사진 ${cluster.inferredIds.length}장은 앞뒤 사진이 이곳이라 함께 넣었어요.`);
       const start = first.local.time;
@@ -406,6 +436,42 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
     resolved,
     stats: { total: resolved.length, withTime: timed.length, withGps: resolved.filter((photo) => photo.lat !== undefined).length, bySource },
   };
+}
+
+/**
+ * 하루 사진 묶기: 저장해 둔 머문 곳(saved.stopId가 같은 사진)은 그 모양 그대로 두고, 나머지만 clusterDay로 묶어요.
+ * 위치 있는 사진이 하나도 없는 저장 묶음은 날짜에만 둬요. 묶음은 첫 사진 순간 순서예요.
+ */
+function clusterWithSaved(photos: readonly DayPhoto[], savedStop: ReadonlyMap<string, string>): ReturnType<typeof clusterDay> & { keptIds: Set<string> } {
+  const groups = new Map<string, DayPhoto[]>();
+  const free: DayPhoto[] = [];
+  for (const photo of photos) {
+    const key = savedStop.get(photo.id);
+    if (!key) {
+      free.push(photo);
+      continue;
+    }
+    const list = groups.get(key) ?? [];
+    list.push(photo);
+    groups.set(key, list);
+  }
+  const keptIds = new Set<string>();
+  if (groups.size === 0) return { ...clusterDay(photos), keptIds };
+  const { clusters, dayOnly, radius } = clusterDay(free);
+  for (const group of groups.values()) {
+    const points = group.flatMap((photo) => (typeof photo.lat === 'number' && typeof photo.lng === 'number' ? [{ lat: photo.lat, lng: photo.lng }] : []));
+    if (points.length === 0) {
+      dayOnly.push(...group.map((photo) => photo.id));
+      continue;
+    }
+    const center = { lat: points.reduce((sum, point) => sum + point.lat, 0) / points.length, lng: points.reduce((sum, point) => sum + point.lng, 0) / points.length };
+    const inferredIds = group.filter((photo) => typeof photo.lat !== 'number' || typeof photo.lng !== 'number').map((photo) => photo.id);
+    clusters.push({ photos: group, points, jitterIds: [], inferredIds, center });
+    keptIds.add((group[0] as DayPhoto).id);
+  }
+  const firstOf = (cluster: (typeof clusters)[number]) => cluster.photos[0] as DayPhoto;
+  clusters.sort((a, b) => firstOf(a).instant - firstOf(b).instant || firstOf(a).id.localeCompare(firstOf(b).id));
+  return { clusters, dayOnly, radius, keptIds };
 }
 
 /**
