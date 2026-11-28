@@ -5,6 +5,7 @@ import { usePreferences, useStore } from '@/data/hooks';
 import type { PermissionState } from '@/domain/types';
 import { Button, Card, CardHead, LinkButton, Note, useToast } from '@/ui';
 import { type PermissionKind, queryPermission, requestPermission, watchPermission } from './permissionsWeb';
+import { CameraCheckButton } from '@/features/photocheck/CameraCheckEntry';
 import { StateChip } from './parts';
 import { PhotoMatchCard } from './PhotoMatchCard';
 import styles from './settings.module.css';
@@ -85,9 +86,12 @@ function PermissionCard({ spec, state, onResult }: { spec: Spec; state: Permissi
         {state === 'unsupported' ? <Note>이 기기의 브라우저에서는 쓸 수 없어요. 앱은 계속 쓸 수 있어요.</Note> : null}
         <div className={styles.actions}>
           {spec.kind === 'photos' ? (
-            <LinkButton to="/diary" variant="primary">
-              {spec.action}
-            </LinkButton>
+            <>
+              <LinkButton to="/diary" variant="primary">
+                {spec.action}
+              </LinkButton>
+              <CameraCheckButton />
+            </>
           ) : (
             <Button variant="primary" onClick={() => void request()} disabled={busy || state === 'unsupported' || state === 'granted'}>
               {busy ? '확인 중…' : state === 'granted' ? '허용돼 있어요' : spec.action}
