@@ -15,6 +15,8 @@ export default defineConfig({
   testMatch: '**/*.cloud.spec.ts',
   testIgnore: [],
   outputDir: `test-results/cloud-${PORT}`,
+  // 멈춘 실행은 이름을 남기며 실패해요 (기본 설정과 같은 한도, E2E_GLOBAL_TIMEOUT_MIN으로 바꿔요)
+  globalTimeout: Number(process.env.E2E_GLOBAL_TIMEOUT_MIN ?? 50) * 60_000,
   use: { ...base.use, baseURL: `http://localhost:${PORT}` },
   webServer: {
     command: `${ENV} npm run build -- --outDir ${OUT_DIR} --emptyOutDir && npx vite preview --outDir ${OUT_DIR} --port ${PORT} --strictPort`,

@@ -315,6 +315,31 @@
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+.facts .factsWide {
+  grid-column: 1 / -1;
+}
+.destList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.destItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 2px 4px 2px 12px;
+  border-radius: 999px;
+  background: var(--glass-chip);
+}
+.destHint {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--warn-ink);
+}
 .newTripFields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

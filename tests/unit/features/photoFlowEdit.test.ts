@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { FlowStop } from '@/domain/photoFlow';
+import { photoMetaSchema } from '@/domain/types';
 import { applyOps, buildSavePlan, defaultVisit, moveText, pendingReview, questionKey, stopKey, stopTimeText } from '@/features/photoflow/flowEdit';
 import { flowFixture as fixture, flowPhoto, flowStop } from '../helpers/photoFlowFixture';
 
@@ -60,6 +61,38 @@ describe('applyOps — 고친 것을 엔진 결과 위에', () => {
     expect(flow.days).toHaveLength(1);
     expect(flow.days[0]?.stops.map((item) => item.id)).toEqual(['d', 'a', 'b', 'c']);
     expect(flow.days[0]?.stops[0]?.date).toBe('2026-11-20');
+  });
+
+  it('다른 날로 옮긴 곳은 모양을 바꾼 곳이라 자동 연결(gps)·근거로 저장하지 않아요', () => {
+    const edited = applyOps(fixture(), [{ kind: 'move-stop', photoId: 'p1', date: '2026-11-21' }]);
+    expect(edited.reshaped.has('a')).toBe(true);
+    const plan = buildSavePlan(edited, null, { visits: {} });
+    const moved = plan.photos.find((photo) => photo.id === 'p1');
+    expect(moved?.date).toBe('2026-11-21');
+    expect(moved?.linkSource).not.toBe('gps');
+    expect(moved?.evidence).toBeUndefined();
+  });
+
+  it('여러 번 이어 나눠도 머문 곳 id는 80자 안이고 서로 달라서 저장할 때 버려지지 않아요', () => {
+    const long = (n: number) => `ph_${'x'.repeat(20)}${n}`;
+    const source = fixture();
+    const ids = [1, 2, 3, 4, 5].map(long);
+    source.resolved.push(...ids.map((id, i) => flowPhoto(id, `16:${String(i * 10).padStart(2, '0')}`, 35.7, 139.75)));
+    source.days[0]?.stops.push(flowStop(`stop-${ids[0]}`, ids, { start: '16:00', end: '16:40', lat: 35.7, lng: 139.75 }));
+    const edited = applyOps(source, ids.slice(1).map((photoId) => ({ kind: 'split' as const, photoId })));
+    const stops = edited.flow.days[0]?.stops.filter((stop) => ids.includes(stop.photoIds[0] as string)) ?? [];
+    expect(stops.map((stop) => stop.photoIds)).toEqual(ids.map((id) => [id]));
+    expect(stops.every((stop) => stop.id.length <= 80)).toBe(true);
+    expect(new Set(stops.map((stop) => stop.id)).size).toBe(5);
+    // 다시 계산해도 같은 id
+    expect(applyOps(source, ids.slice(1).map((photoId) => ({ kind: 'split' as const, photoId }))).flow.days[0]?.stops.map((stop) => stop.id)).toEqual(edited.flow.days[0]?.stops.map((stop) => stop.id));
+    const plan = buildSavePlan(edited, null, { visits: {} });
+    for (const id of ids) {
+      const planned = plan.photos.find((photo) => photo.id === id);
+      const meta = photoMetaSchema.parse({ id, tripId: 't', fileName: 'a.jpg', stopId: planned?.stopId, createdAt: '2026-11-20T00:00:00.000Z' });
+      expect(meta.stopId).toBe(planned?.stopId);
+      expect(meta.stopId).toBeDefined();
+    }
   });
 
   it('위치 없는 사진을 다른 날로 옮기면 새 날이 생겨요', () => {

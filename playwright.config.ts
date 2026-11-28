@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 // 예: E2E_PORT=4201 npx playwright test
 const PORT = Number(process.env.E2E_PORT ?? 4173);
 const OUT_DIR = PORT === 4173 ? 'dist' : `.e2e/${PORT}`;
+// 실행 전체 시간 한도: 멈춘 실행이 끝없이 매달리지 않고, 끝나지 못한 테스트 이름을 남기며 실패해요. 더 길게: E2E_GLOBAL_TIMEOUT_MIN=80
+const GLOBAL_TIMEOUT_MIN = Number(process.env.E2E_GLOBAL_TIMEOUT_MIN ?? 50);
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -16,6 +18,7 @@ export default defineConfig({
   reporter: [['list']],
   outputDir: `test-results/${PORT}`,
   timeout: 30_000,
+  globalTimeout: GLOBAL_TIMEOUT_MIN * 60_000,
   expect: { timeout: 7_000 },
   use: {
     baseURL: `http://localhost:${PORT}`,

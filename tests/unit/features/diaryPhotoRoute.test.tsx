@@ -1,7 +1,7 @@
 /**
  * 다이어리 "사진 동선"은 "이렇게 다니셨어요" 미리보기와 같은 흐름 엔진이에요.
  * - 흐름으로 저장한 사진: 저장한 순간·날짜·머문 곳 그대로 → 미리보기와 같은 순서, 새벽 사진은 전날 밤 끝("다음 날 00:30").
- * - 이 기능 전에 가져온 사진(흐름 칸 없음): 같은 규칙으로 다시 묶어요.
+ * - 흐름 밖에서 가져온 사진(흐름 칸 없음): 저장한 날짜(앨범 날짜)를 지키고, 그날 안에서 같은 규칙으로 묶어요.
  */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -100,13 +100,19 @@ describe('다이어리 사진 동선 = 미리보기 흐름', () => {
     expect(day2?.stops[0]?.lodging).toBe(true);
   });
 
-  it('이 기능 전에 가져온 사진(흐름 칸 없음)도 같은 규칙: 새벽 사진은 전날 밤으로, 순서는 미리보기와 같아요', () => {
-    const preview = previewFlow();
+  it('흐름 밖에서 가져온 사진(흐름 칸 없음)은 저장한 날짜를 지켜요: 새벽 사진도 앨범과 같은 날(찍은 날)에 보여요', () => {
     const metas = legacyMetas();
     const flow = diaryFlow(trip, metas, DEFAULT_MATCH_THRESHOLDS);
-    expect(order(flow, D1)).toEqual(order(preview, D1));
-    expect(order(flow, D2)).toEqual(order(preview, D2));
-    expect(routeDay(flow, trip, metas, D1)?.stops.at(-1)?.time).toBe('21:40 – 다음 날 00:30');
+    const day1 = routeDay(flow, trip, metas, D1);
+    const day2 = routeDay(flow, trip, metas, D2);
+    expect(day1?.stops.flatMap((item) => item.stop.photoIds)).not.toContain('k07');
+    expect(day1?.stops.at(-1)?.time).toBe('21:40');
+    expect(day2?.stops.flatMap((item) => item.stop.photoIds)).toContain('k07');
+    // 모든 사진이 저장한 날짜(앨범 날짜)의 흐름에 있어요
+    for (const photo of metas) expect(flow.resolved.find((item) => item.id === photo.id)?.day).toBe(photo.date);
+    // 직접 다른 날로 옮긴 사진도 그 날짜 그대로
+    const moved = metas.map((photo) => (photo.id === 'k10' ? { ...photo, date: '2026-11-06' } : photo));
+    expect(diaryFlow(trip, moved, DEFAULT_MATCH_THRESHOLDS).resolved.find((item) => item.id === 'k10')?.day).toBe('2026-11-06');
   });
 
   it('저장할 때 "찍은 날짜로" 답한 새벽 사진과 직접 나눈 머문 곳은 그대로 지켜요', () => {

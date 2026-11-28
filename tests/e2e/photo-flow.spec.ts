@@ -55,12 +55,11 @@ const flowScreen = (page: Page): Locator => page.locator('dialog').filter({ has:
 /** 흐름의 "사진 고르기" → (처음이면 안내) "사진 고르기" → 파일 선택 창 */
 async function pickInFlow(page: Page, files: FileBytes[]): Promise<void> {
   const flow = flowScreen(page);
-  const chooser = page.waitForEvent('filechooser');
   await flow.getByRole('button', { name: '사진 고르기', exact: true }).first().click();
   const consent = page.getByRole('dialog', { name: '여행 사진을 골라 볼까요?' });
   await expect(consent).toBeVisible();
-  await consent.getByRole('button', { name: '사진 고르기' }).click();
-  await (await chooser).setFiles(files);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), consent.getByRole('button', { name: '사진 고르기' }).click()]);
+  await chooser.setFiles(files);
   await expect(flow.getByRole('heading', { level: 2, name: '이렇게 다니셨어요' })).toBeVisible({ timeout: 20_000 });
 }
 
@@ -171,6 +170,8 @@ test.describe('사진으로 흐름 채우기', () => {
     await expect(confirm.getByRole('button', { name: '계속 정리하기' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(confirm).toHaveCount(0);
+    // 계속 정리하면 포커스가 뒤로 버튼으로 돌아와요 (사라진 버튼에 남지 않아요)
+    await expect(flowScreen(page).getByRole('button', { name: '저장하지 않고 돌아가기' })).toBeFocused();
     await page.keyboard.press('Escape');
     await confirm.getByRole('button', { name: '저장하지 않고 닫기' }).click();
     await expect(flowScreen(page)).toHaveCount(0);

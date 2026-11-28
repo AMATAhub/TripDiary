@@ -124,12 +124,19 @@ export function useFlowSession({ trip, trips, allPhotos, thresholds }: { trip: T
   const flow = useMemo(() => (ready ? runPhotoFlow(inputs, trip, { thresholds, deviceOffsets, ...(lateNightMode ? { lateNightMode } : {}) }) : null), [ready, inputs, trip, thresholds, deviceOffsets, lateNightMode]);
   const edited = useMemo(() => (flow ? applyOps(flow, ops) : null), [flow, ops]);
 
-  // 미리보기 사진 주소: 분석이 끝난 사진마다 한 번 만들고, 화면을 닫을 때 모두 돌려줘요
+  // 미리보기 사진 주소: 분석이 끝난 사진마다 한 번 만들고, 사진을 다시 고르면 지난 사진 것을, 화면을 닫을 때 모두 돌려줘요
   const thumbsRef = useRef(new Map<string, string>());
   const [thumbs, setThumbs] = useState<ReadonlyMap<string, string>>(() => new Map());
   useEffect(() => {
     const map = thumbsRef.current;
     let changed = false;
+    const current = new Set(items.filter((item) => item.photo).map((item) => item.id));
+    for (const [id, url] of map) {
+      if (current.has(id)) continue;
+      URL.revokeObjectURL(url);
+      map.delete(id);
+      changed = true;
+    }
     for (const item of items) {
       if (item.photo && !map.has(item.id)) {
         map.set(item.id, URL.createObjectURL(item.photo.preview));

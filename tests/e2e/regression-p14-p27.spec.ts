@@ -684,9 +684,8 @@ async function importOnePhotoViaDiary(page: Page, tripId: string): Promise<void>
   await debugReady(page);
   await setFakeNow(page, `${startDate}T12:00:00Z`);
   await page.getByRole('button', { name: '사진 가져오기' }).first().click();
-  const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: '사진 고르기' }).click();
-  (await chooser).setFiles([{ name: 'test-1-exif-gps.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(bytes) }]);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: '사진 고르기' }).click()]);
+  await chooser.setFiles([{ name: 'test-1-exif-gps.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(bytes) }]);
   await page.getByRole('button', { name: /^1장 적용$/ }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().photos.length)).toBe(1);
   await flushStore(page);

@@ -305,13 +305,14 @@ test.describe('ID-2 내 기기가 먼저', () => {
       const list = await api.testPhotos({ lat: 35.7148, lng: 139.7967, startDate: '2026-11-03' } as never);
       return Promise.all(list.map(async (file) => ({ name: file.name, mimeType: file.type, bytes: [...new Uint8Array(await file.arrayBuffer())] })));
     });
-    const chooser = page.waitForEvent('filechooser');
     await page.getByRole('main').getByRole('button', { name: '사진 가져오기' }).first().click();
+    // 새 브라우저라 사진 권한이 아직 없어요 → 안내가 꼭 떠요. 안내의 '사진 고르기'와 파일 선택 창을 함께 기다려요
     const consent = page.getByRole('dialog').filter({ hasText: '여행 사진을 골라 볼까요?' });
-    if (await consent.isVisible().catch(() => false)) await consent.getByRole('button', { name: '사진 고르기' }).click();
+    await expect(consent).toBeVisible();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), consent.getByRole('button', { name: '사진 고르기' }).click()]);
     // 파일 수정일을 일부러 여행 기간 안으로 맞춘 "EXIF 없는" 사진: 수정일로 촬영 시각을 추측하면 안 돼요
     const noExif = { name: 'no-exif-modified-in-trip.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') };
-    await (await chooser).setFiles([...files.map((file) => ({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.bytes) })), noExif]);
+    await chooser.setFiles([...files.map((file) => ({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.bytes) })), noExif]);
     const dialog = page.getByRole('dialog', { name: '사진 가져오기' });
     await expect(dialog.getByRole('button', { name: /장 적용$/ })).toBeVisible();
     // 촬영 정보가 없는 사진은 "고를 곳이 있어요"(직접 지정) 묶음이고 자동 선택되지 않아요
@@ -628,11 +629,12 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
       const list = await api.testPhotos({ lat: 35.7148, lng: 139.7967, startDate: '2026-11-03' } as never);
       return Promise.all(list.map(async (file) => ({ name: file.name, mimeType: file.type, bytes: [...new Uint8Array(await file.arrayBuffer())] })));
     });
-    const chooser = page.waitForEvent('filechooser');
     await page.getByRole('main').getByRole('button', { name: '사진 가져오기' }).first().click();
+    // 새 브라우저라 사진 권한이 아직 없어요 → 안내가 꼭 떠요. 안내의 '사진 고르기'와 파일 선택 창을 함께 기다려요
     const consent = page.getByRole('dialog').filter({ hasText: '여행 사진을 골라 볼까요?' });
-    if (await consent.isVisible().catch(() => false)) await consent.getByRole('button', { name: '사진 고르기' }).click();
-    await (await chooser).setFiles(files.map((file) => ({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.bytes) })));
+    await expect(consent).toBeVisible();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), consent.getByRole('button', { name: '사진 고르기' }).click()]);
+    await chooser.setFiles(files.map((file) => ({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.bytes) })));
     const dialog = page.getByRole('dialog', { name: '사진 가져오기' });
     await expect(dialog.getByRole('button', { name: /장 적용$/ })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { photos: unknown[] } } } }).__ttotteona.store.getState().photos.length)).toBe(0);
@@ -650,11 +652,12 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
       const list = await api.testPhotos({ lat: 35.7148, lng: 139.7967, startDate: '2026-11-03' } as never);
       return Promise.all(list.map(async (file) => ({ name: file.name, mimeType: file.type, bytes: [...new Uint8Array(await file.arrayBuffer())] })));
     });
-    const chooser = page.waitForEvent('filechooser');
     await page.getByRole('main').getByRole('button', { name: '사진 가져오기' }).first().click();
+    // 새 브라우저라 사진 권한이 아직 없어요 → 안내가 꼭 떠요. 안내의 '사진 고르기'와 파일 선택 창을 함께 기다려요
     const consent = page.getByRole('dialog').filter({ hasText: '여행 사진을 골라 볼까요?' });
-    if (await consent.isVisible().catch(() => false)) await consent.getByRole('button', { name: '사진 고르기' }).click();
-    await (await chooser).setFiles(files.filter((file) => file.name.includes('no-offset')).map((file) => ({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.bytes) })));
+    await expect(consent).toBeVisible();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), consent.getByRole('button', { name: '사진 고르기' }).click()]);
+    await chooser.setFiles(files.filter((file) => file.name.includes('no-offset')).map((file) => ({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.bytes) })));
     const dialog = page.getByRole('dialog', { name: '사진 가져오기' });
     await expect(dialog.getByRole('button', { name: /장 적용$/ })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: /연결됨/ })).toHaveCount(0, FAST);

@@ -1,6 +1,7 @@
 /**
- * 흐름 저장: 저장 계획(flowEdit.buildSavePlan)대로 방문 기록을 넣고 사진을 한 장씩 저장해요.
+ * 흐름 저장: 저장 계획(flowEdit.buildSavePlan)대로 사진을 한 장씩 저장하고, 사진이 한 장이라도 저장된 머문 곳만 방문 기록을 넣어요.
  * 새 여행이면(사진으로 여행 만들기) 여행을 먼저 만들어요. 돌려주는 undo()로 이번에 넣은 것만 되돌려요.
+ * store.addPhoto는 저장에 실패해도 던지지 않고 되돌리기만 해서, 끝난 뒤 저장소에 정말 남았는지 확인해 실패로 세요.
  */
 import type { LocalDate } from '@/domain/date';
 import { type PhotoMeta, type Trip, type Visit, newId } from '@/domain/types';
@@ -37,7 +38,8 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, on
 }): Promise<SaveResult> {
   const stamp = getNow().toISOString();
   const visitIds = new Map(plan.visits.map((visit) => [visit.key, newId('vs')]));
-  const newVisits: Visit[] = plan.visits.map((visit) => ({
+  // 방문 기록은 사진이 한 장이라도 저장된 머문 곳만 넣어요 (모든 사진이 실패한 곳의 기록을 남기지 않아요)
+  const visitByKey = new Map<string, Visit>(plan.visits.map((visit) => [visit.key, {
     id: visitIds.get(visit.key) as string,
     date: visit.date,
     title: visit.title.slice(0, 80),
@@ -45,21 +47,20 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, on
     updatedAt: stamp,
     ...(visit.time ? { time: visit.time } : {}),
     ...(visit.placeId ? { placeId: visit.placeId } : {}),
-  }));
+  }]));
+  const created = new Set<string>();
 
   let target: Trip;
-  if (newTrip) {
-    target = store.putTrip({ ...newTrip, visits: [...newTrip.visits, ...newVisits] });
-  } else if (trip) {
-    target = newVisits.length > 0 ? (store.updateTrip(trip.id, (current) => ({ ...current, visits: [...current.visits, ...newVisits], updatedAt: stamp })) ?? trip) : trip;
-  } else {
-    throw new Error('사진을 담을 여행이 없어요');
-  }
+  if (newTrip) target = store.putTrip(newTrip);
+  else if (trip) target = trip;
+  else throw new Error('사진을 담을 여행이 없어요');
 
   const byId = new Map(items.map((item) => [item.id, item]));
   const timeOf = new Map(resolved.map((photo) => [photo.id, photo]));
   const photoIds: string[] = [];
   const dates = new Set<LocalDate>();
+  /** 사진이 한 장이라도 저장된 새 방문 기록 */
+  const savedVisitKeys = new Set<string>();
   let failed = 0;
   for (let index = 0; index < plan.photos.length; index += 1) {
     const planned = plan.photos[index] as SavePlan['photos'][number];
@@ -88,7 +89,8 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, on
         size: rendition.full.size,
         hash: photo.hash,
         ...(photo.facts.gpsUtc ? { gpsUtc: photo.facts.gpsUtc } : {}),
-        ...(photo.facts.device ? { device: photo.facts.device } : {}),
+        // 기기 이름은 시각을 다시 정할 때만 필요해요 → 순간을 정한 사진에는 남기지 않아요
+        ...(photo.facts.device && time?.instant === undefined ? { device: photo.facts.device } : {}),
         ...(time?.instant !== undefined ? { instant: Math.round(time.instant) } : {}),
         ...(time && time.timeSource !== 'none' ? { timeSource: time.timeSource } : {}),
         ...(time?.local?.timezone ? { localTimezone: time.local.timezone } : {}),
@@ -96,8 +98,19 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, on
         createdAt: getNow().toISOString(),
       };
       await store.addPhoto(meta, { full: rendition.full, thumb: rendition.thumb });
+      // 저장에 실패하면 addPhoto는 조용히 되돌려요 → 정말 남았는지 봐요
+      if (!store.getState().photos.some((item) => item.id === meta.id)) throw new Error('사진을 저장하지 못했어요');
       photoIds.push(meta.id);
       dates.add(planned.date);
+      // 그 머문 곳의 첫 사진이 저장되면 방문 기록을 넣어요 (중간에 앱이 닫혀도 사진이 가리키는 기록만 남아요)
+      if (planned.visit && 'key' in planned.visit && !savedVisitKeys.has(planned.visit.key)) {
+        const visit = visitByKey.get(planned.visit.key);
+        savedVisitKeys.add(planned.visit.key);
+        if (visit) {
+          store.updateTrip(target.id, (current) => ({ ...current, visits: [...current.visits, visit], updatedAt: getNow().toISOString() }));
+          created.add(visit.id);
+        }
+      }
     } catch {
       failed += 1;
     }
@@ -105,7 +118,6 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, on
     await yieldToUi();
   }
 
-  const created = new Set(newVisits.map((visit) => visit.id));
   const tripId = target.id;
   const undo = () => {
     store.removePhotos(photoIds, 0);
@@ -116,4 +128,15 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, on
     if (created.size > 0) store.updateTrip(tripId, (current) => ({ ...current, visits: current.visits.filter((visit) => !created.has(visit.id)) }));
   };
   return { tripId, photoIds, visitIds: [...created], dates: [...dates].sort(), failed, createdTrip: !!newTrip, undo };
+}
+
+/** 저장을 마친 뒤 알릴 말: 되돌리기(무엇이든 만들었을 때)와 실패 안내 */
+export function saveMessages(result: Pick<SaveResult, 'photoIds' | 'visitIds' | 'failed' | 'createdTrip'>): { undo?: string; error?: string } {
+  const saved = result.photoIds.length;
+  const visits = result.visitIds.length > 0 ? ` 방문 기록 ${result.visitIds.length}개를 남겼어요.` : '';
+  let undo: string | undefined;
+  if (result.createdTrip) undo = saved > 0 ? `여행을 만들고 사진 ${saved}장으로 흐름을 채웠어요.${visits}` : '여행을 만들었어요.';
+  else if (saved > 0 || result.visitIds.length > 0) undo = `사진 ${saved}장으로 흐름을 채웠어요.${visits} 예정 시간은 바꾸지 않았어요.`;
+  const error = result.failed > 0 ? (saved > 0 ? `사진 ${result.failed}장은 저장하지 못했어요. 나머지 사진은 저장했어요.` : `사진 ${result.failed}장을 저장하지 못했어요. 이전 기록은 그대로예요.`) : undefined;
+  return { ...(undo ? { undo } : {}), ...(error ? { error } : {}) };
 }

@@ -1,5 +1,5 @@
 import { type DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, ImagePlus, RotateCcw, Undo2, Upload } from 'lucide-react';
+import { ArrowLeft, Check, ImagePlus, RotateCcw, Undo2, Upload, X } from 'lucide-react';
 import { usePreferences, useStore } from '@/data/hooks';
 import { type LocalDate, eachDate, formatMonthDayWeek, formatRange } from '@/domain/date';
 import { thresholdsFromPreferences } from '@/domain/photoMatch';
@@ -9,11 +9,11 @@ import { filesFromDataTransfer, isFileDrag, photoPlatform } from '@/platform/pho
 import { Button, Chip, Icon, IconButton, Note, SelectField, TextField, cx } from '@/ui';
 import { PhotoConsentDialog } from '@/features/diary/import/PhotoConsentDialog';
 import { tripDates } from '@/features/diary/model';
-import { buildSavePlan, flowPhotoCount, pendingReview } from './flowEdit';
+import { buildSavePlan, flowPhotoCount, pendingReview, progressStep } from './flowEdit';
 import { FlowPreview } from './FlowPreview';
 import { FlowReview } from './FlowReview';
 import { SampleBoard } from './SampleBoard';
-import { type NewTripDraft, type SuggestedTrip, defaultDraft, suggestedDestinations, tripFromSuggestion } from './newTrip';
+import { type NewTripDraft, type SuggestedTrip, defaultDraft, keptSuggestions, possibleOrigin, removeSuggested, tripFromSuggestion } from './newTrip';
 import { type SaveResult, saveFlow } from './saveFlow';
 import { type FlowPhase, useFlowSession } from './useFlowSession';
 import styles from './photoflow.module.css';
@@ -30,8 +30,10 @@ export interface PhotoFlowScreenProps {
   /** 기기 기준 오늘 (새 여행 폼의 기본값) */
   today: LocalDate;
   onClose: () => void;
-  onSaved: (result: SaveResult) => void;
+  /** 저장을 마쳤어요. stillOpen이 false면 저장 중에 화면이 닫혔어요(브라우저 뒤로 가기 등) → 다른 곳으로 옮기지 않아요 */
+  onSaved: (result: SaveResult, stillOpen: boolean) => void;
 }
+
 
 const STEPS: { phase: FlowPhase[]; label: string }[] = [
   { phase: ['pick', 'analysing'], label: '사진 고르기' },
@@ -63,7 +65,16 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
   const [saved, setSaved] = useState(0);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  /** 아직 허용하지 않은 채 끌어다 놓은 사진 (안내를 먼저 보여요) */
+  const [dropped, setDropped] = useState<File[] | null>(null);
   const savingRef = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // 전체 화면은 모달 대화상자로 열어요 (뒤 화면은 비활성, Esc는 닫기). 닫힐 때 연 곳으로 포커스가 돌아가요(셸이 본문으로).
   useEffect(() => {
@@ -126,12 +137,23 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
     if (!isFileDrag(event.dataTransfer) || phase !== 'pick') return;
     event.preventDefault();
     setDragging(false);
-    if (preferences.permissions.photos !== 'granted') setPhotoPermission('granted');
-    session.start(filesFromDataTransfer(event.dataTransfer));
+    const files = filesFromDataTransfer(event.dataTransfer);
+    if (files.length === 0) return;
+    // 놓은 사진만 읽어요. 아직 허용하지 않았으면(거절했어도) 무엇을 읽는지 먼저 보여 주고, 받아들이면 그 사진만 정리해요
+    if (preferences.permissions.photos === 'granted') session.start(files);
+    else {
+      setDropped(files);
+      setConsentOpen(true);
+    }
   };
 
   // ───── 닫기 ─────
   const hasWork = (phase === 'preview' || phase === 'review') && session.usable.length > 0;
+  /** "계속 정리하기"·Esc로 닫기 확인을 거두면 뒤로 버튼으로 포커스를 돌려요 */
+  const keepEditing = () => {
+    setConfirmClose(false);
+    requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLButtonElement>('[data-flow-back]')?.focus());
+  };
   const requestClose = () => {
     if (phase === 'saving') return;
     if (phase === 'analysing') session.stopAnalysis();
@@ -163,10 +185,11 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
     const back = phase;
     setPhase('saving');
     try {
-      const result = await saveFlow({ store, trip, newTrip, plan, items: session.items, resolved: flow?.resolved ?? [], onProgress: setSaved });
-      onSaved(result);
+      const result = await saveFlow({ store, trip, newTrip, plan, items: session.items, resolved: flow?.resolved ?? [], onProgress: (done) => mountedRef.current && setSaved(done) });
+      onSaved(result, mountedRef.current);
     } catch {
       savingRef.current = false;
+      if (!mountedRef.current) return;
       setPhase(back);
       setSaveError('저장하지 못했어요. 고른 사진과 기기의 원본은 그대로예요. 다시 시도해 주세요.');
     }
@@ -227,7 +250,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        if (confirmClose) setConfirmClose(false);
+        if (confirmClose) keepEditing();
         else requestClose();
       }}
       onDragOver={(event) => {
@@ -241,7 +264,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
     >
       <div className={styles.frame} inert={confirmClose}>
         <header className={styles.top}>
-          <IconButton icon={ArrowLeft} label={phase === 'saving' ? '저장 중에는 닫을 수 없어요' : '저장하지 않고 돌아가기'} onClick={requestClose} disabled={phase === 'saving'} variant="bare" />
+          <IconButton data-flow-back="" icon={ArrowLeft} label={phase === 'saving' ? '저장 중에는 닫을 수 없어요' : '저장하지 않고 돌아가기'} onClick={requestClose} disabled={phase === 'saving'} variant="bare" />
           <div className={styles.topText}>
             <h2 className={styles.title} id={titleId} ref={headingRef} tabIndex={-1}>
               {title}
@@ -295,11 +318,14 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
           {phase === 'analysing' ? (
             <div className={styles.progressBox}>
               {session.overflow > 0 ? <Note tone="warn">한 번에 {photoPlatform.maxBatch}장까지 봐요. 나머지 {session.overflow}장은 다음에 골라 주세요.</Note> : null}
-              <p className={styles.progressText} aria-live="polite">
+              <p className={styles.progressText}>
                 사진 살펴보는 중 {Math.min(session.analysed + 1, session.items.length)} / {session.items.length}
               </p>
+              <p className="sr-only" aria-live="polite">
+                사진 살펴보는 중 {progressStep(session.analysed, session.items.length)}%
+              </p>
               <progress className={styles.progress} max={Math.max(1, session.items.length)} value={session.analysed} aria-label="분석 진행" />
-              <p className={styles.small}>촬영 시각·위치만 읽어요. &lsquo;여기까지만 보기&rsquo;를 누르면 지금까지 본 사진으로 흐름을 보여 드려요.</p>
+              <p className={styles.small}>촬영 시각·위치(GPS)·기기 이름(카메라·휴대폰 기종)을 읽어요. &lsquo;여기까지만 보기&rsquo;를 누르면 지금까지 본 사진으로 흐름을 보여 드려요.</p>
             </div>
           ) : null}
 
@@ -377,8 +403,11 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
 
           {phase === 'saving' ? (
             <div className={styles.progressBox}>
-              <p className={styles.progressText} aria-live="polite">
+              <p className={styles.progressText}>
                 사진을 안전하게 저장하는 중… {saved} / {saveCount}
+              </p>
+              <p className="sr-only" aria-live="polite">
+                사진 저장 {progressStep(saved, saveCount)}%
               </p>
               <progress className={styles.progress} max={Math.max(1, saveCount)} value={saved} aria-label="저장 진행" />
             </div>
@@ -392,7 +421,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
         <div className={styles.confirm} role="alertdialog" aria-modal="true" aria-labelledby={`${titleId}-confirm`}>
           <p id={`${titleId}-confirm`}>정리한 흐름을 저장하지 않고 닫을까요? 고른 사진은 그대로예요.</p>
           <div className={styles.answerRow}>
-            <Button autoFocus onClick={() => setConfirmClose(false)}>
+            <Button autoFocus onClick={keepEditing}>
               계속 정리하기
             </Button>
             <Button variant="danger" onClick={onClose}>
@@ -404,15 +433,20 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
 
       <PhotoConsentDialog
         open={consentOpen}
+        dropped={dropped?.length}
         onAccept={() => {
           setConsentOpen(false);
           setDeclined(false);
           setPhotoPermission('granted');
-          pickNow();
+          // 끌어다 놓은 사진이 있으면 그 사진만, 아니면 고르기 창
+          if (dropped) session.start(dropped);
+          else pickNow();
+          setDropped(null);
         }}
         onDecline={() => {
           setConsentOpen(false);
           setDeclined(true);
+          setDropped(null);
           setPhotoPermission('denied');
         }}
       />
@@ -424,7 +458,10 @@ function NewTripPanel({ suggested, draft, errors, onDraft }: { suggested: Sugges
   if (!suggested) {
     return <Note tone="warn">사진에 촬영 시각이 없어 여행 기간을 알 수 없어요. 여행을 먼저 만든 뒤 사진을 가져와 주세요.</Note>;
   }
-  const destinations = suggestedDestinations(suggested);
+  const removed = draft?.removed ?? [];
+  const destinations = keptSuggestions(suggested, removed);
+  const origin = possibleOrigin(suggested, removed);
+  const canRemove = !!draft && destinations.length > 1;
   return (
     <section className={styles.newTrip} aria-labelledby="flow-new-trip">
       <h3 className={styles.sectionTitle} id="flow-new-trip">
@@ -435,9 +472,23 @@ function NewTripPanel({ suggested, draft, errors, onDraft }: { suggested: Sugges
           <dt>기간</dt>
           <dd>{formatRange(suggested.startDate, suggested.endDate)}</dd>
         </div>
-        <div>
+        <div className={styles.factsWide}>
           <dt>여행지</dt>
-          <dd>{destinations.length > 0 ? destinations.map((item) => item.city).join(' · ') : '사진 위치로 찾지 못했어요'}</dd>
+          <dd>
+            {destinations.length > 0 ? (
+              <ul className={styles.destList} aria-label="제안 여행지">
+                {destinations.map((item) => (
+                  <li key={item.name} className={styles.destItem}>
+                    <span className="display">{item.name}</span>
+                    {item.name === origin ? <span className={styles.destHint}>출발지일 수 있어요</span> : null}
+                    {canRemove ? <IconButton icon={X} size="sm" variant="bare" label={`${item.name} 여행지에서 빼기`} onClick={() => draft && onDraft(removeSuggested(suggested, draft, item.name))} /> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              '사진 위치로 찾지 못했어요'
+            )}
+          </dd>
         </div>
         <div>
           <dt>시간대</dt>

@@ -232,8 +232,13 @@ export function ImportDialog({ trip, files, trips, allPhotos, currentDate, onClo
         const rendition = await photoPlatform.render((item.photo as NonNullable<ImportItem['photo']>).file);
         const meta = toPhotoMeta(item, trip.id, { id: newId('ph'), createdAt: getNow().toISOString() }, { width: rendition.width, height: rendition.height, bytes: rendition.full.size });
         await store.addPhoto(meta, { full: rendition.full, thumb: rendition.thumb });
-        ids.push(meta.id);
-        if (meta.date) dates.push(meta.date);
+        // addPhoto는 저장 공간 부족 등으로 실패해도 예외 없이 되돌리기만 해요 → 실제로 남았는지 확인해서 세요
+        if (!store.getState().photos.some((photo) => photo.id === meta.id)) {
+          failed += 1;
+        } else {
+          ids.push(meta.id);
+          if (meta.date) dates.push(meta.date);
+        }
       } catch {
         failed += 1;
       }

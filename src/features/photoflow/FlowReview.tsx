@@ -81,7 +81,7 @@ function QuestionCard({ item, question, thumbs, firstPhotoOf, actions, hint }: {
               done();
             }}
           >
-            둘 다 아니에요
+            {question.candidates.length >= 3 ? '모두 아니에요' : question.candidates.length === 2 ? '둘 다 아니에요' : '아니에요'}
           </Chip>
         </div>
       </li>

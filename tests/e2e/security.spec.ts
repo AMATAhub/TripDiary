@@ -174,11 +174,12 @@ test.describe('CSP (vercel.json)', () => {
     await debugReady(page);
     // 다이어리는 여행이 시작된 뒤에 쓰므로 시각을 여행 첫날로 맞춰요
     await setFakeNow(page, `${startDate}T12:00:00Z`);
-    const chooser = page.waitForEvent('filechooser');
     await page.getByRole('main').getByRole('button', { name: '사진 가져오기' }).first().click();
+    // 새 브라우저라 사진 권한이 아직 없어요 → 안내가 꼭 떠요. 안내의 '사진 고르기'와 파일 선택 창을 함께 기다려요
     const consent = page.getByRole('dialog').filter({ hasText: '여행 사진을 골라 볼까요?' });
-    if (await consent.isVisible().catch(() => false)) await consent.getByRole('button', { name: '사진 고르기' }).click();
-    await (await chooser).setFiles(files.map((file) => ({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.bytes) })));
+    await expect(consent).toBeVisible();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), consent.getByRole('button', { name: '사진 고르기' }).click()]);
+    await chooser.setFiles(files.map((file) => ({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.bytes) })));
     const dialog = page.getByRole('dialog', { name: '사진 가져오기' });
     await dialog.getByRole('button', { name: /장 적용$/ }).click();
     await expect(dialog).toHaveCount(0, { timeout: 20_000 });

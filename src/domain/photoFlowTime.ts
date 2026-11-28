@@ -4,6 +4,8 @@
  * 근거 순서 (확실한 것부터):
  * 1) exif-offset: EXIF 벽시계 + OffsetTimeOriginal → 순간이 확정돼요.
  * 2) gps-utc: GPS 위성 시각(UTC). 기기 시계가 틀려도 맞아요(기기 보정은 적용하지 않아요).
+ *    단, 벽시계 + 찍은 곳 시간대로 읽은 순간과 30분 넘게 다르면 GPS 시각이 오래된 위치 고정 시각일 수 있어서
+ *    벽시계 쪽(place-timezone, 보통 신뢰도)을 쓰고 timeConflict 표시를 남겨요.
  * 3) place-timezone: GPS 위치에서 가까운 도시(CITIES, 300km 안)의 시간대, 없으면 가까운 여행지(1000km 안)의 시간대로 벽시계를 읽어요.
  * 4) assumed-trip-tz: 위치도 시간대도 없으면 여행 시간대로 봐요.
  * 5) none: 촬영 시각이 없어요.
@@ -20,6 +22,10 @@ import type { Destination } from './types';
 export const PLACE_TZ_CITY_KM = 300;
 /** 도시가 없으면 이 거리 안의 여행지 시간대를 써요 */
 export const PLACE_TZ_DESTINATION_KM = 1000;
+/** GPS 위성 시각과 촬영 시각(벽시계 + 찍은 곳 시간대)이 이보다 많이 다르면 GPS 시각을 믿지 않아요 (오래된 위치 고정 시각일 수 있어요) */
+export const GPS_WALL_AGREE_MIN = 30;
+/** 두 시각이 어긋난 사진의 머문 곳 근거 문장 */
+export const TIME_CONFLICT_REASON = 'GPS 시각과 촬영 시각이 달라 확인이 필요해요.';
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -169,6 +175,7 @@ export function resolvePhotoTime(photo: FlowPhotoInput, options: ResolveOptions)
   let instant: number | undefined;
   let source: TimeSource = 'none';
   let tz: string | undefined;
+  let timeConflict = false;
   const saved = photo.saved;
   if (saved && typeof saved.instant === 'number' && Number.isFinite(saved.instant) && saved.timeSource && saved.timeSource !== 'none') {
     // 흐름으로 저장해 둔 순간·근거 (기기 시계 보정이 이미 들어 있어요: 다시 더하지 않아요)
@@ -180,9 +187,19 @@ export function resolvePhotoTime(photo: FlowPhotoInput, options: ResolveOptions)
     source = 'exif-offset';
     tz = placeTz ?? zoneForOffset(offset, instant, options.hint) ?? assumed;
   } else if (isValidGpsUtc(photo.gpsUtc)) {
-    instant = Date.parse(photo.gpsUtc);
-    source = 'gps-utc';
-    tz = placeTz ?? assumed;
+    const gpsInstant = Date.parse(photo.gpsUtc);
+    // 벽시계(기기 보정 포함)를 찍은 곳 시간대로 읽은 순간과 비교해요. 크게 다르면 어느 쪽이 맞는지 몰라서 확실하다고 하지 않아요
+    const placeInstant = wall !== undefined && placeTz ? wallToInstant(wall, placeTz) : undefined;
+    if (placeInstant !== undefined && Math.abs(gpsInstant - placeInstant) > GPS_WALL_AGREE_MIN * MINUTE) {
+      instant = placeInstant;
+      source = 'place-timezone';
+      tz = placeTz;
+      timeConflict = true;
+    } else {
+      instant = gpsInstant;
+      source = 'gps-utc';
+      tz = placeTz ?? assumed;
+    }
   } else if (wall !== undefined && placeTz) {
     instant = wallToInstant(wall, placeTz);
     source = 'place-timezone';
@@ -195,7 +212,7 @@ export function resolvePhotoTime(photo: FlowPhotoInput, options: ResolveOptions)
   if (instant === undefined || !Number.isFinite(instant)) return base;
   const zone = tz ?? 'UTC';
   const { date, time } = zonedParts(instant, zone);
-  return { ...base, instant, timeSource: source, local: { date, time, timezone: zone } };
+  return { ...base, instant, timeSource: source, local: { date, time, timezone: zone }, ...(timeConflict ? { timeConflict: true } : {}) };
 }
 
 /** 사진들에서 가장 많이 나온 현지 시간대 (같으면 이름순). 없으면 undefined */

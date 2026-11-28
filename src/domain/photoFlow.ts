@@ -4,7 +4,7 @@
  * 순수 함수예요: 입출력·Date.now()가 없고, 같은 입력(순서가 달라도)이면 같은 결과예요.
  *
  * 흐름: ① 사진마다 정확한 순간과 찍은 곳의 현지 시각(photoFlowTime) → ② 기기 시계 어긋남 제안(photoFlowDevices, 저절로 고치지 않아요)
- * → ③ 현지 날짜로 하루 나누기(자정~04시 새벽 사진은 앞 사진과 3시간 안이면 전날 밤으로) → ④ 여행 기간 밖 빼기
+ * → ③ 현지 날짜로 하루 나누기(자정~04시 새벽 사진은 앞 사진과 3시간 안이고 그 밤이 여행 기간 안이면 전날 밤으로) → ④ 여행 기간 밖 빼기
  * → ⑤ 머문 곳 묶기·장소 맞추기(photoFlowStops) → ⑥ 숙소 → ⑦ 이동 → ⑧ 여행이 없으면 기간·여행지 제안.
  */
 import { CITIES, type CityEntry } from './countries';
@@ -13,7 +13,7 @@ import { haversineKm } from './geo';
 import { DEFAULT_MATCH_THRESHOLDS, type MatchThresholds } from './photoMatch';
 import { deviceClockHints } from './photoFlowDevices';
 import { type DayPhoto, clusterDay, matchStopPlace } from './photoFlowStops';
-import { PLACE_TZ_CITY_KM, destinationZones, dominantTimezone, knownTimeZone, resolvePhotoTime } from './photoFlowTime';
+import { PLACE_TZ_CITY_KM, TIME_CONFLICT_REASON, destinationZones, dominantTimezone, knownTimeZone, resolvePhotoTime } from './photoFlowTime';
 import type { PHOTO_TIME_SOURCES, Trip } from './types';
 
 /** 사진의 정확한 순간을 어디서 정했는지 (근거가 확실한 순서) */
@@ -65,6 +65,8 @@ export interface ResolvedPhoto {
   stopId?: string;
   /** 자정~04시 새벽 사진으로 앞 사진과 이어졌는지 */
   lateNight?: boolean;
+  /** GPS 위성 시각과 촬영 시각(벽시계)이 30분 넘게 달라 벽시계 쪽을 썼는지 (확인이 필요해요) */
+  timeConflict?: boolean;
 }
 
 export type Confidence = 'high' | 'medium' | 'low';
@@ -131,7 +133,7 @@ export interface TripFlow {
   questions: FlowQuestion[];
   deviceHints: DeviceClockHint[];
   /** 여행이 없을 때(사진으로 여행 만들기): 사진에서 제안하는 기간·여행지 */
-  suggestedTrip?: { startDate: LocalDate; endDate: LocalDate; timezone: string; destinations: { name: string; countryCode: string; lat: number; lng: number }[] };
+  suggestedTrip?: { startDate: LocalDate; endDate: LocalDate; timezone: string; destinations: { name: string; countryCode: string; lat: number; lng: number; /** 그 도시 머문 곳의 사진 수 (가장 많은 곳이 주 여행지) */ photos: number }[] };
   resolved: ResolvedPhoto[];
   stats: { total: number; withTime: number; withGps: number; bySource: Record<TimeSource, number> };
 }
@@ -192,6 +194,12 @@ function fnv(text: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i += 1) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
   return (hash >>> 0).toString(36);
+}
+
+/** 나눈 머문 곳 id: `<원래 id>~<나눈 사진 id>`, 80자(저장 id 한도)를 넘으면 짧은 지문으로 (같은 입력이면 같은 id) */
+export function splitStopId(parentId: string, photoId: string): string {
+  const raw = `${parentId}~${photoId}`;
+  return raw.length <= 80 ? raw : `stop-s${fnv(raw)}`;
 }
 
 /** 머문 곳 id: 첫 사진 id에서 정해져요 (다시 계산해도 같아요, 80자 안) */
@@ -270,8 +278,10 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
       continue;
     }
     const minutes = minutesOfTime(photo.local.time);
+    // 전날 밤이 여행 기간 밖이면(출발 전날 공항 등) 붙이지 않아요 — 첫날 새벽 사진이 여행 밖으로 빠지지 않게
+    const nightInTrip = !trip || (!!prevNight && prevNight >= trip.startDate && prevNight <= trip.endDate);
     const late: boolean =
-      !!prev && !!prevNight && minutes < LATE_NIGHT_END_MIN && photo.instant - prev.instant < LATE_NIGHT_GAP_MIN * MINUTE && prevNight < photo.local.date;
+      !!prev && !!prevNight && nightInTrip && minutes < LATE_NIGHT_END_MIN && photo.instant - prev.instant < LATE_NIGHT_GAP_MIN * MINUTE && prevNight < photo.local.date;
     const night = late ? (prevNight as LocalDate) : undefined;
     dayOf.set(photo.id, night && lateMode === 'previous-day' ? night : photo.local.date);
     if (night) {
@@ -326,6 +336,7 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
       const sources = located.map((photo) => photo.timeSource);
       const kept = keptIds.has(first.id);
       const reasons = [timeReason(sources), kept ? `흐름에서 확인해 저장한 머문 곳이에요 (사진 ${photoIds.length}장).` : `사진 ${photoIds.length}장이 반경 ${radius}m 안에 모여 있어요.`];
+      if (located.some((photo) => photo.timeConflict)) reasons.push(TIME_CONFLICT_REASON);
       if (cluster.jitterIds.length) reasons.push(`위치가 잠깐 튄 사진 ${cluster.jitterIds.length}장을 같은 곳으로 봤어요.`);
       if (cluster.inferredIds.length) reasons.push(`위치 없는 사진 ${cluster.inferredIds.length}장은 앞뒤 사진이 이곳이라 함께 넣었어요.`);
       const start = first.local.time;
@@ -480,6 +491,7 @@ function clusterWithSaved(photos: readonly DayPhoto[], savedStop: ReadonlyMap<st
  * - 여행지: 머문 곳마다 300km 안 가장 가까운 도시(CITIES), 나온 순서대로 중복 없이 최대 12곳. 사전에 없는 곳은 빠져요.
  * - 집 같은 곳: 같은 도시가 **맨 처음과 맨 끝에만** 나오고 사이에 다른 도시가 있으면 집(출발지)으로 보고 빼요.
  * - 시간대: 집을 뺀 머문 곳 사진에서 가장 많은 현지 시간대.
+ * - 여행지마다 사진 수(photos)를 함께 줘요: 화면이 주 여행지가 아닌 첫 도시를 "출발지일 수 있어요"로 알려요.
  */
 function suggestTrip(days: readonly FlowDay[], stopPhotos: ReadonlyMap<string, DayPhoto[]>, resolved: readonly ResolvedPhoto[]): TripFlow['suggestedTrip'] {
   const first = days[0];
@@ -497,10 +509,13 @@ function suggestTrip(days: readonly FlowDay[], stopPhotos: ReadonlyMap<string, D
   const known = runs.filter((run) => run.city);
   const home = known.length >= 3 && known[0]?.city === known.at(-1)?.city && known.slice(1, -1).every((run) => run.city !== known[0]?.city) ? known[0]?.city : undefined;
   const destinations: NonNullable<TripFlow['suggestedTrip']>['destinations'] = [];
+  const photoCount = (run: (typeof runs)[number]) => run.stopIds.reduce((sum, stopId) => sum + (stopPhotos.get(stopId)?.length ?? 0), 0);
   for (const run of known) {
     const city = run.city as CityEntry;
-    if (city === home || destinations.some((d) => d.name === city.ko)) continue;
-    if (destinations.length < 12) destinations.push({ name: city.ko, countryCode: city.countryCode, lat: city.lat, lng: city.lng });
+    if (city === home) continue;
+    const seenCity = destinations.find((d) => d.name === city.ko);
+    if (seenCity) seenCity.photos += photoCount(run);
+    else if (destinations.length < 12) destinations.push({ name: city.ko, countryCode: city.countryCode, lat: city.lat, lng: city.lng, photos: photoCount(run) });
   }
   const zoneCounts = new Map<string, number>();
   for (const run of runs) {

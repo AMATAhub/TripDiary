@@ -280,8 +280,8 @@ export const photoMetaSchema = z.object({
   // ── 사진 흐름 복원(2026-11 추가, 모두 선택). 형식이 틀리면 그 칸만 버려요(사진은 살려요). ──
   /** EXIF GPS 위성 시각(UTC) `YYYY-MM-DDTHH:mm:ssZ` */
   gpsUtc: z.string().max(20).refine(isGpsUtc).optional().catch(undefined),
-  /** EXIF Make·Model (기기별 시계 보정용) */
-  device: z.string().trim().min(1).max(60).optional().catch(undefined),
+  /** EXIF Make·Model (기기별 시계 보정용). 보이지 않는 제어·서식 문자(방향 바꾸기 등)는 지워요 */
+  device: z.string().overwrite((value) => value.replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ')).trim().min(1).max(60).optional().catch(undefined),
   /** 정확한 촬영 순간(epoch ms). timeSource가 근거예요 */
   instant: z.number().int().min(PHOTO_INSTANT_RANGE.min).max(PHOTO_INSTANT_RANGE.max).optional().catch(undefined),
   /** 순간을 어디서 정했는지 (src/domain/photoFlow.ts TimeSource) */

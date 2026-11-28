@@ -18,9 +18,10 @@ const MOVES: readonly (BoardMove | undefined)[] = [
   { mode: 'drive', text: '' },
   { mode: 'walk', text: '' },
 ];
-const TINTS = ['#e9b8a4', '#b9d3c4', '#c8c1e0', '#f0d49a', '#a9c7dc', '#d9b3c8'];
+/** 견본 사진 자리의 색 (그림 지도 스티커 색 토큰을 돌려 써요 — 다크 모드에서도 토큰이 바뀌어요) */
+const tint = (stop: BoardStop) => `var(--board-sticker-${((Number(stop.id.slice(1)) || 1) - 1) % 5 + 1})`;
 
-const renderPhoto = (stop: BoardStop) => <span className={styles.samplePhoto} style={{ background: `linear-gradient(160deg, ${TINTS[Number(stop.id.slice(1)) - 1] ?? TINTS[0]}, var(--board-paper-shade))` }} />;
+const renderPhoto = (stop: BoardStop) => <span className={styles.samplePhoto} style={{ background: `linear-gradient(160deg, ${tint(stop)}, var(--board-paper-shade))` }} />;
 
 /** 고르기 상자 안쪽 배경: 가운데로 갈수록 옅어져서 글자는 그대로 또렷해요 */
 export const SampleBoard = memo(function SampleBoard() {

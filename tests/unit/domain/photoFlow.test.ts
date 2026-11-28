@@ -60,6 +60,9 @@ describe('EXIF 값 다듬기', () => {
     expect(normalizeDevice('', '')).toBeUndefined();
     expect(normalizeDevice(3, null)).toBeUndefined();
     expect(normalizeDevice('A', 'B'.repeat(100))?.length).toBe(60);
+    // 보이지 않는 서식 문자(방향 바꾸기·폭 없는 공백)는 지우고, 제어 문자는 띄어쓰기로
+    expect(normalizeDevice('\u202eApple', 'iPh\u200bone\u009f 15\u2066')).toBe('Apple iPhone 15');
+    expect(normalizeDevice('\u200b', '\u202e\u0085')).toBeUndefined();
   });
 });
 
@@ -74,9 +77,27 @@ describe('정확한 순간 (근거 순서)', () => {
     expect(bangkokOffset.local).toEqual({ date: '2026-12-10', time: '10:00', timezone: 'Etc/GMT-7' });
   });
   it('gps-utc: offset이 없으면 위성 시각을 써요 (기기 보정은 위성 시각에 더하지 않아요)', () => {
+    // 보정한 벽시계(09:40)와 위성 시각(09:58)이 30분 안이라 위성 시각을 믿어요
     const photo = at('10:00', KIYOMIZU, { offset: undefined, gpsUtc: '2026-12-10T00:58:30Z', device: 'Cam' });
-    const resolved = resolvePhotoTime(photo, { ...resolveOpts('Asia/Tokyo'), deviceOffsets: { Cam: -120 } });
+    const resolved = resolvePhotoTime(photo, { ...resolveOpts('Asia/Tokyo'), deviceOffsets: { Cam: -20 } });
     expect(resolved).toMatchObject({ timeSource: 'gps-utc', instant: Date.parse('2026-12-10T00:58:30Z'), local: { time: '09:58', timezone: 'Asia/Tokyo' } });
+    expect(resolved.timeConflict).toBeUndefined();
+  });
+  it('gps-utc가 벽시계 + 찍은 곳 시간대와 30분 넘게 다르면(오래된 위치 고정 시각) 벽시계를 쓰고 확인 필요로 남겨요', () => {
+    // 위성 시각 08:10(현지) — 촬영 벽시계 10:00과 1시간 50분 차이
+    const stale = at('10:00', KIYOMIZU, { offset: undefined, gpsUtc: '2026-12-09T23:10:00Z' });
+    expect(resolvePhotoTime(stale, resolveOpts('Asia/Tokyo'))).toMatchObject({ timeSource: 'place-timezone', instant: Date.parse('2026-12-10T01:00:00Z'), local: { time: '10:00' }, timeConflict: true });
+    // 30분 안이면 위성 시각 그대로 (확실)
+    const close = at('10:00', KIYOMIZU, { offset: undefined, gpsUtc: '2026-12-10T00:35:00Z' });
+    expect(resolvePhotoTime(close, resolveOpts('Asia/Tokyo'))).toMatchObject({ timeSource: 'gps-utc', instant: Date.parse('2026-12-10T00:35:00Z') });
+    // 흐름에서는 그 머문 곳이 '높음'이 아니고 근거 문장이 붙어요
+    const conflicted = buildPhotoFlow([stale, at('10:10', KIYOMIZU, { offset: undefined, gpsUtc: '2026-12-09T23:20:00Z' })], trip());
+    const stop = conflicted.days[0]?.stops[0];
+    expect(stop?.confidence).toBe('medium');
+    expect(stop?.reasons).toContain('GPS 시각과 촬영 시각이 달라 확인이 필요해요.');
+    const agreed = buildPhotoFlow([close, at('10:10', KIYOMIZU, { offset: undefined, gpsUtc: '2026-12-10T01:10:00Z' })], trip());
+    expect(agreed.days[0]?.stops[0]?.confidence).toBe('high');
+    expect(agreed.days[0]?.stops[0]?.reasons).not.toContain('GPS 시각과 촬영 시각이 달라 확인이 필요해요.');
   });
   it('place-timezone: GPS 근처 도시 시간대로 벽시계를 읽어요 (여행 시간대와 달라도)', () => {
     const photo = resolvePhotoTime({ id: 'b', takenAt: '2026-12-04T10:00:00', lat: 13.75, lng: 100.4913 }, resolveOpts('Asia/Seoul'));
@@ -175,6 +196,20 @@ describe('하루 나누기', () => {
     const flow = buildPhotoFlow([at('2026-12-11T03:30:00', KIYOMIZU), at('2026-12-11T03:40:00', KIYOMIZU)], trip());
     expect(flow.days.map((day) => day.date)).toEqual(['2026-12-11']);
     expect(flow.questions).toEqual([]);
+  });
+  it('전날 밤이 여행 기간 밖이면(출발 전날 공항 23시) 첫날 00:30 사진을 전날로 붙이지 않고 여행에 남겨요', () => {
+    const airport = at('2026-12-09T23:00:00', KIYOMIZU);
+    const first = at('2026-12-10T00:30:00', KIYOMIZU);
+    const flow = buildPhotoFlow([airport, first], trip());
+    expect(flow.outsidePhotoIds).toEqual([airport.id]);
+    expect(flow.days.map((day) => [day.date, day.stops.flatMap((stop) => stop.photoIds)])).toEqual([['2026-12-10', [first.id]]]);
+    expect(flow.resolved.find((photo) => photo.id === first.id)).toMatchObject({ day: '2026-12-10' });
+    expect(flow.resolved.find((photo) => photo.id === first.id)?.lateNight).toBeUndefined();
+    expect(flow.questions.filter((question) => question.kind === 'late-night')).toEqual([]);
+    // 마지막 날 밤에서 이어진 새벽은 그대로 마지막 날에 붙어요
+    const last = buildPhotoFlow([at('2026-12-12T23:30:00', KIYOMIZU), at('2026-12-13T00:40:00', KIYOMIZU)], trip());
+    expect(last.outsidePhotoIds).toEqual([]);
+    expect(last.days.map((day) => day.date)).toEqual(['2026-12-12']);
   });
   it('여행 기간 밖(현지 날짜) 사진은 따로 모아요', () => {
     const flow = buildPhotoFlow([at('2026-12-09T23:00:00', KIYOMIZU), at('10:00', KIYOMIZU), at('2026-12-13T09:00:00', KIYOMIZU)], trip());

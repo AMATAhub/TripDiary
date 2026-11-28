@@ -162,8 +162,8 @@ export function isValidGpsUtc(value: unknown): value is string {
 
 /** EXIF Make·Model을 기기 이름 하나로 (`Canon` + `Canon EOS R6` → `Canon EOS R6`). 비어 있으면 undefined, 최대 60자. */
 export function normalizeDevice(make: unknown, model: unknown): string | undefined {
-  // eslint-disable-next-line no-control-regex
-  const clean = (value: unknown) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim() : '');
+  // 제어 문자(Cc)는 띄어쓰기로, 보이지 않는 서식 문자(Cf: 방향 바꾸기·폭 없는 공백 등)는 지워요 — 화면에 보이는 이름이 속지 않게
+  const clean = (value: unknown) => (typeof value === 'string' ? value.replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ').replace(/\s+/g, ' ').trim() : '');
   const brand = clean(make);
   const name = clean(model);
   const joined = !name ? brand : !brand || name.toLowerCase().startsWith(brand.toLowerCase()) ? name : `${brand} ${name}`;

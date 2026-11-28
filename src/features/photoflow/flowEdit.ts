@@ -6,7 +6,7 @@
  * 더는 맞지 않는 고침(가리키던 사진이 다른 묶음으로 갔거나 빠짐)은 조용히 건너뛰어요.
  */
 import { type LocalDate, addDays } from '@/domain/date';
-import type { Confidence, FlowDay, FlowMove, FlowQuestion, FlowStop, MoveMode, TripFlow } from '@/domain/photoFlow';
+import { type Confidence, type FlowDay, type FlowMove, type FlowQuestion, type FlowStop, type MoveMode, type TripFlow, splitStopId } from '@/domain/photoFlow';
 import { haversineKm } from '@/domain/geo';
 import type { PhotoMeta, Trip } from '@/domain/types';
 
@@ -140,7 +140,8 @@ function applyOne(flow: TripFlow, op: FlowOp, edited: EditedFlow): void {
       const head: FlowStop = { ...stop, photoIds: before, coverPhotoId: before.includes(stop.coverPhotoId) ? stop.coverPhotoId : (before[0] as string), end: timeOf(flow, before.at(-1) as string) ?? stop.end, ...(centerOf(flow, before) ?? {}) };
       const tail: FlowStop = {
         ...stop,
-        id: `${stop.id}~${op.photoId}`,
+        // 여러 번 나눠도 저장 id 한도(80자) 안 (넘으면 저장할 때 stopId가 버려져요)
+        id: splitStopId(stop.id, op.photoId),
         photoIds: after,
         coverPhotoId: after.includes(stop.coverPhotoId) ? stop.coverPhotoId : op.photoId,
         start: timeOf(flow, op.photoId) ?? stop.start,
@@ -184,6 +185,8 @@ function applyOne(flow: TripFlow, op: FlowOp, edited: EditedFlow): void {
       const moved: FlowStop = { ...found.stop, date: op.date };
       target.stops.push(moved);
       target.stops.sort((a, b) => stopOrder(flow, a) - stopOrder(flow, b));
+      // 다른 날로 옮긴 곳은 엔진의 장소 맞추기(그날 일정 시각)·근거가 더는 맞지 않아요 → 자동 연결로 저장하지 않아요
+      edited.reshaped.add(moved.id);
       return;
     }
     case 'move-photos': {
@@ -403,4 +406,10 @@ export const CONFIDENCE_LABEL: Record<Confidence, string> = { high: '위치·시
 /** 흐름 안의 사진 수 (머문 곳 + 위치 없는 사진) */
 export function flowPhotoCount(flow: TripFlow): number {
   return flow.days.reduce((sum, day) => sum + day.stops.reduce((acc, stop) => acc + stop.photoIds.length, 0) + day.dayOnlyPhotoIds.length, 0);
+}
+
+/** 화면 읽기 프로그램에는 진행률을 10% 단위로만 알려요 (사진마다 읽으면 수백 번 읽어요) */
+export function progressStep(done: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.min(100, Math.floor((Math.max(0, done) / total) * 10) * 10);
 }

@@ -62,7 +62,10 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
         selectedId={selected}
         onSelect={(id) => {
           setSelected(id);
-          document.getElementById(`diary-route-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          // 미리보기처럼 아래 목록의 그곳으로 포커스도 옮겨요 (키보드·화면 읽기 프로그램이 따라가요)
+          const element = document.getElementById(`diary-route-${id}`);
+          element?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          element?.focus({ preventScroll: true });
         }}
         renderPhoto={(stop) => {
           const cover = covers.get(stop.id) ?? stop.id;
@@ -71,7 +74,7 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
       />
       <ol className={styles.routeList}>
         {day.stops.map((item, index) => (
-          <li key={item.stop.id} id={`diary-route-${item.stop.id}`} className={cx(styles.routeStop, selected === item.stop.id && styles.routeStopOn)}>
+          <li key={item.stop.id} id={`diary-route-${item.stop.id}`} tabIndex={-1} className={cx(styles.routeStop, selected === item.stop.id && styles.routeStopOn)}>
             {item.move ? (
               <p className={styles.routeMove}>
                 <Icon icon={item.move.flight ? Plane : ChevronDown} size={13} />

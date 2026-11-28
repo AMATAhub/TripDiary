@@ -4,7 +4,7 @@ import { usePhotos } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, isValidDate } from '@/domain/date';
 import type { Trip } from '@/domain/types';
 import { useToast } from '@/ui';
-import type { SaveResult } from './saveFlow';
+import { type SaveResult, saveMessages } from './saveFlow';
 
 const PhotoFlowScreen = lazy(() => import('./PhotoFlowScreen'));
 
@@ -61,21 +61,24 @@ export function PhotoFlowHost({ trips, now }: { trips: readonly Trip[]; now: Dat
   }, [fromDiary, navigate, params]);
 
   const onSaved = useCallback(
-    (result: SaveResult) => {
-      const first = result.dates[0];
-      navigate(`/diary?trip=${result.tripId}${first ? `&date=${first}` : ''}`, { replace: true });
-      focusMainSoon();
-      const saved = result.photoIds.length;
-      if (result.createdTrip) {
-        // 되돌리면 만든 여행도 지워지니 책장으로 돌아가요
-        toast.undo(`여행을 만들고 사진 ${saved}장으로 흐름을 채웠어요.`, () => {
-          result.undo();
-          navigate('/diary', { replace: true });
-        });
-      } else if (saved > 0) {
-        toast.undo(`사진 ${saved}장으로 흐름을 채웠어요.${result.visitIds.length > 0 ? ` 방문 기록 ${result.visitIds.length}개를 남겼어요.` : ''} 예정 시간은 바꾸지 않았어요.`, result.undo);
+    (result: SaveResult, stillOpen: boolean) => {
+      // 저장 중에 브라우저 뒤로 가기 등으로 흐름 화면을 떠났으면 사용자가 간 곳을 그대로 두고 알림만 보여요
+      if (stillOpen) {
+        const first = result.dates[0];
+        navigate(`/diary?trip=${result.tripId}${first ? `&date=${first}` : ''}`, { replace: true });
+        focusMainSoon();
       }
-      if (result.failed > 0) toast.error(`${result.failed}장은 저장하지 못했어요. 나머지 사진은 저장했어요.`);
+      const messages = saveMessages(result);
+      if (messages.undo) {
+        if (result.createdTrip) {
+          // 되돌리면 만든 여행도 지워지니 책장으로 돌아가요 (흐름에서 바로 온 경우만)
+          toast.undo(messages.undo, () => {
+            result.undo();
+            if (stillOpen) navigate('/diary', { replace: true });
+          });
+        } else toast.undo(messages.undo, result.undo);
+      }
+      if (messages.error) toast.error(messages.error);
     },
     [navigate, toast],
   );

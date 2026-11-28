@@ -116,9 +116,9 @@
 /* ── 스티커: 흰 다이컷 테두리 + 파스텔 + 잉크 선 ── */
 .stickerRim {
   fill: var(--board-sticker-rim);
-  stroke: rgb(46 42 64 / 0.22);
+  stroke: var(--board-sticker-edge);
   stroke-width: 1px;
-  filter: drop-shadow(0 1.5px 1.5px rgb(40 30 10 / 0.22));
+  filter: drop-shadow(0 1.5px 1.5px var(--board-sticker-shadow));
 }
 .tone1 {
   fill: var(--board-sticker-1);
@@ -282,7 +282,7 @@
   width: var(--photo);
   height: var(--photo);
   overflow: hidden;
-  background: rgb(46 42 64 / 0.08);
+  background: var(--board-photo-empty);
 }
 .photo > img,
 .photo > span {
@@ -336,7 +336,7 @@
   left: 50%;
   width: 46px;
   height: 17px;
-  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.28) 0 3px, transparent 3px 7px);
+  background-image: repeating-linear-gradient(135deg, var(--board-tape-stripe) 0 3px, transparent 3px 7px);
   clip-path: polygon(0 0, 6% 22%, 0 46%, 6% 72%, 0 100%, 100% 100%, 94% 76%, 100% 50%, 94% 24%, 100% 0);
   transform: translateX(calc(-50% + var(--tape-shift))) rotate(var(--tape-rot));
   pointer-events: none;

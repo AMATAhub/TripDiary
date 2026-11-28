@@ -2,8 +2,8 @@
  * 다이어리 "사진 동선" = "이렇게 다니셨어요" 미리보기와 같은 흐름 엔진(buildPhotoFlow)이에요 (순수 함수, React 없음).
  * 여행에 저장한 사진 정보(PhotoMeta) 전체로 흐름을 한 번 만들고, 다이어리는 고른 날의 FlowDay만 보여 줘요.
  * - 흐름으로 저장한 사진: 그때 정한 순간·근거·시간대·날짜(새벽 사진을 전날 밤으로 묶은 답)·머문 곳 묶음을 그대로 써요.
- * - 이 기능 전에 가져온 사진: EXIF 정보(촬영 시각·시간대·GPS·GPS 시각·기기)로 미리보기와 같은 규칙을 적용해요.
- *   다만 찍은 날짜와 다른 날로 직접 옮긴 사진은 그 날짜를 지켜요.
+ * - 흐름 밖에서 가져온 사진(예전 가져오기·사진 가져오기): EXIF 정보(촬영 시각·시간대·GPS·GPS 시각·기기)로 시각과 머문 곳을 정하고,
+ *   날짜는 저장한 날짜(photo.date)를 그대로 써요 — 앨범과 같은 날에 보여요.
  * - 장소는 사진에 저장한 연결(placeId)이 먼저, 없으면 엔진이 맞춘 담은 장소예요.
  */
 import type { LocalDate } from '@/domain/date';
@@ -33,8 +33,8 @@ export function flowInputFromMeta(photo: PhotoMeta): FlowPhotoInput {
       ...(photo.date ? { day: photo.date } : {}),
       ...(photo.stopId ? { stopId: photo.stopId } : {}),
     };
-  } else if (photo.date && photo.takenAt && photo.date !== photo.takenAt.slice(0, 10)) {
-    // 찍은 날짜와 다른 날로 직접 옮긴 사진은 그 날짜를 지켜요 (같으면 새벽 사진 규칙을 엔진이 적용해요)
+  } else if (photo.date) {
+    // 흐름 밖에서 저장한 사진(예전 가져오기·사진 가져오기): 저장한 날짜를 그대로 지켜요 — 앨범과 사진 동선이 같은 날에 보여요
     input.saved = { day: photo.date };
   }
   return input;

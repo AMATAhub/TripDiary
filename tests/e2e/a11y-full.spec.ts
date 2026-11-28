@@ -272,11 +272,12 @@ const DIALOGS: DialogCase[] = [
         const all = await api.testPhotos({ startDate: api.store.getTrip('demo-kyoto')?.startDate ?? '2026-10-22' });
         return Promise.all(all.slice(0, 3).map(async (file) => ({ name: file.name, mimeType: file.type, bytes: [...new Uint8Array(await file.arrayBuffer())] })));
       });
-      const chooser = page.waitForEvent('filechooser');
       await page.getByRole('main').getByRole('button', { name: '사진 가져오기' }).first().click();
+      // 새 브라우저라 사진 권한이 아직 없어요 → 안내가 꼭 떠요. 안내의 '사진 고르기'와 파일 선택 창을 함께 기다려요
       const consent = page.getByRole('dialog').filter({ hasText: '여행 사진을 골라 볼까요?' });
-      if (await consent.isVisible().catch(() => false)) await consent.getByRole('button', { name: '사진 고르기' }).click();
-      await (await chooser).setFiles(files.map((file) => ({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.bytes) })));
+      await expect(consent).toBeVisible();
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), consent.getByRole('button', { name: '사진 고르기' }).click()]);
+      await chooser.setFiles(files.map((file) => ({ name: file.name, mimeType: file.mimeType, buffer: Buffer.from(file.bytes) })));
       const dialog = await dialogNamed(page, '사진 가져오기');
       await expect(dialog.getByRole('button', { name: /장 적용/ })).toBeVisible({ timeout: 20_000 });
       return dialog;

@@ -51,4 +51,9 @@ describe('PhotoMeta 사진 흐름 칸 (추가만)', () => {
     for (const key of ['gpsUtc', 'device', 'instant', 'timeSource', 'localTimezone', 'stopId'] as const) expect(parsed[key]).toBeUndefined();
     expect(photoMetaSchema.parse({ ...OLD_META, gpsUtc: '2026-12-10T01:00:05+09:00', instant: 1.5 }).gpsUtc).toBeUndefined();
   });
+  it('기기 이름의 보이지 않는 제어·서식 문자(방향 바꾸기·폭 없는 공백·NUL)는 지워요, 그것뿐이면 칸을 버려요', () => {
+    expect(photoMetaSchema.parse({ ...OLD_META, device: '\u202eApple\u200b iPhone\u0000 15\ufeff' }).device).toBe('Apple iPhone  15');
+    expect(photoMetaSchema.parse({ ...OLD_META, device: '\u202e\u200b\u0007' }).device).toBeUndefined();
+    expect(photoMetaSchema.parse({ ...OLD_META, device: 42 }).device).toBeUndefined();
+  });
 });

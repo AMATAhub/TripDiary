@@ -152,6 +152,8 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
   const [compare, setCompare] = useState(readCompare);
   // 사진으로 시작하기(?import=1): 여행을 만든 뒤 바로 사진 고르기 안내를 열어요
   const [consentOpen, setConsentOpen] = useState(() => params.get('import') === '1');
+  /** 아직 허용하지 않은 채 끌어다 놓은 사진 (안내를 먼저 보여요) */
+  const [dropped, setDropped] = useState<File[] | null>(null);
   const [visitDraft, setVisitDraft] = useState<{ key: number; draft: VisitDraft } | null>(null);
   const [lightbox, setLightbox] = useState<{ ids: string[]; index: number } | null>(null);
   const [importFiles, setImportFiles] = useState<File[] | null>(null);
@@ -220,10 +222,16 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
     event.preventDefault();
     dragDepth.current = 0;
     setDragging(false);
-    // 직접 끌어다 놓은 것 자체가 고른 행동이에요
-    if (preferences.permissions.photos !== 'granted') setPhotoPermission('granted');
-    setDeclined(false);
-    startImport(filesFromDataTransfer(event.dataTransfer));
+    const files = filesFromDataTransfer(event.dataTransfer);
+    if (files.length === 0) return;
+    // 놓은 사진만 읽어요. 아직 허용하지 않았으면(거절했어도) 무엇을 읽는지 먼저 보여 주고, 받아들이면 그 사진만 가져와요
+    if (preferences.permissions.photos === 'granted') {
+      setDeclined(false);
+      startImport(files);
+    } else {
+      setDropped(files);
+      setConsentOpen(true);
+    }
   };
 
   const onApplied = ({ ids, dates: importedDates, failed }: { ids: string[]; dates: LocalDate[]; failed: number }) => {
@@ -396,15 +404,20 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
       ) : null}
       <PhotoConsentDialog
         open={consentOpen}
+        dropped={dropped?.length}
         onAccept={() => {
           setConsentOpen(false);
           setDeclined(false);
           setPhotoPermission('granted');
-          pickNow();
+          // 끌어다 놓은 사진이 있으면 그 사진만, 아니면 고르기 창
+          if (dropped) startImport(dropped);
+          else pickNow();
+          setDropped(null);
         }}
         onDecline={() => {
           setConsentOpen(false);
           setDeclined(true);
+          setDropped(null);
           setPhotoPermission('denied');
         }}
       />
