@@ -15,23 +15,22 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
-npx expo lint               # lint
 npx tsc --noEmit            # typecheck
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Run `npx tsc --noEmit` and `npx expo-doctor` before declaring any task done. (There is no ESLint config in `mobile/` yet; do not run `npx expo lint`, which would install one.)
 
-## Navigation & Routing
+## Screens in TripDiary
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+- TripDiary's app screen approach is decided in `docs/PLATFORMS.md` §1: for now the app is a **WebView hybrid** that loads the production web app, with native features (photos, notifications, location, sign-in) added through Expo modules. Do not add Expo Router or new React Native screens unless that document is changed first.
+- WebView bridge message names and shapes are a shared contract (`docs/PLATFORMS.md` §2·§3): add-only, use new `_v2` names instead of changing a shape, and always answer the web's capability query.
+- If Expo Router is adopted later, routes live in `mobile/src/app/`. The repository root `src/app/` is the web app (shared contract) — never put app routes there.
 
 ## Building with EAS
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
+Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. In this repo `scripts/setup-claude-tools.sh` installs `eas-cli` globally, so `eas <command>` works; where it is not installed, use `npx eas-cli@latest <command>`. Store builds, submissions and `eas update` to the production channel come only from main (`docs/PLATFORMS.md` §4).
 Docs: https://docs.expo.dev/eas/index.md
 
 ## Rules

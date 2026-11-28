@@ -44,3 +44,9 @@ License fields as published in each package's `package.json` (versions from the 
 
 Transitive dependencies are covered by their own licenses; see `package-lock.json` and each package under `node_modules/`.
 Development-only tools (build, test, lint) are not distributed with the app.
+
+## Native app (`mobile/`)
+
+The initial files of `mobile/` (`App.tsx`, `index.ts`, `tsconfig.json`, `app.json`, `.gitignore`, `AGENTS.md`, `assets/`) come from the `create-expo-app` blank-typescript template, MIT License, Copyright (c) 2015-present 650 Industries, Inc. (aka Expo). TripDiary's own code in `mobile/` is not MIT-licensed; see the root `LICENSE`.
+
+The app's runtime dependencies are listed in `mobile/package.json` (Expo SDK and React Native packages, MIT) and covered by their own licenses; see `mobile/package-lock.json`.
