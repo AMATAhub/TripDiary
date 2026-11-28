@@ -4,18 +4,28 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "base": {
+      "node": "22.13.0"
+    },
     "development": {
+      "extends": "base",
       "developmentClient": true,
       "distribution": "internal"
     },
     "preview": {
+      "extends": "base",
       "distribution": "internal"
     },
     "production": {
+      "extends": "base",
       "autoIncrement": true
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6840331660"
+      }
+    }
   }
 }
