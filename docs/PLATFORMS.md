@@ -5,7 +5,15 @@
 ## 1. 구조: 코드베이스는 하나
 
 - 앱은 **`mobile/`의 Expo 프로젝트**로 만들고 **EAS**로 빌드·제출해요 (2026-11-28 소유자 결정, PRD V2-08의 Capacitor 계획을 바꿈). EAS는 Capacitor 앱을 빌드하지 못하고, Windows에서도 iOS 빌드를 클라우드로 돌릴 수 있어서예요. 웹 코드(`src/`)와 웹 `package.json`은 그대로 두고, `mobile/`은 자기 `package.json`·`node_modules`를 따로 가져요.
-- 앱 화면을 웹 화면 그대로 WebView로 띄울지, React Native 화면으로 새로 만들지는 **아직 정하지 않았어요**. 정하면 여기에 적어요. 어느 쪽이든 도메인·데이터 규칙(`src/domain/types.ts`, Supabase RPC)은 웹과 같은 것을 따라요. 방식을 바꾸려면 이 문서를 먼저 고치고 소유자 확인을 받아요.
+- **앱 화면 방식 (2026-11-28 소유자 결정)**: 화면 코드를 몇 벌 관리하느냐를 기준으로 골랐어요. 웹(Vercel)도 계속 서비스하는 제품이라 화면이 1벌인 방식이 유지보수가 가장 쉬워요.
+  1. **지금은 A. WebView 하이브리드**: `mobile/` 앱이 웹 화면(`src/`)을 WebView로 띄우고, 웹으로는 못 하거나 부족한 것(사진 보관함, 알림, 위치, 로그인 등)만 Expo 네이티브 기능으로 붙여요. 화면 코드는 웹 1벌이라 웹을 고치면 앱도 같이 바뀌어요.
+     - 네이티브 기능은 웹 코드에서 `src/platform/` 어댑터 뒤에서만 불러요(아래 규칙 그대로). 앱 안에서는 어댑터의 앱 구현이 WebView↔네이티브 연결로 Expo 기능을 불러요.
+     - 구글 로그인은 앱 안 WebView를 막아서, 로그인은 시스템 브라우저로 열고 `tripdiary://auth`로 돌아와요(§3).
+     - 웹사이트를 감싸기만 한 앱은 Apple 심사(4.2)에서 거절될 수 있어요. 위의 네이티브 기능이 앱만의 가치예요.
+  2. **앱이 주력이 되면 B. Expo 유니버설로 옮겨요**: 웹까지 React Native(Expo Router) 한 벌로 통일해서 웹·iOS·Android를 같이 만들어요. 화면이 계속 1벌이고 앱은 진짜 네이티브 부품으로 그려요. 대신 지금 웹 화면을 전부 다시 만들어야 해서, 옮길지는 그때 소유자가 정해요.
+  3. **C(웹은 그대로 두고 앱 화면만 React Native)는 피해요**: 같은 기능을 웹과 앱에 두 번 만들고 둘이 어긋나서 유지보수가 가장 나빠져요. 느린 화면 하나만 RN으로 바꾸고 싶을 때도 먼저 이 문서를 고치고 소유자 확인을 받아요.
+  4. **D(Swift·Kotlin 순수 네이티브)는 쓰지 않아요**: 웹·iOS·Android 3벌이 되고, 여행 기록 앱에 꼭 필요한 화면이 없어요. 아주 무거운 한 부분만 필요하면 Expo 모듈로 작게 붙여요.
+  - 어느 방식이든 도메인·데이터 규칙(`src/domain/types.ts`, Supabase RPC)은 웹과 같은 것을 따라요. 방식을 바꾸려면 이 문서를 먼저 고치고 소유자 확인을 받아요.
 - 플랫폼마다 달라야 하는 것(사진 보관함, 알림, 위치, 딥링크, 로그인 복귀 주소 등)은 **`src/platform/`의 어댑터 뒤에만** 둬요. 화면 코드에 `if (isNative)` 같은 갈래를 흩뿌리지 않아요.
 - 앱만의 파일은 `mobile/**`에 둬요(`app.json`·`eas.json` 포함). `mobile/ios`·`mobile/android`는 EAS가 빌드 때 만드는 폴더라 git에 넣지 않아요. 웹만의 파일은 `vercel.json`, `.vercelignore`예요.
 
@@ -49,6 +57,7 @@
 
 | 날짜 | 커밋 | 바뀐 것 | 다른 쪽이 할 일 |
 |---|---|---|---|
+| 2026-11-28 | (이 PR) | 앱 화면 방식을 정함(§1): 지금은 WebView 하이브리드, 앱이 주력이 되면 Expo 유니버설로, 앱 화면만 RN으로 따로 만드는 방식과 순수 네이티브는 피함 | 웹은 할 일 없음. 앱 세션은 웹 화면을 WebView로 띄우는 것부터 해요. 네이티브 기능은 `src/platform/` 어댑터 뒤에 둬요 |
 | 2026-11-28 | `68c5a3f` (PR [#7](https://github.com/AMATAhub/TripDiary/pull/7)) | 앱 방식을 Capacitor에서 Expo(`mobile/`)·EAS로 바꿈. EAS 프로젝트 `@amatacompany/tripdiary`, 빌드 프로필 `mobile/eas.json`, 번들 ID `com.amatacompany.tripdiary`, scheme `tripdiary`. 웹 코드와 웹 `package.json`은 그대로 | 웹은 할 일 없음. 앱 세션은 `mobile/`에서 작업해요 |
 | 2026-11-28 | `645bdda` (PR [#4](https://github.com/AMATAhub/TripDiary/pull/4)) | 항공편 조회 키를 서버 함수로(`api/flight`, 서버 전용 `FLIGHT_API_KEY`). 바뀐 공용 설정: `vercel.json`(rewrites에서 `api/` 제외, CSP에서 aerodatabox 제거), `vite.config.ts`(개발·미리보기 서버에 `/api/flight`), `tsconfig.json`(include `api`), `.vercelignore`(`!/api` 허용 — 서버 함수가 Vercel에 올라가게) | 네이티브 앱은 `VITE_FLIGHT_ENDPOINT`에 전체 주소(`https://<배포 주소>/api/flight`)를 넣어요. 키는 앱에 넣지 않아요 |
 | 2026-11-28 | `7fb95a5` | `Trip.packing?`·`Trip.expenses?`·`Trip.expenseRates?`, `Preferences.packingTemplates?`(최대 5개), `packingItemSchema`·`expenseSchema`·`packingTemplateSchema`·`EXPENSE_CATEGORIES`, `LIMITS` 준비물 한도 — 모두 선택 칸(`.optional().catch(undefined)`), 공유 일정에는 안 들어가요. 경비는 지금 여행 단위 최신 우선 병합 | 앱도 같은 코드라 할 일 없음. 같이 편집 작업에서 경비를 항목별 병합으로 바꿀 예정 |
