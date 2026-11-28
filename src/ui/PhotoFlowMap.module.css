@@ -1,0 +1,181 @@
+/* 여행 흐름 지도 (PhotoFlowMap.tsx) — RouteMap과 같은 도식 언어: 바다 바탕, 점선 경로, 확대해도 같은 크기의 표식 */
+/* 크기 기본값은 :where()로 0 특이도 → 쓰는 곳의 className(높이)이 언제나 이겨요 (CSS 조각 불러오는 순서와 무관) */
+:where(.wrap) {
+  width: 100%;
+  height: 220px;
+}
+.wrap {
+  position: relative;
+  min-height: 0;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+  background: var(--map-sea);
+  touch-action: pan-y;
+  user-select: none;
+}
+.wrap:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.land {
+  fill: var(--map-land);
+}
+.line {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8px;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+.flight {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6px;
+  stroke-dasharray: 7 6;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.stops {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.stopItem {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  will-change: transform;
+}
+.thumb {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--glass-chip);
+  border-radius: 12px;
+  background: var(--glass-chip);
+  box-shadow: 0 2px 8px rgb(16 32 40 / 0.22);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform var(--dur-nav) var(--ease);
+}
+.thumb:hover {
+  transform: scale(1.06);
+}
+.thumb:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.thumbSelected {
+  border-color: var(--pink);
+  box-shadow: 0 0 0 2px var(--pink-ink);
+  transform: scale(1.1);
+  z-index: 1;
+}
+.thumbImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--map-land);
+}
+.thumbImg img,
+.thumbImg > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.num {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--solid-card);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.reset {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  right: 6px;
+  min-height: 28px;
+  padding: 3px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.reset:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.hint {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-on-photo);
+  color: var(--on-photo);
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.note {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  max-width: calc(100% - 12px);
+  margin: 0;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: var(--glass-chip);
+  color: var(--ink-2);
+  font-size: 11px;
+  pointer-events: none;
+}
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb {
+    transition: none;
+  }
+}

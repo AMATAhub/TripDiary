@@ -1,6 +1,6 @@
 import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { BookOpen, ChevronLeft, GitCompareArrows, ImagePlus, Layers, NotebookPen, Plus, Upload } from 'lucide-react';
+import { BookOpen, ChevronLeft, GitCompareArrows, ImagePlus, Layers, NotebookPen, Plus, Route, Upload } from 'lucide-react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { useAppState, useNow, usePhotos, usePreferences, useStore } from '@/data/hooks';
 import { type LocalDate, diffDays } from '@/domain/date';
@@ -14,6 +14,7 @@ import { DiaryShelf } from './DiaryShelf';
 import { DiaryMap } from './DiaryMap';
 import { FlightsCard } from './FlightsCard';
 import { PackingChecklist } from '@/features/packing/PackingChecklist';
+import { PhotoFlowHost, useOpenPhotoFlow } from '@/features/photoflow/PhotoFlowHost';
 import { PhotoRoute } from './PhotoRoute';
 import { ImportDialog } from './import/ImportDialog';
 import { PhotoConsentDialog } from './import/PhotoConsentDialog';
@@ -103,10 +104,15 @@ export default function DiaryPage() {
     );
   }
 
-  if (view === 'shelf') return <DiaryShelf trips={app.trips} now={now} />;
-
   const requested = params.get('trip');
   const found = requested ? app.trips.find((trip) => trip.id === requested) : undefined;
+
+  // 사진으로 흐름 채우기(?flow=photos)는 전체 화면이라 그동안 뒤의 다이어리는 그리지 않아요
+  // (저장하는 동안 뒤 화면이 반쯤 저장된 사진을 읽지 않게 — 저장이 끝나면 다이어리가 새로 열려요)
+  if (params.get('flow') === 'photos' && (!requested || found)) return <PhotoFlowHost trips={app.trips} now={now} />;
+
+  if (view === 'shelf') return <DiaryShelf trips={app.trips} now={now} />;
+
   const trip = found ?? defaultDiaryTrip(app.trips, now);
   if (!trip) return null;
   return (
@@ -124,6 +130,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
   const allPhotos = usePhotos();
   const actions = useDiaryActions(trip);
   const [params, setParams] = useSearchParams();
+  const openPhotoFlow = useOpenPhotoFlow();
 
   const today = tripToday(trip, now);
   const status = tripStatus(trip, now);
@@ -290,9 +297,15 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
             <Button icon={NotebookPen} onClick={focusNotes}>
               감상 쓰기
             </Button>
-            <Button variant="primary" icon={ImagePlus} onClick={requestImport} disabled={!!importFiles}>
+            {/* 사진 가져오기(한 장씩 연결 확인)는 그대로 두고, 주 행동은 사진으로 흐름 채우기예요 */}
+            <Button variant={phase === 'before' ? 'primary' : 'ghost'} icon={ImagePlus} onClick={requestImport} disabled={!!importFiles}>
               사진 가져오기
             </Button>
+            {phase !== 'before' ? (
+              <Button variant="primary" icon={Route} onClick={() => openPhotoFlow(trip.id)}>
+                사진으로 흐름 채우기
+              </Button>
+            ) : null}
           </>
         }
       />
@@ -308,7 +321,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
           - 다녀온 후: 하루 기록·사진 앨범 → (맨 아래) 비행기 예약 일정·준비물
           여행 경비는 단계마다 오른쪽 칸에 있어요 (다녀온 후에는 결산·분류별 비율 막대). */}
       {phase === 'before' ? prep : null}
-      {phase === 'during' ? <TodayPlanCard trip={trip} today={today} now={now} photos={tripPhotos} /> : null}
+      {phase === 'during' ? <TodayPlanCard trip={trip} today={today} now={now} photos={tripPhotos} onOrganizePhotos={() => openPhotoFlow(trip.id, today)} /> : null}
 
       {declined ? <Note>사진 없이도 방문 기록과 감상은 그대로 남길 수 있어요. 마음이 바뀌면 &lsquo;사진 가져오기&rsquo;를 다시 눌러 주세요.</Note> : null}
 

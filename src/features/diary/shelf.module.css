@@ -389,3 +389,36 @@
     transform: none;
   }
 }
+
+/* 책장 맨 위: 사진으로 여행 만들기 */
+.photoTrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.photoTripIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--pink-soft);
+  color: var(--pink-ink);
+}
+.photoTripText {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.photoTripTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.photoTripBody {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}

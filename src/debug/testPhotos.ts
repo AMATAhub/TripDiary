@@ -192,7 +192,11 @@ async function drawJpeg(index: number, label: string): Promise<Uint8Array> {
 
 /** 5장의 테스트 사진 File 객체를 만들어요. */
 export async function createTestPhotos(options: TestPhotoOptions): Promise<File[]> {
-  const specs = testPhotoSpecs(options);
+  return createPhotosFromSpecs(testPhotoSpecs(options));
+}
+
+/** 원하는 촬영 정보로 테스트 사진을 만들어요 (사진 흐름 E2E: 여러 곳·여러 날·새벽 사진). */
+export async function createPhotosFromSpecs(specs: readonly TestPhotoSpec[]): Promise<File[]> {
   const bytes: Uint8Array[] = [];
   for (const [index, spec] of specs.entries()) {
     if (spec.duplicateOf !== undefined && bytes[spec.duplicateOf]) {

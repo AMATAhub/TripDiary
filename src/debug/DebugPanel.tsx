@@ -10,7 +10,7 @@ import { selectHome } from '@/domain/trip';
 import { SCHEMA_VERSION, type Trip } from '@/domain/types';
 import { type Faults, getFaults, setFaults, subscribeFaults } from '@/debug/faults';
 import { getNow, isFakeNow, setFakeNow, subscribeClock } from '@/platform/clock';
-import { createTestPhotos } from './testPhotos';
+import { type TestPhotoSpec, createPhotosFromSpecs, createTestPhotos } from './testPhotos';
 import { toDatetimeLocal, wallClockToInstant } from './time';
 import styles from './debug.module.css';
 
@@ -88,8 +88,10 @@ export default function DebugPanel() {
         lng: options?.lng ?? destination?.lng,
       });
     };
+    api.testPhotosFrom = (specs: TestPhotoSpec[]) => createPhotosFromSpecs(specs);
     return () => {
       delete api.testPhotos;
+      delete api.testPhotosFrom;
       delete api.demoTrips;
     };
   }, [store]);

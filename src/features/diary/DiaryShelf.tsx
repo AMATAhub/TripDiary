@@ -1,12 +1,13 @@
 import { useDeferredValue, useId, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Camera, ChevronDown, Compass, ImagePlus, NotebookPen, PenLine, Plus, Search, X } from 'lucide-react';
+import { Camera, ChevronDown, Compass, ImagePlus, NotebookPen, PenLine, Plus, Route, Search, X } from 'lucide-react';
 import { usePhotos } from '@/data/hooks';
 import { formatDayNumber, formatRange } from '@/domain/date';
 import { planVsActual, planVsActualLabel, shelfCoverRef, tripDayNumber } from '@/domain/trip';
 import type { PhotoMeta, Trip } from '@/domain/types';
 import { Button, Card, Chip, Cover, EmptyState, Icon, IconButton, LinkButton, PageHeader, cx } from '@/ui';
 import { useTripActions } from '@/features/trips/actions';
+import { useOpenPhotoFlow } from '@/features/photoflow/PhotoFlowHost';
 import { SHELF_SEARCH_MIN, type ShelfEntry, buildDiaryShelf, filterShelf, shelfProgressText, shelfSize } from './model';
 import { ShelfMenu } from './ShelfMenu';
 import { BANNER_SIZES } from './TripBanner';
@@ -211,6 +212,27 @@ function StartCard({ hasTrips, hasUpcoming }: { hasTrips: boolean; hasUpcoming: 
   );
 }
 
+/** 책장 맨 위: 여행을 만들지 않고 사진부터 골라 기간·여행지·흐름을 제안받아요 */
+function PhotoTripCard() {
+  const openPhotoFlow = useOpenPhotoFlow();
+  return (
+    <Card className={styles.photoTrip} labelledBy="shelf-photo-trip">
+      <span className={styles.photoTripIcon} aria-hidden="true">
+        <Icon icon={Route} size={20} />
+      </span>
+      <div className={styles.photoTripText}>
+        <h2 className={styles.photoTripTitle} id="shelf-photo-trip">
+          사진으로 여행 만들기
+        </h2>
+        <p className={styles.photoTripBody}>사진의 촬영 시각·위치로 기간과 여행지, 다닌 흐름을 먼저 보여 드려요.</p>
+      </div>
+      <Button variant="primary" size="sm" icon={ImagePlus} onClick={() => openPhotoFlow()}>
+        사진 고르기
+      </Button>
+    </Card>
+  );
+}
+
 /** 책장 검색 (표지가 6개보다 많을 때만): 내 여행 검색과 같은 규칙 */
 function ShelfSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
@@ -267,6 +289,7 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
           ) : null
         }
       />
+      <PhotoTripCard />
       {searchable ? (
         <div className={styles.toolbar}>
           <ShelfSearch value={text} onChange={setText} />

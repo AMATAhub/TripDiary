@@ -1,16 +1,16 @@
-import { CalendarClock, MapPinned } from 'lucide-react';
+import { CalendarClock, ImagePlus, MapPinned } from 'lucide-react';
 import { formatDayNumber, formatMonthDay, formatTimeKo, weekdayKo, zonedNow } from '@/domain/date';
 import { isFramePlace, isFlightPlace } from '@/domain/dayPlan';
 import { placeById, scheduleForDate, tripDayNumber, visitedScheduleItems } from '@/domain/trip';
 import type { PhotoMeta, Trip } from '@/domain/types';
-import { Card, CardHead, Chip, LinkButton, cx } from '@/ui';
+import { Button, Card, CardHead, Chip, LinkButton, cx } from '@/ui';
 import styles from './diary.module.css';
 
 /**
  * 여행 중 다이어리 맨 위: 오늘 일정. 지금 시각 다음 일정에 "지금"을 붙이고, 다녀온 곳은 "다녀옴"으로 보여요
  * (홈 "오늘 일정"과 같은 규칙: 방문 기록·사진으로 판단).
  */
-export function TodayPlanCard({ trip, today, now, photos }: { trip: Trip; today: string; now: Date; photos: readonly PhotoMeta[] }) {
+export function TodayPlanCard({ trip, today, now, photos, onOrganizePhotos }: { trip: Trip; today: string; now: Date; photos: readonly PhotoMeta[]; onOrganizePhotos?: () => void }) {
   const items = scheduleForDate(trip, today);
   const visited = visitedScheduleItems(trip, today, photos);
   const nowTime = zonedNow(now, trip.timezone).time;
@@ -28,9 +28,16 @@ export function TodayPlanCard({ trip, today, now, photos }: { trip: Trip; today:
         title="오늘 일정"
         level={2}
         right={
-          <LinkButton to={`/plan?trip=${trip.id}&date=${today}`} size="sm" icon={MapPinned}>
-            일정 고치기
-          </LinkButton>
+          <div className={styles.todayPlanActions}>
+            {onOrganizePhotos ? (
+              <Button size="sm" icon={ImagePlus} onClick={onOrganizePhotos}>
+                오늘 사진 정리
+              </Button>
+            ) : null}
+            <LinkButton to={`/plan?trip=${trip.id}&date=${today}`} size="sm" icon={MapPinned}>
+              일정 고치기
+            </LinkButton>
+          </div>
         }
       />
       <p className={styles.todayPlanMeta}>
