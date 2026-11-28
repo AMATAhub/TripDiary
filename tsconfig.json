@@ -19,5 +19,5 @@
     "types": ["vite/client", "node", "google.maps"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "tests", "vite.config.ts", "playwright.config.ts", "playwright.cloud.config.ts"]
+  "include": ["src", "tests", "api", "vite.config.ts", "playwright.config.ts", "playwright.cloud.config.ts"]
 }

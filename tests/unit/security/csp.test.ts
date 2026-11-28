@@ -122,8 +122,9 @@ describe('Content-Security-Policy (vercel.json)', () => {
     const connect = sources('connect-src');
     expect(connect).toContain("'self'");
     const external = connect.filter((token) => /^(https?|wss?):/.test(token));
-    // aerodatabox: 항공편 조회(키가 있을 때, 버튼을 눌렀을 때만)
-    expect(external.sort()).toEqual(['https://*.supabase.co', 'https://nominatim.openstreetmap.org', 'wss://*.supabase.co', 'https://aerodatabox.p.rapidapi.com', ...GOOGLE_CONNECT].sort());
+    // 항공편 조회는 같은 출처 서버 함수(/api/flight)라 외부 주소가 필요 없어요(키는 서버에만)
+    expect(external.sort()).toEqual(['https://*.supabase.co', 'https://nominatim.openstreetmap.org', 'wss://*.supabase.co', ...GOOGLE_CONNECT].sort());
+    expect(connect.join(' ')).not.toContain('aerodatabox')
   });
 
   it('워커: self · blob: 만 — 외부 출처 없음', () => {

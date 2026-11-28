@@ -146,8 +146,9 @@ describe('하드코딩된 비밀값 없음', () => {
       if (match?.[1]) names.add(match[1]);
     }
     expect([...names].filter((name) => /SECRET|SERVICE|PRIVATE|PASSWORD/.test(name))).toEqual([]);
-    // VITE_GOOGLE_MAPS_API_KEY는 브라우저용 공개 키예요(구글 콘솔에서 사이트 주소·API로 제한해서 써요)
-    expect([...names].sort()).toEqual(['VITE_FLIGHT_API_KEY', 'VITE_GOOGLE_MAPS_API_KEY', 'VITE_GOOGLE_MAPS_MAP_ID', 'VITE_MAP_TILE_ATTRIBUTION', 'VITE_MAP_TILE_ATTRIBUTION_URL', 'VITE_MAP_TILE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_SUPABASE_URL', 'VITE_TRANSLATE_ENDPOINT']);
+    // VITE_GOOGLE_MAPS_API_KEY는 브라우저용 공개 키예요(구글 콘솔에서 사이트 주소·API로 제한해서 써요).
+    // 항공편 조회 키는 서버 전용 FLIGHT_API_KEY라 여기 없어요(앱은 VITE_FLIGHT_ENDPOINT 주소만 알아요).
+    expect([...names].sort()).toEqual(['VITE_FLIGHT_ENDPOINT', 'VITE_GOOGLE_MAPS_API_KEY', 'VITE_GOOGLE_MAPS_MAP_ID', 'VITE_MAP_TILE_ATTRIBUTION', 'VITE_MAP_TILE_ATTRIBUTION_URL', 'VITE_MAP_TILE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_SUPABASE_URL', 'VITE_TRANSLATE_ENDPOINT']);
   });
 
   it('로컬 환경 파일(.env, .env.local)이 저장소에 없어요', () => {
