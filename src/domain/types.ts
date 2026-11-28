@@ -243,6 +243,13 @@ export const tripSchema = z.object({
 }).refine((trip) => trip.startDate <= trip.endDate, { message: '돌아오는 날이 떠나는 날보다 빨라요', path: ['endDate'] });
 export type Trip = z.infer<typeof tripSchema>;
 
+/** 사진 촬영 순간의 근거 (photoFlow.ts의 TimeSource와 같아요, 확실한 순서) */
+export const PHOTO_TIME_SOURCES = ['exif-offset', 'gps-utc', 'place-timezone', 'assumed-trip-tz', 'none'] as const;
+/** `YYYY-MM-DDTHH:mm:ssZ` (실제로 있는 날짜·시각) */
+const isGpsUtc = (value: string) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:[0-5]\dZ$/.test(value) && isValidDate(value.slice(0, 10)) && isValidTime(value.slice(11, 16));
+/** 1900-01-01 ~ 3000-01-01 (epoch ms) */
+const PHOTO_INSTANT_RANGE = { min: -2_208_988_800_000, max: 32_503_680_000_000 } as const;
+
 export const photoMetaSchema = z.object({
   id: zId,
   tripId: zId,
@@ -270,6 +277,19 @@ export const photoMetaSchema = z.object({
   evidence: z.array(z.string().max(200)).max(5).optional(),
   /** JSON 백업처럼 사진 파일 없이 정보만 들어온 사진. 앨범에는 "파일 없음" 자리 표시가 나오고, 사진 백업(ZIP)을 가져오면 파일이 채워져요. */
   fileMissing: z.boolean().optional(),
+  // ── 사진 흐름 복원(2026-11 추가, 모두 선택). 형식이 틀리면 그 칸만 버려요(사진은 살려요). ──
+  /** EXIF GPS 위성 시각(UTC) `YYYY-MM-DDTHH:mm:ssZ` */
+  gpsUtc: z.string().max(20).refine(isGpsUtc).optional().catch(undefined),
+  /** EXIF Make·Model (기기별 시계 보정용) */
+  device: z.string().trim().min(1).max(60).optional().catch(undefined),
+  /** 정확한 촬영 순간(epoch ms). timeSource가 근거예요 */
+  instant: z.number().int().min(PHOTO_INSTANT_RANGE.min).max(PHOTO_INSTANT_RANGE.max).optional().catch(undefined),
+  /** 순간을 어디서 정했는지 (src/domain/photoFlow.ts TimeSource) */
+  timeSource: z.enum(PHOTO_TIME_SOURCES).optional().catch(undefined),
+  /** 촬영한 곳의 IANA 시간대 */
+  localTimezone: zTimeZone.optional().catch(undefined),
+  /** 사진 흐름에서 묶인 머문 곳 id */
+  stopId: zId.optional().catch(undefined),
   createdAt: zIso,
 });
 export type PhotoMeta = z.infer<typeof photoMetaSchema>;

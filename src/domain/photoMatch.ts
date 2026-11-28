@@ -29,6 +29,10 @@ export interface PhotoFacts {
   offset?: string;
   lat?: number;
   lng?: number;
+  /** GPSDateStamp + GPSTimeStamp: 위성 시각(UTC) `YYYY-MM-DDTHH:mm:ssZ`. 사진 흐름에서 offset이 없을 때 정확한 순간으로 써요. */
+  gpsUtc?: string;
+  /** EXIF Make + Model (예: `Apple iPhone 15`). 기기별 시계 보정 제안에 써요. 최대 60자. */
+  device?: string;
 }
 
 export type MatchTrip = Pick<Trip, 'startDate' | 'endDate' | 'timezone' | 'places' | 'schedule' | 'visits'>;
@@ -121,6 +125,50 @@ export function normalizeExifOffset(raw: unknown): string | undefined {
   const sign = minutes < 0 ? '-' : '+';
   const abs = Math.abs(minutes);
   return `${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`;
+}
+
+const GPS_DATE_RE = /^(\d{4})[:-](\d{2})[:-](\d{2})$/;
+const GPS_TIME_RE = /^(\d{1,2}):(\d{1,2}):(\d{1,2}(?:\.\d+)?)$/;
+const GPS_UTC_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
+
+/**
+ * EXIF GPSDateStamp(`2026:11:22`) + GPSTimeStamp(`[9, 41, 5]` 또는 `09:41:05`)를 `2026-11-22T09:41:05Z`로.
+ * 둘 중 하나라도 없거나 형식이 틀리면 undefined (초의 소수점은 버려요).
+ */
+export function normalizeGpsUtc(dateStamp: unknown, timeStamp: unknown): string | undefined {
+  if (typeof dateStamp !== 'string') return undefined;
+  const date = GPS_DATE_RE.exec(dateStamp.trim());
+  if (!date) return undefined;
+  let parts: unknown[] | undefined;
+  if (Array.isArray(timeStamp)) parts = timeStamp;
+  else if (typeof timeStamp === 'string') {
+    const match = GPS_TIME_RE.exec(timeStamp.trim());
+    parts = match ? match.slice(1).map(Number) : undefined;
+  }
+  if (!parts || parts.length !== 3 || !parts.every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0)) return undefined;
+  const [h, mi, s] = (parts as number[]).map((n) => Math.floor(n)) as [number, number, number];
+  if (h > 23 || mi > 59 || s > 59) return undefined;
+  const value = `${date[1]}-${date[2]}-${date[3]}T${pad2(h)}:${pad2(mi)}:${pad2(s)}Z`;
+  return isValidGpsUtc(value) ? value : undefined;
+}
+
+/** `YYYY-MM-DDTHH:mm:ssZ` 형식이고 실제로 있는 날짜·시각인지 */
+export function isValidGpsUtc(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const match = GPS_UTC_RE.exec(value);
+  if (!match) return false;
+  return !!parseWallClock(value.slice(0, 19));
+}
+
+/** EXIF Make·Model을 기기 이름 하나로 (`Canon` + `Canon EOS R6` → `Canon EOS R6`). 비어 있으면 undefined, 최대 60자. */
+export function normalizeDevice(make: unknown, model: unknown): string | undefined {
+  // eslint-disable-next-line no-control-regex
+  const clean = (value: unknown) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim() : '');
+  const brand = clean(make);
+  const name = clean(model);
+  const joined = !name ? brand : !brand || name.toLowerCase().startsWith(brand.toLowerCase()) ? name : `${brand} ${name}`;
+  const value = joined.slice(0, 60).trim();
+  return value || undefined;
 }
 
 interface WallClock {

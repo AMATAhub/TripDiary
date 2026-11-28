@@ -3,9 +3,13 @@
  * 촬영 시각은 시간대 변환 없이 벽시계 그대로, offset은 있을 때만 돌려줘요.
  * 파일 수정일·기기 위치는 절대 쓰지 않아요.
  */
-import { type PhotoFacts, normalizeExifDateTime, normalizeExifOffset } from '@/domain/photoMatch';
+import { type PhotoFacts, normalizeDevice, normalizeExifDateTime, normalizeExifOffset, normalizeGpsUtc } from '@/domain/photoMatch';
 
-const TAGS = ['DateTimeOriginal', 'OffsetTimeOriginal', 'CreateDate', 'OffsetTimeDigitized', 'GPSLatitude', 'GPSLatitudeRef', 'GPSLongitude', 'GPSLongitudeRef'];
+const TAGS = [
+  'DateTimeOriginal', 'OffsetTimeOriginal', 'CreateDate', 'OffsetTimeDigitized', 'GPSLatitude', 'GPSLatitudeRef', 'GPSLongitude', 'GPSLongitudeRef',
+  // 사진 흐름: GPS 위성 시각(UTC)과 기기 이름
+  'GPSDateStamp', 'GPSTimeStamp', 'Make', 'Model',
+];
 
 type ExifModule = typeof import('exifr');
 let loader: Promise<ExifModule> | null = null;
@@ -56,5 +60,9 @@ export async function readPhotoFacts(data: ArrayBuffer): Promise<PhotoFacts> {
     facts.lat = Math.round(lat * 1e6) / 1e6;
     facts.lng = Math.round(lng * 1e6) / 1e6;
   }
+  const gpsUtc = normalizeGpsUtc(raw.GPSDateStamp, raw.GPSTimeStamp);
+  if (gpsUtc) facts.gpsUtc = gpsUtc;
+  const device = normalizeDevice(raw.Make, raw.Model);
+  if (device) facts.device = device;
   return facts;
 }

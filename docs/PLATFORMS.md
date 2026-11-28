@@ -42,7 +42,7 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
-| 사진으로 여행 흐름 복원 (웹 1차) | `feat/photo-flow-web1` | `src/domain/types.ts`(`PhotoMeta`에 선택 칸 추가만: 정확한 순간·시각 근거·기기·GPS 시각·머문 곳 묶음), `src/domain/countries.ts`(읽기만) | 진행 중 (2026-11-28) |
+| 사진으로 여행 흐름 복원 (웹 1차) | `feat/photo-flow-web1` | `src/domain/types.ts`(`PhotoMeta`에 선택 칸 추가만: 정확한 순간·시각 근거·기기·GPS 시각·머문 곳 묶음), `src/platform/exif.ts`(`readPhotoFacts` 결과·`PhotoFacts`에 선택 칸 `gpsUtc`·`device` 추가만), `src/domain/countries.ts`(읽기만) | 진행 중 (2026-11-28) |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 

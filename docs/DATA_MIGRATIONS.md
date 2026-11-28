@@ -35,6 +35,12 @@
 | `Visit.scheduleItemId` | 없음 | id | "다녀왔어요"로 남긴 계획 항목. 같은 장소를 하루에 두 번 가도 맞는 줄에 붙어요 |
 | `PhotoMeta.note` | 없음 | ≤300자 | 사진 메모. 백업에 들어가고 공유본에는 들어가지 않아요 |
 | `PhotoMeta.evidence` | 없음 | 문장 ≤5개·200자 | 자동 연결 근거. 직접 연결하면 비워요 |
+| `PhotoMeta.gpsUtc` | 없음 | `YYYY-MM-DDTHH:mm:ssZ`(실제 날짜·시각), ≤20자. 틀리면 이 칸만 버려요(`.catch`) | EXIF GPSDateStamp+GPSTimeStamp 위성 시각(UTC). 사진 흐름에서 offset이 없을 때 정확한 순간으로 써요(2026-11, 사진 흐름) |
+| `PhotoMeta.device` | 없음 | 1~60자(앞뒤 공백 제거). 틀리면 이 칸만 버려요 | EXIF Make·Model. 기기별 시계 어긋남 제안에 써요 |
+| `PhotoMeta.instant` | 없음 | 정수 epoch ms, 1900~3000년. 틀리면 이 칸만 버려요 | 정확한 촬영 순간. 근거는 `timeSource`. 다시 계산할 수 있는 값이라 지워져도 잃는 것은 없어요 |
+| `PhotoMeta.timeSource` | 없음 | `exif-offset`·`gps-utc`·`place-timezone`·`assumed-trip-tz`·`none`(`PHOTO_TIME_SOURCES`, `photoFlow.ts` `TimeSource`와 컴파일 때 같은지 확인). 다른 값이면 이 칸만 버려요 | 순간을 어디서 정했는지 (확실한 순서) |
+| `PhotoMeta.localTimezone` | 없음 | IANA 시간대. 틀리면 이 칸만 버려요 | 찍은 곳의 시간대 (여러 시간대 여행에서 현지 날짜·시각을 보여 줄 때) |
+| `PhotoMeta.stopId` | 없음 | id(1~80자). 틀리면 이 칸만 버려요 | 사진 흐름에서 묶인 머문 곳 id(`stop-<첫 사진 id>`). 흐름을 다시 만들면 바뀔 수 있어요 |
 | `Preferences.photoMatch` | `{distanceM:150, minutes:90}` | 정수 10~2000m·1~720분. 숫자로 못 읽으면(NaN·null·빈 문자열) 기본값, 범위 밖이면 범위 안으로. 통째로 틀리면 기본값 | 사진 연결 기준 |
 | `Preferences.homeLayout` | 없음(= 기본 배치) | `{version, desktop[{id, visible, size: S·M·L}], mobile[{id, visible}]}`, 목록마다 ≤40개. 틀린 항목은 버리고, 통째로 틀리면 이 값만 버려요(다른 설정은 살아요). 모르는 id는 버리고 빠진 카드는 끝에 보이게 붙여요. 기본 배치와 같으면 저장하지 않아요(`undefined`) | 홈 편집 배치(이 기기, 5회차). 슬라이드쇼 속도·자동 재생·맞춤·고른 여행은 스키마가 아니라 localStorage `ttotteona:home-photos:v1`에 둬요 |
 | `Preferences.displayFont` | 없음(= `gamja`) | `gamja`·`jua`·`body`. 다른 값이면 이 값만 버려요(`undefined`, 다른 설정은 살아요) | 이름 서체(5회차, 이 기기). 첫 화면 깜빡임을 막으려고 localStorage `ttotteona:display-font`에도 같이 두고 `boot.ts`가 그리기 전에 읽어요 |
