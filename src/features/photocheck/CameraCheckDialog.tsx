@@ -26,7 +26,7 @@ export const CAMERA_CHECK_LEAD: Record<CameraCheckBranch, string> = {
   'location-only': '위치는 기록되지만 촬영 시각이 없어요. 편집하거나 내보내는 중에 빠졌을 수 있어요.',
 };
 
-const TIME_ONLY_HINT = '카메라 위치를 켰는데도 같다면, 고르는 과정에서 위치가 빠졌을 수 있어요. 파일 앱에서 원본을 골라 다시 해 보세요.';
+const TIME_ONLY_HINT = "사진 고르는 창이 위치를 빼고 넘겼을 수 있어요. 아래 '위치가 빠지지 않게 고르려면'을 보고 다시 골라 보세요. 그래도 같으면 카메라의 위치 기록을 켜 주세요.";
 const MULTIPLE_NOTICE = '여러 장을 고르셔서 첫 번째 사진만 확인했어요.';
 const NOT_SAVED = '확인한 사진은 저장하지 않았어요.';
 

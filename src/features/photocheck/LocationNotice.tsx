@@ -30,7 +30,7 @@ export function noticeHeadline(summary: Pick<LocationSummary, 'total' | 'missing
 export function noticeCauses(summary: Pick<LocationSummary, 'none' | 'timeOnly'>): string[] {
   const causes = [
     { count: summary.none, text: `촬영 정보가 아예 없는 사진 ${summary.none}장: 메신저로 받았거나 화면 캡처·내려받은 사진일 수 있어요.` },
-    { count: summary.timeOnly, text: `시각만 있고 위치가 없는 사진 ${summary.timeOnly}장: 카메라의 위치 기록이 꺼져 있었거나, 고르거나 공유하는 중에 위치가 빠졌을 수 있어요.` },
+    { count: summary.timeOnly, text: `시각만 있고 위치가 없는 사진 ${summary.timeOnly}장: 휴대폰의 사진 고르는 창이 위치를 빼고 넘겼을 수 있어요. 카메라의 위치 기록이 꺼져 있었을 수도 있어요.` },
   ];
   return causes
     .filter((cause) => cause.count > 0)

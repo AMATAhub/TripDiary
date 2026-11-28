@@ -121,7 +121,7 @@ test.describe('카메라 확인하기', () => {
     await expect(lines).toContainText('촬영 시각: 기록돼요');
     await expect(lines).toContainText('위치: 이 사진에는 없어요');
     await expect(dialog).toContainText('다음 여행부터 위치를 남기려면');
-    await expect(dialog).toContainText('카메라 위치를 켰는데도 같다면');
+    await expect(dialog).toContainText('사진 고르는 창이 위치를 빼고 넘겼을 수 있어요');
     // 다시 해 보기 → 위치 있는 사진으로 결과가 바뀌어요
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), dialog.getByRole('button', { name: '다른 사진으로 다시 해 보기' }).click()]);
     await chooser.setFiles([withGps]);

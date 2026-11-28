@@ -240,7 +240,7 @@ describe('AC-PL-11 결과 4갈래', () => {
     expect(element.textContent).toContain('촬영 시각: 기록돼요 (11월 28일 오전 9:05)');
     expect(element.textContent).toContain('위치: 이 사진에는 없어요');
     expect(within(element).getByText(HOW_TO_SUMMARY)).toBeTruthy();
-    expect(element.textContent).toContain('카메라 위치를 켰는데도 같다면, 고르는 과정에서 위치가 빠졌을 수 있어요. 파일 앱에서 원본을 골라 다시 해 보세요.');
+    expect(element.textContent).toContain("사진 고르는 창이 위치를 빼고 넘겼을 수 있어요. 아래 '위치가 빠지지 않게 고르려면'을 보고 다시 골라 보세요. 그래도 같으면 카메라의 위치 기록을 켜 주세요.");
   });
 
   it('없음: 둘 다 "이 사진에는 없어요" + 방법 안내', async () => {
@@ -254,7 +254,7 @@ describe('AC-PL-11 결과 4갈래', () => {
     expect(within(element).getByText(HOW_TO_SUMMARY)).toBeTruthy();
     // 기기가 Apple이면 아이폰 방법이 먼저예요
     expect(within(element).getAllByRole('term').map((term) => term.textContent)).toEqual(['아이폰', '안드로이드']);
-    expect(element.textContent).not.toContain('카메라 위치를 켰는데도 같다면');
+    expect(element.textContent).not.toContain('사진 고르는 창이 위치를 빼고 넘겼을 수 있어요');
   });
 
   it('위치만: 시각 없음 줄, 방법 안내 없음', async () => {

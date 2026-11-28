@@ -15,7 +15,7 @@ import {
   shouldShowLocationNotice,
   summarizeLocations,
 } from '@/features/photocheck/locationSummary';
-import { HOW_TO_STEPS, HOW_TO_SUMMARY, HowToLocation, LOCATION_TIPS, TIPS_SUMMARY } from '@/features/photocheck/HowToLocation';
+import { HOW_TO_STEPS, HOW_TO_SUMMARY, HowToLocation, LOCATION_TIPS, PICKER_TIPS, TIPS_SUMMARY } from '@/features/photocheck/HowToLocation';
 import type { FlowItem } from '@/features/photoflow/useFlowSession';
 import type { ImportItem } from '@/features/diary/import/importModel';
 
@@ -198,7 +198,7 @@ describe('HowToLocation (AC-PL-8)', () => {
     return Array.from(document.querySelectorAll('dt'), (node) => node.textContent ?? '');
   }
 
-  it('아이폰 경로, 제조사 차이를 말하는 안드로이드 문구, 팁 3개를 접어서 보여요', () => {
+  it('아이폰 경로, 제조사 차이를 말하는 안드로이드 문구, 고르는 창 팁(기기별 2개 + 공통 2개)을 접어서 보여요', () => {
     const { container } = render(createElement(HowToLocation));
     const folds = container.querySelectorAll('details');
     expect(folds).toHaveLength(2);
@@ -206,9 +206,24 @@ describe('HowToLocation (AC-PL-8)', () => {
     expect(screen.getByText(TIPS_SUMMARY)).toBeTruthy();
     expect(screen.getByText("설정 › 개인정보 보호 및 보안 › 위치 서비스 › 카메라에서 '앱을 사용하는 동안'을 골라 주세요.")).toBeTruthy();
     expect(screen.getByText(/제조사와 기종마다 이름과 자리가 조금 달라요\.$/)).toBeTruthy();
-    expect(container.querySelectorAll('li')).toHaveLength(3);
-    expect(LOCATION_TIPS).toHaveLength(3);
-    for (const tip of LOCATION_TIPS) expect(screen.getByText(tip)).toBeTruthy();
+    expect(container.querySelectorAll('li')).toHaveLength(4);
+    expect(LOCATION_TIPS).toHaveLength(2);
+    for (const tip of [...LOCATION_TIPS, PICKER_TIPS.iphone, PICKER_TIPS.android]) expect(screen.getByText(tip)).toBeTruthy();
+    // 안드로이드 사진 선택 창은 위치를 지우고 넘길 수 있어요 → 파일에서 고르는 법, 아이폰은 고르는 창의 '옵션' › '위치'
+    expect(PICKER_TIPS.android).toContain('사진 선택 창은 위치를 지우고 넘길 수 있어요');
+    expect(PICKER_TIPS.iphone).toContain("'옵션'에서 '위치'를 켜고");
+  });
+
+  it('고르는 창 팁도 기기 순서를 따라요 (Apple이면 아이폰 먼저, 아니면 안드로이드 먼저)', () => {
+    const first = (device?: string) => {
+      const { container, unmount } = render(createElement(HowToLocation, { device }));
+      const text = container.querySelectorAll('details')[1]?.querySelector('li')?.textContent;
+      unmount();
+      return text;
+    };
+    expect(first('Apple iPhone 15')).toBe(PICKER_TIPS.iphone);
+    expect(first('samsung SM-S921N')).toBe(PICKER_TIPS.android);
+    expect(first(undefined)).toBe(PICKER_TIPS.android);
   });
 
   it('기기 이름이 Apple이면 아이폰 먼저, 아니거나 없으면 안드로이드 먼저', () => {
