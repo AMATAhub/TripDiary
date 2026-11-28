@@ -98,6 +98,9 @@ test.describe('사진으로 흐름 채우기', () => {
     await expect(day1).toContainText(/약 [\d.]+ km · .+분 · 걸어서\(추정\)/);
     await expect(day1).toContainText('숙소(추정)');
     await expect(day1).toContainText('위치 없는 사진 1장');
+    // 10장 중 1장만 위치가 없으면 막지 않는 안내는 나오지 않고 기존 칩만 보여요 (AC-PL-16)
+    await expect(flow.getByText('위치 없음 1', { exact: true })).toBeVisible();
+    await expect(flow.getByRole('region', { name: /위치 정보가 없어요/ })).toHaveCount(0);
     await expect(day1.getByText('계획대로').first()).toBeVisible();
     // 신뢰도 칩을 누르면 근거
     const badge = day1.getByRole('button', { name: /^신뢰도: 위치·시각 확실/ }).first();
@@ -160,6 +163,70 @@ test.describe('사진으로 흐름 채우기', () => {
     await toast.getByRole('button', { name: '되돌리기' }).click();
     await expect.poll(async () => (await tripPhotos(page, 'demo-kyoto')).length).toBe(0);
     await flushStore(page);
+  });
+
+  test('위치 없는 사진이 대부분이면 요약 아래에 안내가 나오고, 닫기로 숨겨도 흐름은 그대로 저장돼요', async ({ page }) => {
+    await openWith(page, 4);
+    const { start, next } = await kyotoDays(page);
+    const files = await makePhotos(
+      page,
+      kyotoSpecs(start, next).map(([name, takenAt, offset]): Spec => [name, takenAt, offset]),
+    );
+    await page.goto('/diary?trip=demo-kyoto&debug=1');
+    await debugReady(page);
+    await page.getByRole('main').getByRole('button', { name: '사진으로 흐름 채우기' }).click();
+    await expect(flowScreen(page).getByRole('heading', { level: 2, name: '사진으로 흐름 채우기' })).toBeFocused();
+    await pickInFlow(page, files);
+    const flow = flowScreen(page);
+    const notice = flow.getByRole('region', { name: '고른 사진 10장 모두 위치 정보가 없어요.' });
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('시각만 있고 위치가 없는 사진 10장');
+    await expect(notice).toContainText('흐름은 있는 정보로 계속 만들어요.');
+    await expect(notice).toContainText('다음 여행부터 위치를 남기려면');
+    // 요약 칩 아래에 있어요
+    const chip = flow.getByText('위치 없음 10', { exact: true });
+    await expect(chip).toBeVisible();
+    expect((await chip.boundingBox())!.y).toBeLessThan((await notice.boundingBox())!.y);
+    // 안내가 있어도 다음 단계 버튼은 막히지 않아요. 닫기는 이 화면에서만 숨겨요
+    const reviewButton = flow.getByRole('button', { name: /^확인할 것 \d+개 보기$/ });
+    await expect(reviewButton).toBeEnabled();
+    await notice.getByRole('button', { name: '위치 안내 닫기' }).click();
+    await expect(notice).toHaveCount(0);
+    await expect(chip).toBeVisible();
+    await expect(reviewButton).toBeEnabled();
+    await reviewButton.click();
+    await expect(flow.getByRole('heading', { level: 2, name: '애매한 것만 확인해요' })).toBeFocused();
+    const review = flow.getByRole('list', { name: '확인할 것' });
+    for (const label of ['전날로', '맞아요']) if (await review.getByRole('button', { name: label }).count()) await review.getByRole('button', { name: label }).first().click();
+    await flow.getByRole('button', { name: '사진 10장 저장' }).click();
+    await expect(flowScreen(page)).toHaveCount(0, { timeout: 20_000 });
+    await expect.poll(async () => (await tripPhotos(page, 'demo-kyoto')).length).toBe(10);
+    await flushStore(page);
+  });
+
+  test('기존 사진 가져오기 검토 단계에서도 위치 없는 사진이 대부분이면 같은 안내가 나오고 닫을 수 있어요', async ({ page }) => {
+    await openWith(page, 4);
+    const { start, next } = await kyotoDays(page);
+    const files = await makePhotos(
+      page,
+      kyotoSpecs(start, next)
+        .slice(0, 4)
+        .map(([name, takenAt, offset]): Spec => [name, takenAt, offset]),
+    );
+    await page.goto('/diary?trip=demo-kyoto&debug=1');
+    await debugReady(page);
+    await page.getByRole('main').getByRole('button', { name: '사진 가져오기' }).first().click();
+    const consent = page.getByRole('dialog').filter({ hasText: '여행 사진을 골라 볼까요?' });
+    await expect(consent).toBeVisible();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), consent.getByRole('button', { name: '사진 고르기' }).click()]);
+    await chooser.setFiles(files);
+    const dialog = page.getByRole('dialog', { name: '사진 가져오기' });
+    const notice = dialog.getByRole('region', { name: '고른 사진 4장 모두 위치 정보가 없어요.' });
+    await expect(notice).toBeVisible({ timeout: 20_000 });
+    await expect(notice).toContainText('사진은 그대로 가져올 수 있어요.');
+    await notice.getByRole('button', { name: '위치 안내 닫기' }).click();
+    await expect(notice).toHaveCount(0);
+    await expect(dialog.getByRole('group', { name: '결과 요약' }).or(dialog.getByLabel('결과 요약'))).toBeVisible();
   });
 
   test('Esc는 정리한 흐름을 버릴지 묻고, 닫으면 다이어리로 돌아가요', async ({ page }) => {
