@@ -20,6 +20,25 @@
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
+.steps p {
+  margin: 0;
+}
+
+/* 늘 그려 두는 알림 구역. 비어 있으면(설명 단계) 앞의 간격을 없애요 */
+.status {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.status:empty {
+  margin-top: -10px;
+}
+
+/* 읽는 중인 '다시 해 보기' (aria-disabled라 :disabled 모양이 붙지 않아요) */
+.waiting {
+  opacity: 0.5;
+}
 
 .lead {
   margin: 0;

@@ -3,7 +3,7 @@
  *
  * 설명(=동의) → 사진 고르기(기존 `photoPlatform.pick`) → 이 기기 안에서 읽기(`photoPlatform.analyse`) → 결과.
  * 아무것도 저장하지 않아요: store·권한 상태를 쓰지 않고, 사진을 올리지 않고, 지금 위치를 묻지 않아요.
- * 미리보기 그림도 만들지 않아서 남는 object URL이 없어요.
+ * 미리보기를 화면에 쓰지 않아 남는 주소(object URL)가 없어요.
  */
 import { useEffect, useRef, useState } from 'react';
 import { CircleCheck, CircleX, ImagePlus } from 'lucide-react';
@@ -134,8 +134,12 @@ export function CameraCheckDialog({ open, onClose }: CameraCheckDialogProps) {
     setStep(next);
   };
 
-  const pick = () => void pickAndCheck();
   const checking = step.kind === 'checking';
+  // 읽는 중에는 아무 일도 하지 않아요. disabled 대신 aria-disabled라서 파일 선택 창이 닫힌 뒤에도 포커스가 버튼에 남아요
+  const pick = () => {
+    if (checking) return;
+    void pickAndCheck();
+  };
 
   const actions =
     step.kind === 'explain' ? (
@@ -152,7 +156,7 @@ export function CameraCheckDialog({ open, onClose }: CameraCheckDialogProps) {
         <Button variant="quiet" onClick={onClose}>
           닫기
         </Button>
-        <Button variant="primary" icon={ImagePlus} onClick={pick} disabled={checking}>
+        <Button variant="primary" icon={ImagePlus} onClick={pick} aria-disabled={checking} className={checking ? styles.waiting : undefined}>
           다른 사진으로 다시 해 보기
         </Button>
       </>
@@ -163,23 +167,23 @@ export function CameraCheckDialog({ open, onClose }: CameraCheckDialogProps) {
       <div className={styles.body}>
         {step.kind === 'explain' ? (
           <>
-            <ol className={styles.steps}>
-              <li>① 평소 쓰는 카메라 앱으로 아무거나 한 장 찍어 주세요.</li>
-              <li>{"② '방금 찍은 사진 고르기'로 그 사진을 골라 주세요."}</li>
-            </ol>
-            <p className={styles.hint}>고른 1장만 이 기기 안에서 열어 촬영 시각과 위치(GPS)가 들어 있는지만 봐요. 사진은 저장하지 않고 서버로 보내지 않아요. 지금 위치는 묻지 않아요.</p>
-            {pickError ? <Note tone="warn">사진 선택 창을 열지 못했어요. 잠시 뒤에 다시 눌러 주세요.</Note> : null}
+            <div className={styles.steps}>
+              <p>① 평소 쓰는 카메라 앱으로 아무거나 한 장 찍어 주세요.</p>
+              <p>{"② '방금 찍은 사진 고르기'로 그 사진을 골라 주세요."}</p>
+            </div>
+            <p className={styles.hint}>고른 1장만 이 기기 안에서 열어 촬영 시각·위치(GPS)·기기 이름이 들어 있는지만 봐요. 사진은 저장하지 않고 서버로 보내지 않아요. 지금 위치는 묻지 않아요.</p>
           </>
-        ) : (
-          <div className={styles.body} aria-live="polite">
-            {step.kind === 'checking' ? <p className={styles.hint}>사진을 읽고 있어요…</p> : null}
-            {step.kind === 'failed' ? <Note tone="warn">{step.message}</Note> : null}
-            {step.kind === 'result' ? <CheckResult facts={step.facts} /> : null}
-            {step.kind !== 'checking' && step.multiple ? <p className={styles.hint}>{MULTIPLE_NOTICE}</p> : null}
-            {step.kind !== 'checking' ? <p className={styles.saved}>{NOT_SAVED}</p> : null}
-            {pickError ? <Note tone="warn">사진 선택 창을 열지 못했어요. 잠시 뒤에 다시 눌러 주세요.</Note> : null}
-          </div>
-        )}
+        ) : null}
+        {/* 늘 그려 두는 알림 구역: 한 줄 머리말·상태만 넣어요 (자세한 줄과 방법 안내는 밖에 둬요) */}
+        <div className={styles.status} aria-live="polite">
+          {step.kind === 'checking' ? <p className={styles.hint}>사진을 읽고 있어요…</p> : null}
+          {step.kind === 'failed' ? <Note tone="warn">{step.message}</Note> : null}
+          {step.kind === 'result' ? <p className={styles.lead}>{CAMERA_CHECK_LEAD[cameraCheckBranch(step.facts)]}</p> : null}
+          {pickError ? <Note tone="warn">사진 선택 창을 열지 못했어요. 잠시 뒤에 다시 눌러 주세요.</Note> : null}
+        </div>
+        {step.kind === 'result' ? <CheckResult facts={step.facts} /> : null}
+        {step.kind !== 'explain' && step.kind !== 'checking' && step.multiple ? <p className={styles.hint}>{MULTIPLE_NOTICE}</p> : null}
+        {step.kind !== 'explain' && step.kind !== 'checking' ? <p className={styles.saved}>{NOT_SAVED}</p> : null}
       </div>
     </Dialog>
   );
@@ -191,7 +195,6 @@ function CheckResult({ facts }: { facts: PhotoFacts }) {
   const location = hasLocation(facts);
   return (
     <>
-      <p className={styles.lead}>{CAMERA_CHECK_LEAD[branch]}</p>
       <ul className={styles.lines} aria-label="이 사진에 남은 정보">
         <ResultLine ok={time} label="촬영 시각" detail={time ? formatTakenAt(facts.takenAt) : null} />
         <ResultLine ok={location} label="위치" />

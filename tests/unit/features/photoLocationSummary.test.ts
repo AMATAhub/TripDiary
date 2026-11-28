@@ -231,12 +231,14 @@ describe('HowToLocation (AC-PL-8)', () => {
     expect(isAppleDevice(undefined)).toBe(false);
   });
 
-  it('링크가 없고, OS 설정 바로가기(app-settings:, intent:, prefs:)를 쓰지 않아요', () => {
+  it('링크가 없고, OS 설정 바로가기(app-settings:, intent:, prefs:)와 geolocation을 쓰지 않아요', () => {
     const { container } = render(createElement(HowToLocation, { device: 'Apple iPhone 15' }));
     expect(container.querySelectorAll('a, [href]')).toHaveLength(0);
     const dir = join(process.cwd(), 'src', 'features', 'photocheck');
     const sources = readdirSync(dir).map((name) => readFileSync(join(dir, name), 'utf8'));
     expect(sources.length).toBeGreaterThan(0);
     for (const source of sources) expect(source).not.toMatch(/app-settings:|intent:|prefs:/i);
+    // AC-PL-14: 이 폴더는 지금 위치를 묻지 않아요
+    for (const source of sources) expect(source).not.toMatch(/geolocation/);
   });
 });

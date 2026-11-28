@@ -10,7 +10,7 @@ import { StoreProvider } from '@/data/hooks';
 import { MemoryRepository } from '@/data/memoryRepository';
 import { AppStore } from '@/data/store';
 import type { PhotoFacts } from '@/domain/photoMatch';
-import { CAMERA_CHECK_LEAD, CAMERA_CHECK_TITLE, cameraCheckBranch, formatTakenAt } from '@/features/photocheck/CameraCheckDialog';
+import { CAMERA_CHECK_LEAD, CAMERA_CHECK_TITLE, CameraCheckDialog, cameraCheckBranch, formatTakenAt } from '@/features/photocheck/CameraCheckDialog';
 import { CAMERA_CHECK_ROW, CameraCheckButton, CameraCheckEntry } from '@/features/photocheck/CameraCheckEntry';
 import { HOW_TO_SUMMARY } from '@/features/photocheck/HowToLocation';
 import { setFakeNow } from '@/platform/clock';
@@ -189,7 +189,7 @@ describe('AC-PL-10 동의 거절', () => {
     const element = await openFromButton();
     expect(element.textContent).toContain('① 평소 쓰는 카메라 앱으로 아무거나 한 장 찍어 주세요.');
     expect(element.textContent).toContain("② '방금 찍은 사진 고르기'로 그 사진을 골라 주세요.");
-    expect(element.textContent).toContain('고른 1장만 이 기기 안에서 열어 촬영 시각과 위치(GPS)가 들어 있는지만 봐요. 사진은 저장하지 않고 서버로 보내지 않아요. 지금 위치는 묻지 않아요.');
+    expect(element.textContent).toContain('고른 1장만 이 기기 안에서 열어 촬영 시각·위치(GPS)·기기 이름이 들어 있는지만 봐요. 사진은 저장하지 않고 서버로 보내지 않아요. 지금 위치는 묻지 않아요.');
   });
 });
 
@@ -312,7 +312,7 @@ describe('AC-PL-12 실패·여러 장·취소', () => {
 });
 
 describe('AC-PL-13 저장 없음 · AC-PL-14 위치 안 물음', () => {
-  it('설정에서 4갈래와 실패를 모두 거쳐도 store·네트워크·object URL·위치 그대로', async () => {
+  it('설정에서 4갈래와 실패를 모두 거쳐도 store·네트워크·위치 그대로, 대화상자는 object URL을 만들지 않아요', async () => {
     render(wrap(<PermissionsTab />, '/settings?tab=permissions'));
     // 권한 탭은 들어올 때 브라우저 상태를 읽어 기록해요. 그게 끝난 뒤를 기준으로 봐요
     await act(async () => undefined);
@@ -344,7 +344,7 @@ describe('AC-PL-13 저장 없음 · AC-PL-14 위치 안 물음', () => {
     expect(store.getState().save).toBe('idle');
     // 사진 바이트를 보내는 요청 0 (어떤 요청도 없어요)
     expect(fetchSpy).not.toHaveBeenCalled();
-    // 미리보기 그림을 만들지 않아요 → 남는 object URL 0
+    // 대화상자 코드는 object URL을 만들지 않아요 (플랫폼 안의 썸네일은 가짜 analyse라 여기서 보지 않아요)
     expect(createUrl).not.toHaveBeenCalled();
     // 지금 위치를 묻지 않아요
     expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
@@ -365,8 +365,38 @@ describe('AC-PL-13 저장 없음 · AC-PL-14 위치 안 물음', () => {
     expect(geolocation.watchPosition).not.toHaveBeenCalled();
   });
 
-  it('읽는 중에 닫으면 늦게 온 결과는 버려요', async () => {
+  it('읽는 중에는 다시 해 보기가 aria-disabled이고 눌러도 아무 일도 없어요 (포커스는 버튼에 남아요)', async () => {
     await openFromButton();
+    const file = photoFile();
+    let resolve: (value: AnalyseResult) => void = () => undefined;
+    fake.pick.mockResolvedValueOnce([file]);
+    fake.analyse.mockReturnValueOnce(new Promise<AnalyseResult>((done) => (resolve = done)));
+    const primary = within(dialog()).getByRole('button', { name: '방금 찍은 사진 고르기' });
+    primary.focus();
+    fireEvent.click(primary);
+    await act(async () => undefined);
+    expect(within(dialog()).getByText('사진을 읽고 있어요…')).toBeTruthy();
+    const retry = within(dialog()).getByRole('button', { name: '다른 사진으로 다시 해 보기' });
+    expect(retry.getAttribute('aria-disabled')).toBe('true');
+    expect(retry.hasAttribute('disabled')).toBe(false);
+    // 같은 버튼이라 포커스가 body로 빠지지 않아요
+    expect(document.activeElement).toBe(retry);
+    fireEvent.click(retry);
+    await act(async () => undefined);
+    expect(fake.pick).toHaveBeenCalledTimes(1);
+    await act(async () => resolve(analysed(file, {})));
+    expect(within(dialog()).getByText(CAMERA_CHECK_LEAD.none)).toBeTruthy();
+    expect(within(dialog()).getByRole('button', { name: '다른 사진으로 다시 해 보기' }).getAttribute('aria-disabled')).toBe('false');
+  });
+});
+
+describe('닫았다 다시 열기 (open=false 되돌리기)', () => {
+  function Harness({ open }: { open: boolean }) {
+    return <CameraCheckDialog open={open} onClose={() => undefined} />;
+  }
+
+  it('읽는 중에 닫았다 다시 열면 늦게 온 결과는 버리고 설명 단계예요', async () => {
+    const { rerender } = render(wrap(<Harness open />));
     const file = photoFile();
     let resolve: (value: AnalyseResult) => void = () => undefined;
     fake.pick.mockResolvedValueOnce([file]);
@@ -374,9 +404,55 @@ describe('AC-PL-13 저장 없음 · AC-PL-14 위치 안 물음', () => {
     fireEvent.click(within(dialog()).getByRole('button', { name: '방금 찍은 사진 고르기' }));
     await act(async () => undefined);
     expect(within(dialog()).getByText('사진을 읽고 있어요…')).toBeTruthy();
-    expect(within(dialog()).getByRole('button', { name: '다른 사진으로 다시 해 보기' }).hasAttribute('disabled')).toBe(true);
-    fireEvent.click(within(dialog()).getByRole('button', { name: '닫기' }));
-    await act(async () => resolve(analysed(file, {})));
+    rerender(wrap(<Harness open={false} />));
     expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(wrap(<Harness open />));
+    expect(within(dialog()).getByRole('button', { name: '방금 찍은 사진 고르기' })).toBeTruthy();
+    await act(async () => resolve(analysed(file, { takenAt: '2026-11-28T15:12:00', lat: 1, lng: 2 })));
+    // 늦게 온 결과는 보이지 않고 설명 단계 그대로예요
+    expect(within(dialog()).queryByText(CAMERA_CHECK_LEAD.both)).toBeNull();
+    expect(within(dialog()).queryByRole('list', { name: '이 사진에 남은 정보' })).toBeNull();
+    expect(within(dialog()).getByRole('button', { name: '방금 찍은 사진 고르기' })).toBeTruthy();
+    expect(within(dialog()).getByRole('button', { name: '지금은 안 할래요' })).toBeTruthy();
+    // 다시 열린 뒤에는 새로 고를 수 있어요 (읽는 중 표시가 풀려 있어요)
+    const next = photoFile('next.jpg');
+    await pickWith([next], [analysed(next, { takenAt: '2026-11-28T15:12:00' })]);
+    expect(fake.pick).toHaveBeenCalledTimes(2);
+    expect(within(dialog()).getByText(CAMERA_CHECK_LEAD['time-only'])).toBeTruthy();
+  });
+
+  it('고르는 중에 닫았다 다시 열면 늦게 고른 사진은 읽지 않아요', async () => {
+    const { rerender } = render(wrap(<Harness open />));
+    let resolvePick: (value: File[]) => void = () => undefined;
+    fake.pick.mockReturnValueOnce(new Promise<File[]>((done) => (resolvePick = done)));
+    fireEvent.click(within(dialog()).getByRole('button', { name: '방금 찍은 사진 고르기' }));
+    await act(async () => undefined);
+    rerender(wrap(<Harness open={false} />));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(wrap(<Harness open />));
+    await act(async () => resolvePick([photoFile()]));
+    expect(fake.analyse).not.toHaveBeenCalled();
+    expect(within(dialog()).queryByText('사진을 읽고 있어요…')).toBeNull();
+    expect(within(dialog()).getByRole('button', { name: '방금 찍은 사진 고르기' })).toBeTruthy();
+    // 다시 고르면 새로 시작해요
+    const next = photoFile('next.jpg');
+    await pickWith([next], [analysed(next, { lat: 1, lng: 2 })]);
+    expect(fake.pick).toHaveBeenCalledTimes(2);
+    expect(fake.analyse).toHaveBeenCalledTimes(1);
+    expect(within(dialog()).getByText(CAMERA_CHECK_LEAD['location-only'])).toBeTruthy();
+  });
+
+  it('알림 구역은 늘 있고 머리말·상태 한 줄만 담아요', async () => {
+    render(wrap(<Harness open />));
+    const live = () => dialog().querySelector('[aria-live="polite"]') as HTMLElement;
+    expect(live()).not.toBeNull();
+    expect(live().textContent).toBe('');
+    const file = photoFile();
+    await pickWith([file], [analysed(file, { takenAt: '2026-11-28T09:05:00' })]);
+    expect(live().textContent).toBe(CAMERA_CHECK_LEAD['time-only']);
+    // 자세한 줄과 방법 안내는 알림 구역 밖이에요
+    expect(within(live()).queryByRole('list')).toBeNull();
+    expect(within(live()).queryByText(HOW_TO_SUMMARY)).toBeNull();
+    expect(within(dialog()).getByText(HOW_TO_SUMMARY)).toBeTruthy();
   });
 });

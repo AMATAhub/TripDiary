@@ -14,7 +14,7 @@ import type { PhotoFacts } from '@/domain/photoMatch';
 import type { Trip } from '@/domain/types';
 import { ImportDialog } from '@/features/diary/import/ImportDialog';
 import { HOW_TO_STEPS, HOW_TO_SUMMARY } from '@/features/photocheck/HowToLocation';
-import { LocationNotice, NOTICE_CAMERA_CHECK, NOTICE_CONTINUE, NOTICE_CONTINUE_IMPORT, NOTICE_NEW_TRIP } from '@/features/photocheck/LocationNotice';
+import { LocationNotice, NOTICE_CAMERA_CHECK, NOTICE_CONTINUE, NOTICE_CONTINUE_IMPORT, NOTICE_DISMISSED, NOTICE_NEW_TRIP } from '@/features/photocheck/LocationNotice';
 import type { LocationSummary } from '@/features/photocheck/locationSummary';
 import PhotoFlowScreen from '@/features/photoflow/PhotoFlowScreen';
 import type { AnalyseResult } from '@/platform/photos';
@@ -185,6 +185,17 @@ describe('LocationNotice — 보이는 기준과 문구 (AC-PL-3·4)', () => {
     expect(noticeRegion()).toBeNull();
   });
 
+  it('닫은 뒤 포커스는 body로 빠지지 않고 닫은 자리(화면 낭독기용 한 줄)로 가요', () => {
+    render(<LocationNotice summary={summaryOf({ timeOnly: 3 })} />);
+    const close = screen.getByRole('button', { name: '위치 안내 닫기' });
+    close.focus();
+    fireEvent.click(close);
+    expect(noticeRegion()).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement?.textContent).toBe(NOTICE_DISMISSED);
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
+  });
+
   it('hidden이면 잠깐 감추고, 닫은 상태는 그대로 남아요', () => {
     const summary = summaryOf({ timeOnly: 3 });
     const { rerender } = render(<LocationNotice summary={summary} hidden />);
@@ -343,8 +354,13 @@ describe('사진 가져오기 검토 — 같은 안내, 같은 기준 (AC-PL-6)'
     const apply = () => screen.getAllByRole('button').find((button) => /장 적용$|적용할 사진이 없어요/.test(button.textContent ?? '')) as HTMLButtonElement;
     const before = { text: apply().textContent, disabled: apply().disabled };
     const stored = snapshot();
-    fireEvent.click(screen.getByRole('button', { name: '위치 안내 닫기' }));
+    const close = screen.getByRole('button', { name: '위치 안내 닫기' });
+    close.focus();
+    fireEvent.click(close);
     expect(noticeRegion()).toBeNull();
+    // 대화상자 안에서 포커스가 body로 빠지지 않아요
+    expect(document.activeElement).not.toBe(document.body);
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     expect({ text: apply().textContent, disabled: apply().disabled }).toEqual(before);
     expect(snapshot()).toBe(stored);
   });

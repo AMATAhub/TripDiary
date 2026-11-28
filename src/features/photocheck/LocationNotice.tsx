@@ -4,9 +4,10 @@
  * - 보이는 기준은 `shouldShowLocationNotice`(모수 1장 이상 + 위치 없는 사진 50% 이상)를 그대로 써요.
  * - 원인별 줄은 0장이면 숨기고, 장수가 많은 원인을 먼저 보여요.
  * - '닫기'는 이 화면에서만 숨겨요. 아무것도 저장하지 않아요(다음에 사진을 고르면 다시 보여요).
+ *   닫은 자리에는 화면 낭독기용 한 줄을 남기고 포커스를 옮겨요 (대화상자 안에서 포커스가 body로 빠지지 않게).
  * - 다음·저장 버튼이나 저장할 사진 수는 건드리지 않아요. 대화상자가 아니라 본문 안의 구역이에요.
  */
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { MapPinOff } from 'lucide-react';
 import { Button, Icon, cx } from '@/ui';
 import { HowToLocation } from './HowToLocation';
@@ -18,6 +19,8 @@ export const NOTICE_CONTINUE = '흐름은 있는 정보로 계속 만들어요. 
 export const NOTICE_CONTINUE_IMPORT = '사진은 그대로 가져올 수 있어요.';
 export const NOTICE_NEW_TRIP = '여행지는 직접 골라 주세요.';
 export const NOTICE_CAMERA_CHECK = '떠나기 전에 설정 › 권한 › 사진에서 카메라를 확인해 볼 수 있어요.';
+/** 닫은 뒤 포커스가 가는 자리의 글 (화면에는 안 보여요) */
+export const NOTICE_DISMISSED = '위치 안내를 닫았어요.';
 
 export function noticeHeadline(summary: Pick<LocationSummary, 'total' | 'missing' | 'located'>): string {
   return summary.located === 0 ? `고른 사진 ${summary.total}장 모두 위치 정보가 없어요.` : `사진 ${summary.total}장 중 ${summary.missing}장에 위치 정보가 없어요.`;
@@ -49,7 +52,25 @@ export interface LocationNoticeProps {
 export function LocationNotice({ summary, newTrip = false, hidden = false, context = 'flow', className }: LocationNoticeProps) {
   const headId = useId();
   const [dismissed, setDismissed] = useState(false);
-  if (hidden || dismissed || !shouldShowLocationNotice(summary)) return null;
+  const afterRef = useRef<HTMLSpanElement>(null);
+  /** '닫기'를 눌러서 닫혔을 때만 포커스를 옮겨요 */
+  const moveFocus = useRef(false);
+
+  useEffect(() => {
+    if (!dismissed || !moveFocus.current) return;
+    moveFocus.current = false;
+    afterRef.current?.focus();
+  }, [dismissed]);
+
+  if (hidden) return null;
+  if (dismissed) {
+    return (
+      <span ref={afterRef} tabIndex={-1} className="sr-only">
+        {NOTICE_DISMISSED}
+      </span>
+    );
+  }
+  if (!shouldShowLocationNotice(summary)) return null;
   const causes = noticeCauses(summary);
   return (
     <section className={cx(styles.notice, className)} aria-labelledby={headId}>
@@ -71,7 +92,15 @@ export function LocationNotice({ summary, newTrip = false, hidden = false, conte
       <HowToLocation device={summary.device} className={styles.howTo} />
       <div className={styles.foot}>
         <p className={styles.small}>{NOTICE_CAMERA_CHECK}</p>
-        <Button size="sm" variant="quiet" aria-label="위치 안내 닫기" onClick={() => setDismissed(true)}>
+        <Button
+          size="sm"
+          variant="quiet"
+          aria-label="위치 안내 닫기"
+          onClick={() => {
+            moveFocus.current = true;
+            setDismissed(true);
+          }}
+        >
           닫기
         </Button>
       </div>
