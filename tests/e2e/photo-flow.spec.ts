@@ -205,6 +205,37 @@ test.describe('사진으로 흐름 채우기', () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { trips: unknown[] } } } }).__ttotteona.store.getState().trips.length)).toBe(0);
   });
 
+  test('책장 "사진으로 여행 만들기": 사진을 허용한 기기에서는 같은 누름으로 파일 선택 창이 열리고, 주소로 바로 열 때는 열리지 않아요', async ({ page }) => {
+    await openWith(page, 0, '/diary');
+    const bar = page.getByRole('main').getByRole('button', { name: '사진으로 여행 만들기' });
+    const flow = flowScreen(page);
+    // 처음: 안내 → 허용 (파일은 고르지 않고 닫아요)
+    await bar.click();
+    const first = page.waitForEvent('filechooser', { timeout: 5_000 });
+    await flow.getByRole('button', { name: '사진 고르기', exact: true }).first().click();
+    await page.getByRole('dialog', { name: '여행 사진을 골라 볼까요?' }).getByRole('button', { name: '사진 고르기' }).click();
+    await (await first).setFiles([]);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { preferences: { permissions: { photos: string } } } } } }).__ttotteona.store.getState().preferences.permissions.photos)).toBe('granted');
+    await page.keyboard.press('Escape');
+    await expect(flow).toHaveCount(0);
+    // 두 번째: 버튼 한 번으로 흐름 + 파일 선택 창 (창을 기다리는 시간은 짧게 묶어서, 안 열리면 바로 실패해요)
+    const second = page.waitForEvent('filechooser', { timeout: 5_000 });
+    await bar.click();
+    const chooser = await second;
+    expect(chooser.isMultiple()).toBe(true);
+    await chooser.setFiles([]);
+    await expect(flow.getByRole('button', { name: '사진 고르기', exact: true }).first()).toBeVisible();
+    // 주소로 바로 열면(누름 없음) 창을 열지 않아요
+    let opened = false;
+    page.on('filechooser', () => {
+      opened = true;
+    });
+    await page.goto('/diary?flow=photos&debug=1');
+    await expect(flow.getByRole('button', { name: '사진 고르기', exact: true }).first()).toBeVisible();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(opened).toBe(false);
+  });
+
   for (const scheme of ['light', 'dark'] as const) {
     test(`고르기 화면: 점선 상자 안 지도 견본은 꾸밈(숨김·포커스 없음)이고 글자 대비 4.5:1 이상 (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
