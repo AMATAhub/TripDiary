@@ -48,7 +48,7 @@
 
 | 날짜 | 커밋 | 바뀐 것 | 다른 쪽이 할 일 |
 |---|---|---|---|
-| 2026-11-28 | (이 PR) | 항공편 조회 키를 서버 함수로(`api/flight`, 서버 전용 `FLIGHT_API_KEY`). 바뀐 공용 설정: `vercel.json`(rewrites에서 `api/` 제외, CSP에서 aerodatabox 제거), `vite.config.ts`(개발·미리보기 서버에 `/api/flight`), `tsconfig.json`(include `api`) | 네이티브 앱은 `VITE_FLIGHT_ENDPOINT`에 전체 주소(`https://<배포 주소>/api/flight`)를 넣어요. 키는 앱에 넣지 않아요 |
+| 2026-11-28 | `645bdda` (PR [#4](https://github.com/AMATAhub/TripDiary/pull/4)) | 항공편 조회 키를 서버 함수로(`api/flight`, 서버 전용 `FLIGHT_API_KEY`). 바뀐 공용 설정: `vercel.json`(rewrites에서 `api/` 제외, CSP에서 aerodatabox 제거), `vite.config.ts`(개발·미리보기 서버에 `/api/flight`), `tsconfig.json`(include `api`), `.vercelignore`(`!/api` 허용 — 서버 함수가 Vercel에 올라가게) | 네이티브 앱은 `VITE_FLIGHT_ENDPOINT`에 전체 주소(`https://<배포 주소>/api/flight`)를 넣어요. 키는 앱에 넣지 않아요 |
 | 2026-11-28 | `7fb95a5` | `Trip.packing?`·`Trip.expenses?`·`Trip.expenseRates?`, `Preferences.packingTemplates?`(최대 5개), `packingItemSchema`·`expenseSchema`·`packingTemplateSchema`·`EXPENSE_CATEGORIES`, `LIMITS` 준비물 한도 — 모두 선택 칸(`.optional().catch(undefined)`), 공유 일정에는 안 들어가요. 경비는 지금 여행 단위 최신 우선 병합 | 앱도 같은 코드라 할 일 없음. 같이 편집 작업에서 경비를 항목별 병합으로 바꿀 예정 |
 | 2026-11-28 | `7fb95a5` | `TabLocks`에 선택 함수 `whenReleased`·`exclusive`, `WriteJournal`에 `otherLiveTabs`·`whenTabClosed`·`exclusiveReplay`. 다른 탭이 닫히면 열린 탭이 남은 기록을 바로 합쳐요(잠금 `ttotteona:journal-replay`). 저장 모양 그대로 | 할 일 없음 |
 | 2026-11-28 | `7fb95a5`·`4865dad` | 구글 지도(키 있을 때만, 없으면 OpenStreetMap 그대로): `@types/google.maps`(개발용), `tsconfig` types, `src/platform/googleMaps.ts`·`geocode.ts`·`flights.ts` 어댑터 추가, `vercel.json` CSP(구글 지도·aerodatabox), `.env.example` 선택 키 3개 | 앱은 지도 키 제한·CSP를 앱용으로 따로 설정해야 할 수 있어요. `VITE_FLIGHT_API_KEY`는 브라우저에 들어가니 공개 배포 전에 서버 함수로 옮기기 |
