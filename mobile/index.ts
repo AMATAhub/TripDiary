@@ -1,8 +1,6 @@
 import { registerRootComponent } from 'expo';
 
-import App from './App';
+// 실험 빌드: App을 바로 등록하지 않고, 오류가 나도 화면에 보여 주는 껍데기로 감싸요 (src/lab/Boot.tsx)
+import BootRoot from './src/lab/Boot';
 
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-registerRootComponent(App);
+registerRootComponent(BootRoot);
