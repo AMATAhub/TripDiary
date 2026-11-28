@@ -4,9 +4,10 @@
 
 ## 1. 구조: 코드베이스는 하나
 
-- 앱은 따로 만들지 않고 **같은 웹 코드를 Capacitor로 감싸요** (PRD V2-08). 화면·도메인·데이터 코드는 웹과 앱이 같이 써요. 방식을 바꾸려면 이 문서를 먼저 고치고 소유자 확인을 받아요.
+- 앱은 **`mobile/`의 Expo 프로젝트**로 만들고 **EAS**로 빌드·제출해요 (2026-11-28 소유자 결정, PRD V2-08의 Capacitor 계획을 바꿈). EAS는 Capacitor 앱을 빌드하지 못하고, Windows에서도 iOS 빌드를 클라우드로 돌릴 수 있어서예요. 웹 코드(`src/`)와 웹 `package.json`은 그대로 두고, `mobile/`은 자기 `package.json`·`node_modules`를 따로 가져요.
+- 앱 화면을 웹 화면 그대로 WebView로 띄울지, React Native 화면으로 새로 만들지는 **아직 정하지 않았어요**. 정하면 여기에 적어요. 어느 쪽이든 도메인·데이터 규칙(`src/domain/types.ts`, Supabase RPC)은 웹과 같은 것을 따라요. 방식을 바꾸려면 이 문서를 먼저 고치고 소유자 확인을 받아요.
 - 플랫폼마다 달라야 하는 것(사진 보관함, 알림, 위치, 딥링크, 로그인 복귀 주소 등)은 **`src/platform/`의 어댑터 뒤에만** 둬요. 화면 코드에 `if (isNative)` 같은 갈래를 흩뿌리지 않아요.
-- 앱만의 파일은 `android/`, `ios/`, `capacitor.config.ts`, `src/platform/native/`에 둬요. 웹만의 파일은 `vercel.json`, `.vercelignore`예요.
+- 앱만의 파일은 `mobile/**`에 둬요(`app.json`·`eas.json` 포함). `mobile/ios`·`mobile/android`는 EAS가 빌드 때 만드는 폴더라 git에 넣지 않아요. 웹만의 파일은 `vercel.json`, `.vercelignore`예요.
 
 ## 2. 파일 영역과 누가 고치나
 
@@ -16,7 +17,7 @@
 | 화면 기능 | `src/features/<기능>/**` | 기능 단위로 한 세션이 맡아요. 웹·앱 공통 화면이에요 |
 | 플랫폼 어댑터 | `src/platform/**` | 인터페이스(웹 구현과 같이 쓰는 함수 모양)를 바꾸면 공용 계약으로 봐요. 앱 구현 추가만이면 앱 세션이 자유롭게 |
 | 웹 전용 | `vercel.json`, `.vercelignore`, `public/` 헤더 | 웹 세션 |
-| 앱 전용 | `android/`, `ios/`, `capacitor.config.ts`, `src/platform/native/` | 앱 세션 |
+| 앱 전용 | `mobile/**` (Expo·EAS 설정 포함) | 앱 세션. 패키지는 `mobile/`에서 `npx expo install`로 넣어요. `mobile/app.json`의 `extra.eas.projectId`는 바꾸지 않아요 |
 
 ## 3. 앱은 웹보다 늦게 업데이트돼요 → 서버·데이터는 뒤로 호환
 
@@ -31,9 +32,9 @@
 
 1. **시작**: 최신 main에서 새 브랜치를 만들어요. 오래된 브랜치를 이어 쓰지 않아요.
 2. **작게, 자주 합치기**: 한 브랜치는 한 영역(§2)만. 하루를 넘기면 main을 받아 합쳐(`git merge origin/main`) 충돌을 일찍 풀어요.
-3. **합치기 전**: main을 받아 합친 결과에서 `npm run verify`(+ 바꾼 화면의 E2E)를 통과시켜요. 앱 쪽 변경이면 `npx cap sync`까지.
+3. **합치기 전**: main을 받아 합친 결과에서 `npm run verify`(+ 바꾼 화면의 E2E)를 통과시켜요. 앱 쪽 변경이면 `mobile/`에서 `npx tsc --noEmit`과 `npx expo-doctor`까지.
 4. **커밋 메시지 머리말**: `웹:` / `앱:` / `공용:`(공용 계약) + 기존처럼 기능 이름. 예: `공용: 동기화 — 사진 메타 필드 추가`.
-5. **배포는 main에서만**: 웹 운영 배포(`vercel deploy --prod`든 API 업로드든)는 main에 합친 커밋으로만 해요. 앱 스토어 빌드도 main의 태그(`app-v1.0.0`)에서 만들어요. 브랜치 상태로 운영에 올리지 않아요.
+5. **배포는 main에서만**: 웹 운영 배포(`vercel deploy --prod`든 API 업로드든)는 main에 합친 커밋으로만 해요. 앱 스토어 빌드(`eas build --profile production`)와 제출(`eas submit`)도 main의 태그(`app-v1.0.0`)에서 해요. 브랜치 상태로 운영에 올리지 않아요.
 6. push·main 반영·운영 배포·스토어 제출은 소유자가 요청했을 때만 해요.
 
 ## 5. 진행 중 작업 (시작할 때 한 줄 추가, main에 합치면 지우기)
@@ -48,6 +49,7 @@
 
 | 날짜 | 커밋 | 바뀐 것 | 다른 쪽이 할 일 |
 |---|---|---|---|
+| 2026-11-28 | (이 브랜치 `app/expo-init-2026-11-28`) | 앱 방식을 Capacitor에서 Expo(`mobile/`)·EAS로 바꿈. 웹 코드와 웹 `package.json`은 그대로 | 웹은 할 일 없음. 앱 세션은 `mobile/`에서 작업해요 |
 | 2026-11-28 | `645bdda` (PR [#4](https://github.com/AMATAhub/TripDiary/pull/4)) | 항공편 조회 키를 서버 함수로(`api/flight`, 서버 전용 `FLIGHT_API_KEY`). 바뀐 공용 설정: `vercel.json`(rewrites에서 `api/` 제외, CSP에서 aerodatabox 제거), `vite.config.ts`(개발·미리보기 서버에 `/api/flight`), `tsconfig.json`(include `api`), `.vercelignore`(`!/api` 허용 — 서버 함수가 Vercel에 올라가게) | 네이티브 앱은 `VITE_FLIGHT_ENDPOINT`에 전체 주소(`https://<배포 주소>/api/flight`)를 넣어요. 키는 앱에 넣지 않아요 |
 | 2026-11-28 | `7fb95a5` | `Trip.packing?`·`Trip.expenses?`·`Trip.expenseRates?`, `Preferences.packingTemplates?`(최대 5개), `packingItemSchema`·`expenseSchema`·`packingTemplateSchema`·`EXPENSE_CATEGORIES`, `LIMITS` 준비물 한도 — 모두 선택 칸(`.optional().catch(undefined)`), 공유 일정에는 안 들어가요. 경비는 지금 여행 단위 최신 우선 병합 | 앱도 같은 코드라 할 일 없음. 같이 편집 작업에서 경비를 항목별 병합으로 바꿀 예정 |
 | 2026-11-28 | `7fb95a5` | `TabLocks`에 선택 함수 `whenReleased`·`exclusive`, `WriteJournal`에 `otherLiveTabs`·`whenTabClosed`·`exclusiveReplay`. 다른 탭이 닫히면 열린 탭이 남은 기록을 바로 합쳐요(잠금 `ttotteona:journal-replay`). 저장 모양 그대로 | 할 일 없음 |
