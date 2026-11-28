@@ -53,7 +53,7 @@ Start with a single agent. Use a project agent only when one of the triggers in 
 Use multiple agents for:
 
 - **Verification after implementation:** once a change is finished, run `code-reviewer` as a separate pass. Add `security-reviewer` when the change touches auth, user input, or secrets. Run `e2e-runner` for changes that affect user flows.
-- **Parallel research across context boundaries:** for example, surveying the web app and the native app (Capacitor) separately, or exploring a large part of the codebase with `Explore` (use `model: haiku` for pure search). Each agent returns a summary, not full file contents.
+- **Parallel research across context boundaries:** for example, surveying the web app (`src/`) and the native app (Expo, `mobile/`) separately, or exploring a large part of the codebase with `Explore` (use `model: haiku` for pure search). Each agent returns a summary, not full file contents.
 - **Cross-platform changes with a clear interface:** split the work along a shared API contract. Keep the contract definition in one place.
 
 Do not use multiple agents for:
