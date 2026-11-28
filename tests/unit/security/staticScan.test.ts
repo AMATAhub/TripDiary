@@ -71,8 +71,11 @@ describe('src/ 정적 점검', () => {
   });
 
   it('dangerouslySetInnerHTML · innerHTML · outerHTML · insertAdjacentHTML · eval · new Function · document.write · 동적 script/iframe이 없어요', () => {
-    const hits = sourceFiles.flatMap((file) => findDangerous(parse(file)));
+    // 예외 한 곳: 구글 지도 공식 로더는 고정 주소(https://maps.googleapis.com)의 script를 넣어야 해요(키가 있을 때만)
+    const GOOGLE_LOADER = path.join(SRC, 'platform', 'googleMaps.ts');
+    const hits = sourceFiles.flatMap((file) => findDangerous(parse(file)).filter((hit) => !(file === GOOGLE_LOADER && hit.what === "createElement('script')")));
     expect(hits).toEqual([]);
+    expect(readFileSync(GOOGLE_LOADER, 'utf8')).toContain("const SCRIPT_ORIGIN = 'https://maps.googleapis.com';");
   });
 
   it('점검기 자체가 위험한 코드를 찾아내요 (반례)', () => {
@@ -143,7 +146,8 @@ describe('하드코딩된 비밀값 없음', () => {
       if (match?.[1]) names.add(match[1]);
     }
     expect([...names].filter((name) => /SECRET|SERVICE|PRIVATE|PASSWORD/.test(name))).toEqual([]);
-    expect([...names].sort()).toEqual(['VITE_MAP_TILE_ATTRIBUTION', 'VITE_MAP_TILE_ATTRIBUTION_URL', 'VITE_MAP_TILE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_SUPABASE_URL', 'VITE_TRANSLATE_ENDPOINT']);
+    // VITE_GOOGLE_MAPS_API_KEY는 브라우저용 공개 키예요(구글 콘솔에서 사이트 주소·API로 제한해서 써요)
+    expect([...names].sort()).toEqual(['VITE_FLIGHT_API_KEY', 'VITE_GOOGLE_MAPS_API_KEY', 'VITE_GOOGLE_MAPS_MAP_ID', 'VITE_MAP_TILE_ATTRIBUTION', 'VITE_MAP_TILE_ATTRIBUTION_URL', 'VITE_MAP_TILE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_SUPABASE_URL', 'VITE_TRANSLATE_ENDPOINT']);
   });
 
   it('로컬 환경 파일(.env, .env.local)이 저장소에 없어요', () => {
@@ -157,7 +161,8 @@ describe('하드코딩된 비밀값 없음', () => {
 describe('외부 주소', () => {
   it('src의 문자열에 나오는 http(s) 주소의 호스트는 허용 목록 안에 있어요', () => {
     // tile/www.openstreetmap.org = 지도 타일·출처 링크, kiyomizudera/inari = 샘플 장소의 공식 사이트(링크로만 쓰임, 요청 안 함), 127.0.0.1 = 로컬 supabase 허용 검사, papago·translate.google = 번역 사이트 새 탭 링크(platform/translate.ts, 사람이 누를 때만 열리고 앱은 요청하지 않음)
-    const allowed = new Set(['tile.openstreetmap.org', 'www.openstreetmap.org', 'www.kiyomizudera.or.jp', 'inari.jp', '127.0.0.1', 'papago.naver.com', 'translate.google.com']);
+    const allowed = new Set(['tile.openstreetmap.org', 'www.openstreetmap.org', 'www.kiyomizudera.or.jp', 'inari.jp', '127.0.0.1', 'papago.naver.com', 'translate.google.com', 'nominatim.openstreetmap.org', 'www.google.com', 'maps.googleapis.com', 'aerodatabox.p.rapidapi.com']);
+    // nominatim: 직접 입력의 지도 검색(버튼을 눌렀을 때만 요청) · www.google.com: 구글 지도 새 창 링크(요청 안 함)
     // 홈 "지역 둘러보기"의 공식 사이트 주소(새 창 링크로만 쓰임, 요청 안 함)는 그 사전 파일 안에서만 허용해요
     const guideFile = path.join(SRC, 'domain', 'regionGuide.ts');
     const guideHosts = new Set(REGION_GUIDES.flatMap((region) => region.items.flatMap((item) => (item.url ? [new URL(item.url).host] : []))));

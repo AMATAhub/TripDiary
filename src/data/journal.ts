@@ -8,6 +8,8 @@
  * - 키: `ttotteona:journal:v1:<탭 id>:<항목 키>` → 같은 항목은 탭마다 마지막 하나만 남아요(크기 제한).
  * - 탭 id는 문서(로드)마다 새로 정해요. 살아 있는 탭은 Web Locks로 자기 이름의 잠금을 쥐고 있어서,
  *   다른 탭이 시작할 때 아직 살아 있는 탭의 기록은 건드리지 않아요(그 탭이 직접 저장해요). Web Locks가 없으면 모두 넣어요(규칙이 멱등).
+ *   열려 있는 탭은 다른 탭이 닫히길(잠금이 풀리길) 기다렸다가, 닫힌 탭이 저장하지 못한 기록을 바로 넣어요(다음 실행까지 기다리지 않아요).
+ *   넣기는 탭끼리 한 번에 하나만 해요(REPLAY_LOCK).
  * - 크기: 기록 하나 ≤ 750k자, 이 탭 기록 합계 ≤ 1.5M자. 넘거나 localStorage가 차서 못 남기면 false → store가 그동안만 닫기 경고를 띄워요.
  * - 사진 파일(Blob)은 담지 않아요. 사진 추가는 화면이 저장 끝까지 기다리는 흐름이에요.
  */
@@ -18,6 +20,8 @@ export const JOURNAL_PREFIX = 'ttotteona:journal:v1:';
 /** 전체 초기화(clearAll) 시각. 이보다 먼저 남은 기록은 버려요(초기화한 여행이 되살아나지 않게). */
 export const JOURNAL_RESET_KEY = 'ttotteona:journal-reset:v1';
 const LOCK_PREFIX = 'ttotteona:journal-tab:';
+/** 남은 기록 넣기를 여러 탭이 동시에 하지 않게 잡는 잠금 */
+const REPLAY_LOCK = 'ttotteona:journal-replay';
 export const MAX_ENTRY_CHARS = 750_000;
 export const MAX_TAB_CHARS = 1_500_000;
 
@@ -51,6 +55,10 @@ export interface TabLocks {
   hold(name: string): void;
   /** 지금 누군가 쥐고 있는 잠금 이름들. 알 수 없으면 null */
   held(): Promise<Set<string> | null>;
+  /** 그 잠금이 풀릴 때(그 탭이 닫힐 때) 끝나요. 없으면 기다리지 않아요. */
+  whenReleased?(name: string): Promise<void>;
+  /** 같은 이름으로 한 번에 하나만 실행해요(탭끼리). 없으면 바로 실행해요. */
+  exclusive?<T>(name: string, task: () => Promise<T>): Promise<T>;
 }
 
 /** Web Locks로 구현한 탭 생존 표시. 없으면 null. */
@@ -69,6 +77,13 @@ export function webTabLocks(): TabLocks | null {
       } catch {
         return null;
       }
+    },
+    async whenReleased(name) {
+      // 그 탭이 쥔 잠금을 기다렸다가 받자마자 놓아요(탭 id는 문서마다 새로 정해서 다시 쓰이지 않아요)
+      await locks.request(name, async () => undefined);
+    },
+    exclusive(name, task) {
+      return locks.request(name, task) as ReturnType<typeof task>;
     },
   };
 }
@@ -201,6 +216,23 @@ export class WriteJournal {
       out.push({ storageKey, entry: parsed.data });
     }
     return out.sort((a, b) => (a.entry.at < b.entry.at ? -1 : a.entry.at > b.entry.at ? 1 : a.entry.seq - b.entry.seq));
+  }
+
+  /** 지금 살아 있는 다른 탭 id (그 탭이 닫히면 남긴 기록을 넣으려고 기다려요). 알 수 없으면 빈 목록. */
+  async otherLiveTabs(): Promise<string[]> {
+    const live = (await this.locks?.held()) ?? null;
+    if (!live) return [];
+    return [...live].filter((name) => name.startsWith(LOCK_PREFIX)).map((name) => name.slice(LOCK_PREFIX.length)).filter((tab) => tab !== this.tabId);
+  }
+
+  /** 그 탭이 닫힐 때(잠금이 풀릴 때) 끝나요. 기다릴 수 없으면 null. */
+  whenTabClosed(tab: string): Promise<void> | null {
+    return this.locks?.whenReleased ? this.locks.whenReleased(LOCK_PREFIX + tab) : null;
+  }
+
+  /** 남은 기록 넣기는 탭끼리 한 번에 하나만 (먼저 넣은 탭이 기록을 지우면 다음 탭은 넣을 게 없어요) */
+  exclusiveReplay<T>(task: () => Promise<T>): Promise<T> {
+    return this.locks?.exclusive ? this.locks.exclusive(REPLAY_LOCK, task) : task();
   }
 
   /** 전체 초기화: 모든 탭의 기록을 지우고 초기화 시각을 남겨요. */

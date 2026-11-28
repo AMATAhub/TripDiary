@@ -30,6 +30,11 @@ export function parseCsp(value: string): Map<string, string[]> {
   return out;
 }
 
+// 구글 지도(Maps JavaScript API·Places)는 VITE_GOOGLE_MAPS_API_KEY가 있을 때만 불러요. 구글 문서의 CSP 안내 중 필요한 호스트만 열어요(unsafe-eval 없음).
+const GOOGLE_SCRIPT = ['https://maps.googleapis.com', 'https://*.gstatic.com'];
+const GOOGLE_IMG = ['https://*.googleapis.com', 'https://*.gstatic.com', 'https://*.google.com', 'https://*.googleusercontent.com'];
+const GOOGLE_CONNECT = ['https://*.googleapis.com', 'https://*.gstatic.com', 'https://*.google.com'];
+
 const cspText = headerOf('/(.*)', 'Content-Security-Policy') ?? '';
 const csp = parseCsp(cspText);
 const sources = (directive: string) => csp.get(directive) ?? csp.get('default-src') ?? [];
@@ -43,8 +48,8 @@ describe('Content-Security-Policy (vercel.json)', () => {
     expect([...csp.keys()].filter((name) => !known.has(name))).toEqual([]);
   });
 
-  it('스크립트: self만. unsafe-inline · unsafe-eval · 와일드카드 · http: · data: 없음', () => {
-    expect(csp.get('script-src')).toEqual(["'self'"]);
+  it('스크립트: self + 구글 지도(키가 있을 때만 불러요). unsafe-inline · unsafe-eval · 와일드카드 · http: · data: 없음', () => {
+    expect(csp.get('script-src')).toEqual(["'self'", ...GOOGLE_SCRIPT]);
     for (const name of ['default-src', 'script-src', 'connect-src', 'worker-src', 'font-src', 'img-src']) {
       const list = csp.get(name) ?? [];
       expect(list, name).not.toContain("'unsafe-eval'");
@@ -104,20 +109,21 @@ describe('Content-Security-Policy (vercel.json)', () => {
       const host = `${sub}.${tileUrl.hostname}`;
       expect(img.some((token) => token === `https://${host}` || token === `https://*.${tileUrl.hostname}`), host).toBe(true);
     }
-    // 허용한 외부 이미지 호스트는 타일 호스트뿐
+    // 허용한 외부 이미지 호스트는 타일 호스트와 구글 지도 이미지 호스트뿐
     const external = img.filter((token) => /^https?:/.test(token));
-    expect(external.every((token) => token.endsWith(tileUrl.hostname))).toBe(true);
+    expect(external.filter((token) => !token.endsWith(tileUrl.hostname)).sort()).toEqual([...GOOGLE_IMG].sort());
   });
 
-  it('서체: self만 (서체 CSS·woff2는 public/fonts에서 제공)', () => {
-    expect(csp.get('font-src')).toEqual(["'self'"]);
+  it('서체: self + 구글 지도 글꼴 (앱 서체 CSS·woff2는 public/fonts에서 제공)', () => {
+    expect(csp.get('font-src')).toEqual(["'self'", 'https://fonts.gstatic.com']);
   });
 
-  it('연결: self + (설정했을 때만 쓰는) Supabase. 와일드카드 전체 허용 없음', () => {
+  it('연결: self + (설정했을 때만 쓰는) Supabase + 맵 검색(Nominatim) + 구글 지도·Places. 와일드카드 전체 허용 없음', () => {
     const connect = sources('connect-src');
     expect(connect).toContain("'self'");
     const external = connect.filter((token) => /^(https?|wss?):/.test(token));
-    expect(external.sort()).toEqual(['https://*.supabase.co', 'wss://*.supabase.co']);
+    // aerodatabox: 항공편 조회(키가 있을 때, 버튼을 눌렀을 때만)
+    expect(external.sort()).toEqual(['https://*.supabase.co', 'https://nominatim.openstreetmap.org', 'wss://*.supabase.co', 'https://aerodatabox.p.rapidapi.com', ...GOOGLE_CONNECT].sort());
   });
 
   it('워커: self · blob: 만 — 외부 출처 없음', () => {

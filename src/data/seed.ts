@@ -1,12 +1,14 @@
 /**
  * 데모·체험용 여행 데이터. 날짜는 "오늘" 기준으로 만들어서 언제 열어도 같은 모습이에요.
  * - sampleKyotoTrip: 첫 실행 체험용 샘플 (isSample = true → 통계·지도·공유에서 제외)
+ * - sampleOngoingTrip · samplePastTrip: 여행 중 · 다녀온 후 다이어리 화면을 보는 샘플 (디버그 패널 "여행 중·다녀온 샘플")
  * - demoTrips(4): 시안 대조용 (다녀온 나라 3, 계획 나라 1)
  */
 import { type LocalDate, addDays, addMinutes } from '@/domain/date';
 import { resolveDestination } from '@/domain/countries';
 import { estimateTravelMinutes } from '@/domain/geo';
-import { type Place, type PlaceCategory, type ScheduleItem, type Trip, tripSchema } from '@/domain/types';
+import { type FlightInput, flightEntries } from '@/domain/dayPlan';
+import { type Expense, type ExpenseCategory, type PackingItem, type Place, type PlaceCategory, type ScheduleItem, type Trip, tripSchema } from '@/domain/types';
 
 const STAMP = '2026-01-01T00:00:00.000Z';
 
@@ -144,6 +146,176 @@ export function sampleKyotoTrip(today: LocalDate): Trip {
     places: KYOTO_PLACES,
     perDay: 2,
     isSample: true,
+  });
+}
+
+// ───────────── 단계별 체험 샘플 (여행 중 · 다녀온 후) ─────────────
+
+/** 샘플 일정 한 줄: [장소 번호, 몇째 날(0부터), 시작 시각] */
+type PlanRow = readonly [place: number, day: number, start: string];
+
+/** 정해 둔 일정으로 장소·일정을 다시 짜요 (buildTrip의 자동 배치 대신) */
+function withPlan(trip: Trip, rows: readonly PlanRow[]): Trip {
+  const schedule: ScheduleItem[] = rows.map(([placeIndex, day, start], index) => {
+    const place = trip.places[placeIndex] as Place;
+    const previous = index > 0 ? rows[index - 1] : undefined;
+    const previousPlace = previous && previous[1] === day ? trip.places[previous[0]] : undefined;
+    const travel = previousPlace ? (estimateTravelMinutes(previousPlace as { lat: number; lng: number }, place as { lat: number; lng: number }) ?? 0) : 0;
+    return { id: `${trip.id}-s${index + 1}`, placeId: place.id, date: addDays(trip.startDate, day), start, end: addMinutes(start, place.stayMinutes), fixed: false, travelMinutes: travel, travelSource: 'estimated', timeSource: 'user', updatedAt: STAMP };
+  });
+  return { ...trip, schedule };
+}
+
+/** 항공편을 고정 일정으로 붙여요 (여행 기간 밖으로 넘어간 도착은 빼요) */
+function withFlights(trip: Trip, flights: readonly FlightInput[]): Trip {
+  const entries = flights.map((flight, index) => {
+    const { place, items } = flightEntries(flight, STAMP);
+    const id = `${trip.id}-f${index + 1}`;
+    return { place: { ...place, id }, items: items.filter((item) => item.date >= trip.startDate && item.date <= trip.endDate).map((item, itemIndex) => ({ ...item, id: `${id}-${itemIndex + 1}`, placeId: id })) };
+  });
+  return { ...trip, places: [...trip.places, ...entries.map((entry) => entry.place)], schedule: [...trip.schedule, ...entries.flatMap((entry) => entry.items)] };
+}
+
+/** 샘플 경비 한 줄: [제목, 금액, 통화, 분류, 날짜, 시각?, 낸 사람?] */
+type ExpenseRow = readonly [title: string, amount: number, currency: string, category: ExpenseCategory, date: LocalDate, time?: string, payer?: string];
+
+function expensesOf(tripId: string, rows: readonly ExpenseRow[]): Expense[] {
+  return rows.map(([title, amount, currency, category, date, time, payer], index) => ({ id: `${tripId}-e${index + 1}`, title, amount, currency, category, date, time, payer: payer ?? '나', split: [], createdAt: STAMP, updatedAt: STAMP }));
+}
+
+function packingOf(tripId: string, rows: readonly (readonly [text: string, done: boolean])[]): PackingItem[] {
+  return rows.map(([text, done], index) => ({ id: `${tripId}-k${index + 1}`, text, done }));
+}
+
+/**
+ * 여행 중 체험 샘플: 다낭 3박 4일. 어제 밤 비행(21:05 출발 → 오늘 00:55 도착)으로 떠나서 오늘이 2일 차예요.
+ * 오늘 일정·오늘 쓴 경비·예산이 들어 있어 다이어리 "여행 중" 화면(오늘 일정 + 여행 경비)을 바로 볼 수 있어요.
+ */
+export function sampleOngoingTrip(today: LocalDate): Trip {
+  const start = addDays(today, -1);
+  const base = buildTrip({
+    id: 'sample-danang',
+    name: '다낭 바다 여행',
+    cities: ['다낭'],
+    start,
+    days: 4,
+    companionStyle: '친구',
+    themes: ['휴양', '미식'],
+    companions: ['민지'],
+    budget: 1_500_000,
+    lodging: '미케 비치 호텔',
+    places: [
+      { name: '미케 비치', category: '자연', lat: 16.0544, lng: 108.2478, stay: 90, priority: 1 },
+      { name: '한 시장', category: '맛집', lat: 16.0679, lng: 108.2242, stay: 60, open: '06:00', close: '19:00' },
+      { name: '다낭 대성당', category: '문화', lat: 16.0668, lng: 108.2232, stay: 30 },
+      { name: '용다리 불쇼', category: '문화', lat: 16.0612, lng: 108.2271, stay: 45, open: '20:30', close: '21:30' },
+      { name: '바나힐', category: '자연', lat: 15.9977, lng: 107.988, stay: 300, priority: 1, open: '07:00', close: '22:00' },
+      { name: '오행산', category: '자연', lat: 16.0034, lng: 108.2635, stay: 90, open: '07:00', close: '17:30' },
+      { name: '호이안 올드타운', category: '문화', lat: 15.8801, lng: 108.338, stay: 180, priority: 1 },
+    ],
+    isSample: true,
+    notes: { 2: '새벽에 도착해서 푹 자고 미케 비치부터 걸었어요. 바닷바람이 생각보다 선선해요.' },
+  });
+  const planned = withPlan(base, [
+    [0, 1, '10:30'],
+    [1, 1, '13:00'],
+    [2, 1, '14:20'],
+    [3, 1, '20:45'],
+    [4, 2, '08:30'],
+    [5, 3, '09:30'],
+    [6, 3, '13:30'],
+  ]);
+  const trip = withFlights(planned, [
+    { number: 'VJ879', from: '인천 (ICN)', to: '다낭 (DAD)', depDate: start, depTime: '21:05', arrDate: today, arrTime: '00:55' },
+    { number: 'VJ878', from: '다낭 (DAD)', to: '인천 (ICN)', depDate: addDays(start, 3), depTime: '22:40', arrDate: addDays(start, 4), arrTime: '05:50' },
+  ]);
+  const beach = trip.schedule.find((item) => item.placeId === `${trip.id}-p1`);
+  return tripSchema.parse({
+    ...trip,
+    visits: beach ? [{ id: `${trip.id}-v1`, date: beach.date, placeId: beach.placeId, title: '미케 비치', time: '10:40', memo: '', updatedAt: STAMP }] : [],
+    expenseRates: { VND: 0.055 },
+    expenses: expensesOf(trip.id, [
+      ['항공권 2명', 780_000, 'KRW', '여행 준비', addDays(start, -30)],
+      ['호텔 3박', 420_000, 'KRW', '숙박', addDays(start, -20), undefined, '민지'],
+      ['공항 그랩', 180_000, 'VND', '교통', today, '01:30'],
+      ['쌀국수 아침', 140_000, 'VND', '식사', today, '10:00'],
+      ['한 시장 라탄백', 350_000, 'VND', '기념품', today, '13:40', '민지'],
+      ['코코넛 커피', 90_000, 'VND', '카페·간식', today, '15:10'],
+    ]),
+    packing: packingOf(trip.id, [
+      ['여권', true],
+      ['충전기·보조배터리', true],
+      ['수영복', true],
+      ['선크림', true],
+      ['우산', false],
+    ]),
+  });
+}
+
+/**
+ * 다녀온 후 체험 샘플: 타이베이 3박 4일(3주 전). 방문 기록·감상·경비(TWD 환율 포함)가 들어 있어
+ * 다이어리 "다녀온 후" 화면(하루 기록 + 경비 결산·분류별 비율)을 바로 볼 수 있어요.
+ */
+export function samplePastTrip(today: LocalDate): Trip {
+  const start = addDays(today, -21);
+  const base = buildTrip({
+    id: 'sample-taipei',
+    name: '타이베이 미식 여행',
+    cities: ['타이베이'],
+    start,
+    days: 4,
+    companionStyle: '친구',
+    themes: ['미식', '문화'],
+    companions: ['지호', '서연'],
+    budget: 1_800_000,
+    lodging: '시먼딩 숙소',
+    places: [
+      { name: '융캉제', category: '맛집', lat: 25.033, lng: 121.5297, stay: 90 },
+      { name: '타이베이 101', category: '문화', lat: 25.034, lng: 121.5645, stay: 90 },
+      { name: '스린 야시장', category: '맛집', lat: 25.088, lng: 121.5241, stay: 120, open: '16:00', close: '23:59' },
+      { name: '국립고궁박물원', category: '문화', lat: 25.1024, lng: 121.5485, stay: 150, priority: 1, open: '09:00', close: '17:00' },
+      { name: '베이터우 온천', category: '자연', lat: 25.1368, lng: 121.5065, stay: 120 },
+      { name: '지우펀', category: '산책', lat: 25.1092, lng: 121.8452, stay: 180, priority: 1 },
+    ],
+    isSample: true,
+    visited: true,
+    notes: {
+      1: '도착하자마자 융캉제에서 우육면. 101 전망대 노을이 정말 예뻤어요.',
+      3: '지우펀 골목은 비가 조금 와서 더 운치 있었어요. 홍등이 켜질 때까지 기다린 보람이 있었어요.',
+    },
+  });
+  const planned = withPlan(base, [
+    [0, 0, '12:30'],
+    [1, 0, '15:30'],
+    [2, 0, '18:30'],
+    [3, 1, '09:30'],
+    [4, 1, '14:30'],
+    [5, 2, '10:00'],
+  ]);
+  const visitedTrip = { ...planned, visits: planned.schedule.map((item, index) => ({ id: `${planned.id}-v${index + 1}`, date: item.date, placeId: item.placeId, title: planned.places.find((place) => place.id === item.placeId)?.name ?? '', time: addMinutes(item.start, 10), memo: '', updatedAt: STAMP })) };
+  const trip = withFlights(visitedTrip, [
+    { number: 'BR169', from: '인천 (ICN)', to: '타오위안 (TPE)', depDate: start, depTime: '08:00', arrDate: start, arrTime: '09:40' },
+    { number: 'BR160', from: '타오위안 (TPE)', to: '인천 (ICN)', depDate: addDays(start, 3), depTime: '19:40', arrDate: addDays(start, 3), arrTime: '23:10' },
+  ]);
+  return tripSchema.parse({
+    ...trip,
+    expenseRates: { TWD: 43 },
+    expenses: expensesOf(trip.id, [
+      ['항공권 3명', 1_140_000, 'KRW', '여행 준비', addDays(start, -40)],
+      ['호텔 3박', 510_000, 'KRW', '숙박', addDays(start, -25), undefined, '지호'],
+      ['딘타이펑', 2_100, 'TWD', '식사', start, '12:40', '서연'],
+      ['스린 야시장', 900, 'TWD', '식사', start, '19:00', '지호'],
+      ['고궁 입장권', 1_050, 'TWD', '관광', addDays(start, 1), '09:30', '서연'],
+      ['버블티', 360, 'TWD', '카페·간식', addDays(start, 1), '15:00'],
+      ['지우펀 택시', 1_500, 'TWD', '교통', addDays(start, 2), '09:10'],
+      ['펑리수', 1_800, 'TWD', '기념품', addDays(start, 3), '11:00'],
+    ]),
+    packing: packingOf(trip.id, [
+      ['여권', true],
+      ['충전기·보조배터리', true],
+      ['이지카드', true],
+      ['우산', true],
+    ]),
   });
 }
 

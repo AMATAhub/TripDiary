@@ -202,6 +202,34 @@ export function dateInTimeZone(instant: Date, timeZone: string): LocalDate {
   return zonedNow(instant, timeZone).date;
 }
 
+/** 그 순간 시간대의 UTC 차이(분). 예: Asia/Seoul +540, Asia/Manila +480 (서머타임도 그 순간 기준) */
+export function zoneOffsetMinutes(instant: Date, timeZone: string): number {
+  const { date, time } = zonedNow(instant, timeZone);
+  const wall = Date.parse(`${date}T${time}:00Z`);
+  const exact = Math.floor(instant.getTime() / 60_000) * 60_000;
+  return Math.round((wall - exact) / 60_000);
+}
+
+/** 자주 쓰는 출발지 시간대의 나라 이름 (모르면 "내 시간") */
+const HOME_ZONE_NAME: Record<string, string> = {
+  'Asia/Seoul': '한국', 'Asia/Tokyo': '일본', 'Asia/Shanghai': '중국', 'Asia/Taipei': '대만', 'Asia/Hong_Kong': '홍콩', 'Asia/Singapore': '싱가포르',
+  'Asia/Bangkok': '태국', 'Asia/Ho_Chi_Minh': '베트남', 'Asia/Manila': '필리핀', 'America/New_York': '미국 동부', 'America/Los_Angeles': '미국 서부', 'Europe/London': '영국', 'Europe/Paris': '프랑스', 'Europe/Berlin': '독일', 'Australia/Sydney': '호주 동부',
+};
+
+/**
+ * 여행자 시간(home)과 여행지 시간의 차이를 말로: "한국보다 1시간 느려요", "한국과 시차 없어요", "내 시간보다 7시간 30분 빨라요".
+ * at(보통 여행 첫날)의 서머타임을 따라요.
+ */
+export function timeDifferenceText(home: string, destination: string, at: Date): string {
+  const name = HOME_ZONE_NAME[home] ?? '내 시간';
+  const diff = zoneOffsetMinutes(at, destination) - zoneOffsetMinutes(at, home);
+  if (diff === 0) return `${name}과 시차 없어요`;
+  const hours = Math.floor(Math.abs(diff) / 60);
+  const minutes = Math.abs(diff) % 60;
+  const amount = [hours ? `${hours}시간` : '', minutes ? `${minutes}분` : ''].filter(Boolean).join(' ');
+  return `${name}보다 ${amount} ${diff > 0 ? '빨라요' : '느려요'}`;
+}
+
 let deviceZoneInTask: string | null = null;
 
 export function deviceTimeZone(): string {

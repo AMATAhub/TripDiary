@@ -146,11 +146,12 @@ export class AppStore {
   async init(): Promise<void> {
     try {
       await this.repo.init();
-      const replayed = await this.replayJournal();
+      const replayed = await this.runReplay();
       await this.reloadAll();
       this.openChannel();
       replayed.forEach((message) => this.broadcast(message));
       this.watchUnload();
+      void this.watchClosingTabs();
       void this.readPersistence();
     } catch (error) {
       console.warn('[store] init failed', error);
@@ -431,6 +432,33 @@ export class AppStore {
       // 오래된 브라우저용 (문구는 브라우저가 정해요)
       event.returnValue = '';
     });
+  }
+
+  /** 남은 기록 넣기 (탭끼리 한 번에 하나만) */
+  private runReplay(): Promise<SyncMessage[]> {
+    return this.journal ? this.journal.exclusiveReplay(() => this.replayJournal()) : Promise.resolve([]);
+  }
+
+  /**
+   * 시작할 때 열려 있던 다른 탭이 닫히면(잠금이 풀리면) 그 탭이 저장하지 못한 기록을 바로 넣어요.
+   * 시작할 때는 아직 닫히는 중인 탭(잠금이 늦게 풀림)의 기록을 건너뛰어서, 이게 없으면 다음 실행까지 기다려야 해요.
+   * 넣은 결과는 다른 탭에서 온 변경처럼 이 탭에 합치고(쓰던 변경을 덮지 않아요), 열려 있는 다른 탭에도 알려요.
+   */
+  private async watchClosingTabs(): Promise<void> {
+    const journal = this.journal;
+    if (!journal || this.repo.kind !== 'indexeddb') return;
+    for (const tab of await journal.otherLiveTabs()) {
+      const closed = journal.whenTabClosed(tab);
+      if (!closed) continue;
+      void closed
+        .then(async () => {
+          for (const message of await this.runReplay()) {
+            await this.handleSync(message);
+            this.broadcast(message);
+          }
+        })
+        .catch(() => undefined);
+    }
   }
 
   /**
