@@ -17,7 +17,8 @@ model: sonnet
 ## 규칙
 - any, as unknown으로 덮지 않는다. 불가피하면 이유를 보고에 쓴다. @ts-ignore는 쓰지 않는다.
 - 원인이 공용 계약(src/domain/types.ts 등)이면 계약을 맞춰 고치지 않는다. 총괄에게 보고한다.
-- 빌드는 Vite다(Next.js가 아니다). vercel.json이나 capacitor.config.ts가 원인일 때만 보고하고, 웹이나 앱 담당의 확인을 받는다.
+- 웹 빌드는 Vite다(Next.js가 아니다). vercel.json이 원인일 때만 보고하고, 웹 담당의 확인을 받는다.
+- 앱은 mobile/의 Expo 프로젝트다(자기 package.json). 앱 타입 오류는 mobile/에서 npx tsc --noEmit으로 확인하고, 마지막에 npx expo-doctor를 돌린다. mobile/app.json이나 mobile/eas.json이 원인이면 고치지 않고 보고해서 앱 담당의 확인을 받는다.
 - 두 번 시도해도 원인이 안 보이면 총괄에게 요청한다. 네이티브 빌드 오류는 ios-debugger로 넘긴다.
 
 ## TripDiary 공통 규칙 (모든 담당 필독)

@@ -396,7 +396,7 @@ v1 = 이번 구현 범위(완료 조건). 각 항목의 수용 기준은 E2E 또
 | V2-05 | 사진 원본 ZIP 내보내기 | `features/backup` 내보내기 형식 추가 |
 | V2-06 | 오프라인 설치(서비스워커) | `src/platform/` |
 | V2-07 | 웹 푸시·네이티브 알림 | `src/platform/notifications` |
-| V2-08 | 네이티브 앱(Capacitor) | `src/platform/` 어댑터 |
+| V2-08 | 네이티브 앱(Expo·EAS, `mobile/` — 2026-11-28 Capacitor에서 바꿈) | `mobile/`, `docs/PLATFORMS.md` §1 |
 | V2-09 | 공유 일정 리믹스 체인·작성자 팔로우 | `origin` 체인, 서버 테이블 |
 | V2-10 | 신고 처리 운영 도구·자동 숨김 | `reports.status` |
 | V2-11 | 소셜 로그인 | Supabase provider |

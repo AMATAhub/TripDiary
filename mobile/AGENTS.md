@@ -1,0 +1,40 @@
+This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+
+## Expo has changed — do not trust your training data
+
+Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+
+1. Read the major version of the `expo` package in `package.json`.
+2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
+3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+
+## Commands
+
+Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+
+```bash
+npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
+npx expo start              # start the dev server
+npx tsc --noEmit            # typecheck
+npx expo-doctor             # diagnose dependency and config issues
+npx expo install --fix      # fix incompatible package versions
+```
+
+Run `npx tsc --noEmit` and `npx expo-doctor` before declaring any task done. (There is no ESLint config in `mobile/` yet; do not run `npx expo lint`, which would install one.)
+
+## Screens in TripDiary
+
+- TripDiary's app screen approach is decided in `docs/PLATFORMS.md` §1: for now the app is a **WebView hybrid** that loads the production web app, with native features (photos, notifications, location, sign-in) added through Expo modules. Do not add Expo Router or new React Native screens unless that document is changed first.
+- WebView bridge message names and shapes are a shared contract (`docs/PLATFORMS.md` §2·§3): add-only, use new `_v2` names instead of changing a shape, and always answer the web's capability query.
+- If Expo Router is adopted later, routes live in `mobile/src/app/`. The repository root `src/app/` is the web app (shared contract) — never put app routes there.
+
+## Building with EAS
+
+Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. In this repo `scripts/setup-claude-tools.sh` installs `eas-cli` globally, so `eas <command>` works; where it is not installed, use `npx eas-cli@latest <command>`. Store builds, submissions and `eas update` to the production channel come only from main (`docs/PLATFORMS.md` §4).
+Docs: https://docs.expo.dev/eas/index.md
+
+## Rules
+
+- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
+- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
