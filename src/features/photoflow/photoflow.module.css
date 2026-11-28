@@ -693,3 +693,13 @@
     transition: none;
   }
 }
+
+/* 시험(FILES_PICK_TRIAL): 지도 견본 위에서도 글자 대비가 나오게 바탕을 깔아요 */
+.trialBox {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: var(--radius-field);
+  background: var(--solid-card);
+}

@@ -10,7 +10,7 @@ import { StoreProvider } from '@/data/hooks';
 import { MemoryRepository } from '@/data/memoryRepository';
 import { AppStore } from '@/data/store';
 import type { PhotoFacts } from '@/domain/photoMatch';
-import { CAMERA_CHECK_LEAD, CAMERA_CHECK_TITLE, CameraCheckDialog, cameraCheckBranch, formatTakenAt } from '@/features/photocheck/CameraCheckDialog';
+import { CAMERA_CHECK_LEAD, CAMERA_CHECK_TITLE, CameraCheckDialog, PICK_SOURCE_LINE, cameraCheckBranch, formatTakenAt } from '@/features/photocheck/CameraCheckDialog';
 import { CAMERA_CHECK_ROW, CameraCheckButton, CameraCheckEntry } from '@/features/photocheck/CameraCheckEntry';
 import { HOW_TO_SUMMARY } from '@/features/photocheck/HowToLocation';
 import { setFakeNow } from '@/platform/clock';
@@ -20,6 +20,7 @@ import { makeTrip } from '../helpers/factories';
 
 const fake = vi.hoisted(() => ({
   pick: vi.fn<() => Promise<File[]>>(),
+  pickFiles: vi.fn<() => Promise<File[]>>(),
   analyse: vi.fn<(file: File) => Promise<AnalyseResult>>(),
 }));
 
@@ -29,6 +30,12 @@ vi.mock('@/platform/photos', async (importOriginal) => {
     ...actual,
     photoPlatform: { ...actual.photoPlatform, pick: () => fake.pick(), analyse: (file: File) => fake.analyse(file) },
   };
+});
+
+// 시험(FILES_PICK_TRIAL): 파일 앱에서 고르기도 가짜로 (스위치는 진짜 값)
+vi.mock('@/features/photocheck/pickFromFiles', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/photocheck/pickFromFiles')>();
+  return { ...actual, pickFromFiles: () => fake.pickFiles() };
 });
 
 const { PermissionsTab } = await import('@/features/settings/PermissionsTab');
@@ -75,6 +82,7 @@ beforeEach(async () => {
   store = new AppStore(new MemoryRepository());
   await store.init();
   fake.pick.mockReset();
+  fake.pickFiles.mockReset();
   fake.analyse.mockReset();
   geolocation.getCurrentPosition.mockReset();
   geolocation.watchPosition.mockReset();
@@ -454,5 +462,99 @@ describe('닫았다 다시 열기 (open=false 되돌리기)', () => {
     expect(within(live()).queryByRole('list')).toBeNull();
     expect(within(live()).queryByText(HOW_TO_SUMMARY)).toBeNull();
     expect(within(dialog()).getByText(HOW_TO_SUMMARY)).toBeTruthy();
+  });
+});
+
+describe('시험: 파일 앱에서 고르기 (FILES_PICK_TRIAL)', () => {
+  const TRIAL = '파일 앱에서 고르기 (시험)';
+
+  it('설명 단계에 시험 버튼이 있고, 기존 두 버튼은 그대로예요', async () => {
+    const element = await openFromButton();
+    expect(within(element).getByRole('button', { name: TRIAL })).toBeTruthy();
+    expect(within(element).getByRole('button', { name: '방금 찍은 사진 고르기' })).toBeTruthy();
+    expect(within(element).getByRole('button', { name: '지금은 안 할래요' })).toBeTruthy();
+    expect(fake.pick).not.toHaveBeenCalled();
+    expect(fake.pickFiles).not.toHaveBeenCalled();
+  });
+
+  it('파일 앱으로 고르면 같은 분석을 거치고 "고른 곳: 파일 앱"을 보여요. 다시 해 보기도 파일 앱이에요', async () => {
+    expect(PICK_SOURCE_LINE).toEqual({ photos: '고른 곳: 사진 선택 창', files: '고른 곳: 파일 앱' });
+    await openFromButton();
+    const file = photoFile();
+    fake.pickFiles.mockResolvedValueOnce([file]);
+    fake.analyse.mockResolvedValueOnce(analysed(file, { takenAt: '2026-11-28T15:12:00', lat: 35, lng: 139 }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: TRIAL }));
+    await act(async () => undefined);
+    expect(fake.pick).not.toHaveBeenCalled();
+    expect(fake.analyse).toHaveBeenCalledWith(file);
+    expect(within(dialog()).getByText(CAMERA_CHECK_LEAD.both)).toBeTruthy();
+    expect(within(dialog()).getByText('고른 곳: 파일 앱')).toBeTruthy();
+    // 다시 해 보기: 같은 곳(파일 앱)에서 골라요
+    const next = photoFile('next.jpg');
+    fake.pickFiles.mockResolvedValueOnce([next]);
+    fake.analyse.mockResolvedValueOnce(analysed(next, { takenAt: '2026-11-28T15:12:00' }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: '다른 사진으로 다시 해 보기' }));
+    await act(async () => undefined);
+    expect(fake.pickFiles).toHaveBeenCalledTimes(2);
+    expect(fake.pick).not.toHaveBeenCalled();
+    expect(within(dialog()).getByText(CAMERA_CHECK_LEAD['time-only'])).toBeTruthy();
+    expect(within(dialog()).getByText('고른 곳: 파일 앱')).toBeTruthy();
+  });
+
+  it('기존 버튼으로 고르면 "고른 곳: 사진 선택 창"이고 다시 해 보기도 사진 선택 창이에요', async () => {
+    await openFromButton();
+    const file = photoFile();
+    await pickWith([file], [analysed(file, { takenAt: '2026-11-28T15:12:00' })]);
+    expect(within(dialog()).getByText('고른 곳: 사진 선택 창')).toBeTruthy();
+    const next = photoFile('next.jpg');
+    fake.pick.mockResolvedValueOnce([next]);
+    fake.analyse.mockResolvedValueOnce(analysed(next, {}));
+    fireEvent.click(within(dialog()).getByRole('button', { name: '다른 사진으로 다시 해 보기' }));
+    await act(async () => undefined);
+    expect(fake.pick).toHaveBeenCalledTimes(2);
+    expect(fake.pickFiles).not.toHaveBeenCalled();
+    expect(within(dialog()).getByText('고른 곳: 사진 선택 창')).toBeTruthy();
+  });
+
+  it('사진이 아닌 파일: 분석의 안내 문구 + 고른 곳. 파일 앱 고르기를 취소하면 설명 단계 그대로예요', async () => {
+    await openFromButton();
+    fake.pickFiles.mockResolvedValueOnce([]);
+    fireEvent.click(within(dialog()).getByRole('button', { name: TRIAL }));
+    await act(async () => undefined);
+    expect(fake.analyse).not.toHaveBeenCalled();
+    expect(within(dialog()).getByRole('button', { name: TRIAL })).toBeTruthy();
+    const pdf = new File(['%PDF'], 'doc.pdf', { type: 'application/pdf' });
+    fake.pickFiles.mockResolvedValueOnce([pdf]);
+    fake.analyse.mockResolvedValueOnce({ ok: false, failure: { fileName: pdf.name, problem: 'unknown-format', message: '실제 파일 형식을 알 수 없어요. JPEG·PNG·WebP 사진으로 골라 주세요.' } });
+    fireEvent.click(within(dialog()).getByRole('button', { name: TRIAL }));
+    await act(async () => undefined);
+    expect(within(dialog()).getByText('실제 파일 형식을 알 수 없어요. JPEG·PNG·WebP 사진으로 골라 주세요.')).toBeTruthy();
+    expect(within(dialog()).getByText('고른 곳: 파일 앱')).toBeTruthy();
+  });
+
+  it('파일 앱으로 확인해도 store·네트워크·위치 그대로예요', async () => {
+    render(wrap(<PermissionsTab />, '/settings?tab=permissions'));
+    await act(async () => undefined);
+    await waitFor(() => expect(store.getState().preferences.permissions.photos).toBe('unknown'));
+    const before = saved();
+    fireEvent.click(within(screen.getByRole('region', { name: '사진' })).getByRole('button', { name: '카메라 확인하기' }));
+    const file = photoFile();
+    fake.pickFiles.mockResolvedValueOnce([file, photoFile('extra.jpg')]);
+    fake.analyse.mockResolvedValueOnce(analysed(file, { takenAt: '2026-11-28T15:12:00', lat: 35, lng: 139 }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: TRIAL }));
+    await act(async () => undefined);
+    expect(within(dialog()).getByText('여러 장을 고르셔서 첫 번째 사진만 확인했어요.')).toBeTruthy();
+    fireEvent.click(within(dialog()).getByRole('button', { name: '닫기' }));
+    await act(async () => undefined);
+    expect(fake.analyse).toHaveBeenCalledTimes(1);
+    expect(saved()).toEqual(before);
+    expect(store.getState().save).toBe('idle');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(createUrl).not.toHaveBeenCalled();
+    expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
+    expect(geolocation.watchPosition).not.toHaveBeenCalled();
+    // 다시 열면 설명 단계, 고른 곳 줄 없음
+    fireEvent.click(within(screen.getByRole('region', { name: '사진' })).getByRole('button', { name: '카메라 확인하기' }));
+    expect(within(dialog()).queryByText(/^고른 곳:/)).toBeNull();
   });
 });

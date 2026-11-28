@@ -6,13 +6,14 @@
  * 미리보기를 화면에 쓰지 않아 남는 주소(object URL)가 없어요.
  */
 import { useEffect, useRef, useState } from 'react';
-import { CircleCheck, CircleX, ImagePlus } from 'lucide-react';
+import { CircleCheck, CircleX, FolderOpen, ImagePlus } from 'lucide-react';
 import type { PhotoFacts } from '@/domain/photoMatch';
 import { formatMonthDay, formatTimeKo } from '@/domain/date';
 import { photoPlatform } from '@/platform/photos';
 import { Button, Dialog, Icon, Note, cx } from '@/ui';
 import { HowToLocation } from './HowToLocation';
 import { hasLocation, hasTakenTime } from './locationSummary';
+import { FILES_PICK_TRIAL, pickFromFiles } from './pickFromFiles';
 import styles from './cameraCheck.module.css';
 
 export const CAMERA_CHECK_TITLE = '카메라가 시간과 위치를 남기는지 확인해요';
@@ -29,6 +30,10 @@ export const CAMERA_CHECK_LEAD: Record<CameraCheckBranch, string> = {
 const TIME_ONLY_HINT = "사진 고르는 창이 위치를 빼고 넘겼을 수 있어요. 아래 '위치가 빠지지 않게 고르려면'을 보고 다시 골라 보세요. 그래도 같으면 카메라의 위치 기록을 켜 주세요.";
 const MULTIPLE_NOTICE = '여러 장을 고르셔서 첫 번째 사진만 확인했어요.';
 const NOT_SAVED = '확인한 사진은 저장하지 않았어요.';
+
+/** 시험(FILES_PICK_TRIAL): 어디서 골랐는지. 사진 선택 창과 파일 앱의 결과를 견줘 보려고 보여요 */
+export type PickSource = 'photos' | 'files';
+export const PICK_SOURCE_LINE: Record<PickSource, string> = { photos: '고른 곳: 사진 선택 창', files: '고른 곳: 파일 앱' };
 
 export function cameraCheckBranch(facts: PhotoFacts): CameraCheckBranch {
   const time = hasTakenTime(facts);
@@ -81,6 +86,8 @@ export interface CameraCheckDialogProps {
 export function CameraCheckDialog({ open, onClose }: CameraCheckDialogProps) {
   const [step, setStep] = useState<Step>({ kind: 'explain' });
   const [pickError, setPickError] = useState(false);
+  /** 지금 결과를 고른 곳. '다시 해 보기'도 같은 곳에서 골라요 */
+  const [source, setSource] = useState<PickSource>('photos');
   const busy = useRef(false);
   /** 닫힌 뒤에 끝난 읽기는 버려요 */
   const run = useRef(0);
@@ -91,6 +98,7 @@ export function CameraCheckDialog({ open, onClose }: CameraCheckDialogProps) {
     busy.current = false;
     setStep({ kind: 'explain' });
     setPickError(false);
+    setSource('photos');
   }, [open]);
 
   useEffect(
@@ -100,14 +108,14 @@ export function CameraCheckDialog({ open, onClose }: CameraCheckDialogProps) {
     [],
   );
 
-  const pickAndCheck = async () => {
+  const pickAndCheck = async (from: PickSource = 'photos') => {
     if (busy.current) return;
     busy.current = true;
     const ticket = run.current;
     setPickError(false);
     let files: File[];
     try {
-      files = await photoPlatform.pick();
+      files = from === 'files' ? await pickFromFiles() : await photoPlatform.pick();
     } catch {
       if (ticket === run.current) setPickError(true);
       busy.current = false;
@@ -121,6 +129,7 @@ export function CameraCheckDialog({ open, onClose }: CameraCheckDialogProps) {
       return;
     }
     const multiple = files.length > 1;
+    setSource(from);
     setStep({ kind: 'checking', multiple });
     let next: Step;
     try {
@@ -138,7 +147,11 @@ export function CameraCheckDialog({ open, onClose }: CameraCheckDialogProps) {
   // 읽는 중에는 아무 일도 하지 않아요. disabled 대신 aria-disabled라서 파일 선택 창이 닫힌 뒤에도 포커스가 버튼에 남아요
   const pick = () => {
     if (checking) return;
-    void pickAndCheck();
+    void pickAndCheck(step.kind === 'explain' ? 'photos' : source);
+  };
+  const pickFiles = () => {
+    if (checking) return;
+    void pickAndCheck('files');
   };
 
   const actions =
@@ -172,6 +185,13 @@ export function CameraCheckDialog({ open, onClose }: CameraCheckDialogProps) {
               <p>{"② '방금 찍은 사진 고르기'로 그 사진을 골라 주세요."}</p>
             </div>
             <p className={styles.hint}>고른 1장만 이 기기 안에서 열어 촬영 시각·위치(GPS)·기기 이름이 들어 있는지만 봐요. 사진은 저장하지 않고 서버로 보내지 않아요. 지금 위치는 묻지 않아요.</p>
+            {FILES_PICK_TRIAL ? (
+              <div className={styles.trial}>
+                <Button variant="ghost" icon={FolderOpen} onClick={pickFiles}>
+                  파일 앱에서 고르기 (시험)
+                </Button>
+              </div>
+            ) : null}
           </>
         ) : null}
         {/* 늘 그려 두는 알림 구역: 한 줄 머리말·상태만 넣어요 (자세한 줄과 방법 안내는 밖에 둬요) */}
@@ -182,6 +202,7 @@ export function CameraCheckDialog({ open, onClose }: CameraCheckDialogProps) {
           {pickError ? <Note tone="warn">사진 선택 창을 열지 못했어요. 잠시 뒤에 다시 눌러 주세요.</Note> : null}
         </div>
         {step.kind === 'result' ? <CheckResult facts={step.facts} /> : null}
+        {FILES_PICK_TRIAL && (step.kind === 'result' || step.kind === 'failed') ? <p className={styles.hint}>{PICK_SOURCE_LINE[source]}</p> : null}
         {step.kind !== 'explain' && step.kind !== 'checking' && step.multiple ? <p className={styles.hint}>{MULTIPLE_NOTICE}</p> : null}
         {step.kind !== 'explain' && step.kind !== 'checking' ? <p className={styles.saved}>{NOT_SAVED}</p> : null}
       </div>

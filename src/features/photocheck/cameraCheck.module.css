@@ -114,3 +114,11 @@
   flex: none;
   color: var(--muted);
 }
+
+/* 시험(FILES_PICK_TRIAL): 설명 단계의 '파일 앱에서 고르기' 버튼 줄 */
+.trial {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
