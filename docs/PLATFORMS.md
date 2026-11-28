@@ -17,7 +17,7 @@
 | 화면 기능 | `src/features/<기능>/**` | 기능 단위로 한 세션이 맡아요. 웹·앱 공통 화면이에요 |
 | 플랫폼 어댑터 | `src/platform/**` | 인터페이스(웹 구현과 같이 쓰는 함수 모양)를 바꾸면 공용 계약으로 봐요. 앱 구현 추가만이면 앱 세션이 자유롭게 |
 | 웹 전용 | `vercel.json`, `.vercelignore`, `public/` 헤더 | 웹 세션 |
-| 앱 전용 | `mobile/**` (Expo·EAS 설정 포함) | 앱 세션. 패키지는 `mobile/`에서 `npx expo install`로 넣어요. `mobile/app.json`의 `extra.eas.projectId`는 바꾸지 않아요 |
+| 앱 전용 | `mobile/**` (Expo·EAS 설정 포함) | 앱 세션. 패키지는 `mobile/`에서 `npx expo install`로 넣어요. `mobile/app.json`의 `extra.eas.projectId`, 번들 ID(`com.amatacompany.tripdiary`), `scheme`(`tripdiary`)은 바꾸지 않아요(번들 ID는 스토어에 올리면 못 바꿔요) |
 
 ## 3. 앱은 웹보다 늦게 업데이트돼요 → 서버·데이터는 뒤로 호환
 
