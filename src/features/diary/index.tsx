@@ -1,25 +1,29 @@
 import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { BookOpen, CalendarRange, ChevronLeft, GitCompareArrows, ImagePlus, Layers, NotebookPen, Plus, Upload } from 'lucide-react';
+import { BookOpen, ChevronLeft, GitCompareArrows, ImagePlus, Layers, NotebookPen, Plus, Upload } from 'lucide-react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { useAppState, useNow, usePhotos, usePreferences, useStore } from '@/data/hooks';
-import type { LocalDate } from '@/domain/date';
+import { type LocalDate, diffDays } from '@/domain/date';
 import { tripStatus, tripToday } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { filesFromDataTransfer, isFileDrag, photoPlatform } from '@/platform/photos';
-import { Button, Card, CardHead, Chip, Icon, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, cx, useToast } from '@/ui';
+import { Button, Card, Chip, Icon, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, cx, useToast } from '@/ui';
 import { DayNav } from './DayNav';
 import { DayStory } from './DayStory';
 import { DiaryShelf } from './DiaryShelf';
 import { DiaryMap } from './DiaryMap';
-import { NotStartedCard } from './NotStartedCard';
+import { FlightsCard } from './FlightsCard';
+import { PackingChecklist } from '@/features/packing/PackingChecklist';
+import { PhotoRoute } from './PhotoRoute';
 import { ImportDialog } from './import/ImportDialog';
 import { PhotoConsentDialog } from './import/PhotoConsentDialog';
 import { PhotoAlbum } from './PhotoAlbum';
 import { PhotoLightbox } from './PhotoLightbox';
+import { TodayPlanCard } from './TodayPlanCard';
 import { TripBanner } from './TripBanner';
+import { TripExpensesCard } from './TripExpensesCard';
 import { VisitDialog } from './VisitDialog';
-import { defaultDiaryTrip, diaryView, recordedDates, resolveDiaryDate, summarizeDay, tripDates } from './model';
+import { defaultDiaryTrip, diaryView, recordedDates, resolveDiaryDate, tripDates } from './model';
 import { type VisitDraft, useDiaryActions } from './useDiaryActions';
 import styles from './diary.module.css';
 
@@ -127,6 +131,14 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
   const dates = useMemo(() => tripDates(trip), [trip]);
   const recorded = useMemo(() => recordedDates(trip, tripPhotos), [trip, tripPhotos]);
   const notStarted = today < trip.startDate;
+  // 여행 단계: 떠나기 전 · 여행 중 · 다녀온 후 (보관한 여행도 날짜로 정해요)
+  const phase: 'before' | 'during' | 'after' = notStarted ? 'before' : today <= trip.endDate ? 'during' : 'after';
+  const prep = (
+    <div className={styles.preTrip}>
+      <FlightsCard trip={trip} />
+      <PackingChecklist trip={trip} />
+    </div>
+  );
 
   const [tab, setTab] = useState<Tab>('day');
   const [compare, setCompare] = useState(readCompare);
@@ -227,7 +239,6 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
     const byId = new Map(tripPhotos.map((photo) => [photo.id, photo]));
     return lightbox.ids.flatMap((id) => byId.get(id) ?? []);
   }, [lightbox, tripPhotos]);
-  const dayCounts = useMemo(() => summarizeDay(trip, date, tripPhotos), [trip, date, tripPhotos]);
 
   const openVisit = (draft: VisitDraft) => {
     draftCounter.current += 1;
@@ -257,40 +268,15 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
   const closeLightbox = useCallback(() => setLightbox(null), []);
   const setLightboxIndex = useCallback((index: number) => setLightbox((current) => (current ? { ...current, index } : current)), []);
 
-  // 고르는 목록에는 이미 시작한 여행(여행 중·지난·보관)만, 그리고 딥링크로 연 지금 여행이 있어요
+  // 고르는 목록: 모든 여행(떠나기 전 여행도 만들자마자 다이어리를 쓸 수 있어요). 보관한 여행은 뒤로
   const tripOptions = useMemo(
     () =>
-      trips
-        .filter((item) => item.id === trip.id || tripToday(item, now) >= item.startDate)
+      [...trips]
         .sort((a, b) => Number(a.archived) - Number(b.archived) || b.startDate.localeCompare(a.startDate))
         .map((item) => ({ value: item.id, label: tripOptionLabel(item) })),
-    [trips, trip.id, now],
+    [trips],
   );
   const picker = tripOptions.length > 1 ? <SelectField label="다이어리 여행 선택" hideLabel value={trip.id} options={tripOptions} onChange={chooseTrip} className={styles.tripPicker} /> : null;
-  // 아직 시작하지 않았고 남긴 기록도 없는 여행: 계획은 내 여행에서 다뤄요
-  const waiting = notStarted && tripPhotos.length === 0 && trip.visits.length === 0;
-
-  if (waiting) {
-    return (
-      <div className={styles.page}>
-        <PageHeader
-          title="여행 다이어리"
-          actions={
-            <>
-              <LinkButton to="/diary" icon={ChevronLeft} variant="quiet" className={styles.shelfLink}>
-                내 다이어리
-              </LinkButton>
-              {picker}
-            </>
-          }
-        />
-        {missing ? <Note tone="warn">찾는 여행이 없어서 &lsquo;{trip.name}&rsquo; 다이어리를 열었어요.</Note> : null}
-        <TripBanner trip={trip} status={status} photoCount={0} visitCount={0} photos={tripPhotos} />
-        <NotStartedCard trip={trip} today={today} />
-      </div>
-    );
-  }
-
   return (
     <div className={styles.page} onDragEnter={onDragEnter} onDragOver={(event) => isFileDrag(event.dataTransfer) && event.preventDefault()} onDragLeave={onDragLeave} onDrop={onDrop}>
       <PageHeader
@@ -313,7 +299,16 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
 
       {missing ? <Note tone="warn">찾는 여행이 없어서 &lsquo;{trip.name}&rsquo; 다이어리를 열었어요.</Note> : null}
 
-      <TripBanner trip={trip} status={status} photoCount={tripPhotos.length} visitCount={trip.visits.length} photos={tripPhotos} />
+
+      <TripBanner trip={trip} status={status} photoCount={tripPhotos.length} visitCount={trip.visits.length} photos={tripPhotos} daysLeft={notStarted ? diffDays(today, trip.startDate) : undefined} />
+
+      {/* 여행 단계마다 보이는 순서가 달라요.
+          - 떠나기 전: 배너(D-day) 바로 아래 비행기 예약 일정·준비물 체크리스트 → 하루 기록
+          - 여행 중: 오늘 일정 → 하루 기록 → (맨 아래) 비행기 예약 일정·준비물
+          - 다녀온 후: 하루 기록·사진 앨범 → (맨 아래) 비행기 예약 일정·준비물
+          여행 경비는 단계마다 오른쪽 칸에 있어요 (다녀온 후에는 결산·분류별 비율 막대). */}
+      {phase === 'before' ? prep : null}
+      {phase === 'during' ? <TodayPlanCard trip={trip} today={today} now={now} photos={tripPhotos} /> : null}
 
       {declined ? <Note>사진 없이도 방문 기록과 감상은 그대로 남길 수 있어요. 마음이 바뀌면 &lsquo;사진 가져오기&rsquo;를 다시 눌러 주세요.</Note> : null}
 
@@ -360,44 +355,21 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
         </Card>
 
         <aside className={styles.aside} aria-label="이 날 요약">
-          <Card className={styles.summary} labelledBy="diary-day-summary">
-            <CardHead id="diary-day-summary" icon={CalendarRange} title="이 날 한눈에" level={2} />
-            <dl className={styles.summaryGrid}>
-              <div>
-                <dt>
-                  <span className={styles.dot_lime} aria-hidden="true" />
-                  계획
-                </dt>
-                <dd>{dayCounts.planned}</dd>
-              </div>
-              <div>
-                <dt>
-                  <span className={styles.dot_pink} aria-hidden="true" />
-                  다녀옴
-                </dt>
-                <dd>{dayCounts.visited}</dd>
-              </div>
-              <div>
-                <dt>
-                  <span className={styles.dot_ink} aria-hidden="true" />
-                  사진
-                </dt>
-                <dd>{dayCounts.photos}</dd>
-              </div>
-            </dl>
-            {dayCounts.planned > 0 && !notStarted ? (
-              <p className={styles.summaryLine}>
-                계획한 {dayCounts.planned}곳 중 {dayCounts.plannedVisited}곳을 다녀왔어요.
-                {dayCounts.extraVisited > 0 ? ` 계획 밖 ${dayCounts.extraVisited}곳도 다녀왔어요.` : ''}
-              </p>
-            ) : null}
-            <LinkButton to={`/plan?trip=${trip.id}&date=${date}`} size="sm" variant="quiet">
-              이 날 일정 계획 보기 ›
-            </LinkButton>
-          </Card>
+          <PhotoRoute trip={trip} date={date} photos={tripPhotos} onWriteVisit={openVisit} onOpenPhotos={(ids, index) => setLightbox({ ids, index })} />
+          {/* 오른쪽 칸: 여행 경비 (떠나기 전·여행 중은 적는 칸, 다녀온 후는 결산과 분류별 비율 막대) */}
+          <TripExpensesCard trip={trip} today={today} mode={phase === 'before' ? 'plan' : phase === 'during' ? 'live' : 'recap'} />
           <Note>선택한 사진만 이 기기에서 분석해요. 촬영 시각·GPS가 없으면 직접 고르게 해 드리고, 파일 수정일이나 현재 위치로 추측하지 않아요.</Note>
         </aside>
       </div>
+
+      {phase !== 'before' ? (
+        <section className={styles.prepBottom} aria-labelledby="diary-prep-title">
+          <h2 className={styles.prepTitle} id="diary-prep-title">
+            항공편과 준비물
+          </h2>
+          {prep}
+        </section>
+      ) : null}
 
       <div className={cx(styles.dropOverlay, dragging && styles.dropOverlayOn)} aria-hidden={!dragging}>
         <Icon icon={Upload} size={28} />

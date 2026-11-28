@@ -1,0 +1,133 @@
+.card {
+  display: grid;
+  gap: 12px;
+}
+.compact {
+  gap: 10px;
+}
+.bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgb(127 127 127 / 0.28);
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lime);
+  transition: width var(--dur-nav) var(--ease);
+}
+.addRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.addField {
+  flex: 1;
+  min-width: 0;
+}
+.list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 10px;
+}
+.item:hover {
+  background: var(--nav-track);
+}
+.check {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--lime-ink);
+}
+.check:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+  border-radius: 10px;
+}
+.itemDone .check span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dialogBody {
+  display: grid;
+  gap: 16px;
+}
+.muted {
+  font-size: 13px;
+  color: var(--muted);
+}
+.group {
+  display: grid;
+  gap: 8px;
+}
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.templateList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.templateRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 12px;
+  background: var(--glass-chip);
+}
+.templateName {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.starterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.preview {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--glass-chip);
+  font-size: 14px;
+  color: var(--ink);
+}

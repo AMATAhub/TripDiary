@@ -1,0 +1,431 @@
+/* ───── 경비 탭 ───── */
+.tab {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--glass-chip);
+}
+.summaryLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.summaryTotal {
+  font-size: var(--fs-number);
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.summarySub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.summaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.budget {
+  margin-top: 6px;
+  min-width: 220px;
+}
+.budgetBar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgb(127 127 127 / 0.28);
+}
+.budgetBar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lime);
+}
+.budgetBar > span.over {
+  background: var(--pink);
+}
+.inlineLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* 날짜별 타임라인 */
+.days {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.day {
+  display: grid;
+  gap: 6px;
+}
+.dayHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dayTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.dayTotal {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.items {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: grid;
+  grid-template-columns: 44px 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.item:hover,
+.item:focus-visible {
+  background: var(--nav-track);
+}
+.itemTime {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.itemText {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.itemTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.itemMeta {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.itemAmount {
+  display: grid;
+  justify-items: end;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.itemKrw {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* 분류 색 (아이콘 동그라미·막대 공통) */
+.catIcon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--cat) 22%, transparent);
+  color: var(--cat);
+}
+[data-cat='교통'] { --cat: #4f9df7; }
+[data-cat='숙박'] { --cat: #9b7cf6; }
+[data-cat='여행 준비'] { --cat: #8a9bb0; }
+[data-cat='식사'] { --cat: #f2994a; }
+[data-cat='카페·간식'] { --cat: #c58b5a; }
+[data-cat='관광'] { --cat: #2bb3a3; }
+[data-cat='액티비티'] { --cat: #3fbf6b; }
+[data-cat='쇼핑'] { --cat: #e8669b; }
+[data-cat='기념품'] { --cat: #e0b93a; }
+[data-cat='기타'] { --cat: #9aa4ad; }
+
+/* ───── 입력 대화상자 ───── */
+.form {
+  display: grid;
+  gap: 14px;
+}
+.amountRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: 8px;
+  align-items: end;
+}
+.amountField input {
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.currencyField {
+  min-width: 0;
+}
+.fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.catGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.catButton {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 8px 4px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: var(--glass-chip);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.catButton[aria-pressed='true'] {
+  border-color: var(--pink-ink);
+  color: var(--ink);
+  background: var(--nav-track);
+}
+.catButton:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.twoCols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.muted {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.error {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--danger, #e5484d);
+}
+
+/* ───── 비율 (가로 막대) ───── */
+.ratio {
+  display: grid;
+  gap: 14px;
+}
+.ratioTotal {
+  font-size: 14px;
+  color: var(--ink);
+}
+.bars {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.barRow {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 120px;
+  align-items: center;
+  gap: 10px;
+}
+.barLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.barLabel .catIcon {
+  width: 24px;
+  height: 24px;
+}
+.barTrack {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: rgb(127 127 127 / 0.18);
+}
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cat);
+}
+.barValue {
+  display: grid;
+  justify-items: end;
+  font-size: 14px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.barValue .muted {
+  font-size: 12px;
+}
+
+/* 좁은 칸(다이어리 오른쪽 경비 카드): 이름·막대 한 줄, 비율·금액은 그 아래 */
+.ratioCompact .barRow {
+  grid-template-columns: 92px minmax(0, 1fr);
+  row-gap: 2px;
+}
+.ratioCompact .barValue {
+  grid-column: 2;
+  justify-items: start;
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+/* ───── 정산 ───── */
+.settle {
+  display: grid;
+  gap: 16px;
+}
+.settleGroup {
+  display: grid;
+  gap: 10px;
+}
+.groupTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.transfers {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.transfer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--glass-chip);
+  font-size: 14px;
+  color: var(--ink);
+}
+.transferAmount {
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.balanceTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.balanceTable th,
+.balanceTable td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--hairline);
+  text-align: right;
+}
+.balanceTable th:first-child {
+  text-align: left;
+}
+.balanceTable thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.plus {
+  color: var(--lime-ink);
+  font-weight: 700;
+}
+.minus {
+  color: var(--pink-ink);
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .catGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .barRow {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+  .barValue {
+    grid-column: 2;
+    justify-items: start;
+    grid-auto-flow: column;
+    gap: 8px;
+  }
+  .item {
+    grid-template-columns: 40px 32px minmax(0, 1fr);
+  }
+  .itemAmount {
+    grid-column: 2 / -1;
+    justify-items: start;
+  }
+}
