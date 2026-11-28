@@ -9,7 +9,10 @@
     "scheme": "tripdiary",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.amatacompany.tripdiary"
+      "bundleIdentifier": "com.amatacompany.tripdiary",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.amatacompany.tripdiary",
