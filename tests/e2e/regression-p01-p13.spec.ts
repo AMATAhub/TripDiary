@@ -266,6 +266,8 @@ test('P6: Pretendard가 실제로 불러와져요 (@font-face 규칙·FontFace �
   });
   await page.goto('/');
   await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
+  // 서체 CSS는 첫 화면 사진을 칠한 뒤(늦어도 load + 2.5초)에 붙어요(src/app/fonts.ts). 붙을 때까지 기다려요.
+  await expect.poll(() => page.evaluate(() => Array.from(document.fonts).some((face) => face.family.replace(/["']/g, '') === 'Pretendard Variable')), { timeout: 10_000 }).toBe(true);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const info = await page.evaluate(async () => {
     let rules = 0;

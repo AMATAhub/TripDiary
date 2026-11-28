@@ -40,9 +40,9 @@ test.describe('ID-1 계획과 기록이 한 타임라인', () => {
     expect(times).toEqual(['09:00', '11:00', '13:00', '15:00', '17:00']);
     // 줄별 상태: 사진이 붙은 계획 2줄 = 기록됨, 사진 없는 계획 2줄 = 아직 기록 없음("다녀왔어요" 버튼), 계획에 없던 방문 1줄
     await expect(rows.nth(0)).toContainText('사진으로 남겼어요');
-    await expect(rows.nth(1).getByRole('button', { name: /다녀왔어요로 표시/ })).toBeVisible();
+    await expect(rows.nth(1).getByRole('button', { name: /다녀왔어요$/ })).toBeVisible();
     await expect(rows.nth(2)).toContainText('사진으로 남겼어요');
-    await expect(rows.nth(3).getByRole('button', { name: /다녀왔어요로 표시/ })).toBeVisible();
+    await expect(rows.nth(3).getByRole('button', { name: /다녀왔어요$/ })).toBeVisible();
     await expect(rows.nth(4)).toContainText('계획에 없던 곳');
     await expect(rows.nth(4)).toContainText('편의점');
   });
@@ -540,8 +540,9 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     await expect(user.getByText('추정', { exact: true })).toHaveCount(0);
   });
 
-  // 기준: 추정할 수 없으면(좌표 없음, 직선 50km 초과) 시간을 만들지 않고 "이동시간 확인 필요".
-  test('AC-ID3-1: 좌표가 없어 경로를 추정할 수 없으면 "이동시간 확인 필요"를 보여 줘요', async ({ page }) => {
+  // 기준: 추정할 수 없으면(좌표 없음, 직선 50km 초과) 시간을 만들지 않아요.
+  // 2026-11-27 사용자 요청으로 일정 줄의 "이동시간 확인 필요" 문구는 빼고, 시간을 지어내지 않는 것만 지켜요.
+  test('AC-ID3-1: 좌표가 없어 경로를 추정할 수 없으면 이동 시간을 지어내지 않아요 (문구도 달지 않아요)', async ({ page }) => {
     const trip = twoStops({
       places: [
         { id: 'a', name: '좌표 없는 곳 A' },
@@ -554,34 +555,23 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     });
     await openWithTrips(page, [trip], '/plan?trip=prd-honest');
     const second = row(page, '좌표 없는 곳 B');
-    await expect(second.getByText('이동시간 확인 필요')).toBeVisible(FAST);
+    await expect(second).toBeVisible(FAST);
     await expect(second).not.toContainText(/이동 \d+분/);
+    await expect(second).not.toContainText('이동시간 확인 필요');
     // 모르는 이동으로 "이동 시간이 모자라요"를 지어내지 않아요
     await expect(page.getByRole('region', { name: '확인할 점' })).not.toContainText('이동 시간이 모자라요');
   });
 
-  // 기준: hoursVerified=false이거나 영업시간이 없는 장소는 장소 카드·일정 행·공유 보기에서 "영업시간 확인 안 됨" 칩.
-  // 현재: 영업시간이 있는데 확인 안 된 경우만 일정 행에 칩이 달리고, 영업시간이 없는 장소는 일정 행에 칩이 없어요(장소 카드는 "영업시간 확인 안 됨").
-  test('AC-ID3-2: 영업시간이 있으나 확인 안 된 장소의 일정 행에는 "영업시간 확인 안 됨" 칩이, 확인된 장소에는 없어요', async ({ page }) => {
+  // 2026-11-27 사용자 요청으로 일정 줄·장소 카드의 "영업시간 확인 안 됨" 문구는 빼요. 영업시간이 있으면 시간만, 확인했으면 "확인함"을 붙여요.
+  test('AC-ID3-2: 일정 줄과 장소 카드에 "영업시간 확인 안 됨" 문구가 없고, 장소 카드는 아는 영업시간만 보여 줘요', async ({ page }) => {
     await openWithTrips(page, [twoStops()], '/plan?trip=prd-honest');
-    await expect(row(page, '메이지 신궁').getByText('영업시간 확인 안 됨')).toBeVisible();
-    await expect(row(page, '시부야 스카이').getByText('영업시간 확인 안 됨')).toHaveCount(0);
+    await expect(row(page, '메이지 신궁')).toBeVisible(FAST);
+    for (const name of ['메이지 신궁', '센소지', '시부야 스카이']) await expect(row(page, name)).not.toContainText('영업시간 확인 안 됨');
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
+    const list = page.locator('section[aria-labelledby="plan-saved-title"]');
+    await expect(list).not.toContainText('확인 안 됨');
+    await expect(list).toContainText('09:00–18:00'); // 메이지 신궁(확인 안 됨이어도 시간은 보여요)
   });
-
-  test('AC-ID3-2: 영업시간이 없는 장소의 일정 행에도 "영업시간 확인 안 됨" 칩이 달려요', async ({ page }) => {
-    await openWithTrips(page, [twoStops()], '/plan?trip=prd-honest');
-    await expect(row(page, '센소지').getByText('영업시간 확인 안 됨')).toBeVisible(FAST);
-  });
-
-  test('AC-ID3-2: 장소 카드(가고 싶은 곳)는 영업시간이 없거나 확인 안 됨이면 그렇게 말해요', async ({ page }) => {
-    await openWithTrips(page, [twoStops()], '/plan?trip=prd-honest');
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
-    const list = page.getByRole('main');
-    await expect(list).toContainText('영업시간 확인 안 됨'); // 센소지
-    await expect(list).toContainText('09:00–18:00 · 확인 안 됨'); // 메이지 신궁
-    // 영업시간이 없으면 PRD 문구 그대로 "영업시간 확인 안 됨" 칩이에요. 시간은 있는데 확인 안 됐으면 "09:00–18:00 · 확인 안 됨"이에요.
-  });
-
   test('AC-ID3-3: 샘플 여행은 내 여행·계획·다이어리·캘린더·홈에서 "샘플" 표시를 달고, 통계·지도·공유에서 빠져요', async ({ page }) => {
     const sample = twoStops({ id: 'prd-sample', name: '교토 샘플', isSample: true, startDate: '2026-12-20', endDate: '2026-12-22' });
     await openWithTrips(page, [sample]);

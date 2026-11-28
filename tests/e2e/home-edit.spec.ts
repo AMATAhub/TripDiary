@@ -3,8 +3,9 @@ import type { Page } from '@playwright/test';
 import { expect, flushStore, openWith, settleLayout, test } from './fixtures';
 import { addReelPhotos, freezeClock, setFaults, slotOrder, storedHomeLayout } from './home-helpers';
 
-const DESKTOP_DEFAULT = ['account', 'calendar', 'next', 'region', 'photos', 'map'];
-const MOBILE_DEFAULT = ['photos', 'next', 'calendar', 'region', 'map', 'account'];
+// 기본 카드 차례 (사진 카드는 없앴어요)
+const DESKTOP_DEFAULT = ['account', 'calendar', 'next', 'region', 'map'];
+const MOBILE_DEFAULT = ['next', 'calendar', 'region', 'map', 'account'];
 
 const isMobileProject = (name: string) => name === 'mobile';
 const editBar = (page: Page) => page.getByRole('region', { name: '홈 편집' });
@@ -22,7 +23,7 @@ async function seriousViolations(page: Page) {
 }
 
 test.describe('홈 편집', () => {
-  test('기본 배치: 넓은 화면은 사진 카드가 둘째 줄 가운데에서 가장 크고, 좁은 화면은 맨 위예요', async ({ page }, testInfo) => {
+  test('기본 배치: 넓은 화면은 캘린더가 두 줄 높이로 가운데에서 가장 커요', async ({ page }, testInfo) => {
     await freezeClock(page);
     await openWith(page, 4);
     if (isMobileProject(testInfo.project.name)) {
@@ -35,7 +36,7 @@ test.describe('홈 편집', () => {
       await expect.poll(async () => {
         const areas = await page.locator('[data-slot-id]').evaluateAll((slots) => slots.map((slot) => ({ id: (slot as HTMLElement).dataset.slotId, area: slot.getBoundingClientRect().width * slot.getBoundingClientRect().height })));
         return areas.sort((a, b) => b.area - a.area)[0]?.id;
-      }, `가장 큰 카드 @${size.width}`).toBe('photos');
+      }, `가장 큰 카드 @${size.width}`).toBe('calendar');
       const m = await page.evaluate(() => ({ s: document.documentElement.scrollHeight, h: innerHeight }));
       expect(m.s, `한 화면 @${size.width}`).toBeLessThanOrEqual(m.h);
     }
@@ -54,11 +55,11 @@ test.describe('홈 편집', () => {
     moved.splice(at, 1);
     moved.splice(at - 1, 0, 'map');
     await expect.poll(() => slotOrder(page)).toEqual(moved);
-    await expect(status(page)).toContainText(`지도 카드를 앞으로 옮겼어요. 6장 중 ${at}번째예요.`);
+    await expect(status(page)).toContainText(`지도 카드를 앞으로 옮겼어요. 5장 중 ${at}번째예요.`);
     // 카드 자리가 바뀌어도 포커스는 같은 단추에 남아요
     await expect(page.getByRole('button', { name: '지도 카드 앞으로' })).toBeFocused();
     // 맨 앞 카드의 "앞으로"는 쓸 수 없어요
-    await expect(page.getByRole('button', { name: `${base[0] === 'photos' ? '사진' : '계정'} 카드 앞으로` })).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByRole('button', { name: `${base[0] === 'next' ? '다음 여행' : '계정'} 카드 앞으로` })).toHaveAttribute('aria-disabled', 'true');
     await page.getByRole('button', { name: '저장' }).click();
     await expect(editBar(page)).toHaveCount(0);
     await expect(page.getByRole('button', { name: '홈 편집' })).toBeFocused();
@@ -81,12 +82,15 @@ test.describe('홈 편집', () => {
     const before = (await page.locator('[data-slot-id="account"]').boundingBox())!.width;
     await sizes.getByRole('button', { name: '계정 카드 크기 L' }).click();
     await expect(sizes.getByRole('button', { name: '계정 카드 크기 L' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(editBar(page).getByText('한 화면을 넘어요')).toBeVisible();
-    await expect(status(page)).toContainText('계정 카드 크기를 L로 바꿨어요. 한 화면을 넘어요.');
     expect((await page.locator('[data-slot-id="account"]').boundingBox())!.width).toBeGreaterThan(before);
+    // 계정·다음 여행·지역을 모두 L로 하면 3줄 → 한 화면을 넘어요
+    await page.getByRole('group', { name: '다음 여행 카드 크기' }).getByRole('button', { name: '다음 여행 카드 크기 L' }).click();
+    await page.getByRole('group', { name: '지역 둘러보기 카드 크기' }).getByRole('button', { name: '지역 둘러보기 카드 크기 L' }).click();
+    await expect(editBar(page).getByText('한 화면을 넘어요')).toBeVisible();
+    await expect(status(page)).toContainText('지역 둘러보기 카드 크기를 L로 바꿨어요. 한 화면을 넘어요.');
     // 넘는 배치도 허용해요: 홈 칸 안에서 스크롤하고 페이지는 한 화면 그대로
     await expect(page.locator('[data-overflow="true"]')).toHaveCount(1);
-    await sizes.getByRole('button', { name: '계정 카드 크기 S' }).click();
+    await page.getByRole('button', { name: '기본 배치로 되돌리기' }).click();
     await expect(editBar(page).getByText('한 화면을 넘어요')).toHaveCount(0);
     await sizes.getByRole('button', { name: '계정 카드 크기 M' }).click();
     await page.getByRole('button', { name: '저장' }).click();
@@ -122,12 +126,12 @@ test.describe('홈 편집', () => {
     await openWith(page, 4);
     const base = isMobileProject(testInfo.project.name) ? MOBILE_DEFAULT : DESKTOP_DEFAULT;
     await startEditing(page);
-    await page.getByRole('button', { name: '사진 카드 숨기기' }).click();
+    await page.getByRole('button', { name: '지역 둘러보기 카드 숨기기' }).click();
     await page.getByRole('button', { name: '저장' }).click();
     await flushStore(page);
     await page.reload();
-    await expect.poll(() => slotOrder(page)).toEqual(base.filter((id) => id !== 'photos'));
-    await expect(page.locator('section[aria-labelledby="home-photos"]')).toHaveCount(0);
+    await expect.poll(() => slotOrder(page)).toEqual(base.filter((id) => id !== 'region'));
+    await expect(page.locator('[data-slot-id="region"]')).toHaveCount(0);
 
     await startEditing(page);
     await page.getByRole('button', { name: '기본 배치로 되돌리기' }).click();
@@ -179,8 +183,8 @@ test.describe('홈 편집', () => {
     await expect.poll(() => slotOrder(page)).toEqual(['map', ...DESKTOP_DEFAULT.filter((id) => id !== 'map')]);
     await expect(status(page)).toContainText('지도 카드를 계정 카드 앞으로 옮겼어요.');
     // Esc로 끌기를 취소해요
-    const photos = (await page.locator('[data-slot-id="photos"]').boundingBox())!;
-    await page.mouse.move(photos.x + 16, photos.y + 16);
+    const region = (await page.locator('[data-slot-id="region"]').boundingBox())!;
+    await page.mouse.move(region.x + 16, region.y + 16);
     await page.mouse.down();
     await page.mouse.move(to.x + 30, to.y + 30, { steps: 8 });
     await page.keyboard.press('Escape');
@@ -213,7 +217,7 @@ test.describe('홈 편집', () => {
     await expect(page.locator('[data-slot-id="account"]')).toHaveAttribute('data-dragging', 'true');
     await touch('pointermove', next.x + 20, next.y + 10);
     await touch('pointerup', next.x + 20, next.y + 10);
-    await expect.poll(() => slotOrder(page)).toEqual(['photos', 'account', 'next', 'calendar', 'region', 'map']);
+    await expect.poll(() => slotOrder(page)).toEqual(['account', 'next', 'calendar', 'region', 'map']);
   });
 
   for (const scheme of ['light', 'dark'] as const) {

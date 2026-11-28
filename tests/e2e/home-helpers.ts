@@ -1,6 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
-/** 홈 사진·편집 spec이 쓰는 도우미 */
+/** 홈 편집 spec이 쓰는 도우미 */
 
 type Api = {
   store: {
@@ -22,7 +22,6 @@ export async function freezeClock(page: Page): Promise<void> {
 
 /**
  * 데모 여행 중 다녀온 여행 둘에 작은 사진을 넣어요: 교토 단풍 여행 3장(첫 장은 첫 장소에 연결), 로마와 밀라노 2장.
- * 사진 카드의 차례: 최근 여행(교토)부터, 여행 안에서는 찍은 차례.
  */
 export async function addReelPhotos(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -71,12 +70,6 @@ export async function addReelPhotos(page: Page): Promise<void> {
   });
 }
 
-export const photoCard = (page: Page): Locator => page.locator('section[aria-labelledby="home-photos"]');
-/** 사진 카드의 "3 / 24" 위치 표시 */
-export const reelPosition = (page: Page): Locator => photoCard(page).locator('p[aria-live]');
-/** 자동 넘기기가 지금 돌고 있는지 (data-playing) */
-export const reelHost = (page: Page): Locator => page.locator('[data-playing]');
-
 /** 홈 카드 차례 (화면에 보이는 슬롯 차례 = DOM 차례) */
 export async function slotOrder(page: Page): Promise<string[]> {
   return page.locator('[data-slot-id]').evaluateAll((slots) => slots.map((slot) => (slot as HTMLElement).dataset.slotId ?? ''));
@@ -88,13 +81,4 @@ export async function setFaults(page: Page, patch: Record<string, unknown>): Pro
 
 export async function storedHomeLayout(page: Page): Promise<unknown> {
   return page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().preferences.homeLayout);
-}
-
-/** 탭을 숨긴 것처럼(visibilitychange) — 브라우저 창은 그대로라 문서 상태만 바꿔요 */
-export async function setTabHidden(page: Page, hidden: boolean): Promise<void> {
-  await page.evaluate((value) => {
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (value ? 'hidden' : 'visible') });
-    Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
-    document.dispatchEvent(new Event('visibilitychange'));
-  }, hidden);
 }

@@ -60,6 +60,8 @@ async function createTripViaForm(page: Page, name: string, destination: string):
   await pickDecemberRange(page);
   await page.getByRole('button', { name: '여행 만들기' }).click();
   await page.waitForURL(/\/plan\?trip=/);
+  // 계획은 날짜별 일정이 기본이라, 장소를 다루는 테스트를 위해 "일정 만들기" 탭을 열어 둬요
+  await page.getByRole('tab', { name: /^일정 만들기/ }).click();
   return tripIdFromUrl(page);
 }
 
@@ -114,7 +116,10 @@ test.describe('P14 다른 탭 변경', () => {
     const tabB = await context.newPage();
     await tabB.goto(urlFor(parisStart));
     await debugReady(tabB);
-    await setFakeNow(tabB, `${parisStart}T12:00:00Z`);
+    // B의 가짜 시계를 A의 지금 가짜 시각에 맞춰요. 따로 12:00으로 맞추면 B 시계가 (A를 맞춘 뒤 B가 열리기까지만큼) 늦어서,
+    // 나중에 쓴 B의 글이 더 이른 시각으로 저장돼 "늦게 쓴 쪽이 이기는" 병합에서 A에게 져요 (같은 기기의 실제 시계에서는 생기지 않아요).
+    const aNow = await page.evaluate(() => Date.now() + Number(sessionStorage.getItem('ttotteona:debug:now-offset') ?? 0));
+    await setFakeNow(tabB, new Date(aNow).toISOString());
 
     // A에서 감상 입력 → 저장
     await noteBox(page).fill('A 탭에서 쓴 첫째 날 감상');
@@ -196,10 +201,12 @@ test.describe('P15 저장 용량', () => {
     const SAMPLE_PLACES = ['기요미즈데라', '산넨자카', '기온 거리', '니시키 시장', '후시미 이나리 신사', '아라시야마 대나무숲'];
     for (let round = 1; round <= 5; round += 1) {
       await createTripViaForm(page, `교토 ${round}번째`, '교토');
+      // 샘플 정보는 기본으로 접혀 있어요
+      await page.getByRole('button', { name: /^샘플 정보/ }).click();
       for (const name of SAMPLE_PLACES) {
         await page.getByRole('button', { name: `${name} 가고 싶은 곳에 담기` }).click();
       }
-      await expect(page.getByRole('tab', { name: new RegExp(`가고 싶은 곳 ${SAMPLE_PLACES.length}`) })).toBeVisible();
+      await expect(page.getByRole('tab', { name: new RegExp(`일정 만들기 ${SAMPLE_PLACES.length}`) })).toBeVisible();
       // 다음 바퀴는 page.goto(새로고침)로 시작해요. 화면은 낙관적으로 먼저 바뀌니, 저장이 끝나기 전에
       // 새로고침하면 마지막 IndexedDB 쓰기가 끊길 수 있어요(이 테스트가 보려는 용량 문제가 아니에요).
       await flushStore(page);
@@ -238,9 +245,9 @@ test.describe('P15 저장 용량', () => {
     await debugReady(page);
     const before = (await tripById(page, 'demo-paris'))!.places.length;
     await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.setFaults({ quotaExceeded: true }));
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
-    await page.getByRole('button', { name: '직접 입력' }).click();
-    const form = page.getByRole('form', { name: '직접 입력' });
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
+    await page.getByRole('button', { name: '맵 검색' }).click();
+    const form = page.getByRole('form', { name: '맵 검색' });
     await form.getByLabel('장소 이름').fill('용량 부족 때 담는 곳');
     await form.locator('button[type="submit"]').click();
 
@@ -351,24 +358,27 @@ async function putPlainTrip(page: Page, over: Record<string, unknown>): Promise<
 }
 
 test.describe('P17 다른 도시의 샘플 장소', () => {
-  test('P17: 도쿄 여행의 장소 찾기는 "준비 중"을 먼저 알리고, 교토 샘플 장소를 기본으로 보여 주지 않아요', async ({ page }) => {
+  // 도쿄·파리 등은 이제 도시 샘플이 있어서, 샘플이 없는 베를린으로 확인해요.
+  test('P17: 샘플이 없는 도시(베를린) 여행의 장소 찾기는 "준비 중"을 먼저 알리고, 다른 도시 샘플 장소를 기본으로 보여 주지 않아요', async ({ page }) => {
     await openWith(page, 0);
-    await createTripViaForm(page, '도쿄 테스트', '일본 도쿄');
-    await expect(page.getByText(/도쿄 장소 검색은 아직 준비 중이에요/)).toBeVisible();
+    await createTripViaForm(page, '베를린 테스트', '독일 베를린');
+    await expect(page.getByText(/베를린 장소 검색은 아직 준비 중이에요/)).toBeVisible();
     await expect(page.getByRole('list', { name: '검색 결과' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /기요미즈데라 가고 싶은 곳에 담기/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '직접 입력' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '맵 검색' })).toBeVisible();
   });
 
   test('P17: 다른 도시의 샘플 장소를 담으면 도시가 다르다는 경고가 나와요', async ({ page }) => {
     await openWith(page, 0);
-    await createTripViaForm(page, '도쿄 테스트', '일본 도쿄');
-    await page.getByRole('button', { name: /교토 샘플 장소 보기/ }).click();
+    await createTripViaForm(page, '베를린 테스트', '독일 베를린');
+    // 다른 도시 샘플이 많아서 교토로 걸러서 봐요
+    await page.getByLabel('장소 검색').fill('교토');
+    await page.getByRole('button', { name: /다른 도시 샘플 장소 보기/ }).click();
     for (const name of SAMPLE_KYOTO_PLACES) await page.getByRole('button', { name: `${name} 가고 싶은 곳에 담기` }).click();
     await page.getByRole('button', { name: '추천 일정 적용' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText('기요미즈데라 · ', { exact: false })).toBeVisible();
-    const warning = /다른 도시|도시가 (달라|맞지)|여행지(와|가) (달라|맞지)|여행지 밖|도쿄가 아닌/;
+    const warning = /다른 도시|도시가 (달라|맞지)|여행지(와|가) (달라|맞지)|여행지 밖|베를린이 아닌/;
     await expect(page.getByText(warning).first(), '담은 장소·추천 미리보기 어디에든 도시 불일치 경고가 있어야 해요').toBeVisible();
   });
 });
@@ -394,7 +404,7 @@ test.describe('P18 시간대 추론', () => {
       await page.waitForURL(/\/plan\?trip=/);
       const trip = (await tripsOf(page)).find((t) => !t.isSample)!;
       expect(trip.timezone).toBe(zone);
-      await expect(page.getByText(new RegExp(`하루 .* · ${zone}`))).toBeVisible();
+      await expect(page.getByText(`현지 시간 · ${zone}`)).toBeVisible();
     });
   }
 });
@@ -474,8 +484,9 @@ test.describe('P22 여행 기간 줄이기', () => {
     await cell.click();
     await cell.click(); // 같은 날을 두 번 → 당일 여행
     await expect(page.getByText(/새 기간 밖에 있어요\. 지우지는 않고 그대로 둬요/)).toBeVisible();
-    await page.getByRole('button', { name: '변경 저장' }).click();
-    await page.waitForURL(/\/trips$/);
+    // 여행 수정은 "다음" → 저장하고 2단계(여행 계획)로 가요
+    await page.getByRole('button', { name: '다음', exact: true }).click();
+    await page.waitForURL(/\/plan\?trip=demo-paris&flow=edit/);
     await flushStore(page);
     const after = (await tripById(page, 'demo-paris'))!;
     expect(after.startDate).toBe(before.startDate);
@@ -648,7 +659,7 @@ test.describe('P26 일정 삭제 되돌리기', () => {
     const withItem = before.places.find((p) => before.schedule.some((s) => s.placeId === p.id))!;
     await page.goto('/plan?trip=demo-paris&debug=1');
     await debugReady(page);
-    await page.getByRole('tab', { name: /가고 싶은 곳/ }).click();
+    await page.getByRole('tab', { name: /일정 만들기/ }).click();
     await page.getByRole('button', { name: new RegExp(`${withItem.name}.*(지우기|빼기|삭제)`) }).first().click();
     await expect(page.getByRole('button', { name: '되돌리기' })).toBeVisible();
     await expect.poll(async () => (await tripById(page, 'demo-paris'))!.places.length).toBe(before.places.length - 1);

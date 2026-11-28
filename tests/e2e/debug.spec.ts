@@ -2,7 +2,7 @@ import exifr from 'exifr';
 
 const parse = exifr.parse.bind(exifr);
 import type { Page } from '@playwright/test';
-import { expect, openWith, test } from './fixtures';
+import { calendarTripChip, expect, openWith, showCalendar, test } from './fixtures';
 
 const panel = (page: Page) => page.getByRole('region', { name: '디버그 패널' });
 const open = async (page: Page) => {
@@ -183,11 +183,12 @@ test.describe('디버그 패널', () => {
     await panel(page).getByRole('button', { name: '다음 여행 끝난 다음 날로' }).click();
     // 파리가 지난 여행으로 → 다음 여행은 니스, 달력의 파리 칩은 다이어리로 가요
     await expect(next.getByRole('heading', { name: '니스, 프랑스' })).toBeVisible();
-    await expect(page.locator('section[aria-labelledby="home-calendar"] a[title^="파리 가을 산책 · "]')).toHaveAttribute('href', '/diary?trip=demo-paris');
+    await showCalendar(page);
+    await expect(await calendarTripChip(page, /파리 가을 산책/)).toHaveAttribute('href', '/diary?trip=demo-paris');
 
     await panel(page).getByRole('button', { name: '실제 시각으로' }).click();
     await expect(page.getByTestId('dbg-now')).toContainText('실제 시각');
-    await expect(page.locator('section[aria-labelledby="home-calendar"] a[title^="파리 가을 산책 · "]')).toHaveAttribute('href', '/plan?trip=demo-paris');
+    await expect(await calendarTripChip(page, /파리 가을 산책/)).toHaveAttribute('href', '/plan?trip=demo-paris');
     await expect(next.getByRole('heading', { name: '파리, 프랑스' })).toBeVisible();
   });
 

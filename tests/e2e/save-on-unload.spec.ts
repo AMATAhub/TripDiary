@@ -207,15 +207,16 @@ test.describe('닫기 직전 변경 지키기', () => {
       return api.store.flush();
     }, doomed);
 
-    // 탭 C: 새로 열면 A의 남은 변경을 저장소에 합쳐 넣어요
+    // 탭 C: 새로 열면 A의 남은 변경을 저장소에 합쳐 넣어요. A가 아직 닫히는 중이면(잠금이 늦게 풀리면)
+    // 열려 있는 탭(B·C)이 잠금이 풀리는 즉시 넣어요 → 곧 합쳐진 모습이 돼요(기다려서 봐요).
     const third = await context.newPage();
     await openDebug(third);
+    await expect.poll(async () => (await tripOf(third, 'demo-paris'))?.notes.find((n) => n.date === paris.startDate)?.text).toBe('A 탭 메모');
     const merged = await tripOf(third, 'demo-paris');
     expect.soft(merged?.name).toBe('B 탭 이름');
-    expect.soft(merged?.notes.find((n) => n.date === paris.startDate)?.text).toBe('A 탭 메모');
     expect.soft(merged?.places.some((p) => p.id === doomed)).toBe(false);
     expect.soft(await tripOf(third, 'demo-rome')).toBeUndefined();
-    expect(await journalKeys(third)).toEqual([]);
+    await expect.poll(() => journalKeys(third)).toEqual([]);
     // 열려 있던 탭 B도 합친 결과를 받아요
     await expect.poll(async () => (await tripOf(other, 'demo-paris'))?.notes.find((n) => n.date === paris.startDate)?.text).toBe('A 탭 메모');
     expect((await tripOf(other, 'demo-paris'))?.name).toBe('B 탭 이름');
