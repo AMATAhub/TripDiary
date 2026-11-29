@@ -1,5 +1,6 @@
 import { type DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, ImagePlus, RotateCcw, Undo2, Upload, X } from 'lucide-react';
+import { FolderOpen } from 'lucide-react';
 import { usePreferences, useStore } from '@/data/hooks';
 import { type LocalDate, eachDate, formatMonthDayWeek, formatRange } from '@/domain/date';
 import { thresholdsFromPreferences } from '@/domain/photoMatch';
@@ -9,6 +10,9 @@ import { filesFromDataTransfer, isFileDrag, photoPlatform } from '@/platform/pho
 import { Button, Chip, Icon, IconButton, Note, SelectField, TextField, cx } from '@/ui';
 import { PhotoConsentDialog } from '@/features/diary/import/PhotoConsentDialog';
 import { tripDates } from '@/features/diary/model';
+import { LocationNotice } from '@/features/photocheck/LocationNotice';
+import { summarizeLocations } from '@/features/photocheck/locationSummary';
+import { FILES_PICK_TRIAL, pickFromFiles } from '@/features/photocheck/pickFromFiles';
 import { buildSavePlan, flowPhotoCount, pendingReview, progressStep } from './flowEdit';
 import { FlowPreview } from './FlowPreview';
 import { FlowReview } from './FlowReview';
@@ -108,6 +112,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
   const hints = useMemo(() => new Map((flow?.deviceHints ?? []).map((hint) => [hint.device, hint.evidence])), [flow]);
   const firstPhotoOf = useCallback((stopId: string) => edited?.flow.days.flatMap((day) => day.stops).find((stop) => stop.id === stopId)?.photoIds[0], [edited]);
 
+  const locationSummary = useMemo(() => summarizeLocations(session.items), [session.items]);
   const failed = session.items.filter((item) => item.state === 'failed');
   const duplicates = session.items.filter((item) => item.duplicateOf);
   const otherDays = scopeDate && edited ? edited.flow.days.filter((day) => day.date !== scopeDate).reduce((sum, day) => sum + day.stops.reduce((acc, stop) => acc + stop.photoIds.length, 0) + day.dayOnlyPhotoIds.length, 0) : 0;
@@ -131,6 +136,18 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
   const requestPick = () => {
     if (preferences.permissions.photos === 'granted') pickNow();
     else setConsentOpen(true);
+  };
+  // 시험(FILES_PICK_TRIAL): 파일 앱에서 고르기. 동의는 '사진 고르기'와 같고, 고른 파일은 끌어다 놓은 사진처럼 session.start로 가요
+  const filesTrialRef = useRef(false);
+  const pickFilesNow = () => {
+    void pickFromFiles().then(session.start, () => setDeclined(true));
+  };
+  const requestFilesPick = () => {
+    if (preferences.permissions.photos === 'granted') pickFilesNow();
+    else {
+      filesTrialRef.current = true;
+      setConsentOpen(true);
+    }
   };
   const setPhotoPermission = (value: 'granted' | 'denied') => store.updatePreferences((current) => ({ ...current, permissions: { ...current.permissions, photos: value } }));
   const onDrop = (event: DragEvent) => {
@@ -311,6 +328,14 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
               <p className={styles.small}>
                 <Icon icon={Upload} size={13} /> 사진 파일을 여기에 끌어다 놓아도 돼요.
               </p>
+              {FILES_PICK_TRIAL ? (
+                <div className={styles.trialBox}>
+                  <Button variant="quiet" icon={FolderOpen} onClick={requestFilesPick}>
+                    파일 앱에서 고르기 (위치 유지 시험)
+                  </Button>
+                  <p className={styles.small}>안드로이드에서 사진 위치가 빠질 때 시험해 보세요. 파일 앱의 카메라 폴더(DCIM › Camera)에서 골라 주세요.</p>
+                </div>
+              ) : null}
               {declined ? <Note>사진 없이도 방문 기록과 감상은 그대로 남길 수 있어요. 마음이 바뀌면 &lsquo;사진 고르기&rsquo;를 다시 눌러 주세요.</Note> : null}
             </div>
           ) : null}
@@ -342,6 +367,8 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                 {duplicates.length > 0 ? <Chip variant="dashed">이미 가져온 사진 {duplicates.length}</Chip> : null}
                 {failed.length > 0 ? <Chip variant="warn">열지 못함 {failed.length}</Chip> : null}
               </div>
+              {/* 위치 없는 사진이 많으면 막지 않는 안내 (확인 단계에서는 감추되 닫기 상태는 남겨요) */}
+              <LocationNotice summary={locationSummary} newTrip={!trip} hidden={phase !== 'preview'} />
 
               {phase === 'preview' ? (
                 <>
@@ -439,7 +466,10 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
           setDeclined(false);
           setPhotoPermission('granted');
           // 끌어다 놓은 사진이 있으면 그 사진만, 아니면 고르기 창
+          const filesTrial = filesTrialRef.current;
+          filesTrialRef.current = false;
           if (dropped) session.start(dropped);
+          else if (filesTrial) pickFilesNow();
           else pickNow();
           setDropped(null);
         }}
@@ -447,6 +477,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
           setConsentOpen(false);
           setDeclined(true);
           setDropped(null);
+          filesTrialRef.current = false;
           setPhotoPermission('denied');
         }}
       />

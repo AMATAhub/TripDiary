@@ -8,6 +8,8 @@ import { type PhotoMeta, type Trip, newId } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import { photoPlatform, yieldToUi } from '@/platform/photos';
 import { Button, Chip, Dialog, Note, SelectField, cx } from '@/ui';
+import { LocationNotice } from '@/features/photocheck/LocationNotice';
+import { summarizeLocations } from '@/features/photocheck/locationSummary';
 import { linkOptions, targetFromValue, tripDates, valueFromLink } from '../model';
 import { useVisible } from '../useVisible';
 import {
@@ -218,6 +220,7 @@ export function ImportDialog({ trip, files, trips, allPhotos, currentDate, onClo
   const finished = items.filter((item) => item.state === 'done' || item.state === 'failed').length;
   const noTimeWaiting = groups.choose.filter((item) => item.match?.status === 'no-time' && !item.choice.date);
   const suggestions = useMemo(() => unconfirmedSuggestions(items), [items]);
+  const locationSummary = useMemo(() => summarizeLocations(items), [items]);
 
   const apply = async () => {
     if (applyingRef.current || ready.length === 0) return;
@@ -316,6 +319,7 @@ export function ImportDialog({ trip, files, trips, allPhotos, currentDate, onClo
                 ) : null,
               )}
             </div>
+            <LocationNotice summary={locationSummary} context="import" />
             {suggestions.length > 1 ? (
               <Button
                 size="sm"

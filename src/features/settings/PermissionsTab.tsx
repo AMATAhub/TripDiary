@@ -3,6 +3,7 @@ import { Bell, Image as ImageIcon, MapPin } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { usePreferences, useStore } from '@/data/hooks';
 import type { PermissionState } from '@/domain/types';
+import { CameraCheckButton } from '@/features/photocheck/CameraCheckEntry';
 import { Button, Card, CardHead, LinkButton, Note, useToast } from '@/ui';
 import { type PermissionKind, queryPermission, requestPermission, watchPermission } from './permissionsWeb';
 import { StateChip } from './parts';
@@ -33,7 +34,7 @@ const SPECS: readonly Spec[] = [
     kind: 'photos',
     title: '사진',
     icon: ImageIcon,
-    use: '다이어리에 넣으려고 고른 사진만 읽어요. 촬영 시각·위치(GPS)·기기 이름(카메라·휴대폰 기종)으로 알맞은 일정을 찾는 일은 이 기기 안에서만 해요.',
+    use: '다이어리에 넣으려고 고른 사진만 읽어요. 촬영 시각·위치(GPS)·기기 이름(카메라·휴대폰 기종)으로 알맞은 일정을 찾는 일은 이 기기 안에서만 해요. 카메라 확인하기로 고른 사진 1장은 시간·위치 기록 여부만 보고 저장하지 않아요.',
     when: '웹에서는 사진을 고를 때마다 파일 선택창이 열려요. 따로 허용을 묻지 않아요.',
     declined: '사진 없이도 메모와 방문 기록으로 여행을 남길 수 있어요.',
     action: '사진 고르러 가기',
@@ -85,9 +86,12 @@ function PermissionCard({ spec, state, onResult }: { spec: Spec; state: Permissi
         {state === 'unsupported' ? <Note>이 기기의 브라우저에서는 쓸 수 없어요. 앱은 계속 쓸 수 있어요.</Note> : null}
         <div className={styles.actions}>
           {spec.kind === 'photos' ? (
-            <LinkButton to="/diary" variant="primary">
-              {spec.action}
-            </LinkButton>
+            <>
+              <LinkButton to="/diary" variant="primary">
+                {spec.action}
+              </LinkButton>
+              <CameraCheckButton />
+            </>
           ) : (
             <Button variant="primary" onClick={() => void request()} disabled={busy || state === 'unsupported' || state === 'granted'}>
               {busy ? '확인 중…' : state === 'granted' ? '허용돼 있어요' : spec.action}

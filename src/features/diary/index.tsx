@@ -15,6 +15,7 @@ import { DiaryMap } from './DiaryMap';
 import { FlightsCard } from './FlightsCard';
 import { PackingChecklist } from '@/features/packing/PackingChecklist';
 import { PhotoFlowHost, useOpenPhotoFlow } from '@/features/photoflow/PhotoFlowHost';
+import { CameraCheckEntry } from '@/features/photocheck/CameraCheckEntry';
 import { PhotoRoute } from './PhotoRoute';
 import { ImportDialog } from './import/ImportDialog';
 import { PhotoConsentDialog } from './import/PhotoConsentDialog';
@@ -330,6 +331,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
           - 다녀온 후: 하루 기록·사진 앨범 → (맨 아래) 비행기 예약 일정·준비물
           여행 경비는 단계마다 오른쪽 칸에 있어요 (다녀온 후에는 결산·분류별 비율 막대). */}
       {phase === 'before' ? prep : null}
+      <CameraCheckEntry phase={phase} />
       {phase === 'during' ? <TodayPlanCard trip={trip} today={today} now={now} photos={tripPhotos} onOrganizePhotos={() => openPhotoFlow(trip.id, today)} /> : null}
 
       {declined ? <Note>사진 없이도 방문 기록과 감상은 그대로 남길 수 있어요. 마음이 바뀌면 &lsquo;사진 가져오기&rsquo;를 다시 눌러 주세요.</Note> : null}
