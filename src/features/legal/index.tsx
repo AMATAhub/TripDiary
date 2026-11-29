@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Card, LinkButton, Note, PageHeader } from '@/ui';
 import styles from './legal.module.css';
 
@@ -70,32 +70,103 @@ function Privacy() {
         <div className={styles.sections}>
           <section className={styles.section} aria-labelledby="p-device">
             <h2 id="p-device">1. 이 기기에 저장되는 정보</h2>
+            <p>기록은 먼저 이 기기에 저장돼요. 앱에서는 앱 안의 저장소를 쓰고, 휴대폰 브라우저의 기록과는 따로예요.</p>
             <ul>
-              <li>IndexedDB: 여행, 일정, 장소, 다이어리 글, 사진, 프로필(이름·사진), 설정 값.</li>
-              <li>localStorage: 화면 보기 방식, 서체·배경 같은 화면 설정, 쓰던 글 임시 저장, 신고 기록 같은 작은 값.</li>
+              <li>IndexedDB: 여행(일정, 장소, 방문 기록, 감상, 준비물, 경비), 사진 파일, 사진 정보(촬영 시각·위치 등), 프로필(이름·사진), 공유 일정, 설정 값.</li>
+              <li>localStorage: 화면 보기 방식, 서체·배경 같은 화면 설정, 쓰던 글과 저장 중인 변경의 임시 기록, 로그인 상태(로그인한 경우) 같은 값.</li>
               <li>sessionStorage: 이번 방문에만 쓰는 값(화면 테마 선택, 화면 새로고침 표시 등). 탭을 닫으면 사라져요.</li>
             </ul>
+            <p>설정 › 권한에서 위치 허용을 요청하면 권한을 확인하려고 지금 위치를 한 번 읽을 수 있어요. 위치 값은 저장하거나 보내지 않아요. Android 앱은 위치 권한을 요청하지 않아요.</p>
           </section>
           <section className={styles.section} aria-labelledby="p-server">
             <h2 id="p-server">2. 서버로 수집하는 정보</h2>
-            <p>지금은 서버 수집이 없어요. 계정과 서버가 없고, 광고나 추적용 도구도 쓰지 않아요. 로그인·클라우드 동기화·공유 기능이 생기면 수집 항목, 목적, 보관 기간을 이 문서에 먼저 적어요. <Todo>확정 필요</Todo></p>
+            <p>로그인, 클라우드 동기화, 일정 공유에는 Supabase 서버(서울 지역)를 써요. 서버와는 암호화한 연결(HTTPS)로 주고받아요. 광고나 추적용 도구는 쓰지 않아요.</p>
+            <p>로그인하지 않으면 여행 기록을 서버에 올리지 않아요.</p>
+            <h3>계정</h3>
+            <ul>
+              <li>이메일로 가입하거나 로그인하면 이메일 주소와 비밀번호가 로그인 서버로 가요. 앱은 비밀번호를 저장하지 않아요.</li>
+              <li>웹에서 구글로 로그인하면 구글에서 이메일과 기본 프로필 정보를 받아 로그인에 써요. 앱 화면은 그중 이메일과 계정 식별값만 읽어요.</li>
+              <li>쓰는 목적: 로그인, 여행 동기화, 일정 공유, 신고와 차단.</li>
+            </ul>
+            <h3>여행 동기화</h3>
+            <ul>
+              <li>로그인하면 동기화가 저절로 켜지고, 이 기기에 있던 여행도 올라가요(샘플 여행 제외). 설정 › 계정·보안에서 끌 수 있어요.</li>
+              <li>올라가는 정보: 여행 이름, 날짜, 시간대, 여행지(도시·나라·좌표), 동행 유형과 동행자 이름, 여행 스타일, 예산, 숙소, 장소(이름·주소·좌표·메모·링크·영업시간·예약 시각·번역), 일정, 방문 기록, 날짜별 감상, 준비물, 경비(낸 사람과 나눈 사람 이름 포함). 공유 일정을 복사해 만든 여행이면 원본의 제목과 작성자 이름도 올라가요.</li>
+              <li>사진으로 여행이나 방문 기록을 만들면, 사진에서 정한 날짜와 시각, 머문 곳 이름, 사진 위치로 고른 도시와 그 도시의 좌표가 여행에 담겨 올라가요. 사진에 담긴 GPS 좌표 자체는 올리지 않아요.</li>
+              <li>올라가지 않는 정보: 사진 파일, 사진 정보(촬영 위치, 기기 이름, 사진 메모 등), 프로필 이름과 사진, 설정 값. 여행에는 대표 이미지 등으로 고른 사진의 식별값이 담길 수 있어요.</li>
+              <li>이 기기를 다른 계정과 동기화한 적이 있으면, 새 계정에는 먼저 묻고 올려요.</li>
+            </ul>
+            <h3>일정 공유(공유할 때만)</h3>
+            <ul>
+              <li>올라가는 정보: 여행 이름, 작성자 이름, 계정 식별값, 여행지(도시·나라·좌표)와 시간대, 다녀온 달과 일수, 동행 유형과 여행 스타일, 일차별 장소 이름·분류·좌표·시각·머무는 시간. 장소 메모는 고른 경우에만 올라가요. 다른 공유 일정을 복사해 만든 여행이면 원본의 제목과 작성자 이름도 올라가요.</li>
+              <li>올라가지 않는 정보: 사진, 동행자 이름, 예산, 숙소, ‘공유에서 빼기’를 켠 장소, 방문 기록, 감상, 준비물, 경비, 정확한 날짜.</li>
+              <li>‘공개’ 일정은 로그인하지 않은 사람을 포함해 누구나 볼 수 있고, ‘링크만’ 일정은 링크를 아는 사람이 볼 수 있어요.</li>
+              <li>로그인하지 않아도 공유 일정을 둘러보거나 링크를 열 수 있어요. 이때 검색 조건이나 링크 식별값이 서버로 가요.</li>
+              <li>로그인한 상태에서 다른 사람의 일정을 복사하면, 복사 수를 한 번만 세려고 내 계정과 그 일정을 기록해요.</li>
+            </ul>
+            <h3>신고와 차단</h3>
+            <ul>
+              <li>신고(로그인 필요): 신고한 계정, 일정, 신고 사유, 시각을 저장해요. 검토는 서버 관리 화면에서 해요.</li>
+              <li>차단: 이 기기에 저장해요. 로그인한 상태면 내 계정, 차단한 작성자의 계정 식별값과 이름, 시각을 서버에도 저장해요.</li>
+            </ul>
+            <h3>접속 정보</h3>
+            <p>화면을 열거나 서버를 부를 때 IP 주소와 브라우저 정보 같은 접속 정보가 웹 호스팅(Vercel)과 Supabase에 전달돼요.</p>
           </section>
           <section className={styles.section} aria-labelledby="p-exif">
             <h2 id="p-exif">3. 사진 정보(EXIF) 처리</h2>
             <ul>
-              <li>사진을 일정에 연결하기 위해 촬영 시각, 위치(GPS, 있을 때만), 기기 이름(카메라·휴대폰 기종)을 이 기기 안에서 읽어요. 읽은 값을 밖으로 보내지 않아요.</li>
+              <li>사진을 일정에 연결하기 위해 촬영 시각과 시간대, 위치(GPS, 있을 때만), 기기 이름(카메라·휴대폰 기종)을 이 기기 안에서 읽어요. 필요한 값은 이 기기에 저장해요.</li>
+              <li>사진 파일과 사진 정보는 서버에 올리지 않아요. 다만 사진으로 만든 여행 내용은 동기화되고(2번), 사진 위치를 지도에 표시하면 지도 서비스에 그 주변 지도를 요청해요(4번).</li>
               <li>파일 수정일이나 기기의 현재 위치는 쓰지 않아요.</li>
               <li>카메라 확인하기로 고른 사진 1장은 시간·위치 기록 여부만 보고 저장하지 않아요.</li>
-              <li>일정을 공유할 때 사진과 위치 정보는 공개하지 않아요.</li>
+              <li>일정을 공유할 때 사진과 사진 정보는 올리지 않아요. 일정에 있는 장소의 좌표는 공유돼요.</li>
+              <li>직접 내려받는 백업 파일에는 사진 정보(촬영 위치 포함)가 들어가요. 파일을 다른 사람에게 보낼 때는 확인해 주세요.</li>
+              <li>Android 앱은 고른 사진의 촬영 위치를 읽으려고 사진 접근 권한과 사진 위치 권한을 요청해요. 사진 보관함을 목록으로 읽거나 훑지 않아요. 거절해도 사진은 넣을 수 있고, 촬영 위치가 빠질 수 있어요.</li>
+            </ul>
+          </section>
+          <section className={styles.section} aria-labelledby="p-third">
+            <h2 id="p-third">4. 바깥 서비스로 가는 정보</h2>
+            <p>아래 기능을 쓰면 해당 서비스로 정보가 가요. IP 주소와 브라우저 정보도 함께 전달돼요. <Todo>운영 중인 서비스 확인 필요</Todo></p>
+            <ul>
+              <li>지도: 지도를 보여 줄 때 OpenStreetMap(구글 지도를 켠 경우 Google)에 보고 있는 지역의 지도를 요청해요. 다이어리 지도에 사진 위치를 표시하면 그 주변 지역이 요청에 드러나요.</li>
+              <li>장소 검색: 장소를 검색하면 검색어와 여행지 주변 위치가 OpenStreetMap(Nominatim)으로 가요. 구글 지도를 켠 경우에는 Google로 가고, 고른 장소의 정보도 Google에 요청해요.</li>
+              <li>항공편 조회(켠 경우): 편명과 출발 날짜가 TripDiary 서버(Vercel)를 거쳐 항공 정보 서비스(AeroDataBox, RapidAPI)로 가요.</li>
+              <li>번역·지도 링크: 번역 사이트(Papago, Google 번역)나 구글 지도 링크를 누르면 번역할 글이나 장소 이름이 주소에 담겨 그 서비스로 가요.</li>
+              <li>처리 위탁과 국외 이전: <Todo>법률 검토 후 작성</Todo></li>
+            </ul>
+          </section>
+          <section className={styles.section} aria-labelledby="p-retention">
+            <h2 id="p-retention">5. 보관과 삭제</h2>
+            <ul>
+              <li>이 기기의 기록은 지우기 전까지 남아요. 브라우저의 사이트 데이터를 지우거나 앱을 삭제하면 사라질 수 있어요.</li>
+              <li>설정 › 화면·데이터의 ‘빈 여행장으로 초기화’는 이 기기의 여행·사진·설정을 지워요. 로그인 상태와 일부 임시 저장 값은 남아요. 로그인해 동기화하는 중에 초기화하면 이미 올린 여행도 클라우드에서 삭제될 수 있어요.</li>
+              <li>여행을 지우고 동기화하면 클라우드의 여행 내용을 비우고, 다른 기기에 알리기 위한 삭제 표시(여행 식별값과 시각)를 남겨요.</li>
+              <li>공유를 멈추면 서버의 공유 일정과 그 일정의 신고·복사 기록을 지워요. 로그인한 상태에서 차단을 풀면 서버의 차단 기록을 지워요.</li>
+              <li>설정 › 계정·보안에서 회원탈퇴를 하면 클라우드의 계정, 여행, 공유 일정, 신고·차단·복사 기록(다른 사람이 나를 차단한 기록 포함), 프로필을 지워요.</li>
+              <li>회원탈퇴를 해도 이 기기의 기록은 남아요. 다른 사람이 이미 복사해 간 일정(원본 제목과 작성자 이름 포함)은 그 사람의 기록에 남아요.</li>
+              <li>계정과 클라우드 기록의 보관 기간: <Todo /></li>
+              <li>접속 기록과 서버 백업의 보관 기간: <Todo /></li>
+              <li>앱을 지웠어도 <Link to="/account-deletion" className={styles.inline}>계정 삭제 안내</Link>를 보고 웹에서 계정을 지울 수 있어요.</li>
             </ul>
           </section>
           <section className={styles.section} aria-labelledby="p-rights">
-            <h2 id="p-rights">4. 이용자의 선택</h2>
-            <p>설정 › 계정·보안에서 기록을 내려받거나, 이 기기의 기록을 모두 지울 수 있어요.</p>
+            <h2 id="p-rights">6. 이용자의 선택</h2>
+            <ul>
+              <li>로그인하지 않고도 여행을 기록할 수 있어요.</li>
+              <li>설정 › 계정·보안에서 클라우드 동기화를 끄거나 기록을 내려받을 수 있어요. 동기화를 꺼도 이미 올린 기록은 남아요.</li>
+              <li>설정 › 화면·데이터에서 이 기기의 여행·사진·설정을 지울 수 있어요. 지우기 전에 5번을 확인해 주세요.</li>
+              <li>공유는 언제든 멈출 수 있어요.</li>
+              <li>개인정보의 열람·정정·삭제를 요청하는 방법: <Todo /></li>
+              <li>만 14세 미만 이용자의 개인정보 처리: <Todo /></li>
+            </ul>
           </section>
           <section className={styles.section} aria-labelledby="p-contact">
-            <h2 id="p-contact">5. 문의</h2>
-            <p>개인정보 관련 문의 경로: <Todo /></p>
+            <h2 id="p-contact">7. 문의</h2>
+            <ul>
+              <li>운영자(개발자) 이름: <Todo /></li>
+              <li>개인정보 관련 문의 경로: <Todo /></li>
+              <li>시행일: <Todo /></li>
+            </ul>
           </section>
         </div>
       </Card>
@@ -107,7 +178,79 @@ function Privacy() {
   );
 }
 
-/** /terms · /privacy — 법률 검토 전 초안 화면 */
+/**
+ * 계정 삭제 안내. Google Play에 넣는 웹 주소라서 로그인하지 않아도 읽을 수 있어야 해요.
+ * 버튼 이름은 설정 › 계정·보안(SecurityTab), 지워지는 범위는 delete_my_account()와 맞춰요.
+ */
+function AccountDeletion() {
+  return (
+    <div className={styles.page}>
+      <PageHeader title="계정 삭제" sub="TripDiary 계정과 클라우드 기록 지우기" />
+      <Card label="TripDiary 계정 삭제 안내">
+        <div className={styles.sections}>
+          <section className={styles.section} aria-labelledby="d-web">
+            <h2 id="d-web">1. 웹에서 직접 삭제하기</h2>
+            <p>TripDiary 앱을 지웠어도 휴대폰이나 컴퓨터의 브라우저에서 계정을 삭제할 수 있어요. 앱을 쓰고 있다면 앱의 설정에서도 지울 수 있어요.</p>
+            <ol>
+              <li>이 웹에 로그인해요. 가입한 이메일과 비밀번호를 쓰고, 구글로 가입했다면 구글로 로그인해요.</li>
+              <li>설정 › 계정·보안을 열어요.</li>
+              <li>‘회원탈퇴’를 눌러요.</li>
+              <li>확인창에서 ‘탈퇴하고 클라우드 기록 지우기’를 눌러요. 바로 지워지고 되돌릴 수 없어요.</li>
+            </ol>
+            <div className={styles.links}>
+              <LinkButton to="/auth" variant="primary">로그인</LinkButton>
+              <LinkButton to="/settings?tab=security">계정·보안 열기</LinkButton>
+            </div>
+          </section>
+          <section className={styles.section} aria-labelledby="d-help">
+            <h2 id="d-help">2. 로그인할 수 없을 때</h2>
+            <p>비밀번호를 잊었다면 재설정 메일을 받아 새 비밀번호를 정한 뒤 위 순서로 삭제해요.</p>
+            <div className={styles.links}>
+              <LinkButton to="/auth?mode=reset">비밀번호 재설정</LinkButton>
+            </div>
+            <ul>
+              <li>그래도 로그인할 수 없으면 가입한 이메일 주소를 알려 주고 삭제를 요청해요. 요청할 곳: <Todo /></li>
+              <li>요청을 처리하는 기간: <Todo /></li>
+            </ul>
+          </section>
+          <section className={styles.section} aria-labelledby="d-deleted">
+            <h2 id="d-deleted">3. 지워지는 것</h2>
+            <ul>
+              <li>로그인 계정과 서버의 프로필</li>
+              <li>클라우드에 올린 여행(일정, 장소, 방문 기록, 감상, 준비물, 경비 포함)</li>
+              <li>공유한 일정</li>
+              <li>신고·차단·복사 기록(다른 사람이 나를 차단한 기록 포함)</li>
+            </ul>
+          </section>
+          <section className={styles.section} aria-labelledby="d-kept">
+            <h2 id="d-kept">4. 남는 것</h2>
+            <ul>
+              <li>휴대폰 앱이나 브라우저에 저장된 여행과 사진. 사진 파일은 서버에 올리지 않아 기기에만 있어요.</li>
+              <li>삭제하려고 로그인한 브라우저에도 클라우드의 여행이 내려와 남을 수 있어요. 함께 쓰는 기기라면 탈퇴를 마친 뒤 설정 › 화면·데이터의 ‘빈 여행장으로 초기화’로 지워 주세요.</li>
+              <li>다른 사람이 이미 복사해 간 일정(원본 제목과 작성자 이름 포함)</li>
+              <li>접속 기록과 서버 백업의 보관 기간: <Todo /></li>
+            </ul>
+          </section>
+          <section className={styles.section} aria-labelledby="d-partial">
+            <h2 id="d-partial">5. 계정은 두고 일부만 지우기</h2>
+            <ul>
+              <li>여행: 여행 수정 화면에서 ‘여행 삭제’를 하고 동기화하면 클라우드의 여행 내용을 비워요. 다른 기기에 알리기 위한 삭제 표시(여행 식별값과 시각)는 남아요.</li>
+              <li>공유 일정: ‘공유 멈추기’를 하면 서버의 공유 일정과 그 일정의 신고·복사 기록을 지워요.</li>
+              <li>차단 기록: 로그인한 상태에서 설정 › 계정·보안의 ‘차단 해제’를 하면 서버의 차단 기록을 지워요.</li>
+            </ul>
+          </section>
+        </div>
+      </Card>
+      <div className={styles.links}>
+        <LinkButton to="/privacy" size="sm">개인정보 처리방침</LinkButton>
+      </div>
+    </div>
+  );
+}
+
+/** /terms · /privacy(법률 검토 전 초안) · /account-deletion */
 export default function LegalPage() {
-  return useLocation().pathname.replace(/\/+$/, '') === '/privacy' ? <Privacy /> : <Terms />;
+  const path = useLocation().pathname.replace(/\/+$/, '');
+  if (path === '/account-deletion') return <AccountDeletion />;
+  return path === '/privacy' ? <Privacy /> : <Terms />;
 }

@@ -26,13 +26,26 @@
 .section p {
   margin: 0 0 6px;
 }
-.section ul {
+.section ul,
+.section ol {
   margin: 0;
   padding-left: 20px;
   list-style: disc;
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+.section ol {
+  list-style: decimal;
+}
+.section .links {
+  margin: 10px 0;
+}
+.inline {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .todo {
   display: inline-block;

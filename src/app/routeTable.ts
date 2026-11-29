@@ -22,7 +22,7 @@ export function featureForPath(pathname: string): RouteFeature | null {
   if (path === '/profile') return 'profile';
   if (path === '/notifications') return 'notifications';
   if (path === '/auth') return 'auth';
-  if (path === '/terms' || path === '/privacy') return 'legal';
+  if (path === '/terms' || path === '/privacy' || path === '/account-deletion') return 'legal';
   return null;
 }
 

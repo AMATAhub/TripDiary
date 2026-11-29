@@ -53,12 +53,13 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
-| (지금 없음) | | | |
+| 웹: 계정 삭제 안내 화면 (2026-11-29) | `feat/privacy-account-deletion-2026-11-29` | `src/app/routes.tsx` (`/account-deletion` 경로 추가만) | 작업 끝(`verify` 통과) · push·main 반영 전 |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 
 | 날짜 | 커밋 | 바뀐 것 | 다른 쪽이 할 일 |
 |---|---|---|---|
+| 2026-11-29 | `feat/privacy-account-deletion-2026-11-29` (main 반영 전) | 계정 삭제 안내 화면 `/account-deletion` 추가(추가만): `src/app/routes.tsx` 경로 한 줄, `src/app/routeTable.ts` 매핑, `src/features/legal/` 화면, 개인정보 처리방침 5절에 링크 | 앱도 같은 웹 코드라 할 일 없음. Play Console의 계정 삭제 주소에는 웹을 배포하고 빈 값을 채운 뒤 `https://tripdiary-ashy.vercel.app/account-deletion`을 넣어요 |
 | 2026-11-28 | `feat/photo-flow-web1` (main 반영) | 사진으로 여행 흐름 복원(웹 1차): `src/domain/types.ts`(`PhotoMeta`에 선택 칸 추가만: 정확한 순간·시각 근거·기기·GPS 시각·머문 곳 묶음), `src/platform/exif.ts`(`readPhotoFacts` 결과·`PhotoFacts`에 선택 칸 `gpsUtc`·`device` 추가만), `src/domain/countries.ts`(읽기만) · `src/data/hooks.tsx`(`useImageUrl`: 못 읽은 사진을 쓰기가 끝나면 다시 읽기, 최대 5번 — 함수 모양 그대로, `IMAGE_RETRY_MAX` 내보내기 추가) · 엔진 입력 `FlowPhotoInput.saved`(선택 칸) · `src/ui/tokens.css`(그림 여행 지도 `--board-*` 34개, 라이트·다크 추가만) · **기록할 사실(리뷰 요청)**: `PhotoMeta` 선택 칸 6개 `gpsUtc`·`device`·`instant`·`timeSource`·`localTimezone`·`stopId`(모두 `.optional().catch(undefined)`, `device`는 제어·서식 문자 `\p{Cc}\p{Cf}` 제거)와 `PHOTO_TIME_SOURCES`(`exif-offset`·`gps-utc`·`place-timezone`·`assumed-trip-tz`·`none`, 엔진 `TimeSource`와 컴파일 때 같은지 확인) · `PhotoFacts.gpsUtc?`·`device?`(`readPhotoFacts`가 EXIF `GPSDateStamp`·`GPSTimeStamp`·`Make`·`Model`도 읽어요 — 사진 안내·설정 문구에 기기 이름을 적었어요) · `hooks.tsx`의 `IMAGE_RETRY_MAX`(=5) 내보내기 · `--board-*` 토큰: 라이트 34개(스티커 테두리·그림자, 빈 사진 칸, 테이프 줄무늬 4개 추가), 다크 30개(새 4개는 라이트 값을 그대로 물려받아요) · **§3 주의**: `photoMetaSchema`는 그냥 `z.object`(모르는 칸을 버려요)라서, 새 칸을 모르는 옛 번들이 `updatePhoto`(메모·장소 바꾸기 등)를 부르면 그 사진의 새 칸 6개가 지워져요. `instant`·`timeSource`·`localTimezone`·`stopId`는 흐름을 다시 돌리면 되살릴 수 있지만 `gpsUtc`·`device`는 원본 파일 없이는 되살릴 수 없어요(흐름은 저장한 날짜·EXIF 벽시계로 다시 그려요). 앱 스토어 첫 출시 전이라 지금은 웹 번들만 해당 | 앱도 같은 웹 코드라 할 일 없음. 옛 번들이 `updatePhoto`로 사진을 고치면 새 칸(`gpsUtc`·`device` 등)이 지워질 수 있어요 — 배포 직후 열려 있던 탭은 새로고침 권장 |
 | 2026-11-28 | (이 PR) | 리뷰 반영(§1·§2·§3): WebView는 운영 주소를 띄움, 웹 쪽 연결 코드 자리 `src/platform/native/`, 연결 메시지는 공용 계약·추가만·없으면 웹 구현으로, 공용 계약의 `package.json`은 루트 것. (앱 전용, 참고) 다크 모드는 기기 설정을 따름(`userInterfaceStyle: automatic`), iPhone만(`supportsTablet: false`), 제출 대상 `ascAppId` | 웹 세션은 네이티브 기능을 쓸 때 연결이 있는지 먼저 확인하고 없으면 웹 구현으로 돌아가요. 연결 메시지를 바꿀 때는 §3을 따라요 |
 | 2026-11-28 | `2870f3b` (PR [#10](https://github.com/AMATAhub/TripDiary/pull/10)) | 앱 화면 방식을 정함(§1): 지금은 WebView 하이브리드, 앱이 주력이 되면 Expo 유니버설로, 앱 화면만 RN으로 따로 만드는 방식과 순수 네이티브는 피함 | 앱 세션은 웹 화면을 WebView로 띄우는 것부터 해요. 네이티브 기능은 `src/platform/` 어댑터 뒤에 둬요 |
