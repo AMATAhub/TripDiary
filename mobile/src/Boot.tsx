@@ -31,11 +31,15 @@ const errorUtils = (globalThis as { ErrorUtils?: ErrorUtilsLike }).ErrorUtils;
 if (errorUtils) {
   const previous = errorUtils.getGlobalHandler();
   errorUtils.setGlobalHandler((error, isFatal) => {
+    // 로그(logcat·Xcode)에 남겨요
+    console.error(error);
     // 치명적이지 않은 오류는 원래 처리(기록)로 넘겨요
     if (!isFatal) {
       previous(error, isFatal);
       return;
     }
+    // 개발 중에는 원래 처리(빨간 오류 화면)도 같이 보여요. 릴리스에서는 원래 처리가 앱을 닫아서 부르지 않아요.
+    if (__DEV__) previous(error, isFatal);
     const text = describe(error);
     if (reportFatal) reportFatal(text);
     else pendingFatal = text;

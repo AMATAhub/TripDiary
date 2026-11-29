@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { decideNavigation, type NavigationDecision, type NavigationRequest } from '../src/navigation.ts';
+import { decideNavigation, gateTopFrame, type NavigationDecision, type NavigationRequest, type TopFrameGate } from '../src/navigation.ts';
 
 const APP = 'tripdiary-ashy.vercel.app';
 
@@ -39,16 +39,27 @@ const rows: Row[] = [
   ['Supabase 구글 로그인 시작', { url: 'https://abcd.supabase.co/auth/v1/authorize?provider=google&redirect_to=x' }, { action: 'googleNotice' }],
   ['구글 계정', { url: 'https://accounts.google.com/o/oauth2/v2/auth?client_id=1' }, { action: 'googleNotice' }],
   ['구글 계정 새 창', { url: 'https://accounts.google.com/', newWindow: true }, { action: 'googleNotice' }],
-  ['iframe 구글 계정', { url: 'https://accounts.google.com/gsi/iframe', isTopFrame: false }, { action: 'googleNotice' }],
+  ['iframe 구글 계정은 조용히 막음', { url: 'https://accounts.google.com/gsi/iframe', isTopFrame: false }, { action: 'block' }],
+  ['iframe Supabase 로그인 시작은 조용히 막음', { url: 'https://abcd.supabase.co/auth/v1/authorize?provider=google', isTopFrame: false }, { action: 'block' }],
   ['supabase.co 자체는 구글 아님', { url: 'https://supabase.co/auth/v1/authorize' }, { action: 'openBrowser', url: 'https://supabase.co/auth/v1/authorize' }],
   ['google.com 다른 곳은 바깥', { url: 'https://translate.google.com/?sl=auto' }, { action: 'openBrowser', url: 'https://translate.google.com/?sl=auto' }],
 
-  // 웹 안에서 쓰는 주소 → 허용
+  // 맨 위 화면: about:blank와 앱 웹이 만든 blob만
   ['about:blank', { url: 'about:blank' }, { action: 'allow' }],
-  ['about:srcdoc iframe', { url: 'about:srcdoc', isTopFrame: false }, { action: 'allow' }],
-  ['blob', { url: 'blob:https://tripdiary-ashy.vercel.app/1b2c' }, { action: 'allow' }],
-  ['data', { url: 'data:image/png;base64,AAAA' }, { action: 'allow' }],
+  ['맨 위 about:srcdoc은 막음', { url: 'about:srcdoc' }, { action: 'block' }],
+  ['앱 웹 blob', { url: 'blob:https://tripdiary-ashy.vercel.app/1b2c' }, { action: 'allow' }],
+  ['iOS 맨 위 앱 웹 blob', { url: 'blob:https://tripdiary-ashy.vercel.app/1b2c', isTopFrame: true }, { action: 'allow' }],
+  ['맨 위 남의 blob은 막음', { url: 'blob:https://evil.example/1b2c' }, { action: 'block' }],
+  ['맨 위 http blob은 막음', { url: 'blob:http://tripdiary-ashy.vercel.app/1b2c' }, { action: 'block' }],
+  ['맨 위 data는 막음', { url: 'data:text/html,<h1>x</h1>' }, { action: 'block' }],
+  ['맨 위 data 그림도 막음', { url: 'data:image/png;base64,AAAA' }, { action: 'block' }],
   ['새 창 blob은 막음', { url: 'blob:https://tripdiary-ashy.vercel.app/1b2c', newWindow: true }, { action: 'block' }],
+  ['새 창 data는 막음', { url: 'data:text/html,x', newWindow: true }, { action: 'block' }],
+
+  // iframe 안은 지금처럼
+  ['about:srcdoc iframe', { url: 'about:srcdoc', isTopFrame: false }, { action: 'allow' }],
+  ['iframe data', { url: 'data:text/html,x', isTopFrame: false }, { action: 'allow' }],
+  ['iframe 남의 blob', { url: 'blob:https://www.youtube.com/abc', isTopFrame: false }, { action: 'allow' }],
 
   // iframe 안의 http(s)는 웹이 정한 대로
   ['iframe 다른 사이트', { url: 'https://www.youtube.com/embed/x', isTopFrame: false }, { action: 'allow' }],
@@ -65,5 +76,28 @@ const rows: Row[] = [
 for (const [name, request, expected] of rows) {
   test(name, () => {
     assert.deepEqual(decideNavigation({ appHost: APP, ...request }), expected);
+  });
+}
+
+// 두 번째 문(이미 시작된 맨 위 화면 이동)
+const gateRows: [name: string, url: string, alreadyHandled: boolean, expected: TopFrameGate][] = [
+  ['주소 없음', '', false, { stop: false }],
+  ['앱 화면', 'https://tripdiary-ashy.vercel.app/trips/1', false, { stop: false }],
+  ['about:blank', 'about:blank', false, { stop: false }],
+  ['앱 웹 blob', 'blob:https://tripdiary-ashy.vercel.app/1b2c', false, { stop: false }],
+  ['다른 사이트 → 멈추고 브라우저', 'https://evil.example/x', false, { stop: true, external: { action: 'openBrowser', url: 'https://evil.example/x' } }],
+  ['다른 사이트, 첫 문이 이미 열었음 → 멈추기만', 'https://evil.example/x', true, { stop: true, external: null }],
+  ['구글 로그인 → 멈추고 안내', 'https://accounts.google.com/o/oauth2/auth', false, { stop: true, external: { action: 'googleNotice' } }],
+  ['구글 로그인, 이미 안내함', 'https://abc.supabase.co/auth/v1/authorize?provider=google', true, { stop: true, external: null }],
+  ['메일 → 멈추고 시스템', 'mailto:a@b.c', false, { stop: true, external: { action: 'openSystem', url: 'mailto:a@b.c' } }],
+  ['data → 멈추기만', 'data:text/html,x', false, { stop: true, external: null }],
+  ['남의 blob → 멈추기만', 'blob:https://evil.example/1', false, { stop: true, external: null }],
+  ['http 앱 host → 멈추고 브라우저', 'http://tripdiary-ashy.vercel.app/', false, { stop: true, external: { action: 'openBrowser', url: 'http://tripdiary-ashy.vercel.app/' } }],
+  ['javascript → 멈추기만', 'javascript:alert(1)', false, { stop: true, external: null }],
+];
+
+for (const [name, url, alreadyHandled, expected] of gateRows) {
+  test(`두 번째 문: ${name}`, () => {
+    assert.deepEqual(gateTopFrame({ url, appHost: APP, alreadyHandled }), expected);
   });
 }

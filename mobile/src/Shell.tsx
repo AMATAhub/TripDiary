@@ -3,23 +3,31 @@
  * - 안전 영역은 여기서 네이티브 여백으로 처리해요. WebView가 상태바·내비게이션 바와 겹치지 않으니
  *   웹의 env(safe-area-inset-*)는 0이 돼서 여백이 두 번 들어가지 않아요
  *   (Android WebView M136+는 겹칠 때만 값을 줘요, iOS는 contentInsetAdjustmentBehavior="never").
- * - 이동 규칙은 navigation.ts의 순수 함수 하나가 정해요.
+ * - 이동 규칙은 navigation.ts의 순수 함수 하나가 정해요. 이미 시작된 맨 위 화면 이동은 gateTopFrame으로 한 번 더 봐요
+ *   (Android는 onShouldStartLoadWithRequest의 JS 답이 늦으면 그냥 열어요).
+ * - 제3자 쿠키는 꺼요(Supabase는 fetch 헤더로 로그인해서 쿠키가 필요 없어요).
  * - WebView 저장소는 기본값 그대로(영구) 써요. incognito·캐시 지우기를 쓰지 않아요.
  * - 새 WebView↔앱 연결 메시지는 v1에 없어요.
  */
 import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, BackHandler, KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { WebViewNavigation } from 'react-native-webview';
-import type { ShouldStartLoadRequest, WebViewErrorEvent, WebViewHttpErrorEvent, WebViewOpenWindowEvent } from 'react-native-webview/lib/WebViewTypes';
+import type {
+  ShouldStartLoadRequest,
+  WebViewErrorEvent,
+  WebViewHttpErrorEvent,
+  WebViewNavigationEvent,
+  WebViewOpenWindowEvent,
+} from 'react-native-webview/lib/WebViewTypes';
 
 import { AppWebView, type AppWebViewHandle } from './AppWebView';
 import { Button } from './Button';
 import { copy } from './copy';
 import { classifyLoadError, isServerError } from './loadError';
-import { decideNavigation, type NavigationDecision } from './navigation';
+import { decideNavigation, gateTopFrame, type NavigationDecision } from './navigation';
 import { PhotoPermissionSheets, usePhotoPermissionPrompt } from './photoPermission';
 import { StatusScreen } from './StatusScreen';
 import { Sheet } from './Sheet';
@@ -35,6 +43,18 @@ type Status = 'loading' | 'ready' | 'offline' | 'error';
 const READY_SETTLE_MS = 150;
 /** 렌더러가 죽은 뒤 다시 연 화면이 이만큼 버티면, 다음에 죽을 때도 한 번 더 저절로 다시 열어요. */
 const CRASH_STABLE_MS = 15000;
+/** 첫 문서가 이만큼 지나도 다 열리지 않으면 오류 화면을 보여요 */
+const LOAD_TIMEOUT_MS = 15000;
+/** 첫 번째 문이 바깥에서 연 주소를 이만큼 기억해요(두 번째 문이 같은 주소를 또 열지 않게) */
+const HANDLED_MEMORY = 8;
+
+function normalizeUrl(url: string): string {
+  try {
+    return new URL(url).href;
+  } catch {
+    return url;
+  }
+}
 
 function isAppUrl(url: string): boolean {
   try {
@@ -54,6 +74,10 @@ export function Shell() {
   const [googleNotice, setGoogleNotice] = useState(false);
   const canGoBack = useRef(false);
   const currentUrl = useRef(target.url);
+  /** 두 번째 문이 멈춘 뒤 되돌아갈 마지막 앱 화면 */
+  const lastGoodUrl = useRef(target.url);
+  const handledUrls = useRef<string[]>([]);
+  const stoppingUrl = useRef<string | null>(null);
   const readyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stableTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const crashStreak = useRef(0);
@@ -72,6 +96,25 @@ export function Shell() {
   }, []);
 
   useEffect(() => clearTimers, [clearTimers]);
+
+  // 첫 문서가 너무 오래 걸리면 오류 화면으로 (다시 시도로 새로 열어요)
+  useEffect(() => {
+    if (status !== 'loading') return;
+    const timer = setTimeout(() => {
+      if (statusRef.current !== 'loading') return;
+      if (readyTimer.current) clearTimeout(readyTimer.current);
+      readyTimer.current = null;
+      setStatus('error');
+    }, LOAD_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [status, mount.key, setStatus]);
+
+  // iOS VoiceOver는 accessibilityLiveRegion을 읽지 않아서 상태가 바뀔 때 직접 알려요
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || status === 'ready') return;
+    const text = status === 'loading' ? copy.loading.title : status === 'offline' ? `${copy.offline.title} ${copy.offline.body}` : `${copy.error.title} ${copy.error.body}`;
+    AccessibilityInfo.announceForAccessibility(text);
+  }, [status]);
 
   // 화면 뒤 바탕색(키보드·회전 때 잠깐 보이는 곳)도 라이트/다크를 따라요
   useEffect(() => {
@@ -142,12 +185,11 @@ export function Shell() {
     setStatus('error');
   };
 
-  const onNavigationStateChange = (nav: WebViewNavigation) => {
-    canGoBack.current = nav.canGoBack;
-    if (nav.url) currentUrl.current = nav.url;
+  const rememberHandled = (url: string) => {
+    handledUrls.current = [normalizeUrl(url), ...handledUrls.current].slice(0, HANDLED_MEMORY);
   };
 
-  const act = (decision: NavigationDecision): boolean => {
+  const act = (decision: NavigationDecision, sourceUrl: string): boolean => {
     switch (decision.action) {
       case 'allow':
         return true;
@@ -157,11 +199,13 @@ export function Shell() {
         return false;
       case 'openBrowser':
       case 'openSystem':
+        rememberHandled(sourceUrl);
         Linking.openURL(decision.url).catch(() => {
           /* 열 앱이 없으면 조용히 넘어가요 */
         });
         return false;
       case 'googleNotice':
+        rememberHandled(sourceUrl);
         setGoogleNotice(true);
         return false;
       case 'block':
@@ -170,10 +214,42 @@ export function Shell() {
   };
 
   const onShouldStartLoadWithRequest = (request: ShouldStartLoadRequest) =>
-    act(decideNavigation({ url: request.url, appHost: target.host, isTopFrame: request.isTopFrame }));
+    act(decideNavigation({ url: request.url, appHost: target.host, isTopFrame: request.isTopFrame }), request.url);
 
   const onOpenWindow = (event: WebViewOpenWindowEvent) => {
-    act(decideNavigation({ url: event.nativeEvent.targetUrl, appHost: target.host, newWindow: true }));
+    const url = event.nativeEvent.targetUrl;
+    act(decideNavigation({ url, appHost: target.host, newWindow: true }), url);
+  };
+
+  /**
+   * 두 번째 문: 이미 시작된 맨 위 화면 이동이 앱 화면이 아니면 멈추고 마지막 앱 화면으로 되돌려요.
+   * 바깥에서 열 주소면 첫 번째 문과 같은 규칙으로 열되, 첫 번째 문이 이미 열었으면 다시 열지 않아요.
+   * 멈췄으면 true.
+   */
+  const guardTopFrame = (url: string): boolean => {
+    const key = normalizeUrl(url);
+    const gate = gateTopFrame({ url, appHost: target.host, alreadyHandled: handledUrls.current.includes(key) });
+    if (!gate.stop) {
+      stoppingUrl.current = null;
+      if (isAppUrl(url)) lastGoodUrl.current = url;
+      return false;
+    }
+    if (stoppingUrl.current === key) return true;
+    stoppingUrl.current = key;
+    webRef.current?.stopLoading();
+    if (gate.external) act(gate.external, url);
+    remount(lastGoodUrl.current);
+    return true;
+  };
+
+  const onLoadStart = (event: WebViewNavigationEvent) => {
+    guardTopFrame(event.nativeEvent.url);
+  };
+
+  const onNavigationStateChange = (nav: WebViewNavigation) => {
+    if (guardTopFrame(nav.url)) return;
+    canGoBack.current = nav.canGoBack;
+    if (nav.url) currentUrl.current = nav.url;
   };
 
   // Android 뒤로: 웹에 뒤로 갈 곳이 있으면 웹에서, 없으면 시스템 기본(앱 닫기)
@@ -216,6 +292,7 @@ export function Shell() {
                   originWhitelist={['*']}
                   onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
                   onOpenWindow={onOpenWindow}
+                  onLoadStart={onLoadStart}
                   onNavigationStateChange={onNavigationStateChange}
                   onLoad={onLoad}
                   onError={onError}
@@ -225,6 +302,7 @@ export function Shell() {
                   contentInsetAdjustmentBehavior="never"
                   automaticallyAdjustContentInsets={false}
                   allowsBackForwardNavigationGestures
+                  thirdPartyCookiesEnabled={false}
                   webviewDebuggingEnabled={__DEV__}
                 />
               </View>

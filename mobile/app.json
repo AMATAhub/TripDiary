@@ -11,7 +11,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.amatacompany.tripdiary",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "여행 사진을 바로 찍어 기록에 넣으려고 카메라를 써요."
       }
     },
     "android": {
@@ -31,8 +32,11 @@
         "android.permission.CAMERA",
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_BACKGROUND_LOCATION"
-      ]
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "allowBackup": false
     },
     "extra": {
       "eas": {
