@@ -33,6 +33,12 @@ Run `npx tsc --noEmit` and `npx expo-doctor` before declaring any task done. (Th
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. In this repo `scripts/setup-claude-tools.sh` installs `eas-cli` globally, so `eas <command>` works; where it is not installed, use `npx eas-cli@latest <command>`. Store builds, submissions and `eas update` to the production channel come only from main (`docs/PLATFORMS.md` §4).
 Docs: https://docs.expo.dev/eas/index.md
 
+### Test and development builds (owner rule, 2026-11-29)
+
+- **Test builds (standalone APK) run on GitHub Actions, not EAS**: `.github/workflows/android-test-build.yml` builds a release APK (JS bundle embedded, signed with the Expo prebuild debug key — not for stores) on every push to an `app/**` branch that touches `mobile/**`, or by hand from the Actions tab (optional `web_url` input to point the app at a Vercel preview). Download it from the run's Artifacts (kept 14 days). Because the signature differs from EAS builds, switching between a GitHub test APK and an EAS build on one phone needs an uninstall (this wipes the app's local data).
+- **Development builds (expo-dev-client) use EAS**: `eas build --profile development --platform android`, then run `npx expo start --dev-client` on a machine on the same network as the phone.
+- Store builds and submissions stay on EAS from main only (`docs/PLATFORMS.md` §4).
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
