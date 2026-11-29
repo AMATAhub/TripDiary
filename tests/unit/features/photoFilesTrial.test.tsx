@@ -29,6 +29,12 @@ vi.mock('@/platform/photos', async (importOriginal) => {
   };
 });
 
+// 운영 값은 꺼져 있어요(FILES_PICK_TRIAL = false). 다시 켤 때를 위해 시험 경로는 스위치를 켠 채로 확인해요.
+vi.mock('@/features/photocheck/pickFromFiles', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/photocheck/pickFromFiles')>();
+  return { ...actual, FILES_PICK_TRIAL: true };
+});
+
 const TRIAL_BUTTON = '파일 앱에서 고르기 (위치 유지 시험)';
 const TRIAL_LINE = '안드로이드에서 사진 위치가 빠질 때 시험해 보세요. 파일 앱의 카메라 폴더(DCIM › Camera)에서 골라 주세요.';
 
@@ -70,7 +76,9 @@ afterEach(() => {
 });
 
 describe('pickFromFiles', () => {
-  it('시험 스위치는 켜져 있고, accept는 "*/*"(기존 고르기의 사진 형식 목록과 달라요)', () => {
+  it('운영 값의 시험 스위치는 꺼져 있고(실기기 결과), accept는 "*/*"(기존 고르기의 사진 형식 목록과 달라요)', async () => {
+    const shipped = await vi.importActual<typeof import('@/features/photocheck/pickFromFiles')>('@/features/photocheck/pickFromFiles');
+    expect(shipped.FILES_PICK_TRIAL).toBe(false);
     expect(FILES_PICK_TRIAL).toBe(true);
     expect(FILES_PICK_ACCEPT).toBe('*/*');
     expect(ACCEPT).not.toBe(FILES_PICK_ACCEPT);

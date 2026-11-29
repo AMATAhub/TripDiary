@@ -209,8 +209,10 @@ describe('HowToLocation (AC-PL-8)', () => {
     expect(container.querySelectorAll('li')).toHaveLength(4);
     expect(LOCATION_TIPS).toHaveLength(2);
     for (const tip of [...LOCATION_TIPS, PICKER_TIPS.iphone, PICKER_TIPS.android]) expect(screen.getByText(tip)).toBeTruthy();
-    // 안드로이드 사진 선택 창은 위치를 지우고 넘길 수 있어요 → 파일에서 고르는 법, 아이폰은 고르는 창의 '옵션' › '위치'
-    expect(PICKER_TIPS.android).toContain('사진 선택 창은 위치를 지우고 넘길 수 있어요');
+    // 안드로이드 웹은 위치가 빠질 수 있다고 사실대로 알리고 장소를 직접 고르게 해요, 아이폰은 고르는 창의 '옵션' › '위치'
+    expect(PICKER_TIPS.android).toContain('웹 브라우저로 고른 사진은 위치가 빠질 수 있어요');
+    expect(PICKER_TIPS.android).toContain('장소는 직접 골라 주세요');
+    expect(PICKER_TIPS.android).not.toMatch(/DCIM|파일 앱/);
     expect(PICKER_TIPS.iphone).toContain("'옵션'에서 '위치'를 켜고");
   });
 

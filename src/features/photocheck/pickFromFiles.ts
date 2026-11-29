@@ -9,7 +9,12 @@
  */
 
 /** 파일 앱에서 고르기 버튼을 보일지 (기기 판별 없이 모든 기기에서) */
-export const FILES_PICK_TRIAL = true;
+/**
+ * 실기기 결과(2026-11-29, Galaxy S24·Android 17): 안드로이드는 사진 위치 권한(ACCESS_MEDIA_LOCATION)이 없는 앱에
+ * 넘기는 사진의 GPS를 어떤 고르기 경로든 지워요. Chrome은 이 권한이 없어서 파일 앱에서 골라도 위치가 오지 않아요.
+ * 그래서 시험 버튼은 꺼 두고, 코드는 다시 시험할 때를 위해 남겨요.
+ */
+export const FILES_PICK_TRIAL = false;
 
 /** 파일 앱을 열기 위한 accept 값. 사진만 거르지 않아요 (거르면 안드로이드가 사진 선택 창을 열어요) */
 export const FILES_PICK_ACCEPT = '*/*';

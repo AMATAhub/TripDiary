@@ -32,10 +32,10 @@ vi.mock('@/platform/photos', async (importOriginal) => {
   };
 });
 
-// 시험(FILES_PICK_TRIAL): 파일 앱에서 고르기도 가짜로 (스위치는 진짜 값)
+// 시험(FILES_PICK_TRIAL): 파일 앱에서 고르기도 가짜로. 운영 값은 꺼져 있지만, 다시 켤 때를 위해 스위치를 켠 채로 확인해요
 vi.mock('@/features/photocheck/pickFromFiles', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/photocheck/pickFromFiles')>();
-  return { ...actual, pickFromFiles: () => fake.pickFiles() };
+  return { ...actual, FILES_PICK_TRIAL: true, pickFromFiles: () => fake.pickFiles() };
 });
 
 const { PermissionsTab } = await import('@/features/settings/PermissionsTab');
