@@ -6,7 +6,7 @@
 
 | 파일 | 크기 | 형식 | 보이는 화면(경로) | 얹은 문구 |
 | --- | --- | --- | --- | --- |
-| `screenshot-01-home.png` | 1080×1920 | PNG 24비트(RGB) | 홈 `/` — 다음 여행 카드(파리 D-12, 일정 경로 도식, 장소 사진 "샘플 사진"), 캘린더 요약 | 여행 한눈에 보기 |
+| `screenshot-01-home.png` | 1080×1920 | PNG 24비트(RGB) | 홈 `/` — 다음 여행 카드(파리 D-12, 일정 경로 도식, 앱이 그린 풍경 표지 "마레 지구 숙소 · 3박"), 캘린더 요약. 2026-11-29 다시 찍음(아래 9번) | 여행 한눈에 보기 |
 | `screenshot-02-photo-map.png` | 1080×1920 | PNG 24비트 | 사진 흐름의 "이렇게 다니셨어요" 미리보기 — 요약 칩(사진 8장 · 2일 · 6곳)과 그림 여행 지도. `/diary?trip=demo-kyoto&flow=photos` | 사진 속 길이 지도로 |
 | `screenshot-03-diary-route.png` | 1080×1920 | PNG 24비트 | 저장한 뒤 여행 다이어리 `/diary?trip=demo-kyoto`의 "사진 동선" 그림 지도(1일 차) | 다녀온 길을 다이어리에 |
 | `screenshot-04-location-notice.png` | 1080×1920 | PNG 24비트 | 같은 흐름의 위치 정보 안내 — "사진 6장 중 5장에 위치 정보가 없어요." (`/diary?trip=demo-rome&flow=photos`, 저장하지 않음) | 위치가 없으면 알려드려요 |
@@ -39,7 +39,7 @@
 6. **Android 앱이 아니라 웹 화면이에요.** 같은 화면이지만 Android 상태 표시줄·시스템 바가 없고, 6번에는 웹 문구 "칸에 마우스를 올리거나 누르면 일정이 보여요"가 그대로 보여요. 제출 전 Android 빌드 화면과 다른 곳이 없는지 확인해 주세요.
 7. **탐색(5번)은 촬영한 달(11월) 기준이에요.** 1위 부산의 행사 설명 "부산불꽃축제(2026년 11/7, 통상 11월 초)"는 앱 데이터 그대로라 촬영일에는 이미 지난 날짜예요. 다른 달에 찍으면 순위와 문구가 바뀌어요.
 8. **아이콘과 로고는 확정 전이에요.** `mobile/assets/icon.png`는 커밋 기록상 "임시 아이콘 — P 로고"이고, `docs/brand/README.md`에 아이콘이 "P"처럼 읽힌다는 검토 사항과 앱 이름·로고 결정이 남아 있어요. 대표 그래픽의 워드마크도 같은 결정에 달려 있어요.
-9. **01번 홈의 "루브르 박물관 · 샘플 사진"은 앱이 보여 주는 제3자 사진이에요.** `public/img/places/paris-1.jpg`, 출처 IGN(Institut national de l'information géographique et forestière), Licence Ouverte(`src/platform/samplePhotoCredits.json`). 이 라이선스는 상업적 이용을 허용하지만 출처 표기를 요구하고, 홈 카드에는 출처가 보이지 않아요. 스토어 그래픽에 그대로 써도 되는지 확인해 주세요. 걱정되면 01번을 사진 카드가 없는 여행(예: 사진이 들어간 여행)으로 다시 찍으면 돼요.
+9. **01번 홈은 제3자 샘플 사진이 없게 다시 찍었어요(2026-11-29).** 처음 찍은 01번에는 홈 카드에 "루브르 박물관 · 샘플 사진"(`public/img/places/paris-1.jpg`, 출처 IGN, Licence Ouverte — 출처 표기 필요, `src/platform/samplePhotoCredits.json`)이 보였어요. 홈 카드에는 출처가 보이지 않아서, 데모 파리 여행에 앱의 생성 그림 표지(`cover: 'art:<여행 이름>'`)를 넣어 같은 크기(1080×1920)·같은 문구로 다시 만들었어요. 이제 사진 칸에는 그림 풍경과 "마레 지구 숙소 · 3박"이 보여요. 다른 7장과 대표 그래픽에는 `public/img/places/` 사진이 보이지 않아요(02–04번 사진은 캔버스 그림). 다시 만드는 명령은 아래 "다시 만들기"의 "01번만 … 다시 만들려면"에 있어요.
 10. 평점·수상·사용자 수, 실존 브랜드 로고, 사람 얼굴, 실제 개인 정보는 넣지 않았어요. 항공편은 편명 없이 공항 코드만 써요.
 
 ## 다시 만들기
@@ -55,4 +55,11 @@ node /path/to/TripDiary/docs/marketing/play-assets/scripts/capture.cjs   # shots
 node /path/to/TripDiary/docs/marketing/play-assets/scripts/compose.cjs   # 이 폴더의 스크린샷 8장 + 대표 그래픽
 ```
 
-`capture.cjs`에 `home plan packing expenses explore camera notice flow` 중 일부를 넘기면 그 화면만 다시 찍어요. 원본(`raw-*.png`)은 작업 폴더의 `shots/`에 남고, 저장소에는 넣지 않았어요. 데모 날짜가 "오늘" 기준이라 다시 찍으면 날짜·D-day·탐색 달이 바뀌어요.
+01번만 샘플 사진 없이 다시 만들려면(App Store 스크립트를 360×640으로 써요):
+
+```bash
+VW=360 VH=640 OUT=shots-play node /path/to/TripDiary/docs/marketing/app-store-assets/scripts/capture.cjs home
+node /path/to/TripDiary/docs/marketing/app-store-assets/scripts/compose.cjs shots-play /path/to/TripDiary/docs/marketing/play-assets 360 640 play 01
+```
+
+위의 `capture.cjs`(이 폴더)로 전부 다시 찍으면 01번에 샘플 사진이 다시 들어가요. `capture.cjs`에 `home plan packing expenses explore camera notice flow` 중 일부를 넘기면 그 화면만 다시 찍어요. 원본(`raw-*.png`)은 작업 폴더의 `shots/`에 남고, 저장소에는 넣지 않았어요. 데모 날짜가 "오늘" 기준이라 다시 찍으면 날짜·D-day·탐색 달이 바뀌어요.
