@@ -20,6 +20,7 @@ import {
 } from './src/lab/methods';
 import { buildSummary, photoHasLocation, statusText } from './src/lab/summary';
 import { EMPTY_RESULT, type MethodInfo, type MethodResult, type PhotoReport } from './src/lab/types';
+import { TRIPDIARY_URL, TripDiaryWeb } from './src/lab/TripDiaryWeb';
 import { WebViewLab, type WebViewKind } from './src/lab/WebViewLab';
 
 type NativeKey = keyof typeof METHODS;
@@ -111,6 +112,8 @@ export default function App() {
   const [results, setResults] = useState<Record<Key, MethodResult>>(initialResults);
   const [mediaLocation, setMediaLocation] = useState('확인 중');
   const [copied, setCopied] = useState('');
+  const [showWeb, setShowWeb] = useState(false);
+  const closeWeb = useCallback(() => setShowWeb(false), []);
 
   const refreshPermission = useCallback(() => {
     void checkMediaLocationPermission().then(setMediaLocation);
@@ -144,6 +147,15 @@ export default function App() {
     setCopied(`복사했어요 (${text.length}자)`);
   };
 
+  if (showWeb) {
+    return (
+      <View style={styles.root}>
+        <TripDiaryWeb onClose={closeWeb} />
+        <StatusBar style="dark" />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -158,6 +170,16 @@ export default function App() {
           <Text style={styles.copyText}>결과 복사</Text>
         </Pressable>
         {copied ? <Text style={styles.small}>{copied}</Text> : null}
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>6. TripDiary 웹 (WebView)</Text>
+          <Text style={styles.small}>
+            운영 웹({TRIPDIARY_URL})을 앱 안 WebView로 전체 화면에 띄워요. 웹에서 사진을 올려 위치가 남는지 볼 수 있어요. 데이터는 휴대폰 브라우저와 따로 저장돼요.
+          </Text>
+          <Pressable style={styles.button} onPress={() => setShowWeb(true)} accessibilityRole="button">
+            <Text style={styles.buttonText}>TripDiary 열기</Text>
+          </Pressable>
+        </View>
 
         {ORDER.filter((key): key is NativeKey => key !== 'webImage' && key !== 'webAny').map((key) => {
           const info = METHODS[key];

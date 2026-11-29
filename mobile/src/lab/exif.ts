@@ -4,6 +4,7 @@
  * - exifr 기본 묶음(full.umd.js)은 동적 import() 때문에 Hermes가 컴파일하지 못해서 lite 묶음(JPEG·HEIC)을 써요 (exifr-lite.d.ts).
  * - lite·full.legacy 묶음에 웹의 `pick` 옵션을 주면 오류가 나요(Node에서 확인). 그래서 pick 없이 같은 구역(tiff·exif·gps)만 읽어요.
  */
+import './navigator-shim';
 import { parse as parseExif } from 'exifr/dist/lite.umd.js';
 
 export type ExifFacts = {
