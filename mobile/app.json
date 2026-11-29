@@ -22,13 +22,36 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "softwareKeyboardLayoutMode": "resize",
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
+      ]
     },
     "extra": {
       "eas": {
         "projectId": "95da4ade-fa54-4785-9d1d-44ae5da3e713"
       }
     },
-    "owner": "amatacompany"
+    "owner": "amatacompany",
+    "plugins": [
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "여행 사진과 사진에 담긴 촬영 위치를 여행 기록에 불러오려고 사진에 접근해요.",
+          "savePhotosPermission": false,
+          "isAccessMediaLocationEnabled": true,
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ]
+    ]
   }
 }
