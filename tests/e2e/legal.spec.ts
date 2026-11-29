@@ -66,12 +66,14 @@ test.describe('이용약관·개인정보 처리방침 초안', () => {
     await expect(page.getByText('확인 필요').first()).toBeVisible();
   });
 
-  test('개인정보 처리방침: 기기 저장 항목, 서버 수집 없음, 사진 정보 처리', async ({ page }) => {
+  test('개인정보 처리방침: 기기 저장 항목, 로그인할 때만 서버 저장, 사진 정보 처리', async ({ page }) => {
     await openWith(page, 0, '/privacy');
     await expect(page.getByText('초안이에요 · 법률 검토가 필요해요.')).toBeVisible();
     for (const heading of ['1. 이 기기에 저장되는 정보', '2. 서버로 수집하는 정보', '3. 사진 정보(EXIF) 처리', '4. 이용자의 선택', '5. 문의']) await expect(page.getByRole('heading', { level: 2, name: heading })).toBeVisible();
     await expect(page.getByText('IndexedDB', { exact: false }).first()).toBeVisible();
-    await expect(page.getByText('지금은 서버 수집이 없어요')).toBeVisible();
+    await expect(page.getByText('로그인하지 않으면 서버로 보내는 기록은 없어요')).toBeVisible();
+    await expect(page.getByText('사진 파일과 사진의 촬영 위치(GPS)·기기 이름은 올리지 않아요', { exact: false })).toBeVisible();
+    await expect(page.getByText('회원탈퇴로 계정과 서버의 기록을 모두 지울 수 있어요', { exact: false })).toBeVisible();
     await expect(page.getByText('확인 필요').first()).toBeVisible();
   });
 

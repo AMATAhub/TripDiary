@@ -24,7 +24,7 @@ function Terms() {
         <div className={styles.sections}>
           <section className={styles.section} aria-labelledby="t-service">
             <h2 id="t-service">1. 서비스 내용</h2>
-            <p>TripDiary는 여행 계획, 여행 중 기록, 사진 다이어리, 일정 공유를 한곳에서 할 수 있게 돕는 서비스예요. 지금은 계정과 서버 없이 이용자의 기기 안에서 동작해요.</p>
+            <p>TripDiary는 여행 계획, 여행 중 기록, 사진 다이어리, 일정 공유를 한곳에서 할 수 있게 돕는 서비스예요. 기본으로는 계정 없이 이용자의 기기 안에서 동작하고, 원하면 이메일로 로그인해 여러 기기에서 기록을 이어 쓸 수 있어요. 안드로이드 앱은 같은 웹 화면을 앱 안에서 보여 줘요.</p>
           </section>
           <section className={styles.section} aria-labelledby="t-content">
             <h2 id="t-content">2. 이용자 콘텐츠의 권리</h2>
@@ -78,7 +78,15 @@ function Privacy() {
           </section>
           <section className={styles.section} aria-labelledby="p-server">
             <h2 id="p-server">2. 서버로 수집하는 정보</h2>
-            <p>지금은 서버 수집이 없어요. 계정과 서버가 없고, 광고나 추적용 도구도 쓰지 않아요. 로그인·클라우드 동기화·공유 기능이 생기면 수집 항목, 목적, 보관 기간을 이 문서에 먼저 적어요. <Todo>확정 필요</Todo></p>
+            <p>로그인하지 않으면 서버로 보내는 기록은 없어요. 광고나 추적용 도구는 쓰지 않아요. 로그인하거나 아래 기능을 쓸 때만 필요한 만큼 서버에 저장해요.</p>
+            <ul>
+              <li>계정(이메일로 로그인할 때): 이메일 주소, 로그인에 쓰는 비밀번호(암호화해 보관), 닉네임(20자 이내). 목적은 본인 확인과 기기 사이 동기화예요.</li>
+              <li>여행 기록(로그인 후 동기화): 여행 정보, 일정, 장소, 방문 기록(사진으로 만든 방문 기록의 장소 이름·날짜·시간 포함), 다이어리 글, 경비, 준비물처럼 여행에 적은 내용. 사진 파일과 사진의 촬영 위치(GPS)·기기 이름은 올리지 않아요.</li>
+              <li>일정 공유(직접 공유할 때만): 공유한 일정의 제목, 여행지, 일정과 작성자 닉네임이 공유 링크나 공개 목록에서 보여요. 공유를 멈추면 내려가요.</li>
+              <li>신고·차단(직접 할 때만): 신고한 공유 일정과 사유, 차단한 작성자.</li>
+              <li>보관 기간: 회원탈퇴할 때까지 보관하고, 탈퇴하면 위 기록을 모두 지워요.</li>
+              <li>저장과 전송을 맡기는 곳: Supabase(계정·여행 기록 저장, 서울 지역 서버), Vercel(웹 화면 전송). 장소를 검색하거나 지도를 볼 때는 검색어와 지도 위치가 지도·장소 검색 서비스(OpenStreetMap, Google 지도)로, 항공편을 조회할 때는 항공편 번호와 날짜가 항공편 정보 서비스로 가요.</li>
+            </ul>
           </section>
           <section className={styles.section} aria-labelledby="p-exif">
             <h2 id="p-exif">3. 사진 정보(EXIF) 처리</h2>
@@ -91,7 +99,7 @@ function Privacy() {
           </section>
           <section className={styles.section} aria-labelledby="p-rights">
             <h2 id="p-rights">4. 이용자의 선택</h2>
-            <p>설정 › 계정·보안에서 기록을 내려받거나, 이 기기의 기록을 모두 지울 수 있어요.</p>
+            <p>설정 › 계정·보안에서 기록을 내려받거나, 이 기기의 기록을 모두 지울 수 있어요. 로그인했다면 같은 곳의 회원탈퇴로 계정과 서버의 기록을 모두 지울 수 있어요(웹과 앱 모두).</p>
           </section>
           <section className={styles.section} aria-labelledby="p-contact">
             <h2 id="p-contact">5. 문의</h2>
