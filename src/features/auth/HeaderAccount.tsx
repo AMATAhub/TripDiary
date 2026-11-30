@@ -3,9 +3,9 @@
  * 셸(src/app/Shell.tsx)이 첫 화면에서 불러요. 그래서 로그인 상태 저장소(authState)와 SDK 없는 도우미(loginFlow)만 읽어요.
  * 인증 코드(@/data/supabase/auth)나 Supabase SDK를 import하지 않아요 — 첫 번들이 무거워져요(authState.ts 머리 주석).
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { LogIn, UserRound } from 'lucide-react';
+import { LogIn, LogOut, UserRound } from 'lucide-react';
 import { usePreferences } from '@/data/hooks';
 import { type AuthState, getAuthState, subscribeAuth } from '@/data/supabase/authState';
 import { isCloudConfigured } from '@/data/supabase/config';
@@ -69,18 +69,55 @@ export function HeaderAccount() {
   const name = accountDisplayName(profileName);
   const provider = auth.user?.provider ?? null;
   return (
-    <Link to="/settings?tab=security" className={cx(styles.entry, styles.account)} aria-label={accountAriaLabel(name, provider)} title={name}>
-      {provider ? (
-        <ProviderMark provider={provider} size={24} />
-      ) : (
-        <span className={styles.noMark} aria-hidden="true">
-          <Icon icon={UserRound} size={14} />
-        </span>
-      )}
-      <span className={cx(styles.label, styles.name)}>{name}</span>
-    </Link>
+    <span className={styles.group}>
+      <Link to="/settings?tab=security" className={cx(styles.entry, styles.account)} aria-label={accountAriaLabel(name, provider)} title={name}>
+        {provider ? (
+          <ProviderMark provider={provider} size={24} />
+        ) : (
+          <span className={styles.noMark} aria-hidden="true">
+            <Icon icon={UserRound} size={14} />
+          </span>
+        )}
+        <span className={cx(styles.label, styles.name)}>{name}</span>
+      </Link>
+      <LogoutButton />
+    </span>
   );
 }
+
+/**
+ * 로그아웃 동작. 로그아웃 코드(@/data/supabase/auth, SDK 포함)는 누를 때만 불러와요 — 첫 번들을 가볍게 두려고요.
+ * 로그아웃해도 이 기기의 기록은 그대로 남아요(설정 › 계정·보안의 로그아웃과 같은 함수).
+ */
+export function useLogout(): { busy: boolean; logout: () => void } {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const logout = () => {
+    if (busy) return;
+    setBusy(true);
+    void import('@/data/supabase/auth')
+      .then(({ signOut }) => signOut())
+      .then((result) => {
+        if (result.ok) toast.show({ message: result.message });
+        else toast.error(result.error);
+      })
+      .catch(() => toast.error('로그아웃하지 못했어요. 잠시 뒤 다시 시도해 주세요.'))
+      .finally(() => setBusy(false));
+  };
+  return { busy, logout };
+}
+
+/** 로그인 뒤 계정 알약 옆 "로그아웃" (1023px 이하는 40px 원 아이콘, 휴대폰은 프로필 계정 카드가 맡아요) */
+function LogoutButton() {
+  const { busy, logout } = useLogout();
+  return (
+    <button type="button" className={cx(styles.entry, styles.logout)} aria-label="로그아웃" title="로그아웃" aria-busy={busy || undefined} onClick={logout}>
+      <Icon icon={LogOut} size={16} />
+      <span className={styles.label}>{busy ? '로그아웃 중…' : '로그아웃'}</span>
+    </button>
+  );
+}
+
 
 /**
  * 오른쪽 "프로필" 아이콘. 휴대폰(767px 이하)에서는 이 아이콘이 계정 입구라서, 로그인 뒤 제공자 작은 표시를 붙이고

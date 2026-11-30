@@ -131,7 +131,7 @@ test.describe('클라우드 빌드 — 로그인한 사용자', () => {
     await expect(second.locator('html')).toHaveAttribute('data-theme', 'dark');
     await second.close();
 
-    await page.getByRole('button', { name: '로그아웃' }).click();
+    await accountCard(page).getByRole('button', { name: '로그아웃' }).click(); // 헤더 계정 자리에도 같은 이름의 버튼이 있어요
     await expect(accountCard(page).getByRole('link', { name: '로그인', exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light'); // 손님은 이번 방문 선택(기기 설정)
     await page.getByRole('button', { name: '다크 모드로 바꾸기' }).click();

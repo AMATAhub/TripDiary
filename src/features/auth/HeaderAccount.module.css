@@ -30,6 +30,31 @@
   filter: brightness(1.03);
 }
 
+/* 로그인 뒤: 계정 알약 + 로그아웃 */
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-width: 0;
+}
+.logout {
+  padding: 0 14px 0 12px;
+  border: 0;
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.logout:hover {
+  filter: brightness(1.03);
+}
+.logout[aria-busy='true'] {
+  cursor: progress;
+}
+
 /* 로그인 뒤: 연두(= 나) 알약, 제공자 표시 + 이름 */
 .account {
   padding: 0 14px 0 8px;

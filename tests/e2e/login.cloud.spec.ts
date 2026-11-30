@@ -176,6 +176,17 @@ test.describe('계정 입구', () => {
     await expect(page.getByRole('banner').getByRole('link', { name: '로그인', exact: true })).toHaveCount(0); // /auth에서는 숨겨요
   });
 
+  test('데스크톱: 로그인 뒤 계정 알약 옆 "로그아웃"을 누르면 로그아웃되고 그 자리가 "로그인"으로 바뀌어요', async ({ page, context }) => {
+    test.skip(isMobile(), '768px 이상에서만 헤더에 계정 자리가 있어요(휴대폰은 프로필 계정 카드)');
+    await mockCloud(context, { signedIn: true, provider: 'google' });
+    await page.goto('/trips');
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('link', { name: /^계정: .+, 구글로 로그인됨$/ })).toBeVisible();
+    await header.getByRole('button', { name: '로그아웃' }).click();
+    await expect(header.getByRole('link', { name: '로그인', exact: true })).toBeVisible();
+    await expect(header.getByRole('button', { name: '로그아웃' })).toHaveCount(0);
+  });
+
   test('데스크톱: 로그인한 상태에서는 계정 알약이 보이고 누르면 설정 › 계정·보안으로 가요', async ({ page, context }) => {
     test.skip(isMobile(), '768px 이상에서만 헤더에 계정 자리가 있어요');
     await mockCloud(context, { signedIn: true, provider: 'kakao' });

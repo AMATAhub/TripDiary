@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setAuthState } from '@/data/supabase/authState';
 import { LOGIN_LATER_KEY, LOGIN_RETURN_KEY, consumeReturnPath, deferLogin, isLoginDeferred } from '@/data/supabase/loginFlow';
 
-const fake = vi.hoisted(() => ({ configured: true, name: '' }));
+const fake = vi.hoisted(() => ({ configured: true, name: '', signOut: vi.fn(async () => ({ ok: true as const, message: '로그아웃했어요.' })) }));
+vi.mock('@/data/supabase/auth', () => ({ signOut: fake.signOut }));
 
 vi.mock('@/data/supabase/config', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/data/supabase/config')>();
@@ -17,6 +18,7 @@ vi.mock('@/data/supabase/config', async (importOriginal) => {
 vi.mock('@/data/hooks', () => ({ usePreferences: () => ({ name: fake.name }) }));
 
 const { FirstRunGate, HeaderAccount, ProfileEntry } = await import('@/features/auth/HeaderAccount');
+const { ToastProvider } = await import('@/ui');
 const { AccountCard } = await import('@/features/profile/AccountCard');
 
 function Where() {
@@ -27,10 +29,12 @@ function Where() {
 function open(path: string, element: React.ReactNode) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="*" element={element} />
-      </Routes>
-      <Where />
+      <ToastProvider>
+        <Routes>
+          <Route path="*" element={element} />
+        </Routes>
+        <Where />
+      </ToastProvider>
     </MemoryRouter>,
   );
 }
@@ -94,6 +98,25 @@ describe('HeaderAccount — 로고 옆 계정 자리', () => {
     expect(link.textContent).toBe('내 계정');
     expect(link.getAttribute('title')).toBe('내 계정');
     expect(screen.queryByText(/secret@example.com/)).toBeNull();
+  });
+
+  it('로그인 뒤: 계정 알약 옆에 "로그아웃" 버튼이 있고, 누르면 그때 로그아웃 코드를 불러 로그아웃해요', async () => {
+    fake.signOut.mockClear();
+    setAuthState({ status: 'signed-in', user: { id: 'u1', email: null, provider: 'google' } });
+    open('/trips', <HeaderAccount />);
+    const button = screen.getByRole('button', { name: '로그아웃' });
+    expect(button.getAttribute('type')).toBe('button');
+    expect(fake.signOut).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(fake.signOut).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('로그아웃했어요.')).toBeTruthy();
+  });
+
+  it('로그인 전에는 로그아웃 버튼이 없어요', () => {
+    open('/trips', <HeaderAccount />);
+    expect(screen.queryByRole('button', { name: '로그아웃' })).toBeNull();
   });
 
   it('로그인 뒤: 프로필 이름을 먼저 써요', () => {
@@ -193,6 +216,16 @@ describe('프로필 › 계정 카드', () => {
     open('/profile', <AccountCard />);
     expect(screen.getByText('카카오 · 이메일 없음')).toBeTruthy();
     expect(screen.getByRole('link', { name: '계정·보안' }).getAttribute('href')).toBe('/settings?tab=security');
+  });
+
+  it('로그인 뒤: 휴대폰 입구인 계정 카드에도 "로그아웃"이 있어요', async () => {
+    fake.signOut.mockClear();
+    setAuthState({ status: 'signed-in', user: { id: 'u1', email: null, provider: 'kakao' } });
+    open('/profile', <AccountCard />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '로그아웃' }));
+    });
+    expect(fake.signOut).toHaveBeenCalledTimes(1);
   });
 
   it('클라우드 없는 빌드에서는 그리지 않아요', () => {

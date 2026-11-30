@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import { Cloud } from 'lucide-react';
+import { Cloud, LogOut } from 'lucide-react';
 import { getAuthState, subscribeAuth } from '@/data/supabase/authState';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { accountLine } from '@/features/auth/account';
+import { useLogout } from '@/features/auth/HeaderAccount';
 import { LoginLinkButton } from '@/features/auth/LoginLink';
 import { ProviderMark } from '@/features/auth/ProviderMark';
-import { Card, CardHead, LinkButton } from '@/ui';
+import { Button, Card, CardHead, LinkButton } from '@/ui';
 import styles from './profile.module.css';
 
 /**
@@ -14,6 +15,7 @@ import styles from './profile.module.css';
  */
 export function AccountCard() {
   const auth = useSyncExternalStore(subscribeAuth, getAuthState, getAuthState);
+  const { busy, logout } = useLogout();
   if (!isCloudConfigured() || auth.status === 'disabled') return null;
 
   return (
@@ -28,6 +30,9 @@ export function AccountCard() {
           <LinkButton to="/settings?tab=security" variant="ghost">
             계정·보안
           </LinkButton>
+          <Button variant="ghost" icon={LogOut} onClick={logout} disabled={busy}>
+            {busy ? '로그아웃 중…' : '로그아웃'}
+          </Button>
         </div>
       ) : auth.status === 'loading' ? (
         <p className={styles.meta}>로그인 상태를 확인하고 있어요.</p>
