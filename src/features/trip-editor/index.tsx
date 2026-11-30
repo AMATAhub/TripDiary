@@ -173,6 +173,15 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     element?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
 
+  // 여행 계획의 날짜 칩에서 왔을 때(?focus=dates): 날짜 달력으로 바로 내려가 지금 고른 날에 포커스를 둬요
+  const focusDates = params.get('focus') === 'dates' && Boolean(trip);
+  useEffect(() => {
+    if (!focusDates) return;
+    const frame = requestAnimationFrame(() => focusField('dates'));
+    return () => cancelAnimationFrame(frame);
+    // 처음 열 때 한 번만 (focusField는 매번 새로 만들어져서 의존성에 넣지 않아요)
+  }, [focusDates]);
+
   const onRange = (selection: RangeSelection) => {
     setForm((current) => ({ ...current, startDate: selection.start, endDate: selection.end }));
     setPicking(selection.picking);

@@ -2,7 +2,7 @@ import { CalendarDays, Clock3, Globe2, Pencil } from 'lucide-react';
 import { deviceTimeZone, formatNights, formatRange, formatTimeKo, timeDifferenceText, zonedNow } from '@/domain/date';
 import { tripStatus } from '@/domain/trip';
 import { TRIP_STATUS_LABEL, type Trip } from '@/domain/types';
-import { Card, Chip, Cover, LinkButton } from '@/ui';
+import { Card, Chip, Cover, Icon, LinkButton } from '@/ui';
 import styles from './plan.module.css';
 import { OriginLink } from '@/features/shared/OriginLink';
 import { DeleteTripButton } from './DeleteTripButton';
@@ -28,8 +28,15 @@ export function TripSummary({ trip, now }: { trip: Trip; now: Date }) {
         </div>
         <ul className={styles.summaryFacts} aria-label="여행 정보">
           <li>
-            <Chip icon={CalendarDays}>
+            {/* 누르면 여행 수정 화면의 날짜 달력으로 바로 가요(날짜를 잘못 골랐을 때 고치기 쉽게) */}
+            <Chip
+              icon={CalendarDays}
+              to={`/trips/${trip.id}/edit?focus=dates`}
+              title="날짜 바꾸기"
+              ariaLabel={`여행 기간 ${formatRange(trip.startDate, trip.endDate)} · ${formatNights(trip.startDate, trip.endDate)}, 날짜 바꾸기`}
+            >
               {formatRange(trip.startDate, trip.endDate)} · {formatNights(trip.startDate, trip.endDate)}
+              <Icon icon={Pencil} size={12} />
             </Chip>
           </li>
           {places.map((place) => (
