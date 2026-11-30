@@ -18,7 +18,7 @@ function richTrip(): Trip {
     places: [makePlace('a', { name: '공개 장소' }), makePlace('home', { name: '이모 댁', shareExclude: true })],
     schedule: [makeItem('s1', 'a', '2026-11-20', '09:00', '10:00', { timeSource: 'user' }), makeItem('s2', 'home', '2026-11-20', '12:00', '13:00')],
     visits: [visitSchema.parse({ id: 'v1', date: '2026-11-20', title: '다녀옴', placeId: 'a', scheduleItemId: 's1', updatedAt: STAMP })],
-    deleted: { places: { gone: '2026-11-10T00:00:00.000Z' }, schedule: { 'old-item': '2026-11-10T00:00:00.000Z' }, visits: {}, notes: { '2026-11-21': '2026-11-11T00:00:00.000Z' } },
+    deleted: { places: { gone: '2026-11-10T00:00:00.000Z' }, schedule: { 'old-item': '2026-11-10T00:00:00.000Z' }, visits: {}, notes: { '2026-11-21': '2026-11-11T00:00:00.000Z' }, expenses: {}, packing: {} },
   });
 }
 

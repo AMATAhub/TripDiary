@@ -57,7 +57,7 @@ describe('decideTripReplay (put)', () => {
 
   it('respects tombstones from the other tab: an item deleted there after my edit stays deleted', () => {
     const mine = makeTrip({ places: [makePlace('a', { updatedAt: T1 }), makePlace('b', { updatedAt: T1 })], schedule: [makeItem('s1', 'a', '2026-11-20', '09:00', '10:00', { updatedAt: T1 })], rev: 4, updatedAt: T2 });
-    const stored = makeTrip({ places: [makePlace('b', { updatedAt: T1 })], deleted: { places: { a: T3 }, schedule: { s1: T3 }, visits: {}, notes: {} }, rev: 4, updatedAt: T3 });
+    const stored = makeTrip({ places: [makePlace('b', { updatedAt: T1 })], deleted: { places: { a: T3 }, schedule: { s1: T3 }, visits: {}, notes: {}, expenses: {}, packing: {} }, rev: 4, updatedAt: T3 });
     const decision = decideTripReplay({ op: 'put', value: mine, baseRev: 3 }, stored);
     // 합친 결과가 저장본과 같으면 아무것도 쓰지 않아요
     expect(decision).toEqual({ action: 'skip', reason: 'newer-stored' });
@@ -65,7 +65,7 @@ describe('decideTripReplay (put)', () => {
 
   it('respects my own tombstones: an item I deleted is removed from the stored copy', () => {
     const stored = makeTrip({ places: [makePlace('a', { updatedAt: T1 }), makePlace('b', { updatedAt: T1 })], rev: 3, updatedAt: T1 });
-    const mine = makeTrip({ places: [makePlace('b', { updatedAt: T1 })], deleted: { places: { a: T2 }, schedule: {}, visits: {}, notes: {} }, rev: 4, updatedAt: T2 });
+    const mine = makeTrip({ places: [makePlace('b', { updatedAt: T1 })], deleted: { places: { a: T2 }, schedule: {}, visits: {}, notes: {}, expenses: {}, packing: {} }, rev: 4, updatedAt: T2 });
     const decision = decideTripReplay({ op: 'put', value: mine, baseRev: 3 }, stored);
     expect(decision.action).toBe('put');
     if (decision.action !== 'put') return;
@@ -75,7 +75,7 @@ describe('decideTripReplay (put)', () => {
 
   it('keeps an item another tab edited after my deletion (edit after delete survives)', () => {
     const stored = makeTrip({ places: [makePlace('a', { name: '다시 고침', updatedAt: T3 })], rev: 5, updatedAt: T3 });
-    const mine = makeTrip({ places: [], deleted: { places: { a: T2 }, schedule: {}, visits: {}, notes: {} }, rev: 4, updatedAt: T2 });
+    const mine = makeTrip({ places: [], deleted: { places: { a: T2 }, schedule: {}, visits: {}, notes: {}, expenses: {}, packing: {} }, rev: 4, updatedAt: T2 });
     // 다른 탭의 "지운 뒤 다시 고침"이 이겨서 저장본이 이미 정답이에요 → 쓰지 않아요
     expect(decideTripReplay({ op: 'put', value: mine, baseRev: 3 }, stored)).toEqual({ action: 'skip', reason: 'newer-stored' });
   });

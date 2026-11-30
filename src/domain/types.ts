@@ -68,6 +68,9 @@ export const placeLocalSchema = z.object({
 });
 export type PlaceLocal = z.infer<typeof placeLocalSchema>;
 
+/** 같이 편집: 마지막으로 고친 멤버의 id (선택) */
+const zUpdatedBy = z.string().max(80);
+
 export const placeSchema = z.object({
   id: zId,
   name: z.string().trim().min(1).max(LIMITS.placeName),
@@ -100,6 +103,8 @@ export const placeSchema = z.object({
   /** 현지어·영어 번역. 한국어 원문은 건드리지 않아요. 공유 일정·공유 링크에는 들어가지 않아요. */
   local: placeLocalSchema.optional(),
   updatedAt: zIso,
+  /** 마지막으로 고친 멤버(같이 편집, 선택). 없어도 돼요. */
+  updatedBy: zUpdatedBy.optional(),
 });
 export type Place = z.infer<typeof placeSchema>;
 
@@ -118,6 +123,8 @@ export const scheduleItemSchema = z.object({
   /** 시각을 누가 정했는지. user = 사용자가 직접 시각을 고침 → 추천 일정이 옮기지 않아요. 없으면 auto로 봐요. */
   timeSource: z.enum(['auto', 'user']).optional(),
   updatedAt: zIso,
+  /** 마지막으로 고친 멤버(같이 편집, 선택). 없어도 돼요. */
+  updatedBy: zUpdatedBy.optional(),
 });
 export type ScheduleItem = z.infer<typeof scheduleItemSchema>;
 
@@ -131,6 +138,8 @@ export const visitSchema = z.object({
   /** "다녀왔어요"로 남긴 계획 항목. 같은 장소를 하루에 두 번 가도 맞는 줄에 붙어요. */
   scheduleItemId: zId.optional(),
   updatedAt: zIso,
+  /** 마지막으로 고친 멤버(같이 편집, 선택). 없어도 돼요. */
+  updatedBy: zUpdatedBy.optional(),
 });
 export type Visit = z.infer<typeof visitSchema>;
 
@@ -138,6 +147,8 @@ export const dayNoteSchema = z.object({
   date: zDate,
   text: z.string().max(LIMITS.note),
   updatedAt: zIso,
+  /** 마지막으로 고친 멤버(같이 편집, 선택). 없어도 돼요. */
+  updatedBy: zUpdatedBy.optional(),
 });
 export type DayNote = z.infer<typeof dayNoteSchema>;
 
@@ -155,6 +166,9 @@ export const tombstonesSchema = z.object({
   schedule: zTombstoneMap.default({}),
   visits: zTombstoneMap.default({}),
   notes: zTombstoneMap.default({}),
+  /** 같이 편집(2026-11 추가): 옛 기록에는 없어서 {}로 읽어요 */
+  expenses: zTombstoneMap.default({}),
+  packing: zTombstoneMap.default({}),
 });
 export type Tombstones = z.infer<typeof tombstonesSchema>;
 
@@ -168,6 +182,10 @@ export const packingItemSchema = z.object({
   id: zId,
   text: z.string().trim().min(1).max(LIMITS.packingItem),
   done: z.boolean().default(false),
+  /** 같이 편집: 항목 단위 병합용 시각(2026-11 추가, 선택). 없으면 가장 오래된 값으로 봐요. */
+  updatedAt: zIso.optional(),
+  /** 마지막으로 고친 멤버(같이 편집, 선택). 없어도 돼요. */
+  updatedBy: zUpdatedBy.optional(),
 });
 export type PackingItem = z.infer<typeof packingItemSchema>;
 
@@ -189,6 +207,8 @@ export const expenseSchema = z.object({
   memo: z.string().max(300).optional(),
   createdAt: zIso,
   updatedAt: zIso,
+  /** 마지막으로 고친 멤버(같이 편집, 선택). 없어도 돼요. */
+  updatedBy: zUpdatedBy.optional(),
 });
 export type Expense = z.infer<typeof expenseSchema>;
 
@@ -200,6 +220,19 @@ export const packingTemplateSchema = z.object({
   updatedAt: zIso,
 });
 export type PackingTemplate = z.infer<typeof packingTemplateSchema>;
+
+/** 같이 편집 역할. 서버는 viewer 칸만 열어 두고, 화면은 owner·editor만 써요. */
+export const TRIP_ROLES = ['owner', 'editor', 'viewer'] as const;
+export type TripRole = (typeof TRIP_ROLES)[number];
+
+/** 여행 멤버 (서버에서 받은 목록 한 줄). Trip 안에는 넣지 않아요. 멤버에게는 닉네임만 보여요. */
+export const tripMemberSchema = z.object({
+  userId: z.string().min(1).max(80),
+  nickname: z.string().trim().min(1).max(40),
+  role: z.enum(TRIP_ROLES),
+  joinedAt: zIso.optional(),
+});
+export type TripMember = z.infer<typeof tripMemberSchema>;
 
 export const tripSchema = z.object({
   id: zId,

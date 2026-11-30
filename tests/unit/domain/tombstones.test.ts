@@ -52,7 +52,7 @@ describe('recordDeletions (저장할 때 표식 남기기)', () => {
   it('records every removed place, schedule item, visit and note with the save time', () => {
     const trip = base();
     const next = save(trip, T1, (t) => ({ ...removePlace('a')(t), visits: [], notes: [] }));
-    expect(next.deleted).toEqual({ places: { a: T1 }, schedule: { s1: T1 }, visits: { v1: T1 }, notes: { '2026-11-20': T1 } });
+    expect(next.deleted).toEqual({ places: { a: T1 }, schedule: { s1: T1 }, visits: { v1: T1 }, notes: { '2026-11-20': T1 }, expenses: {}, packing: {} });
     expect(tripSchema.safeParse(next).success).toBe(true);
   });
 
@@ -207,11 +207,11 @@ describe('mergeTrips with tombstones (두 탭 동시 편집)', () => {
 describe('pruning and limits', () => {
   it('drops tombstones older than the TTL when saving', () => {
     const old = '2026-01-01T00:00:00.000Z';
-    const trip = makeTrip({ deleted: { places: { gone: old }, schedule: {}, visits: {}, notes: {} } });
+    const trip = makeTrip({ deleted: { places: { gone: old }, schedule: {}, visits: {}, notes: {}, expenses: {}, packing: {} } });
     const now = '2026-11-14T00:00:00.000Z';
     expect(recordDeletions(trip, trip, now).deleted).toBeUndefined();
     const fresh = '2026-11-10T00:00:00.000Z';
-    const recent = makeTrip({ deleted: { places: { gone: fresh }, schedule: {}, visits: {}, notes: {} } });
+    const recent = makeTrip({ deleted: { places: { gone: fresh }, schedule: {}, visits: {}, notes: {}, expenses: {}, packing: {} } });
     expect(recordDeletions(recent, recent, now).deleted?.places.gone).toBe(fresh);
     expect(TOMBSTONE_TTL_DAYS).toBe(90);
   });
@@ -246,6 +246,6 @@ describe('schema', () => {
     expect(broken.success).toBe(true);
     expect(broken.success && broken.data.deleted).toBeUndefined();
     const partial = tripSchema.parse({ ...plain, deleted: { notes: { '2026-11-20': T1 } } });
-    expect(partial.deleted).toEqual({ places: {}, schedule: {}, visits: {}, notes: { '2026-11-20': T1 } });
+    expect(partial.deleted).toEqual({ places: {}, schedule: {}, visits: {}, notes: { '2026-11-20': T1 }, expenses: {}, packing: {} });
   });
 });

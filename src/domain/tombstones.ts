@@ -1,7 +1,7 @@
 /**
  * 삭제 표식(tombstone) — 지운 항목이 합치기(탭·기기 동기화)에서 되살아나지 않게 해요. 순수 함수만.
  *
- * 모양: `trip.deleted = { places: {id: 지운 시각}, schedule: {…}, visits: {…}, notes: {날짜: …} }` (없으면 빈 표식)
+ * 모양: `trip.deleted = { places: {id: 지운 시각}, schedule: {…}, visits: {…}, notes: {날짜: …}, expenses: {…}, packing: {…} }` (없으면 빈 표식)
  *
  * 규칙
  * - 저장할 때(store.putTrip) 이전 여행에 있던 항목이 새 여행에 없으면 그 시각으로 표식을 남겨요.
@@ -13,18 +13,19 @@
  * - 90일이 지난 표식과, 종류별 2000개를 넘는 오래된 표식은 저장할 때 정리해요(크기 제한).
  *   그보다 오래 꺼져 있던 기기의 낡은 사본과 합치면 지운 항목이 돌아올 수 있어요(알려진 한계).
  */
-import { LIMITS, type DayNote, type Place, type ScheduleItem, type Tombstones, type Trip, type Visit } from './types';
+import { LIMITS, type DayNote, type Expense, type PackingItem, type Place, type ScheduleItem, type Tombstones, type Trip, type Visit } from './types';
 
 export const TOMBSTONE_TTL_DAYS = 90;
 const DAY_MS = 86_400_000;
 
 export type TombstoneKind = keyof Tombstones;
-export const TOMBSTONE_KINDS: readonly TombstoneKind[] = ['places', 'schedule', 'visits', 'notes'];
+export const TOMBSTONE_KINDS: readonly TombstoneKind[] = ['places', 'schedule', 'visits', 'notes', 'expenses', 'packing'];
 
-type Stamped = { updatedAt: string };
+/** 준비물처럼 updatedAt이 없는 옛 항목은 가장 오래된 값으로 봐요 */
+type Stamped = { updatedAt?: string };
 
 export function emptyTombstones(): Tombstones {
-  return { places: {}, schedule: {}, visits: {}, notes: {} };
+  return { places: {}, schedule: {}, visits: {}, notes: {}, expenses: {}, packing: {} };
 }
 
 /** 여행의 표식 (없으면 빈 표식). 돌려받은 값은 고쳐도 원본에 영향이 없어요. */
@@ -35,6 +36,8 @@ export function tombstonesOf(trip: Pick<Trip, 'deleted'>): Tombstones {
     schedule: { ...(source?.schedule ?? {}) },
     visits: { ...(source?.visits ?? {}) },
     notes: { ...(source?.notes ?? {}) },
+    expenses: { ...(source?.expenses ?? {}) },
+    packing: { ...(source?.packing ?? {}) },
   };
 }
 
@@ -44,19 +47,23 @@ export function isEmptyTombstones(value: Tombstones | undefined): boolean {
 
 /** 항목이 표식에 묻혔는지: 표식이 있고 항목이 그보다 나중에 고쳐지지 않았으면 true */
 export function isBuried(item: Stamped, deletedAt: string | undefined): boolean {
-  return deletedAt !== undefined && item.updatedAt <= deletedAt;
+  return deletedAt !== undefined && (item.updatedAt ?? '') <= deletedAt;
 }
 
 const keyOfPlace = (item: Place) => item.id;
 const keyOfItem = (item: ScheduleItem) => item.id;
 const keyOfVisit = (item: Visit) => item.id;
 const keyOfNote = (item: DayNote) => item.date;
+const keyOfExpense = (item: Expense) => item.id;
+const keyOfPacking = (item: PackingItem) => item.id;
 
 interface Lists {
   places: Place[];
   schedule: ScheduleItem[];
   visits: Visit[];
   notes: DayNote[];
+  expenses: Expense[];
+  packing: PackingItem[];
 }
 
 const KEY_OF: { [K in TombstoneKind]: (item: Lists[K][number]) => string } = {
@@ -64,6 +71,8 @@ const KEY_OF: { [K in TombstoneKind]: (item: Lists[K][number]) => string } = {
   schedule: keyOfItem,
   visits: keyOfVisit,
   notes: keyOfNote,
+  expenses: keyOfExpense,
+  packing: keyOfPacking,
 };
 
 /** 표식보다 확실히 나중인 시각: 보통은 지금, 시계가 같거나 뒤로 가 있으면 표식 + 1ms */
@@ -105,12 +114,12 @@ export function pruneTombstones(value: Tombstones, nowIso: string, ttlDays = TOM
 }
 
 /** 표식에 묻힌 항목을 빼요. 남은 항목과 같은 키의 표식은 쓸모가 없어 지워요(크기를 줄여요). */
-export function applyTombstones<T extends Pick<Trip, 'places' | 'schedule' | 'visits' | 'notes'>>(lists: T, tombstones: Tombstones): { lists: Lists; tombstones: Tombstones } {
+export function applyTombstones(lists: Pick<Trip, 'places' | 'schedule' | 'visits' | 'notes'> & { expenses?: readonly Expense[]; packing?: readonly PackingItem[] }, tombstones: Tombstones): { lists: Lists; tombstones: Tombstones } {
   const next = emptyTombstones();
   const keep = <K extends TombstoneKind>(kind: K): Lists[K] => {
     const keyOf = KEY_OF[kind] as (item: Lists[K][number]) => string;
     const marks = tombstones[kind];
-    const survivors = (lists[kind] as Lists[K][number][]).filter((item) => !isBuried(item, marks[keyOf(item)]));
+    const survivors = ((lists[kind] ?? []) as Lists[K][number][]).filter((item) => !isBuried(item, marks[keyOf(item)]));
     const alive = new Set(survivors.map((item) => keyOf(item)));
     for (const [key, at] of Object.entries(marks)) if (!alive.has(key)) (next[kind] as Record<string, string>)[key] = at;
     return survivors as Lists[K];
@@ -119,7 +128,9 @@ export function applyTombstones<T extends Pick<Trip, 'places' | 'schedule' | 'vi
   const schedule = keep('schedule');
   const visits = keep('visits');
   const notes = keep('notes');
-  return { lists: { places, schedule, visits, notes }, tombstones: next };
+  const expenses = keep('expenses');
+  const packing = keep('packing');
+  return { lists: { places, schedule, visits, notes, expenses, packing }, tombstones: next };
 }
 
 /**

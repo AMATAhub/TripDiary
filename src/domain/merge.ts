@@ -14,8 +14,18 @@ export interface MergeConflict {
   id: string;
 }
 
+/**
+ * mergeTrips가 알리는 충돌. 경비·준비물이 더해졌어요(같이 편집).
+ * SyncConflictKind(src/data)는 아직 MergeConflict만 따라서, 데이터 층 단계에서 이 종류를 MergeConflict로 합쳐요.
+ */
+export interface CollabMergeConflict {
+  kind: MergeConflict['kind'] | 'expense' | 'packing';
+  id: string;
+}
+
+/** 준비물처럼 updatedAt이 없는 옛 항목은 가장 오래된 값으로 봐요 */
 interface Stamped {
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 /** 키 순서와 undefined에 흔들리지 않는 직렬화 (비교용) */
@@ -31,7 +41,9 @@ export function stableStringify(value: unknown): string {
 
 /** 더 나중에 고친 쪽. 같은 시각이면 내용 순서로 정해요(양쪽에서 같은 답). */
 function pickNewer<T extends Stamped>(a: T, b: T, fingerprint: (item: T) => string = stableStringify): T {
-  if (a.updatedAt !== b.updatedAt) return a.updatedAt > b.updatedAt ? a : b;
+  const at = a.updatedAt ?? '';
+  const bt = b.updatedAt ?? '';
+  if (at !== bt) return at > bt ? a : b;
   return fingerprint(a) >= fingerprint(b) ? a : b;
 }
 
@@ -39,8 +51,8 @@ function mergeList<T extends Stamped>(
   mine: readonly T[],
   theirs: readonly T[],
   keyOf: (item: T) => string,
-  kind: MergeConflict['kind'],
-  conflicts: MergeConflict[],
+  kind: CollabMergeConflict['kind'],
+  conflicts: CollabMergeConflict[],
 ): T[] {
   const result = new Map<string, T>();
   for (const item of theirs) result.set(keyOf(item), item);
@@ -85,7 +97,7 @@ export function keepSchedulePlaces(
   for (const item of schedule) {
     if (ids.has(item.placeId)) continue;
     const deletedAt = marks.places[item.placeId];
-    if (deletedAt !== undefined && item.updatedAt <= deletedAt) continue;
+    if (deletedAt !== undefined && (item.updatedAt ?? '') <= deletedAt) continue;
     const found = sources.flatMap((list) => list.filter((place) => place.id === item.placeId)).reduce<Place | undefined>((best, place) => (best ? pickNewer(best, place) : place), undefined);
     if (!found) continue;
     out.push(found.updatedAt >= item.updatedAt ? found : { ...found, updatedAt: item.updatedAt });
@@ -95,29 +107,42 @@ export function keepSchedulePlaces(
   return { places: out, schedule: schedule.filter((item) => ids.has(item.placeId)), tombstones: marks };
 }
 
-export function mergeTrips(mine: Trip, theirs: Trip): { trip: Trip; conflicts: MergeConflict[] } {
-  const conflicts: MergeConflict[] = [];
-  const mineTop = topFieldsOf(mine);
-  const theirsTop = topFieldsOf(theirs);
+/** 경비·준비물은 항목 단위로 합치니까 여행 필드 비교에서는 빼요 (topFieldsOf는 그대로 두어 옛 호출부가 깨지지 않아요) */
+function topWithoutCollections(trip: Trip): Omit<TripTopFields, 'expenses' | 'packing'> {
+  const { expenses: _e, packing: _p, ...rest } = topFieldsOf(trip);
+  void [_e, _p];
+  return rest;
+}
+
+export function mergeTrips(mine: Trip, theirs: Trip): { trip: Trip; conflicts: CollabMergeConflict[] } {
+  const conflicts: CollabMergeConflict[] = [];
+  const mineTop = topWithoutCollections(mine);
+  const theirsTop = topWithoutCollections(theirs);
   const sameTop = stableStringify(mineTop) === stableStringify(theirsTop);
   if (!sameTop) conflicts.push({ kind: 'trip', id: mine.id });
-  const newer = pickNewer(mine, theirs, (trip) => stableStringify(topFieldsOf(trip)));
+  const newer = pickNewer(mine, theirs, (trip) => stableStringify(topWithoutCollections(trip)));
 
   const union = {
     places: mergeList(mine.places, theirs.places, (item) => item.id, 'place', conflicts),
     schedule: mergeList(mine.schedule, theirs.schedule, (item) => item.id, 'schedule', conflicts),
     visits: mergeList(mine.visits, theirs.visits, (item) => item.id, 'visit', conflicts),
     notes: mergeList(mine.notes, theirs.notes, (item) => item.date, 'note', conflicts),
+    expenses: mergeList(mine.expenses ?? [], theirs.expenses ?? [], (item) => item.id, 'expense', conflicts),
+    packing: mergeList(mine.packing ?? [], theirs.packing ?? [], (item) => item.id, 'packing', conflicts),
   };
+  // 양쪽 모두 필드가 없고 표식도 없으면 없는 채로 둬요 (옛 여행 모양 유지)
+  const hasCollections = (key: 'expenses' | 'packing') => mine[key] !== undefined || theirs[key] !== undefined;
   const applied = applyTombstones(union, mergeTombstones(mine.deleted, theirs.deleted));
   const kept = keepSchedulePlaces(applied.lists.places, applied.lists.schedule, [mine.places, theirs.places], applied.tombstones);
 
   const trip: Trip = {
-    ...topFieldsOf(newer),
+    ...topWithoutCollections(newer),
     places: kept.places,
     schedule: kept.schedule,
     visits: applied.lists.visits,
     notes: applied.lists.notes,
+    ...(hasCollections('expenses') ? { expenses: applied.lists.expenses } : {}),
+    ...(hasCollections('packing') ? { packing: applied.lists.packing } : {}),
     ...(isEmptyTombstones(kept.tombstones) ? {} : { deleted: kept.tombstones }),
     rev: Math.max(mine.rev, theirs.rev) + 1,
     updatedAt: newer.updatedAt,
@@ -135,6 +160,8 @@ export function sameTripContent(a: Trip, b: Trip): boolean {
       places: byId(trip.places),
       schedule: byId(trip.schedule),
       visits: byId(trip.visits),
+      expenses: trip.expenses ? byId(trip.expenses) : undefined,
+      packing: trip.packing ? byId(trip.packing) : undefined,
       notes: [...trip.notes].sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0)),
       deleted: marks,
     });
