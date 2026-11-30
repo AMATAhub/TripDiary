@@ -1,50 +1,31 @@
 /**
  * 클라우드 빌드(VITE_SUPABASE_URL·VITE_SUPABASE_ANON_KEY 있음)의 화면 — npm run e2e:cloud 로만 돌아요(playwright.cloud.config.ts).
- * 서버는 tests/e2e/cloud-mock.ts의 가짜예요. 로그인(이메일·구글)·가입·재설정·자동 동기화·공유·회원탈퇴·테마·CSP를 봐요.
+ * 서버는 tests/e2e/cloud-mock.ts의 가짜예요. 외부 계정 로그인(카카오·구글, 가짜 서버가 PKCE 한 바퀴를 흉내)·예전 메일 링크 안내·자동 동기화·공유·회원탈퇴·테마·CSP를 봐요.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, flushStore, openDebug, openWith, test } from './fixtures';
-import { CLOUD_ORIGIN, GOOD_PASSWORD, USER_EMAIL, mockCloud } from './cloud-mock';
+import { CLOUD_ORIGIN, USER_EMAIL, mockCloud } from './cloud-mock';
 
 const vercel = JSON.parse(readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
 const CSP = vercel.headers.find((entry) => entry.source === '/(.*)')?.headers.find((header) => header.key === 'Content-Security-Policy')?.value ?? '';
 
-async function submit(page: Page): Promise<void> {
-  await page.locator('form').getByRole('button', { name: /로그인|회원가입|재설정 메일 보내기|비밀번호 바꾸기/ }).click();
-}
-
 const accountCard = (page: Page) => page.locator('[aria-labelledby="set-account"]');
 
 test.describe('클라우드 빌드 — 로그인 화면 (손님)', () => {
-  test('가입하면 확인 메일 안내, 틀린 비밀번호는 해요체 오류, 재설정은 같은 안내, ?mode=update는 재설정으로', async ({ page, context, allowConsole }) => {
-    allowConsole(/status of 400/); // 틀린 비밀번호에 가짜 서버가 400으로 답해요 (브라우저가 남기는 기본 로그)
-    const cloud = await mockCloud(context);
+  test('이메일 로그인은 없어요: 예전 메일 링크(?mode=signup·update)는 한 줄 안내만 하고 카카오·구글 버튼이 보여요', async ({ page, context }) => {
+    await mockCloud(context);
     await page.goto('/auth?mode=signup');
-    await page.getByLabel('이메일').fill('new-user@example.com');
-    await page.getByLabel('비밀번호', { exact: true }).fill('abcdefgh12');
-    await page.getByLabel('비밀번호 확인').fill('abcdefgh12');
-    await submit(page);
-    await expect(page.locator('#auth-message')).toHaveText('가입 확인 메일을 보냈어요. 받은 편지함에서 인증해 주세요.');
-    const signup = cloud.find('/auth/v1/signup')[0];
-    expect(signup?.search).toContain(encodeURIComponent(`${new URL(page.url()).origin}/auth`));
-    expect(signup?.apikey).toBe('sb_publishable_e2e_dummy_key'); // 새 형식(JWT가 아닌) 공개 키로도 그대로 보내요
-
-    await page.getByRole('tab', { name: '로그인' }).click();
-    await page.getByLabel('이메일').fill('new-user@example.com');
-    await page.getByLabel('비밀번호', { exact: true }).fill('wrong-password');
-    await submit(page);
-    await expect(page.locator('#auth-message')).toHaveText('이메일 또는 비밀번호가 맞지 않아요.');
-
-    await page.getByRole('tab', { name: '비밀번호 재설정' }).click();
-    await page.getByLabel('이메일').fill('new-user@example.com');
-    await submit(page);
-    await expect(page.locator('#auth-message')).toHaveText('가입한 이메일이면 재설정 메일이 도착해요. 받은 편지함을 확인해 주세요.');
-    expect(cloud.find('/auth/v1/recover')[0]?.search).toContain(encodeURIComponent('/auth?mode=update'));
+    await expect(page.getByText('이제 이메일 가입 없이, 쓰던 계정으로 바로 시작해요.')).toBeVisible();
+    await expect(page.getByLabel('이메일')).toHaveCount(0);
+    await expect(page.getByLabel('비밀번호')).toHaveCount(0);
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '카카오로 계속하기' })).toBeVisible();
 
     await page.goto('/auth?mode=update');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('비밀번호를 잊으셨나요?');
+    await expect(page.getByText('이메일·비밀번호 로그인은 이제 쓰지 않아요. 아래 계정으로 로그인해 주세요. 이 기기의 기록은 그대로예요.')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('로그인');
   });
 
   test('Google로 계속하기: Supabase 인증 주소로 넘어가고 /auth로 돌아올 주소와 PKCE 값을 보내요', async ({ page, context }) => {
@@ -59,19 +40,18 @@ test.describe('클라우드 빌드 — 로그인 화면 (손님)', () => {
     expect(authorize.searchParams.get('code_challenge')).toBeTruthy();
   });
 
-  test('다른 브라우저에서 연 메일 링크(?code=…)는 로그인을 안내하고 주소에서 code를 지워요', async ({ page, context }) => {
+  test('다른 브라우저에서 돌아온 로그인 주소(?code=…)는 처음부터 다시 하라고 안내하고 주소에서 code를 지워요', async ({ page, context }) => {
     await mockCloud(context);
     await page.goto('/auth?code=from-another-browser');
-    await expect(page.locator('#auth-message')).toContainText('이메일 인증은 끝났을 수 있으니 여기서 로그인해 주세요.');
+    await expect(page.locator('#auth-message')).toContainText('로그인 시간이 지났거나 다른 브라우저에서 돌아왔어요. 처음부터 다시 시도해 주세요.');
     await expect.poll(() => new URL(page.url()).searchParams.has('code')).toBe(false);
-    await page.goto('/auth?mode=update&code=from-another-browser');
-    await expect(page.locator('#auth-message')).toContainText('재설정 링크는 메일을 요청한 브라우저에서 열어야 해요.');
+    await expect(page.getByRole('button', { name: '카카오로 계속하기' })).toBeEnabled();
   });
 });
 
 test.describe('클라우드 빌드 — 로그인한 사용자', () => {
   test('로그인하면 저절로 동기화해서 여행(번역·주소 포함)을 올리고, 로그아웃해도 기기 기록은 그대로예요', async ({ page, context }) => {
-    const cloud = await mockCloud(context);
+    const cloud = await mockCloud(context, { oauthReturn: true });
     await openWith(page, 1);
     const tripId = await page.evaluate(() => {
       const api = (window as unknown as { __ttotteona: { store: { getState: () => { trips: { id: string; isSample: boolean }[] }; updateTrip: (id: string, fn: (trip: { places: Record<string, unknown>[] }) => unknown) => void } } }).__ttotteona;
@@ -86,10 +66,9 @@ test.describe('클라우드 빌드 — 로그인한 사용자', () => {
     await flushStore(page);
 
     await page.goto('/auth');
-    await page.getByLabel('이메일').fill(USER_EMAIL);
-    await page.getByLabel('비밀번호', { exact: true }).fill(GOOD_PASSWORD);
-    await submit(page);
+    await page.getByRole('button', { name: 'Google로 계속하기' }).click(); // 가짜 서버가 제공자 화면을 건너뛰고 /auth?code=…로 돌려보내요
     await expect(page).toHaveURL(/\/$/);
+    expect(cloud.oauthProvider).toBe('google');
 
     await page.goto('/settings?tab=security');
     await expect(accountCard(page)).toContainText(USER_EMAIL);
@@ -104,20 +83,20 @@ test.describe('클라우드 빌드 — 로그인한 사용자', () => {
     expect(cloud.find('/rest/v1/rpc/push_trip')[0]?.authorization).toMatch(/^Bearer ey/);
 
     await accountCard(page).getByRole('button', { name: '로그아웃' }).click();
-    await expect(accountCard(page).getByRole('link', { name: '이메일 로그인' })).toBeVisible();
+    await expect(accountCard(page).getByRole('link', { name: '로그인', exact: true })).toBeVisible();
     await page.goto('/trips');
     await expect(page.getByRole('main')).toContainText('파리');
   });
 
   test('회원탈퇴: 확인창 → 사진 확인 → 계정 삭제 → 로그아웃 상태, 이 기기의 기록은 그대로예요', async ({ page, context }) => {
-    const cloud = await mockCloud(context, { signedIn: true });
+    const cloud = await mockCloud(context, { signedIn: true, provider: 'kakao' });
     await page.goto('/settings?tab=security');
     await accountCard(page).getByRole('button', { name: '회원탈퇴' }).click();
     const dialog = page.getByRole('dialog', { name: '회원탈퇴할까요?' });
-    await expect(dialog).toContainText(`로그인 계정(${USER_EMAIL})`);
+    await expect(dialog).toContainText(`로그인 계정(카카오 · ${USER_EMAIL})`);
     await dialog.getByRole('button', { name: '탈퇴하고 클라우드 기록 지우기' }).click();
     await expect(accountCard(page)).toContainText('탈퇴했어요. 클라우드의 계정과 기록을 모두 지웠어요. 이 기기의 기록은 그대로예요.');
-    await expect(accountCard(page).getByRole('link', { name: '이메일 로그인' })).toBeVisible();
+    await expect(accountCard(page).getByRole('link', { name: '로그인', exact: true })).toBeVisible();
     const order = cloud.calls.map((call) => call.path).filter((p) => /photos|remaining_photo_objects|delete_my_account|logout/.test(p));
     expect(order).toEqual(['/storage/v1/object/list/photos', '/rest/v1/rpc/remaining_photo_objects', '/rest/v1/rpc/delete_my_account', '/auth/v1/logout']);
   });
@@ -153,7 +132,7 @@ test.describe('클라우드 빌드 — 로그인한 사용자', () => {
     await second.close();
 
     await page.getByRole('button', { name: '로그아웃' }).click();
-    await expect(accountCard(page).getByRole('link', { name: '이메일 로그인' })).toBeVisible();
+    await expect(accountCard(page).getByRole('link', { name: '로그인', exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light'); // 손님은 이번 방문 선택(기기 설정)
     await page.getByRole('button', { name: '다크 모드로 바꾸기' }).click();
     const third = await context.newPage();
@@ -224,21 +203,21 @@ test.describe('클라우드 빌드 — 공유 일정', () => {
 
 test.describe('클라우드 빌드 — CSP (vercel.json)', () => {
   test('vercel.json의 CSP를 걸어도 Supabase 요청·SDK 청크가 막히지 않아요', async ({ page, context }) => {
-    const cloud = await mockCloud(context);
+    const cloud = await mockCloud(context, { oauthReturn: true });
     await context.addInitScript(() => {
       const w = window as unknown as { __csp: string[] };
       w.__csp = [];
       document.addEventListener('securitypolicyviolation', (event) => w.__csp.push(`${event.violatedDirective} ← ${event.blockedURI}`));
     });
     await page.route('**/*', async (route) => {
-      if (route.request().resourceType() !== 'document') return route.fallback();
+      if (route.request().resourceType() !== 'document' || route.request().url().startsWith(CLOUD_ORIGIN)) return route.fallback(); // 인증 서버 주소는 가짜 서버가 받아요
       const response = await route.fetch();
       await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': CSP } });
     });
-    await page.goto('/auth?mode=reset');
-    await page.getByLabel('이메일').fill('someone@example.com');
-    await submit(page);
-    await expect(page.locator('#auth-message')).toContainText('재설정 메일');
+    await page.goto('/auth');
+    await page.getByRole('button', { name: '카카오로 계속하기' }).click(); // authorize 이동 → /auth?code=… → 토큰 교환(connect-src)
+    await expect(page).toHaveURL(/\/$/);
+    await expect.poll(() => cloud.find('/auth/v1/token').some((call) => call.search.includes('grant_type=pkce'))).toBe(true);
     await page.goto('/explore?tab=shared');
     await expect.poll(() => cloud.find('/rest/v1/rpc/list_public_shared').length).toBeGreaterThan(0);
     expect(await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp)).toEqual([]);

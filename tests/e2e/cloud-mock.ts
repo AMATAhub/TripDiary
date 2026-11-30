@@ -45,6 +45,8 @@ export interface CloudMock {
   blocks: { blocked_id: string; blocked_name: string }[];
   /** true면 trips 읽기가 500으로 실패해요 */
   failTrips: boolean;
+  /** 마지막으로 /auth/v1/authorize에 보낸 제공자 (kakao·google·apple) */
+  oauthProvider: string | null;
   /** 이 경로·이름으로 보낸 요청 */
   find: (path: string) => CloudCall[];
 }
@@ -52,24 +54,36 @@ export interface CloudMock {
 const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
 /**
- * 가짜 서버를 붙여요. signedIn이면 처음 여는 페이지에 로그인 세션을 넣어 둬요(새로고침·새 창에서는 다시 넣지 않아요 — 로그아웃 확인용).
+ * 가짜 서버를 붙여요.
+ * - firstRun이 아니면(기본) "나중에 할게요"를 눌렀던 기기처럼 ttotteona:login-later=1을 처음 한 번 넣어 둬요(로그아웃 상태로 /를 열면 첫 실행 로그인 화면으로 바뀌어 다른 점검을 가려요).
+ * - oauthReturn이면 /auth/v1/authorize가 제공자 화면을 건너뛰고 곧바로 redirect_to?code=…로 돌려보내고, /auth/v1/token(PKCE)이 SESSION을 줘요(외부 계정 로그인 한 바퀴).
+ * - signedIn이면 처음 여는 페이지에 로그인 세션을 넣어 둬요(새로고침·새 창에서는 다시 넣지 않아요 — 로그아웃 확인용). provider를 주면 그 제공자로 로그인한 세션이에요(기본은 이메일).
  */
-export async function mockCloud(context: BrowserContext, options: { signedIn?: boolean } = {}): Promise<CloudMock> {
+export async function mockCloud(context: BrowserContext, options: { signedIn?: boolean; provider?: 'kakao' | 'google' | 'apple'; firstRun?: boolean; oauthReturn?: boolean } = {}): Promise<CloudMock> {
   const mock: CloudMock = {
     calls: [],
     trips: new Map(),
     shared: [],
     blocks: [],
     failTrips: false,
+    oauthProvider: null,
     find: (path) => mock.calls.filter((call) => call.path === path),
   };
+  if (!options.firstRun) {
+    await context.addInitScript(() => {
+      if (location.protocol !== 'http:') return;
+      if (localStorage.getItem('e2e:later-seeded')) return;
+      localStorage.setItem('e2e:later-seeded', '1');
+      localStorage.setItem('ttotteona:login-later', '1');
+    });
+  }
   if (options.signedIn) {
     await context.addInitScript((session) => {
       if (location.protocol !== 'http:') return; // 새 창의 about:blank에서는 저장소를 못 써요
       if (localStorage.getItem('e2e:seeded')) return;
       localStorage.setItem('e2e:seeded', '1');
       localStorage.setItem('ttotteona:auth', JSON.stringify(session));
-    }, SESSION);
+    }, options.provider ? { ...SESSION, user: { ...USER, app_metadata: { provider: options.provider } } } : SESSION);
   }
   await context.route(`${CLOUD_ORIGIN}/**`, async (route) => {
     const request = route.request();
@@ -89,6 +103,7 @@ export async function mockCloud(context: BrowserContext, options: { signedIn?: b
     if (path === '/auth/v1/signup') return route.fulfill(json({ ...USER, email: input.email, identities: [{}], confirmation_sent_at: '2026-11-26T00:00:00Z' }));
     if (path === '/auth/v1/token') {
       if (url.searchParams.get('grant_type') === 'refresh_token') return route.fulfill(json(SESSION));
+      if (url.searchParams.get('grant_type') === 'pkce') return route.fulfill(json({ ...SESSION, user: { ...USER, email: 'tester@example.com', app_metadata: { provider: mock.oauthProvider ?? 'google' } } }));
       if (input.password === GOOD_PASSWORD) return route.fulfill(json(SESSION));
       return route.fulfill(json({ code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400));
     }
@@ -96,6 +111,12 @@ export async function mockCloud(context: BrowserContext, options: { signedIn?: b
     if (path === '/auth/v1/logout') return route.fulfill({ status: 204, body: '' });
     if (path === '/auth/v1/user') return route.fulfill(json(USER));
     // 구글 로그인: SDK가 이 주소로 화면을 넘겨요(PKCE). 실제 구글로는 가지 않고 빈 화면을 돌려줘요.
+    if (path === '/auth/v1/authorize') mock.oauthProvider = url.searchParams.get('provider');
+    if (path === '/auth/v1/authorize' && options.oauthReturn) {
+      const back = new URL(url.searchParams.get('redirect_to') ?? '');
+      back.searchParams.set('code', 'mock-auth-code');
+      return route.fulfill({ status: 302, headers: { location: back.href }, body: '' });
+    }
     if (path === '/auth/v1/authorize') return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>google</title>' });
 
     // ── 여행 동기화 ──
