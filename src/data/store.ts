@@ -21,6 +21,7 @@ import {
 import { mergeTrips, sameTripContent } from '@/domain/merge';
 import { decidePhotoReplay, decidePreferencesReplay, decideTripReplay, isJournalExpired } from '@/domain/journal';
 import { recordDeletions } from '@/domain/tombstones';
+import { stampItemEdits } from '@/domain/itemStamps';
 import { getNow } from '@/platform/clock';
 import { type JournalEntry, type JournalKind, type StoredJournalEntry, WriteJournal } from './journal';
 import { type PhotoBlobs, type PhotoVariant, type Repository, isQuotaError } from './repository';
@@ -95,6 +96,8 @@ export class AppStore {
   private readonly unloadGuard: boolean;
   /** 큐 key → 이 탭이 마지막으로 기록한 쓰기 (entry가 null이면 기록하지 못한 쓰기 → 닫기 경고) */
   private journaled = new Map<string, { seq: number; entry: JournalEntry | null }>();
+  /** 지금 고치는 사람(로그인한 계정 id). 항목의 updatedBy로 남아요(같이 편집). 로그인하지 않았으면 null */
+  private actor: string | null = null;
 
   constructor(
     private repo: Repository,
@@ -126,6 +129,11 @@ export class AppStore {
   onNotice(listener: NoticeListener): () => void {
     this.noticeListeners.add(listener);
     return () => this.noticeListeners.delete(listener);
+  }
+
+  /** 로그인한 계정 id를 알려 줘요 (클라우드 동기화가 불러요). 이후 고친 항목에 updatedBy로 남아요. */
+  setActor(userId: string | null): void {
+    this.actor = userId;
   }
 
   get repository(): Repository {
@@ -596,7 +604,8 @@ export class AppStore {
   putTrip(input: Trip): Trip {
     const before = this.getTrip(input.id);
     const now = getNow().toISOString();
-    const tracked = recordDeletions(before, input, now);
+    // 바뀐 항목에 누가·언제를 남기고(경비·준비물은 시각도), 없어진 항목은 삭제 표식을 남겨요.
+    const tracked = recordDeletions(before, stampItemEdits(before, input, now, this.actor), now);
     const trip = tripSchema.parse({ ...tracked, rev: (before?.rev ?? input.rev ?? 0) + 1, updatedAt: now });
     this.set({ trips: before ? this.state.trips.map((item) => (item.id === trip.id ? trip : item)) : [...this.state.trips, trip] });
     void this.persistTrip(trip);

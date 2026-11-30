@@ -9,17 +9,9 @@
 import { applyTombstones, isEmptyTombstones, mergeTombstones } from './tombstones';
 import type { Place, ScheduleItem, Tombstones, Trip } from './types';
 
+/** 합치기가 알리는 충돌. 경비·준비물은 같이 편집(2026-11)에서 더해졌어요. */
 export interface MergeConflict {
-  kind: 'trip' | 'place' | 'schedule' | 'visit' | 'note';
-  id: string;
-}
-
-/**
- * mergeTrips가 알리는 충돌. 경비·준비물이 더해졌어요(같이 편집).
- * SyncConflictKind(src/data)는 아직 MergeConflict만 따라서, 데이터 층 단계에서 이 종류를 MergeConflict로 합쳐요.
- */
-export interface CollabMergeConflict {
-  kind: MergeConflict['kind'] | 'expense' | 'packing';
+  kind: 'trip' | 'place' | 'schedule' | 'visit' | 'note' | 'expense' | 'packing';
   id: string;
 }
 
@@ -51,8 +43,8 @@ function mergeList<T extends Stamped>(
   mine: readonly T[],
   theirs: readonly T[],
   keyOf: (item: T) => string,
-  kind: CollabMergeConflict['kind'],
-  conflicts: CollabMergeConflict[],
+  kind: MergeConflict['kind'],
+  conflicts: MergeConflict[],
 ): T[] {
   const result = new Map<string, T>();
   for (const item of theirs) result.set(keyOf(item), item);
@@ -107,15 +99,18 @@ export function keepSchedulePlaces(
   return { places: out, schedule: schedule.filter((item) => ids.has(item.placeId)), tombstones: marks };
 }
 
+/** 경비·준비물을 뺀 여행 필드 */
+export type TripScalarFields = Omit<TripTopFields, 'expenses' | 'packing'>;
+
 /** 경비·준비물은 항목 단위로 합치니까 여행 필드 비교에서는 빼요 (topFieldsOf는 그대로 두어 옛 호출부가 깨지지 않아요) */
-function topWithoutCollections(trip: Trip): Omit<TripTopFields, 'expenses' | 'packing'> {
+export function topWithoutCollections(trip: Trip): TripScalarFields {
   const { expenses: _e, packing: _p, ...rest } = topFieldsOf(trip);
   void [_e, _p];
   return rest;
 }
 
-export function mergeTrips(mine: Trip, theirs: Trip): { trip: Trip; conflicts: CollabMergeConflict[] } {
-  const conflicts: CollabMergeConflict[] = [];
+export function mergeTrips(mine: Trip, theirs: Trip): { trip: Trip; conflicts: MergeConflict[] } {
+  const conflicts: MergeConflict[] = [];
   const mineTop = topWithoutCollections(mine);
   const theirsTop = topWithoutCollections(theirs);
   const sameTop = stableStringify(mineTop) === stableStringify(theirsTop);

@@ -85,6 +85,8 @@ function describeValue(kind: SyncConflict['kind'], value: unknown): string {
   if (kind === 'schedule') return [text('date'), text('start') && `${text('start')}~${text('end')}`].filter(Boolean).join(' ') || '일정';
   if (kind === 'visit') return [text('date'), text('memo') || text('note')].filter(Boolean).join(' · ') || '방문 기록';
   if (kind === 'note') return text('text') || text('body') || '감상 메모';
+  if (kind === 'expense') return [text('title'), typeof record.amount === 'number' ? `${record.amount.toLocaleString('ko-KR')} ${text('currency')}` : ''].filter(Boolean).join(' · ') || '경비';
+  if (kind === 'packing') return [text('text'), record.done === true ? '챙김' : ''].filter(Boolean).join(' · ') || '준비물';
   return [text('name'), text('startDate') && `${text('startDate')} ~ ${text('endDate')}`].filter(Boolean).join(' · ') || '여행 정보';
 }
 
@@ -94,6 +96,8 @@ const KIND_LABEL: Record<SyncConflict['kind'], string> = {
   schedule: '일정',
   visit: '방문 기록',
   note: '날짜별 메모',
+  expense: '경비',
+  packing: '준비물',
   deleted: '삭제된 여행',
 };
 

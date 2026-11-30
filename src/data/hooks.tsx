@@ -1,7 +1,21 @@
-import { type ReactNode, createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { PROFILE_PHOTO_TRIP_ID, type PhotoMeta, type Preferences, type SharedItinerary, type Trip } from '@/domain/types';
+import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { type PresenceColor, presenceColor } from '@/domain/collab';
+import { PROFILE_PHOTO_TRIP_ID, type PhotoMeta, type Preferences, type SharedItinerary, type Trip, type TripRole } from '@/domain/types';
 import { getNow, subscribeClock } from '@/platform/clock';
 import type { AppState, AppStore } from './store';
+import {
+  type CollabMember,
+  type CollabNotice,
+  type EmailInvite,
+  type LoadStatus,
+  type RealtimeStatus,
+  dismissCollabNotice,
+  getCollab,
+  isSharedTrip,
+  openCollabTrip,
+  setEditingField,
+  subscribeCollab,
+} from './supabase/collabState';
 
 export { PROFILE_PHOTO_TRIP_ID } from '@/domain/types';
 
@@ -191,4 +205,150 @@ export function useImageUrl(ref: string | undefined, variant: 'full' | 'thumb' =
     return { url: ready ? state.url : null, loading: !ready, failed: ready && state.failed };
   }
   return { url: null, loading: false, failed: false };
+}
+
+// ───────────── 같이 편집 ─────────────
+// 상태는 ./supabase/collabState(SDK 없음)에서 읽고, 서버 일(초대·멤버·나가기)은 필요할 때 ./supabase/collab을 불러와요.
+
+export type { CollabMember, CollabNotice, EmailInvite, LoadStatus, RealtimeStatus } from './supabase/collabState';
+export type { PresenceColor } from '@/domain/collab';
+export { fieldPath, presenceColor } from '@/domain/collab';
+
+function useCollabSlice<T>(select: (snapshot: ReturnType<typeof getCollab>) => T): T {
+  return useSyncExternalStore(subscribeCollab, () => select(getCollab()), () => select(getCollab()));
+}
+
+export interface TripAccess {
+  /** 이 여행에서 내 역할 (기기에만 있거나 내 여행이면 owner) */
+  role: TripRole;
+  /** 여행 주인 계정 id (로그인 전·기기에만 있으면 null) */
+  ownerId: string | null;
+  /** 같이 쓰는 여행인지 (남의 여행이거나, 내 여행에 멤버·초대가 있어요) */
+  shared: boolean;
+}
+
+/** 여행의 같이 편집 역할. 편집자는 삭제·초대·게시 버튼을 숨겨요(서버도 막아요). */
+export function useTripAccess(tripId: string | null | undefined): TripAccess {
+  const id = tripId ?? '';
+  const me = useCollabSlice((snapshot) => snapshot.me);
+  const entry = useCollabSlice((snapshot) => snapshot.access[id]);
+  const shared = useCollabSlice((snapshot) => (id ? isSharedTrip(snapshot, id) : false));
+  return useMemo(() => (entry ? { role: entry.role, ownerId: entry.ownerId, shared: true } : { role: 'owner', ownerId: me, shared }), [entry, me, shared]);
+}
+
+/** 화면이 여행을 열고 있는 동안 표시해요 (멤버 목록·실시간 채널이 그 여행에만 열려요) */
+function useOpenCollabTrip(tripId: string | null | undefined): void {
+  useEffect(() => (tripId ? openCollabTrip(tripId) : undefined), [tripId]);
+}
+
+function loadCollab() {
+  return import('./supabase/collab');
+}
+
+/** 여행 멤버 목록 (닉네임·역할·색). 화면에 있는 동안 받아 두고, 멤버가 바뀌면 다시 받아요. */
+export function useTripMembers(tripId: string | null | undefined): { status: LoadStatus; members: CollabMember[]; error: string | null; refresh: () => void } {
+  useOpenCollabTrip(tripId);
+  const entry = useCollabSlice((snapshot) => (tripId ? snapshot.members[tripId] : undefined));
+  const refresh = useCallback(() => {
+    if (tripId) void loadCollab().then((collab) => collab.refreshMembers(tripId));
+  }, [tripId]);
+  return useMemo(() => ({ status: entry?.status ?? 'idle', members: entry?.list ?? EMPTY_MEMBERS, error: entry?.error ?? null, refresh }), [entry, refresh]);
+}
+
+const EMPTY_MEMBERS: CollabMember[] = [];
+
+/** 내 이메일로 온 같이 편집 초대. 로그인했으면 처음 쓸 때 받아요. */
+export function useMyEmailInvites(): { status: LoadStatus; invites: EmailInvite[]; error: string | null; refresh: () => void } {
+  const me = useCollabSlice((snapshot) => snapshot.me);
+  const state = useCollabSlice((snapshot) => snapshot.emailInvites);
+  const refresh = useCallback(() => {
+    void loadCollab().then((collab) => collab.refreshEmailInvites());
+  }, []);
+  useEffect(() => {
+    if (me) refresh();
+  }, [me, refresh]);
+  return useMemo(() => ({ status: state.status, invites: state.list, error: state.error ?? null, refresh }), [state, refresh]);
+}
+
+export interface PresenceView {
+  userId: string;
+  nickname: string;
+  color: PresenceColor;
+  /** 편집 중인 칸 경로 (null이면 보기만) */
+  field: string | null;
+}
+
+/** presence 표시를 오래된 것으로 볼 시간 (기기 시계가 조금 달라도 넉넉하게) */
+const PRESENCE_STALE_MS = 15 * 60_000;
+
+/**
+ * 같이 쓰는 여행에서 다른 멤버가 편집 중인 칸. 화면에 있는 동안 실시간 채널이 열려요.
+ * setEditingField(경로 | null)로 내가 편집 중인 칸을 알려요 (경로는 fieldPath로 만들어요).
+ */
+export function useTripPresence(tripId: string | null | undefined): { others: PresenceView[]; status: RealtimeStatus; setEditingField: (field: string | null) => void } {
+  useOpenCollabTrip(tripId);
+  const peers = useCollabSlice((snapshot) => (tripId ? snapshot.presence[tripId] : undefined));
+  const members = useCollabSlice((snapshot) => (tripId ? snapshot.members[tripId]?.list : undefined));
+  const status = useCollabSlice((snapshot) => (tripId ? (snapshot.realtime[tripId] ?? 'off') : 'off'));
+  const now = useNow();
+  const setField = useCallback((field: string | null) => {
+    if (tripId) setEditingField(tripId, field);
+  }, [tripId]);
+  useEffect(() => () => {
+    if (tripId) setEditingField(tripId, null);
+  }, [tripId]);
+  const others = useMemo(() => {
+    if (!peers) return EMPTY_PRESENCE;
+    const cutoff = new Date(now.getTime() - PRESENCE_STALE_MS).toISOString();
+    const names = new Map((members ?? []).map((member) => [member.userId, member.nickname] as const));
+    return peers
+      .filter((peer) => !peer.at || peer.at >= cutoff)
+      .map((peer) => ({ userId: peer.userId, nickname: names.get(peer.userId) ?? '멤버', color: presenceColor(peer.userId), field: peer.field }));
+  }, [peers, members, now]);
+  return { others, status, setEditingField: setField };
+}
+
+const EMPTY_PRESENCE: PresenceView[] = [];
+
+/** 같이 쓰던 여행이 기기 사본으로 바뀐 알림 */
+export function useCollabNotices(): { notices: CollabNotice[]; dismiss: (id: string) => void } {
+  const notices = useCollabSlice((snapshot) => snapshot.notices);
+  return useMemo(() => ({ notices, dismiss: dismissCollabNotice }), [notices]);
+}
+
+type CollabModule = typeof import('./supabase/collab');
+
+/** 같이 편집 서버 일 (초대·참여·멤버 빼기·나가기). 모두 `{ ok, data | error }`를 돌려주고 예외를 던지지 않아요. */
+export interface CollabActions {
+  createLinkInvite: CollabModule['createLinkInvite'];
+  getLinkInvite: CollabModule['getLinkInvite'];
+  revokeInvite: CollabModule['revokeInvite'];
+  listInvites: CollabModule['listInvites'];
+  inviteByEmail: CollabModule['inviteByEmail'];
+  previewInvite: CollabModule['previewInvite'];
+  acceptInvite: CollabModule['acceptInvite'];
+  acceptEmailInvite: CollabModule['acceptEmailInvite'];
+  declineEmailInvite: CollabModule['declineEmailInvite'];
+  removeMember: CollabModule['removeMember'];
+  leaveTrip: CollabModule['leaveTrip'];
+  uploadLocalCopy: CollabModule['uploadLocalCopy'];
+}
+
+const COLLAB_ACTIONS: CollabActions = {
+  createLinkInvite: (...args) => loadCollab().then((collab) => collab.createLinkInvite(...args)),
+  getLinkInvite: (...args) => loadCollab().then((collab) => collab.getLinkInvite(...args)),
+  revokeInvite: (...args) => loadCollab().then((collab) => collab.revokeInvite(...args)),
+  listInvites: (...args) => loadCollab().then((collab) => collab.listInvites(...args)),
+  inviteByEmail: (...args) => loadCollab().then((collab) => collab.inviteByEmail(...args)),
+  previewInvite: (...args) => loadCollab().then((collab) => collab.previewInvite(...args)),
+  acceptInvite: (...args) => loadCollab().then((collab) => collab.acceptInvite(...args)),
+  acceptEmailInvite: (...args) => loadCollab().then((collab) => collab.acceptEmailInvite(...args)),
+  declineEmailInvite: (...args) => loadCollab().then((collab) => collab.declineEmailInvite(...args)),
+  removeMember: (...args) => loadCollab().then((collab) => collab.removeMember(...args)),
+  leaveTrip: (...args) => loadCollab().then((collab) => collab.leaveTrip(...args)),
+  uploadLocalCopy: (...args) => loadCollab().then((collab) => collab.uploadLocalCopy(...args)),
+};
+
+export function useCollabActions(): CollabActions {
+  return COLLAB_ACTIONS;
 }

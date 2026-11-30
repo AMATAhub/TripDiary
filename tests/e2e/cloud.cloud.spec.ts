@@ -101,7 +101,7 @@ test.describe('클라우드 빌드 — 로그인한 사용자', () => {
     expect(pushed.places[0]?.address).toBe('파리 18구');
     expect(pushed.places[0]?.local?.name).toBe('Montmartre');
     // 동기화한 요청은 로그인 토큰으로 보내요 (공개 키를 Bearer로 쓰지 않아요)
-    expect(cloud.find('/rest/v1/rpc/push_trip')[0]?.authorization).toMatch(/^Bearer ey/);
+    expect(cloud.find('/rest/v1/rpc/push_trip_v2')[0]?.authorization).toMatch(/^Bearer ey/); // 새 번들은 내 여행도 v2로 올려요
 
     await accountCard(page).getByRole('button', { name: '로그아웃' }).click();
     await expect(accountCard(page).getByRole('link', { name: '이메일 로그인' })).toBeVisible();

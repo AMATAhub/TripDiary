@@ -246,25 +246,29 @@ describe('SupabaseRemoteTrips — 실제 어댑터 (가짜 클라이언트)', ()
       },
       rpc: (fn: string, args: unknown) => {
         calls.push({ fn: `rpc:${fn}`, args: jsonb(args) });
+        // list_trips_v2는 행 목록(.range로 나눠 받기), push_trip_v2는 결과 하나
+        if (fn === 'list_trips_v2') return { range: (from: number, to: number) => Promise.resolve({ data: rows.slice(from, to + 1), error: null }) };
         return Promise.resolve({ data: { ok: true, rev: 7 }, error: null });
       },
     };
     return { client: client as unknown as SupabaseClient, calls };
   }
 
-  it('push_trip에 지금 스키마의 여행 전체를 보내요', async () => {
+  it('push_trip_v2에 지금 스키마의 여행 전체를 보내요 (내 여행은 p_owner_id = null)', async () => {
     const { client, calls } = fakeClient([]);
     const trip = fullTrip();
     const result = await new SupabaseRemoteTrips(client, 'user-a').push({ id: trip.id, trip, expectedRev: null, updatedAt: trip.updatedAt });
     expect(result).toEqual({ ok: true, rev: 7 });
-    const sent = calls.find((call) => call.fn === 'rpc:push_trip')?.args as { p_id: string; p_payload: Trip; p_expected_rev: number | null; p_deleted: boolean };
+    const sent = calls.find((call) => call.fn === 'rpc:push_trip_v2')?.args as { p_owner_id: string | null; p_id: string; p_payload: Trip; p_expected_rev: number | null; p_deleted: boolean };
+    expect(calls.some((call) => call.fn === 'rpc:push_trip')).toBe(false); // 옛 push_trip은 멤버가 있는 여행을 거절해요(TD001)
+    expect(sent.p_owner_id).toBeNull();
     expect(sent.p_id).toBe(trip.id);
     expect(sent.p_expected_rev).toBeNull();
     expect(sent.p_deleted).toBe(false);
     expect(tripSchema.parse(sent.p_payload)).toEqual(trip);
   });
 
-  it('trips 행을 읽어 검증하고, 내 행만 고르며, 고장 난 payload는 invalid로 표시해요', async () => {
+  it('list_trips_v2로 행을 읽어 검증하고, 고장 난 payload는 invalid로 표시해요', async () => {
     const trip = fullTrip();
     const { client, calls } = fakeClient([
       { id: trip.id, rev: 2, updated_at: T1, deleted_at: null, payload: jsonb(trip) },
@@ -272,8 +276,9 @@ describe('SupabaseRemoteTrips — 실제 어댑터 (가짜 클라이언트)', ()
       { id: 'gone', rev: 4, updated_at: T1, deleted_at: T1, payload: null },
     ]);
     const records = await new SupabaseRemoteTrips(client, 'user-a').list();
-    expect(calls).toContainEqual({ fn: 'eq', args: ['owner_id', 'user-a'] });
-    expect(records[0]).toMatchObject({ id: trip.id, rev: 2, deleted: false, invalid: false });
+    // 내 여행 + 내가 멤버인 여행을 서버(RLS)가 골라요. owner_id가 없는 행은 내 것으로 봐요.
+    expect(calls).toContainEqual({ fn: 'rpc:list_trips_v2', args: { p_since: null } });
+    expect(records[0]).toMatchObject({ id: trip.id, ownerId: 'user-a', rev: 2, deleted: false, invalid: false });
     expect(records[0]?.trip).toEqual(trip);
     expect(records[1]).toMatchObject({ id: 'broken', trip: null, invalid: true });
     expect(records[2]).toMatchObject({ id: 'gone', deleted: true, trip: null });
