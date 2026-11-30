@@ -38,7 +38,14 @@ export interface SessionUserLike {
   id: string;
   email?: string | null;
   app_metadata?: { provider?: unknown; providers?: unknown } | null;
-  identities?: readonly { provider?: unknown }[] | null;
+  identities?: readonly SessionIdentityLike[] | null;
+}
+
+/** Supabase user.identities 한 줄 (로그인 방법 하나). 같은 이메일로 여러 방법을 쓰면 한 계정에 여러 줄이 생겨요 */
+export interface SessionIdentityLike {
+  provider?: unknown;
+  last_sign_in_at?: unknown;
+  identity_data?: { email?: unknown } | null;
 }
 
 const ACCOUNT_PROVIDERS: readonly AccountProvider[] = ['kakao', 'google', 'apple', 'email'];
@@ -48,7 +55,16 @@ function asAccountProvider(value: unknown): AccountProvider | null {
 }
 
 /** 로그인 방법: app_metadata.provider(처음 가입한 방법) → identities의 첫 번째 아는 제공자 순으로 봐요. */
+/**
+ * 지금 로그인한 방법. Supabase는 확인된 같은 이메일의 로그인 방법을 한 계정으로 합쳐서(예: 구글로 만든 계정에 Apple 연결),
+ * app_metadata.provider는 "처음 만든 방법"이에요. 그래서 로그인 방법마다 있는 last_sign_in_at이 가장 늦은 것을 먼저 써요.
+ * 시각이 없으면(예전 세션·테스트) app_metadata.provider → 아는 첫 방법 순이에요.
+ */
 export function accountProvider(user: SessionUserLike | null | undefined): AccountProvider | null {
+  return latestIdentity(user)?.provider ?? fallbackProvider(user);
+}
+
+function fallbackProvider(user: SessionUserLike | null | undefined): AccountProvider | null {
   if (!user) return null;
   const fromMeta = asAccountProvider(user.app_metadata?.provider);
   if (fromMeta) return fromMeta;
@@ -59,11 +75,33 @@ export function accountProvider(user: SessionUserLike | null | undefined): Accou
   return null;
 }
 
+function signInTime(value: unknown): number {
+  const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
+  return Number.isFinite(time) ? time : Number.NaN;
+}
+
+/** 가장 최근에 로그인한 아는 방법(시각이 있는 것만). 없으면 null */
+function latestIdentity(user: SessionUserLike | null | undefined): { provider: AccountProvider; email: string | null } | null {
+  let best: { provider: AccountProvider; email: string | null; at: number } | null = null;
+  for (const identity of user?.identities ?? []) {
+    const provider = asAccountProvider(identity?.provider);
+    const at = signInTime(identity?.last_sign_in_at);
+    if (!provider || Number.isNaN(at)) continue;
+    if (!best || at > best.at) {
+      const raw = identity?.identity_data?.email;
+      best = { provider, email: typeof raw === 'string' && raw.trim() ? raw.trim() : null, at };
+    }
+  }
+  return best ? { provider: best.provider, email: best.email } : null;
+}
+
 /** 세션 사용자 → 화면에 쓰는 사용자. 이메일은 비어 있으면 null이에요. */
 export function toAuthUser(user: SessionUserLike | null | undefined): AuthUser | null {
   if (!user || typeof user.id !== 'string' || !user.id) return null;
-  const email = typeof user.email === 'string' && user.email.trim() ? user.email.trim() : null;
-  return { id: user.id, email, provider: accountProvider(user) };
+  const latest = latestIdentity(user);
+  // 계정 줄에는 지금 로그인한 방법의 이메일을 보여요(Apple '이메일 가리기'면 전달용 주소). 없으면 계정 이메일
+  const accountEmail = typeof user.email === 'string' && user.email.trim() ? user.email.trim() : null;
+  return { id: user.id, email: latest?.email ?? accountEmail, provider: latest?.provider ?? fallbackProvider(user) };
 }
 
 let state: AuthState = {

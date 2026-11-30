@@ -86,6 +86,35 @@ describe('accountProvider · toAuthUser', () => {
     expect(accountProvider({ id: 'u', identities: [{ provider: 'google' }] })).toBe('google');
   });
 
+  it('같은 이메일로 합쳐진 계정: 가장 최근에 로그인한 방법을 써요(구글로 만든 계정에 Apple로 로그인 → apple)', () => {
+    const user = {
+      id: 'u',
+      email: 'me@gmail.com',
+      app_metadata: { provider: 'google', providers: ['google', 'apple'] },
+      identities: [
+        { provider: 'google', last_sign_in_at: '2026-11-30T10:00:00Z', identity_data: { email: 'me@gmail.com' } },
+        { provider: 'apple', last_sign_in_at: '2026-11-30T15:00:00Z', identity_data: { email: 'abc@privaterelay.appleid.com' } },
+      ],
+    };
+    expect(accountProvider(user)).toBe('apple');
+    expect(toAuthUser(user)).toEqual({ id: 'u', email: 'abc@privaterelay.appleid.com', provider: 'apple' });
+  });
+
+  it('다시 구글로 로그인하면 구글, 모르는 방법이나 시각이 틀린 줄은 건너뛰어요', () => {
+    expect(
+      accountProvider({
+        id: 'u',
+        app_metadata: { provider: 'google' },
+        identities: [
+          { provider: 'google', last_sign_in_at: '2026-12-01T09:00:00Z' },
+          { provider: 'apple', last_sign_in_at: '2026-11-30T15:00:00Z' },
+          { provider: 'github', last_sign_in_at: '2026-12-02T00:00:00Z' },
+          { provider: 'kakao', last_sign_in_at: 'not-a-date' },
+        ],
+      }),
+    ).toBe('google');
+  });
+
   it('예전 이메일 가입자는 email, 아무것도 모르면 null', () => {
     expect(accountProvider({ id: 'u', app_metadata: { provider: 'email' } })).toBe('email');
     expect(accountProvider({ id: 'u', app_metadata: null, identities: null })).toBeNull();
