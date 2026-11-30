@@ -53,7 +53,8 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
-| (지금 없음) | | | |
+| 로그인 개편(외부 계정만: 구글·Apple·카카오, 첫 실행 로그인 화면, 앱 시스템 브라우저/네이티브 로그인 → `tripdiary://auth` 복귀) | `feat/login-external` | `src/data/supabase/auth.ts`, `src/platform/native/**`(새 WebView↔앱 연결 메시지 `auth.*`, 기능 질문 포함), `src/app/routes.tsx`, `mobile/**`. Supabase Auth 설정(외부 제공자·Redirect URL `tripdiary://auth` 추가) | 진행 중 (2026-11-30, 웹/앱 플랫폼 구현 세션) |
+| 같이 편집(멤버·이메일 초대·편집 링크·실시간 반영·편집 중 칸 표시) | `feat/collab-1` | `supabase/migrations/0005_*`(trip_members·trip_invites·RLS·RPC `push_trip_v2` 등, `push_trip` v1에 멤버 여행 거절 검사), `src/domain/types.ts`(선택 칸 `updatedBy`, 삭제 표식 expenses·packing, 역할), `src/domain/merge.ts`·`tombstones.ts`, `src/data/supabase/{sync,remoteTrips}.ts` + 새 `membersApi.ts`·실시간, `src/data/hooks.tsx`, `src/app/routes.tsx`(`/join/:token`) | 진행 중 (2026-11-30, 웹/앱 플랫폼 구현 세션) |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 
