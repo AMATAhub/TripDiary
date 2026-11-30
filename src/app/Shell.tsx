@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
-import { BookOpen, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings, UserRound } from 'lucide-react';
+import { BookOpen, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings } from 'lucide-react';
 import { type BgVariant, getLoadVariant, nextVariant, warmOtherVariant, writeStoredVariant } from './background';
 import { afterPriorityImages, priorityImagesSettled, subscribePriorityImages } from './idle';
 import { SaveIndicator } from './SaveIndicator';
 import { useAppState } from '@/data/hooks';
+import { FirstRunGate, HeaderAccount, LoginToast, ProfileEntry } from '@/features/auth/HeaderAccount';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { ThemeMenu } from '@/features/profile/ThemeMenu';
 import { Icon, IconLink, LinkButton, Note, cx, useSlidingThumb } from '@/ui';
@@ -141,14 +142,20 @@ export function Shell({ children }: { children?: ReactNode }) {
   return (
     <>
       <Backdrop pathname={location.pathname} />
+      <FirstRunGate />
+      <LoginToast />
       <a href="#main" className={styles.skip}>
         본문으로 건너뛰기
       </a>
       <div className={cx(styles.shell, fit && styles.shellFit)}>
         <header className={styles.topbar}>
-          <Link to="/" className={styles.logo} aria-label="TripDiary 홈">
-            <Logo className={styles.logoMark} decorative />
-          </Link>
+          {/* 로고 바로 오른쪽: 계정 자리(로그인 / 계정 표시). 휴대폰은 오른쪽 프로필 아이콘이 맡아요 */}
+          <div className={styles.brandSlot}>
+            <Link to="/" className={styles.logo} aria-label="TripDiary 홈">
+              <Logo className={styles.logoMark} decorative />
+            </Link>
+            <HeaderAccount />
+          </div>
           <NavTrack />
           <div className={styles.actions}>
             <SaveIndicator />
@@ -156,7 +163,7 @@ export function Shell({ children }: { children?: ReactNode }) {
             <div className={styles.tools}>
               <ThemeMenu />
               <NotificationBell />
-              <IconLink to="/profile" icon={UserRound} label="프로필" />
+              <ProfileEntry />
               <IconLink to="/settings" icon={Settings} label="설정" />
             </div>
             <LinkButton to="/trips/new" variant="primary" className={styles.cta} ariaLabel="새 여행 계획">

@@ -129,6 +129,14 @@
   height: var(--topbar-h);
   flex: none;
 }
+/* 왼쪽 칸: 로고 + 계정 자리(로고와 8px) */
+.brandSlot {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
 .logo {
   justify-self: start;
   /* 그림은 그대로 두고 누르는 영역만 24px 이상으로(WCAG 2.5.8) */

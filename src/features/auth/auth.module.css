@@ -1,4 +1,4 @@
-/* /auth — 바다 사진 패널 + 유리 폼 카드 */
+/* /auth — 바다 사진 패널 + 유리 카드 (docs/design/login-external.md 3-5) */
 .wrap {
   flex: 1;
   display: grid;
@@ -77,40 +77,8 @@
   color: var(--muted);
 }
 
-.form {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-.form:disabled {
-  opacity: 0.55;
-}
-
 .message {
   min-height: 0;
-}
-
-.social {
-  display: grid;
-  gap: 12px;
-}
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-.divider::before,
-.divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--hairline-strong);
 }
 
 .actions {
@@ -122,14 +90,38 @@
   display: grid;
   gap: 10px;
 }
-.accountEmail {
+.accountLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   color: var(--ink-2);
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
-.tabs {
-  justify-self: start;
+/* 나중에 할게요 · 도움 줄 · 약관 줄 */
+.later {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 400px;
+}
+.help,
+.terms {
+  font-size: 12px;
+  color: var(--ink-2);
+  text-align: center;
+}
+.terms a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: 6px;
+}
+.terms a:hover {
+  color: var(--ink);
 }
 
 @media (max-width: 1199px) {
@@ -160,7 +152,11 @@
   .formCard {
     padding: 22px 18px 24px;
   }
-  .tabs {
-    justify-self: stretch;
+  .later {
+    max-width: none;
+  }
+  /* 약관 링크도 누르는 높이 44px (LegalFooter 링크와 같아요) */
+  .terms a {
+    min-height: 44px;
   }
 }

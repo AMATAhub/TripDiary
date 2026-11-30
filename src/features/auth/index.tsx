@@ -1,66 +1,153 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, House, LogOut, Mail } from 'lucide-react';
-import { signInWithProvider, signOut, useAuth } from '@/data/supabase/auth';
+/**
+ * /auth — 외부 계정(카카오·구글·Apple) 로그인 화면이자 첫 실행 로그인 화면(?welcome=1).
+ * docs/design/login-external.md 3·4장. 이메일·비밀번호 로그인은 없어요(2026-11-30 소유자 결정).
+ */
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { House, LogOut } from 'lucide-react';
+import { availableProviders, consumeReturnPath, deferLogin, signInWithProvider, signOut, useAuth } from '@/data/supabase/auth';
+import { AUTH_CANCELLED_MESSAGE } from '@/data/supabase/authErrors';
+import type { AuthProvider } from '@/data/supabase/authState';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { Button, Card, Cover, LinkButton, Note, useToast } from '@/ui';
 import { Logo } from '@/ui/Logo';
+import { accountLine, signedInMessage } from './account';
+import type { LoginToastState } from './HeaderAccount';
+import { AUTH_COPY, legacyNotice, openingMessage } from './copy';
+import { ProviderButton } from './ProviderButton';
+import { ProviderMark } from './ProviderMark';
 import styles from './auth.module.css';
+import providerStyles from './provider.module.css';
 
-// 이메일·비밀번호 로그인을 없앴어요(2026-11-30). 이 화면은 로그인 개편 UI 단계에서 카카오·구글·Apple 화면으로 다시 만들어요.
-const HEADING = { title: '다시 만나 반가워요', sub: '로그인하면 다른 기기와 기록을 이어 쓸 수 있어요.' };
-
-/** 구글 로그인 버튼의 "G" 표시 (구글 안내의 네 가지 색) */
-function GoogleMark() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-    </svg>
-  );
+function subscribeOnline(listener: () => void): () => void {
+  window.addEventListener('online', listener);
+  window.addEventListener('offline', listener);
+  return () => {
+    window.removeEventListener('online', listener);
+    window.removeEventListener('offline', listener);
+  };
 }
+const onlineSnapshot = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
+
+/** 연결 상태. 오프라인이면 제공자 버튼을 흐리게 두고, 연결되면 저절로 켜요. */
+function useOnline(): boolean {
+  return useSyncExternalStore(subscribeOnline, onlineSnapshot, () => true);
+}
+
+type Message = { tone: 'info' | 'warn' | 'error'; text: string };
 
 export default function AuthPage() {
   const configured = isCloudConfigured();
   const auth = useAuth();
   const toast = useToast();
-  const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const online = useOnline();
+  const search = new URLSearchParams(location.search);
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const welcome = search.get('welcome') === '1';
+  const legacy = legacyNotice(search, hash);
+  const [providers] = useState(availableProviders);
+  // 제공자 화면(또는 앱의 인증 창)에서 돌아온 주소(/auth?code=…)로 열렸는지. 주소에서 code가 지워져도 처음 값을 기억해요.
+  const [returning] = useState(() => search.has('code'));
+  const [pending, setPending] = useState<AuthProvider | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
   const lock = useRef(false);
+  const started = useRef(false);
+  const left = useRef(false);
+  const buttons = useRef<Partial<Record<AuthProvider, HTMLButtonElement | null>>>({});
 
+  // 첫 실행 화면은 한 번 보여 준 순간 본 것으로 쳐요(소유자 결정 "한 번만").
   useEffect(() => {
-    if (auth.linkError) setMessage({ tone: 'error', text: auth.linkError });
-  }, [auth.linkError]);
+    if (welcome && configured) deferLogin();
+  }, [welcome, configured]);
 
-  // 구글 화면으로 넘어가면 이 페이지를 떠나요. 실패했을 때만 여기서 알려 줘요.
-  const onGoogle = async () => {
+  // 복귀 주소의 오류(제공자 화면에서 거부, 만료 등). 취소는 오류 색 없이 안내로 보여요. 예전 메일 링크면 아래 안내가 대신해요.
+  useEffect(() => {
+    if (!auth.linkError || legacy) return;
+    setMessage({ tone: auth.linkError === AUTH_CANCELLED_MESSAGE ? 'info' : 'error', text: auth.linkError });
+  }, [auth.linkError, legacy]);
+
+  // 이 화면에서 로그인이 끝나면(복귀 주소 처리, 아이폰 앱의 Apple 로그인) 돌아갈 경로로 가고 토스트를 띄워요.
+  // 이미 로그인한 채로 이 화면을 열었으면 "로그인했어요" 화면을 그대로 보여 줘요.
+  const status = auth.status;
+  const provider = auth.user?.provider ?? null;
+  useEffect(() => {
+    if (status !== 'signed-in' || left.current || !(returning || started.current)) return;
+    left.current = true;
+    // 토스트는 옮긴 화면이 띄워요(LoginToast). 여기서 띄우면 화면을 옮길 때 걷혀요.
+    const state: LoginToastState = { loginToast: signedInMessage(provider) };
+    void navigate(consumeReturnPath() ?? '/', { replace: true, state });
+  }, [status, provider, returning, navigate]);
+
+  // 앱이 옮겨 준 복귀 주소(?code=…&from=app)는 처리가 끝나면 주소에서 표시와 쓴 code를 지워요(다시 불러와도 같은 처리를 하지 않게).
+  const fromApp = search.has('from');
+  useEffect(() => {
+    if (!fromApp || status === 'loading' || left.current) return;
+    const next = new URLSearchParams(location.search);
+    next.delete('from');
+    next.delete('code');
+    const query = next.toString();
+    void navigate({ pathname: location.pathname, search: query ? `?${query}` : '', hash: location.hash }, { replace: true });
+  }, [fromApp, status, location.pathname, location.search, location.hash, navigate]);
+
+  // 제공자 화면에서 뒤로 가기로 돌아오면(페이지 캐시) 버튼을 다시 켜요.
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      lock.current = false;
+      setPending(null);
+      setMessage(null);
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+
+  const onProvider = async (chosen: AuthProvider) => {
     if (!configured || lock.current) return;
     lock.current = true;
-    setBusy(true);
-    setMessage(null);
-    const result = await signInWithProvider('google');
-    if (!result.ok || !result.redirecting) {
-      lock.current = false;
-      setBusy(false);
+    started.current = true;
+    setPending(chosen);
+    setMessage({ tone: 'info', text: openingMessage(chosen) });
+    const result = await signInWithProvider(chosen);
+    // 제공자 화면으로 옮기는 중이면(또는 앱이 이 화면을 /auth?code= 로 옮길 때까지) 기다림 상태를 그대로 둬요.
+    if (result.ok && result.redirecting) return;
+    lock.current = false;
+    setPending(null);
+    if (result.ok) {
+      setMessage(null);
+      return;
     }
-    if (!result.ok) setMessage({ tone: result.cancelled ? 'info' : 'error', text: result.error });
+    setMessage({ tone: result.cancelled ? 'info' : 'error', text: result.error });
+    if (result.cancelled) buttons.current[chosen]?.focus();
+  };
+
+  const onLater = () => {
+    deferLogin();
+    void navigate(consumeReturnPath() ?? '/', { replace: true });
   };
 
   const onSignOut = async () => {
     if (lock.current) return;
     lock.current = true;
-    setBusy(true);
+    setSigningOut(true);
     const result = await signOut();
     lock.current = false;
-    setBusy(false);
+    setSigningOut(false);
     if (result.ok) toast.show({ message: result.message });
     else toast.error(result.error);
   };
 
-  const heading = HEADING;
-  const signedIn = auth.status === 'signed-in';
-  const formDisabled = !configured || busy || auth.status === 'loading';
+  const signedIn = status === 'signed-in';
+  // 돌아온 주소를 처리하는 동안과, 로그인이 끝나 돌아갈 경로로 옮기기 직전까지 '마무리 중'이에요.
+  const finishing = returning && (status === 'loading' || signedIn);
+  const checking = status === 'loading';
+  const busy = checking || pending !== null || finishing;
+  const heading = signedIn && !finishing ? AUTH_COPY.signedIn : welcome && !legacy ? AUTH_COPY.welcome : AUTH_COPY.normal;
+
+  // 상태 줄: 마무리 중 → (진행 중이 아니면) 오프라인 → 진행·취소·오류 문구
+  const statusLine: Message | null = finishing ? { tone: 'info', text: AUTH_COPY.finishing } : !online && !pending ? { tone: 'warn', text: AUTH_COPY.offline } : message;
 
   return (
     <div className={styles.wrap}>
@@ -77,21 +164,27 @@ export default function AuthPage() {
         <Card variant="strong" className={styles.formCard} labelledBy="auth-title">
           <div className={styles.head}>
             <h1 className={styles.title} id="auth-title">
-              {signedIn ? '로그인했어요' : heading.title}
+              {configured ? heading.title : AUTH_COPY.normal.title}
             </h1>
-            {configured ? <p className={styles.sub}>{signedIn ? '이 기기와 클라우드에 기록을 함께 둘 수 있어요.' : heading.sub}</p> : null}
+            {configured ? <p className={styles.sub}>{heading.sub}</p> : null}
           </div>
 
           {!configured ? (
-            <Note>
-              <strong>이 버전은 이 기기에만 저장해요.</strong> 로그인 없이 모든 기능을 쓸 수 있어요. 다른 기기로 옮길 때는 설정의 기록 백업을 써요.
-            </Note>
-          ) : null}
-
-          {signedIn ? (
+            <>
+              <Note>
+                <strong>이 버전은 이 기기에만 저장해요.</strong> 로그인 없이 모든 기능을 쓸 수 있어요. 다른 기기로 옮길 때는 설정의 기록 백업을 써요.
+              </Note>
+              <div className={styles.actions}>
+                <LinkButton to="/" variant="primary" icon={House} block>
+                  먼저 둘러보기
+                </LinkButton>
+              </div>
+            </>
+          ) : signedIn && !finishing ? (
             <div className={styles.account}>
-              <p className={styles.accountEmail}>
-                <Mail size={14} strokeWidth={1.5} aria-hidden="true" /> {auth.user?.email ?? '이메일 없음'}
+              <p className={styles.accountLine}>
+                {auth.user?.provider ? <ProviderMark provider={auth.user.provider} size={20} /> : null}
+                <span>{accountLine(auth.user)}</span>
               </p>
               <div className={styles.actions}>
                 <LinkButton to="/" variant="primary" icon={House} block>
@@ -100,36 +193,42 @@ export default function AuthPage() {
                 <LinkButton to="/settings?tab=security" variant="ghost" block>
                   계정·보안 설정
                 </LinkButton>
-                <Button variant="quiet" icon={LogOut} onClick={onSignOut} disabled={busy} block>
-                  {busy ? '로그아웃하는 중…' : '로그아웃'}
+                <Button variant="quiet" icon={LogOut} onClick={() => void onSignOut()} disabled={signingOut} block>
+                  {signingOut ? '로그아웃하는 중…' : '로그아웃'}
                 </Button>
               </div>
             </div>
           ) : (
             <>
-              {configured ? (
-                <div className={styles.social}>
-                  <Button variant="ghost" block onClick={onGoogle} disabled={formDisabled}>
-                    <GoogleMark />
-                    Google로 계속하기
-                  </Button>
-                </div>
-              ) : null}
+              {legacy ? <Note tone="info">{legacy}</Note> : null}
 
-              <div className={styles.message} id="auth-message" aria-live="polite">
-                {message ? <Note tone={message.tone === 'error' ? 'error' : 'info'}>{message.text}</Note> : null}
+              <div className={providerStyles.group} role="group" aria-label="로그인 방법" aria-busy={busy}>
+                {providers.map((item) => (
+                  <ProviderButton
+                    key={item}
+                    provider={item}
+                    ref={(node) => {
+                      buttons.current[item] = node;
+                    }}
+                    onClick={() => void onProvider(item)}
+                    pending={pending === item}
+                    disabled={checking || finishing || !online || (pending !== null && pending !== item)}
+                  />
+                ))}
               </div>
 
-              <div className={styles.actions}>
-                {configured ? (
-                  <LinkButton to="/" variant="quiet" icon={ArrowRight}>
-                    먼저 둘러보기
-                  </LinkButton>
-                ) : (
-                  <LinkButton to="/" variant="primary" icon={House} block>
-                    먼저 둘러보기
-                  </LinkButton>
-                )}
+              <div className={styles.message} id="auth-message" aria-live="polite">
+                {statusLine ? <Note tone={statusLine.tone}>{statusLine.text}</Note> : null}
+              </div>
+
+              <div className={styles.later}>
+                <Button variant="quiet" block onClick={onLater}>
+                  {AUTH_COPY.later}
+                </Button>
+                <p className={styles.help}>{AUTH_COPY.help}</p>
+                <p className={styles.terms}>
+                  로그인하면 <Link to="/terms">이용약관</Link>과 <Link to="/privacy">개인정보 처리방침</Link>에 동의하게 돼요.
+                </p>
               </div>
             </>
           )}

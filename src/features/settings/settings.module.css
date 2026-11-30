@@ -290,6 +290,13 @@
   font-size: 13px;
   color: var(--ink-2);
 }
+/* 로그인한 계정 줄: 제공자 표시 + "구글 · name@example.com". 칸이 좁으면 이메일을 줄이지 않고 줄을 바꿔요 */
+.accountLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
 
 .titleIcon {
   display: inline-flex;

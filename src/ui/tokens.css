@@ -127,6 +127,15 @@
   --board-sticker-shadow: rgb(40 30 10 / 0.22);
   --board-photo-empty: rgb(46 42 64 / 0.08);
   --board-tape-stripe: rgb(255 255 255 / 0.28);
+  /* 브랜드 색: 로그인 제공자 버튼·표시에만 써요(docs/design/login-external.md 3-2). 다른 곳에는 쓰지 않아요 */
+  --brand-kakao: #fee500;
+  --brand-kakao-ink: rgb(0 0 0 / 0.85);
+  --brand-kakao-symbol: #000000;
+  --brand-google-bg: #ffffff;
+  --brand-google-border: #747775;
+  --brand-google-ink: #1f1f1f;
+  --brand-apple-bg: #000000;
+  --brand-apple-ink: #ffffff;
 }
 
 /* 디스플레이 서체 선택(설정 > 화면·데이터). gamja가 기본이라 위 :root 값을 그대로 써요. */
@@ -206,6 +215,12 @@
   --board-tape-4: rgb(170 180 240 / 0.62);
   --board-select: #f7a8cb;
   --board-focus: #f3ecdc;
+  /* 브랜드 색(다크): 카카오는 테마와 상관없이 그대로, 구글은 어두운 면, Apple은 흰 면 */
+  --brand-google-bg: #131314;
+  --brand-google-border: #8e918f;
+  --brand-google-ink: #e3e3e3;
+  --brand-apple-bg: #ffffff;
+  --brand-apple-ink: #000000;
 }
 
 @media (max-width: 1199px) {

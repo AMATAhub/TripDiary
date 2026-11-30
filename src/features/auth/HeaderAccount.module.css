@@ -1,0 +1,98 @@
+/* 헤더 계정 자리 (docs/design/login-external.md 2-2·2-3·2-5). 토큰만 써요. */
+.entry {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 40px;
+  min-width: 0;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: filter 120ms var(--ease);
+}
+/* 보이는 높이는 40px, 누르는 영역은 위아래 2px씩 늘려 44px (IconButton과 같은 방식) */
+.entry::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
+
+/* 로그인 전: 유리 칩 면 + 잉크 글자 (분홍은 오른쪽 "새 여행 계획"의 몫) */
+.login {
+  padding: 0 16px 0 14px;
+  background: var(--glass-chip);
+  color: var(--ink);
+}
+.login:hover {
+  filter: brightness(1.03);
+}
+
+/* 로그인 뒤: 연두(= 나) 알약, 제공자 표시 + 이름 */
+.account {
+  padding: 0 14px 0 8px;
+  background: var(--lime-soft);
+  color: var(--on-lime);
+}
+.account:hover {
+  filter: brightness(0.98);
+}
+.name {
+  min-width: 0;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.noMark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--glass-chip);
+  color: var(--ink);
+}
+
+@media (max-width: 1279px) {
+  .name {
+    max-width: 120px;
+  }
+}
+/* 1023px 이하: 글자를 숨기고 40px 원 (이름은 aria-label·title이 말해요) */
+@media (max-width: 1023px) {
+  .entry {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+  }
+  .label {
+    display: none;
+  }
+}
+/* 휴대폰: 상단 줄에 자리가 없어 그리지 않아요. 오른쪽 프로필 아이콘이 입구예요 */
+@media (max-width: 767px) {
+  .entry {
+    display: none;
+  }
+}
+
+/* 프로필 아이콘 + 제공자 작은 표시 (휴대폰에서만 보여요) */
+.profile {
+  position: relative;
+  display: inline-flex;
+}
+.profile .profileBadge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: none;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .profile .profileBadge {
+    display: inline-grid;
+  }
+}

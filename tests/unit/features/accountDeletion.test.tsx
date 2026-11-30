@@ -30,7 +30,9 @@ describe('계정 삭제 안내 (/account-deletion)', () => {
     expect(screen.getByText(/‘탈퇴하고 클라우드 기록 지우기’/)).toBeTruthy();
     expect(hrefOf('로그인')).toBe('/auth');
     expect(hrefOf('계정·보안 열기')).toBe('/settings?tab=security');
-    expect(hrefOf('비밀번호 재설정')).toBe('/auth?mode=reset');
+    // 외부 계정만 써서(2026-11-30) 비밀번호 재설정 링크가 없어요
+    expect(screen.queryByRole('link', { name: '비밀번호 재설정' })).toBeNull();
+    expect(screen.getByText(/처음 가입한 방법\(카카오·구글·Apple 중 하나\)으로 로그인해요/)).toBeTruthy();
   });
 
   it('개인정보 처리방침에서 삭제 안내로 갈 수 있어요', () => {
