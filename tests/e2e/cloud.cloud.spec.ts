@@ -28,11 +28,11 @@ test.describe('클라우드 빌드 — 로그인 화면 (손님)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('로그인');
   });
 
-  test('Google로 계속하기: Supabase 인증 주소로 넘어가고 /auth로 돌아올 주소와 PKCE 값을 보내요', async ({ page, context }) => {
+  test('구글로 계속하기: Supabase 인증 주소로 넘어가고 /auth로 돌아올 주소와 PKCE 값을 보내요', async ({ page, context }) => {
     await mockCloud(context);
     await page.goto('/auth');
     const origin = new URL(page.url()).origin;
-    await page.getByRole('button', { name: 'Google로 계속하기' }).click();
+    await page.getByRole('button', { name: '구글로 계속하기' }).click();
     await page.waitForURL(`${CLOUD_ORIGIN}/auth/v1/authorize**`);
     const authorize = new URL(page.url());
     expect(authorize.searchParams.get('provider')).toBe('google');
@@ -66,7 +66,7 @@ test.describe('클라우드 빌드 — 로그인한 사용자', () => {
     await flushStore(page);
 
     await page.goto('/auth');
-    await page.getByRole('button', { name: 'Google로 계속하기' }).click(); // 가짜 서버가 제공자 화면을 건너뛰고 /auth?code=…로 돌려보내요
+    await page.getByRole('button', { name: '구글로 계속하기' }).click(); // 가짜 서버가 제공자 화면을 건너뛰고 /auth?code=…로 돌려보내요
     await expect(page).toHaveURL(/\/$/);
     expect(cloud.oauthProvider).toBe('google');
 

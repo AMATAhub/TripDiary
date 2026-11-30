@@ -15,7 +15,11 @@ const RETURN_TTL_MS = 30 * 60 * 1000;
 /** 저장 뒤 시계가 조금 뒤로 가는 것(기기 시각 맞추기)은 봐줘요 */
 const CLOCK_SKEW_MS = 60 * 1000;
 const MAX_PATH_CHARS = 512;
-/** 경로만 해석하려고 쓰는 가짜 기준 주소 (보안 검사의 허용 목록에 있는 host라 이것을 써요) */
+/**
+ * 경로만 해석하려고 쓰는 가짜 기준 주소. 요청하지 않아요.
+ * (x.invalid 같은 예약 이름도 되지만, 코드 속 주소 host를 허용 목록과 맞추는 검사(tests/unit/security/staticScan.test.ts)에
+ * 이미 있는 host라 이것을 써요. http·https 모두 같은 규칙으로 정리돼요.)
+ */
 const CHECK_ORIGIN = 'http://127.0.0.1';
 
 function storage(): Storage | null {
@@ -29,6 +33,8 @@ function storage(): Storage | null {
 /**
  * 같은 사이트의 경로만 돌려줘요(정리한 모양). 아니면 null.
  * '/'로 시작해야 하고, '//'·'/\'(다른 사이트로 읽힘), 역슬래시, 공백·제어 문자, 로그인 화면(/auth) 자신은 거절해요.
+ * URL로 정리한 뒤(., .., %2e를 풀어요) 같은 origin인지 보고, 정리한 경로가 다시 '//'로 시작하거나 역슬래시가 있으면 거절해요
+ * (예: '/.//evil.com', '/%2e//evil.com', '/a/..//evil.com'은 정리하면 '//evil.com'이 돼요).
  */
 export function sanitizeReturnPath(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > MAX_PATH_CHARS) return null;
@@ -43,6 +49,7 @@ export function sanitizeReturnPath(raw: unknown): string | null {
     return null;
   }
   if (url.origin !== CHECK_ORIGIN) return null;
+  if (url.pathname.startsWith('//') || url.pathname.includes('\\')) return null;
   if (url.pathname === '/auth' || url.pathname.startsWith('/auth/')) return null;
   return `${url.pathname}${url.search}${url.hash}`;
 }
@@ -105,14 +112,6 @@ export function deferLogin(): void {
     storage()?.setItem(LOGIN_LATER_KEY, '1');
   } catch {
     /* 못 남기면 다음에 한 번 더 보여요 */
-  }
-}
-
-export function clearLoginDeferred(): void {
-  try {
-    storage()?.removeItem(LOGIN_LATER_KEY);
-  } catch {
-    /* 무시 */
   }
 }
 

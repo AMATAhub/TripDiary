@@ -15,7 +15,11 @@ import type { AccountProvider } from '@/data/supabase/authState';
 import { cx } from '@/ui';
 import styles from './provider.module.css';
 
-/** 구글 네 색 G (색은 구글 지침 그대로, 다크에서도 바꾸지 않아요) */
+/**
+ * 구글 네 색 G (색은 구글 지침 그대로, 다크에서도 바꾸지 않아요).
+ * 색 하드코딩 예외(브랜드): 아래 네 hex(#EA4335·#4285F4·#FBBC05·#34A853)는 구글 공식 로고 색이라 토큰으로 바꾸지 않아요.
+ * 버튼 면·테두리·글자는 --brand-google-* 토큰을 써요.
+ */
 function GoogleLogo({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" focusable="false">

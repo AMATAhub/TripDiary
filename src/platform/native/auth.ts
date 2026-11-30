@@ -46,8 +46,16 @@ export function signInRoute(provider: AuthProvider, app: NativeAppInfo | null): 
   return 'web-redirect';
 }
 
+/** PKCE 확인 값(code_challenge)이 있고 방식이 S256인지. supabase-js는 's256'(소문자)로 보내요. 값이 두 번 있으면 거절해요. */
+function hasPkceS256(params: URLSearchParams): boolean {
+  const challenges = params.getAll('code_challenge');
+  const methods = params.getAll('code_challenge_method');
+  if (challenges.length !== 1 || methods.length !== 1) return false;
+  return challenges[0] !== '' && methods[0]?.toLowerCase() === 's256';
+}
+
 /**
- * 앱에 넘길 로그인 주소가 맞는지: 우리 Supabase의 /auth/v1/authorize, 아는 제공자, 앱 복귀 주소로 돌아옴.
+ * 앱에 넘길 로그인 주소가 맞는지: 우리 Supabase의 /auth/v1/authorize, 아는 제공자, 앱 복귀 주소로 돌아옴, PKCE(S256).
  * 앱(mobile/)도 같은 규칙으로 다시 확인해요.
  */
 export function isAuthorizeUrl(raw: string, supabaseUrl: string, redirectTo: string): boolean {
@@ -57,6 +65,7 @@ export function isAuthorizeUrl(raw: string, supabaseUrl: string, redirectTo: str
     if (url.protocol !== 'https:' || url.host !== base.host) return false;
     if (url.pathname !== '/auth/v1/authorize') return false;
     if (url.searchParams.get('redirect_to') !== redirectTo) return false;
+    if (!hasPkceS256(url.searchParams)) return false;
     const provider = url.searchParams.get('provider');
     return provider !== null && (ALL_PROVIDERS as readonly string[]).includes(provider);
   } catch {

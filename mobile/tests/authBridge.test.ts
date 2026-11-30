@@ -3,10 +3,13 @@ import { test } from 'node:test';
 
 import {
   APPLE_NATIVE,
+  AUTH_FLIGHT_TTL_MS,
+  AUTH_LATE_EVENT_MS,
   AUTH_REDIRECTS,
   AUTH_RESULT,
   type AppPlatform,
   type AuthRedirect,
+  type AuthRedirectGate,
   type BridgeMessage,
   OPEN_EXTERNAL,
   appInfoFor,
@@ -22,14 +25,17 @@ import {
   parseAuthRedirect,
   parseBridgeMessage,
   replyScript,
+  SUPABASE_PROJECT_HOST,
   sessionOutcome,
+  shouldAcceptAuthRedirect,
   validateAuthorizeUrl,
 } from '../src/authBridge.ts';
 
 const APP = 'tripdiary-ashy.vercel.app';
 const PROD = 'tripdiary://auth';
 const TEST = 'tripdiary-test://auth';
-const SB = 'https://abcdefghijklmnopqrst.supabase.co/auth/v1/authorize';
+const HOST = 'qseagikryciqrebujcfw.supabase.co';
+const SB = `https://${HOST}/auth/v1/authorize`;
 const ENC_PROD = encodeURIComponent(PROD);
 const ENC_TEST = encodeURIComponent(TEST);
 const CHALLENGE = '&code_challenge=Zx-9_abc&code_challenge_method=s256';
@@ -188,34 +194,79 @@ const urlRows: UrlRow[] = [
   ['카카오', `${SB}?provider=kakao&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', 'kakao'],
   ['Apple iOS', `${SB}?provider=apple&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', 'apple'],
   ['Apple 안드로이드는 거절', `${SB}?provider=apple&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'android', null],
-  ['테스트 앱', `${SB}?provider=google&redirect_to=${ENC_TEST}`, TEST, 'android', 'google'],
-  ['테스트 앱에 운영 복귀 주소는 거절', `${SB}?provider=google&redirect_to=${ENC_PROD}`, TEST, 'android', null],
-  ['운영 앱에 테스트 복귀 주소는 거절', `${SB}?provider=google&redirect_to=${ENC_TEST}`, PROD, 'android', null],
-  ['복귀 주소 뒤 쿼리는 받음', `${SB}?provider=google&redirect_to=${encodeURIComponent(`${PROD}?next=1`)}`, PROD, 'ios', 'google'],
-  ['복귀 주소 비슷한 것 거절', `${SB}?provider=google&redirect_to=${encodeURIComponent('tripdiary://authx')}`, PROD, 'ios', null],
-  ['웹 복귀 주소 거절', `${SB}?provider=google&redirect_to=${encodeURIComponent('https://tripdiary-ashy.vercel.app/auth')}`, PROD, 'ios', null],
-  ['복귀 주소 없음', `${SB}?provider=google`, PROD, 'ios', null],
-  ['복귀 주소 두 번', `${SB}?provider=google&redirect_to=${ENC_PROD}&redirect_to=https%3A%2F%2Fevil.example`, PROD, 'ios', null],
-  ['제공자 두 번', `${SB}?provider=google&provider=github&redirect_to=${ENC_PROD}`, PROD, 'ios', null],
-  ['모르는 제공자', `${SB}?provider=github&redirect_to=${ENC_PROD}`, PROD, 'ios', null],
-  ['제공자 없음', `${SB}?redirect_to=${ENC_PROD}`, PROD, 'ios', null],
-  ['http', `http://abcdefghijklmnopqrst.supabase.co/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}`, PROD, 'ios', null],
-  ['다른 host', `https://evil.example/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}`, PROD, 'ios', null],
-  ['supabase.co 뒤에 붙인 host', `https://abc.supabase.co.evil.example/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}`, PROD, 'ios', null],
-  ['두 단계 하위 host', `https://a.b.supabase.co/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}`, PROD, 'ios', null],
-  ['supabase.co 자체', `https://supabase.co/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}`, PROD, 'ios', null],
-  ['사용자 정보 속임', `https://abc.supabase.co@evil.example/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}`, PROD, 'ios', null],
-  ['포트', `https://abc.supabase.co:8443/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}`, PROD, 'ios', null],
-  ['다른 경로', `https://abc.supabase.co/auth/v1/verify?provider=google&redirect_to=${ENC_PROD}`, PROD, 'ios', null],
-  ['경로 뒤에 더 붙음', `https://abc.supabase.co/auth/v1/authorize/x?provider=google&redirect_to=${ENC_PROD}`, PROD, 'ios', null],
-  ['조각(#) 있음', `${SB}?provider=google&redirect_to=${ENC_PROD}#x`, PROD, 'ios', null],
+  ['테스트 앱', `${SB}?provider=google&redirect_to=${ENC_TEST}${CHALLENGE}`, TEST, 'android', 'google'],
+  ['테스트 앱에 운영 복귀 주소는 거절', `${SB}?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, TEST, 'android', null],
+  ['운영 앱에 테스트 복귀 주소는 거절', `${SB}?provider=google&redirect_to=${ENC_TEST}${CHALLENGE}`, PROD, 'android', null],
+  ['복귀 주소 뒤 쿼리는 받음', `${SB}?provider=google&redirect_to=${encodeURIComponent(`${PROD}?next=1`)}${CHALLENGE}`, PROD, 'ios', 'google'],
+  ['복귀 주소 비슷한 것 거절', `${SB}?provider=google&redirect_to=${encodeURIComponent('tripdiary://authx')}${CHALLENGE}`, PROD, 'ios', null],
+  ['웹 복귀 주소 거절', `${SB}?provider=google&redirect_to=${encodeURIComponent('https://tripdiary-ashy.vercel.app/auth')}${CHALLENGE}`, PROD, 'ios', null],
+  ['복귀 주소 없음', `${SB}?provider=google${CHALLENGE}`, PROD, 'ios', null],
+  ['복귀 주소 두 번', `${SB}?provider=google&redirect_to=${ENC_PROD}&redirect_to=https%3A%2F%2Fevil.example${CHALLENGE}`, PROD, 'ios', null],
+  ['제공자 두 번', `${SB}?provider=google&provider=github&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['모르는 제공자', `${SB}?provider=github&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['제공자 없음', `${SB}?redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  // host: 우리 Supabase 프로젝트만
+  ['host 대문자는 받음', `https://${HOST.toUpperCase()}/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', 'google'],
+  ['다른 Supabase 프로젝트', `https://abcdefghijklmnopqrst.supabase.co/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['http', `http://${HOST}/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['다른 host', `https://evil.example/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['supabase.co 뒤에 붙인 host', `https://${HOST}.evil.example/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['하위 host', `https://a.${HOST}/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['supabase.co 자체', `https://supabase.co/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['사용자 정보 속임', `https://${HOST}@evil.example/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['사용자 정보 붙임', `https://user@${HOST}/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['포트', `https://${HOST}:8443/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['역슬래시 host', `https://evil.example\\${HOST}/auth/v1/authorize?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['다른 경로', `https://${HOST}/auth/v1/verify?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['경로 대문자', `https://${HOST}/AUTH/V1/AUTHORIZE?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  ['경로 뒤에 더 붙음', `https://${HOST}/auth/v1/authorize/x?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}`, PROD, 'ios', null],
+  // PKCE(S256) 필수
+  ['PKCE 방식 대문자 S256', `${SB}?provider=google&redirect_to=${ENC_PROD}&code_challenge=Zx-9_abc&code_challenge_method=S256`, PROD, 'ios', 'google'],
+  ['PKCE 없음', `${SB}?provider=google&redirect_to=${ENC_PROD}`, PROD, 'ios', null],
+  ['PKCE 확인 값 없음', `${SB}?provider=google&redirect_to=${ENC_PROD}&code_challenge_method=s256`, PROD, 'ios', null],
+  ['PKCE 확인 값 빈칸', `${SB}?provider=google&redirect_to=${ENC_PROD}&code_challenge=&code_challenge_method=s256`, PROD, 'ios', null],
+  ['PKCE 방식 없음', `${SB}?provider=google&redirect_to=${ENC_PROD}&code_challenge=Zx-9_abc`, PROD, 'ios', null],
+  ['PKCE 방식 plain', `${SB}?provider=google&redirect_to=${ENC_PROD}&code_challenge=Zx-9_abc&code_challenge_method=plain`, PROD, 'ios', null],
+  ['PKCE 확인 값 두 번', `${SB}?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}&code_challenge=other`, PROD, 'ios', null],
+  ['PKCE 방식 두 번', `${SB}?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}&code_challenge_method=plain`, PROD, 'ios', null],
+  ['조각(#) 있음', `${SB}?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}#x`, PROD, 'ios', null],
   ['쿼리 없음', SB, PROD, 'ios', null],
-  ['공백 포함', `${SB}?provider=google&redirect_to=${ENC_PROD} `, PROD, 'ios', null],
-  ['잘못된 % 인코딩', `${SB}?provider=google&redirect_to=${ENC_PROD}&x=%E0%A4%A`, PROD, 'ios', null],
+  ['공백 포함', `${SB}?provider=google&redirect_to=${ENC_PROD}${CHALLENGE} `, PROD, 'ios', null],
+  ['잘못된 % 인코딩', `${SB}?provider=google&redirect_to=${ENC_PROD}${CHALLENGE}&x=%E0%A4%A`, PROD, 'ios', null],
   ['문자열 아님', null, PROD, 'ios', null],
 ];
 for (const [name, url, redirect, platform, expected] of urlRows) {
   test(`로그인 주소: ${name}`, () => assert.equal(validateAuthorizeUrl(url, redirect, platform), expected));
+}
+
+test('Supabase 프로젝트 host는 운영 프로젝트(qseagikryciqrebujcfw) 하나예요', () => {
+  assert.equal(SUPABASE_PROJECT_HOST, HOST);
+});
+
+// ───────────── 복귀 주소를 받을지 (진행 중인 로그인만) ─────────────
+
+const NOW = 1_800_000_000_000;
+const MIN = 60_000;
+const gateRows: [name: string, input: AuthRedirectGate, expected: boolean][] = [
+  ['인증 창이 돌려준 주소', { source: 'session', inFlight: false, startedAt: null, now: NOW }, true],
+  ['실행 중 + 인증 창 진행 중', { source: 'event', inFlight: true, startedAt: NOW - MIN, now: NOW }, true],
+  ['실행 중 + 진행 중 아님(남이 보낸 링크)', { source: 'event', inFlight: false, startedAt: NOW - MIN, now: NOW }, false],
+  ['실행 중 + 기록 없음', { source: 'event', inFlight: false, startedAt: null, now: NOW }, false],
+  ['실행 중 + 인증 창이 막 닫힘(Android dismiss 뒤 늦은 이벤트)', { source: 'event', inFlight: false, endedAt: NOW - 5_000, now: NOW }, true],
+  ['실행 중 + 인증 창이 닫힌 지 30초 넘음', { source: 'event', inFlight: false, endedAt: NOW - AUTH_LATE_EVENT_MS - 1, now: NOW }, false],
+  ['실행 중 + 기기 기록만 있음(이벤트는 기기 기록을 보지 않아요)', { source: 'event', inFlight: false, startedAt: NOW - MIN, now: NOW }, false],
+  ['콜드 스타트 + 2분 전 시작', { source: 'initial', inFlight: false, startedAt: NOW - 2 * MIN, now: NOW }, true],
+  ['콜드 스타트 + 딱 10분', { source: 'initial', inFlight: false, startedAt: NOW - AUTH_FLIGHT_TTL_MS, now: NOW }, true],
+  ['콜드 스타트 + 10분 넘음', { source: 'initial', inFlight: false, startedAt: NOW - AUTH_FLIGHT_TTL_MS - 1, now: NOW }, false],
+  ['콜드 스타트 + 기록 없음', { source: 'initial', inFlight: false, startedAt: null, now: NOW }, false],
+  ['콜드 스타트 + 막 닫힌 창 기록만(기기 기록 없음)', { source: 'initial', inFlight: false, endedAt: NOW - 1_000, now: NOW }, false],
+  ['콜드 스타트 + 기록 undefined', { source: 'initial', inFlight: false, startedAt: undefined, now: NOW }, false],
+  ['콜드 스타트 + 시계가 조금 뒤로', { source: 'initial', inFlight: false, startedAt: NOW + 30_000, now: NOW }, true],
+  ['콜드 스타트 + 미래 기록(시계 크게 어긋남)', { source: 'initial', inFlight: false, startedAt: NOW + 5 * MIN, now: NOW }, false],
+  ['콜드 스타트 + 숫자 아님', { source: 'initial', inFlight: false, startedAt: Number.NaN, now: NOW }, false],
+];
+for (const [name, input, expected] of gateRows) {
+  test(`복귀 주소 받기: ${name}`, () => assert.equal(shouldAcceptAuthRedirect(input), expected));
 }
 
 // ───────────── 복귀 주소 읽기 ─────────────

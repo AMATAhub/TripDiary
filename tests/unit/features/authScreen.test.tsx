@@ -102,7 +102,7 @@ describe('제공자 버튼', () => {
   it('웹: 카카오 → 구글 → Apple 순서, 같은 버튼 모양이에요', () => {
     open('/auth');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('로그인');
-    expect(providerButtons().map((item) => item.textContent)).toEqual(['카카오로 계속하기', 'Google로 계속하기', 'Apple로 계속하기']);
+    expect(providerButtons().map((item) => item.textContent)).toEqual(['카카오로 계속하기', '구글로 계속하기', 'Apple로 계속하기']);
     expect(providerButtons().every((item) => !(item as HTMLButtonElement).disabled)).toBe(true);
     // 이메일·비밀번호 입력 칸과 탭이 없어요
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -113,7 +113,35 @@ describe('제공자 버튼', () => {
     win.TripDiaryApp = { bridge: 1, platform: 'android', capabilities: ['auth.openExternal_v1'], authRedirect: 'tripdiary://auth' };
     win.ReactNativeWebView = { postMessage: () => undefined };
     open('/auth');
-    expect(providerButtons().map((item) => item.textContent)).toEqual(['카카오로 계속하기', 'Google로 계속하기']);
+    expect(providerButtons().map((item) => item.textContent)).toEqual(['카카오로 계속하기', '구글로 계속하기']);
+  });
+
+  it('앱이 연결 정보를 늦게 넣어도(안드로이드 injectedJavaScript) 다시 맞춰 Apple 버튼을 거둬요', () => {
+    open('/auth');
+    expect(providerButtons()).toHaveLength(3);
+    win.TripDiaryApp = { bridge: 1, platform: 'android', capabilities: ['auth.openExternal_v1'], authRedirect: 'tripdiary://auth' };
+    win.ReactNativeWebView = { postMessage: () => undefined };
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(providerButtons().map((item) => item.textContent)).toEqual(['카카오로 계속하기', '구글로 계속하기']);
+    expect(screen.queryByText(/이메일 가리기/)).toBeNull();
+  });
+
+  it('이벤트가 없어도 그린 뒤 잠시 있다가 앱 정보를 다시 봐요', () => {
+    vi.useFakeTimers();
+    try {
+      open('/auth');
+      expect(providerButtons()).toHaveLength(3);
+      win.TripDiaryApp = { bridge: 1, platform: 'android', capabilities: ['auth.openExternal_v1'], authRedirect: 'tripdiary://auth' };
+      win.ReactNativeWebView = { postMessage: () => undefined };
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(providerButtons()).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('아이폰 앱 안에서는 Apple도 보여요', () => {
@@ -126,6 +154,7 @@ describe('제공자 버튼', () => {
   it('도움 줄과 약관 줄의 링크가 있어요', () => {
     open('/auth');
     expect(screen.getByText('나중에 설정 › 계정·보안에서 로그인할 수 있어요.')).toBeTruthy();
+    expect(screen.getByText("Apple '이메일 가리기'로 로그인하면 다른 로그인 방법과 계정이 따로 생겨요.")).toBeTruthy();
     expect(screen.getByRole('link', { name: '이용약관' }).getAttribute('href')).toBe('/terms');
     expect(screen.getByRole('link', { name: '개인정보 처리방침' }).getAttribute('href')).toBe('/privacy');
   });
@@ -146,6 +175,8 @@ describe('진행·취소·오류', () => {
     open('/auth');
     fireEvent.click(button('카카오로 계속하기'));
     expect(fake.signIn).toHaveBeenCalledWith('kakao');
+    // 로그인을 시작하면 첫 실행 화면을 본 것으로 쳐요(앱이 다시 시작돼 /로 열려도 돌아갈 경로를 덮어쓰지 않게)
+    expect(isLoginDeferred()).toBe(true);
     expect(screen.getByText('카카오 로그인 화면을 여는 중이에요…')).toBeTruthy();
     const [kakao, google, apple] = providerButtons() as HTMLButtonElement[];
     expect(kakao?.disabled).toBe(false);
@@ -166,12 +197,13 @@ describe('진행·취소·오류', () => {
   it('취소는 오류 색 없이 안내로 보이고, 버튼을 다시 켜고 누른 버튼으로 포커스를 돌려요', async () => {
     fake.signIn.mockResolvedValue({ ok: false, error: AUTH_CANCELLED_MESSAGE, cancelled: true });
     open('/auth');
-    fireEvent.click(button('Google로 계속하기'));
+    fireEvent.click(button('구글로 계속하기'));
     await flush();
     expect(screen.getByText(AUTH_CANCELLED_MESSAGE)).toBeTruthy();
+    expect(screen.getByText(AUTH_CANCELLED_MESSAGE).closest('[aria-live="polite"]')).not.toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(providerButtons().every((item) => !(item as HTMLButtonElement).disabled)).toBe(true);
-    expect(document.activeElement).toBe(button('Google로 계속하기'));
+    expect(document.activeElement).toBe(button('구글로 계속하기'));
   });
 
   it('오류는 오류 안내(alert)로 보이고 버튼을 다시 켜요', async () => {
@@ -180,6 +212,8 @@ describe('진행·취소·오류', () => {
     fireEvent.click(button('카카오로 계속하기'));
     await flush();
     expect(screen.getByRole('alert').textContent).toContain('카카오 로그인 화면을 열지 못했어요.');
+    // 오류는 alert 하나로만 읽혀요(polite 영역 안에 두지 않아요)
+    expect(screen.getByRole('alert').closest('[aria-live]')).toBeNull();
     expect(providerButtons().every((item) => !(item as HTMLButtonElement).disabled)).toBe(true);
   });
 
@@ -240,7 +274,8 @@ describe('첫 실행·나중에·예전 링크', () => {
 
   it('모르는 mode는 안내 없이 보통 화면이에요', () => {
     open('/auth?mode=weird');
-    expect(screen.queryByText(/이메일/)).toBeNull();
+    // 예전 링크 안내(이메일 가입·이메일·비밀번호)가 없어요. Apple 도움 줄의 '이메일 가리기'는 늘 있는 문구라 빼고 봐요.
+    expect(screen.queryByText(/이메일 가입|이메일·비밀번호/)).toBeNull();
   });
 });
 

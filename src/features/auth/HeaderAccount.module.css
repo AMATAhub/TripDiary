@@ -13,11 +13,11 @@
   white-space: nowrap;
   transition: filter 120ms var(--ease);
 }
-/* 보이는 높이는 40px, 누르는 영역은 위아래 2px씩 늘려 44px (IconButton과 같은 방식) */
+/* 보이는 높이는 40px, 누르는 영역은 사방 2px씩 늘려 44px (IconButton과 같은 방식). 1023px 이하 40px 원도 44×44가 돼요 */
 .entry::after {
   content: '';
   position: absolute;
-  inset: -2px 0;
+  inset: -2px;
 }
 
 /* 로그인 전: 유리 칩 면 + 잉크 글자 (분홍은 오른쪽 "새 여행 계획"의 몫) */

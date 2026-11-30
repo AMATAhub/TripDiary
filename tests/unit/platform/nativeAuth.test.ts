@@ -104,6 +104,10 @@ describe('isAuthorizeUrl: 앱에 넘길 로그인 주소 확인 (앱도 같은 �
     expect(isAuthorizeUrl(good, base, 'tripdiary://auth')).toBe(true);
   });
 
+  it('PKCE 방식은 대소문자를 가리지 않아요(S256·s256)', () => {
+    expect(isAuthorizeUrl(good.replace('method=s256', 'method=S256'), base, 'tripdiary://auth')).toBe(true);
+  });
+
   it.each([
     ['http', good.replace('https:', 'http:')],
     ['다른 host', good.replace('abc.supabase.co', 'evil.supabase.co')],
@@ -111,6 +115,12 @@ describe('isAuthorizeUrl: 앱에 넘길 로그인 주소 확인 (앱도 같은 �
     ['다른 복귀 주소', good.replace(encodeURIComponent('tripdiary://auth'), encodeURIComponent('https://evil.example'))],
     ['복귀 주소 없음', `${base}/auth/v1/authorize?provider=kakao`],
     ['모르는 제공자', good.replace('provider=kakao', 'provider=github')],
+    ['PKCE 확인 값 없음', good.replace('&code_challenge=x', '')],
+    ['PKCE 확인 값 빈칸', good.replace('code_challenge=x', 'code_challenge=')],
+    ['PKCE 방식 없음', good.replace('&code_challenge_method=s256', '')],
+    ['PKCE 방식 plain', good.replace('method=s256', 'method=plain')],
+    ['PKCE 확인 값 두 번', `${good}&code_challenge=y`],
+    ['PKCE 방식 두 번', `${good}&code_challenge_method=plain`],
     ['주소가 아님', 'not a url'],
   ])('%s이면 거절', (_name, url) => {
     expect(isAuthorizeUrl(url, base, 'tripdiary://auth')).toBe(false);

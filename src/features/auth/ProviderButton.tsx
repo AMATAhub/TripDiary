@@ -4,10 +4,13 @@ import { cx } from '@/ui';
 import { ProviderLogo } from './ProviderMark';
 import styles from './provider.module.css';
 
-/** 버튼 글자 (docs/design/login-external.md 3-2). 카카오 검수에서 표준 문구를 요구하면 "카카오 로그인"으로 바꿔요. */
+/**
+ * 버튼 글자 (docs/design/login-external.md 3-2). 한국어 화면은 제공자 이름을 "구글"로 맞춰요(계정 줄·토스트와 같아요). 로고는 공식 G 그대로예요.
+ * 카카오 검수에서 표준 문구를 요구하면 "카카오 로그인"으로 바꿔요.
+ */
 export const PROVIDER_BUTTON_TEXT: Readonly<Record<AuthProvider, string>> = {
   kakao: '카카오로 계속하기',
-  google: 'Google로 계속하기',
+  google: '구글로 계속하기',
   apple: 'Apple로 계속하기',
 };
 

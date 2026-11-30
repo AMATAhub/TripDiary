@@ -52,7 +52,6 @@
 }
 .tagline {
   font-size: 13px;
-  opacity: 0.92;
 }
 
 /* ── 폼 쪽 ── */
@@ -145,6 +144,10 @@
   }
   .photo {
     min-height: 150px;
+  }
+  /* 150px 띠에서는 문구가 사진의 밝은 부분에 걸려요. 같은 어둠막을 두 번 겹쳐 문구 대비를 4.5:1 위로 올려요 */
+  .photoScrim {
+    background: var(--photo-scrim), var(--photo-scrim);
   }
   .photoCaption {
     padding: 16px 20px;

@@ -166,6 +166,15 @@ describe('signInWithProvider: 앱 (시스템 인증 창)', () => {
     expect(posted).toHaveLength(0);
   });
 
+  it('만든 주소에 PKCE(S256)가 없으면 앱에 넘기지 않아요', async () => {
+    installApp('android', ['auth.openExternal_v1']);
+    const url = authorizeUrl('google').replace('&code_challenge=c&code_challenge_method=s256', '');
+    signInWithOAuth.mockResolvedValue({ data: { provider: 'google', url }, error: null });
+    const result = await signInWithProvider('google');
+    expect(result.ok).toBe(false);
+    expect(posted).toHaveLength(0);
+  });
+
   it('안드로이드 앱에서는 Apple을 부르지 않아요', async () => {
     installApp('android', ['auth.openExternal_v1']);
     const result = await signInWithProvider('apple');

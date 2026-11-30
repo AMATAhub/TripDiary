@@ -20,7 +20,7 @@ import { saveReturnPath } from './loginFlow';
 
 export type { AccountProvider, AuthProvider, AuthState, AuthStatus, AuthUser } from './authState';
 export { AUTH_PROVIDERS, PROVIDER_LABELS, getAuthState, subscribeAuth } from './authState';
-export { clearLoginDeferred, consumeReturnPath, deferLogin, isLoginDeferred, sanitizeReturnPath, saveReturnPath, shouldOfferLogin } from './loginFlow';
+export { consumeReturnPath, deferLogin, isLoginDeferred, sanitizeReturnPath, saveReturnPath, shouldOfferLogin } from './loginFlow';
 
 /**
  * 성공: redirecting이 true면 곧 이 페이지를 떠나요(제공자 화면으로 이동, 또는 앱이 /auth?code= 로 옮김) — 화면은 기다림 상태를 유지해요.

@@ -3,8 +3,9 @@
  * - auth.openExternal_v1: 시스템 인증 창(expo-web-browser openAuthSessionAsync)으로 Supabase 로그인 주소를 열고,
  *   <authRedirect>?code= 로 돌아오면 이 WebView에 https://<앱 host>/auth?code=…&from=app 을 열어요(웹 SDK가 PKCE로 세션 교환).
  * - auth.appleNative_v1 (iOS만): Apple 로그인 창 → idToken을 웹에 돌려줘요(웹이 nonce와 함께 signInWithIdToken).
- * - 앱이 꺼져 있다가 복귀 주소로 열리거나(콜드 스타트), Android가 인증 중 앱 프로세스를 정리한 경우도
- *   Linking.getInitialURL·url 이벤트로 같은 화면을 열어요.
+ * - Android가 인증 중 앱 프로세스를 정리해 복귀 주소로 다시 열린 경우(콜드 스타트)도 Linking.getInitialURL로 같은 화면을 열어요.
+ * - 복귀 주소는 이 앱이 시작한 로그인일 때만 받아요(authBridge.ts shouldAcceptAuthRedirect): 인증 창이 열려 있거나 막 닫혔을 때,
+ *   또는 콜드 스타트면 기기에 남긴 시작 시각(flags.ts authStartedAt)이 10분 안일 때. 다른 앱·웹이 보낸 링크는 무시해요.
  * 한 번에 한 건만 처리해요(두 번째는 busy). code·idToken은 기록하지 않아요.
  */
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -31,8 +32,10 @@ import {
   parseBridgeMessage,
   replyScript,
   sessionOutcome,
+  shouldAcceptAuthRedirect,
   validateAuthorizeUrl,
 } from './authBridge';
+import { readFlags, writeFlags } from './flags';
 
 const platform: AppPlatform | null = Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : null;
 
@@ -75,6 +78,8 @@ export type AuthBridge = {
 
 export function useAuthBridge({ appHost, inject, openAuthPage }: Options): AuthBridge {
   const busy = useRef(false);
+  /** 이 앱이 연 시스템 인증 창이 열려 있는지, 마지막으로 닫힌 시각(ms) */
+  const external = useRef<{ inFlight: boolean; endedAt: number | null }>({ inFlight: false, endedAt: null });
   // 최신 함수를 ref로 들고 있어요(이벤트 구독을 다시 만들지 않게)
   const latest = useRef({ appHost, inject, openAuthPage });
   latest.current = { appHost, inject, openAuthPage };
@@ -98,27 +103,33 @@ export function useAuthBridge({ appHost, inject, openAuthPage }: Options): AuthB
   useEffect(() => {
     if (!authRedirect) return;
     const redirectTo = authRedirect;
-    const handle = (url: string | null) => {
-      if (!url) return;
-      const redirect = parseAuthRedirect(url, redirectTo);
-      if (redirect) finish(url, redirect);
-    };
     let active = true;
     Linking.getInitialURL()
       .then((url) => {
-        if (!active || !url || !parseAuthRedirect(url, redirectTo)) return;
-        handle(url);
-        // 다시 시작해도 같은 code를 또 쓰지 않게 비워요
+        if (!active || !url) return;
+        const redirect = parseAuthRedirect(url, redirectTo);
+        if (!redirect) return;
+        const accepted = shouldAcceptAuthRedirect({ source: 'initial', inFlight: false, startedAt: readFlags().authStartedAt, now: Date.now() });
+        // 받든 안 받든 한 번만 봐요: 시작 기록과 처음 주소를 비워 다시 시작해도 같은 code를 또 쓰지 않게 해요
+        writeFlags({ authStartedAt: undefined });
         try {
           Linking.clearInitialURL();
         } catch {
           /* 비우지 못해도 같은 실행 안에서는 handledRedirects가 막아요 */
         }
+        if (accepted) finish(url, redirect);
       })
       .catch(() => {
         /* 처음 주소를 못 읽으면 넘어가요 */
       });
-    const subscription = Linking.addEventListener('url', (event) => handle(event.url));
+    const subscription = Linking.addEventListener('url', (event) => {
+      const url = event.url;
+      const redirect = url ? parseAuthRedirect(url, redirectTo) : null;
+      if (!redirect) return;
+      const { inFlight, endedAt } = external.current;
+      if (!shouldAcceptAuthRedirect({ source: 'event', inFlight, endedAt, now: Date.now() })) return;
+      finish(url, redirect);
+    });
     return () => {
       active = false;
       subscription.remove();
@@ -131,6 +142,9 @@ export function useAuthBridge({ appHost, inject, openAuthPage }: Options): AuthB
       if (!validateAuthorizeUrl(url, authRedirect, platform)) return reply(failReply(id, 'invalid'));
       if (busy.current) return reply(failReply(id, 'busy'));
       busy.current = true;
+      external.current = { inFlight: true, endedAt: null };
+      // 인증 중 Android가 앱을 정리해도 다시 열릴 때 이 앱이 시작한 로그인인지 알 수 있게 시작 시각을 남겨요
+      writeFlags({ authStartedAt: Date.now() });
       let result: unknown;
       try {
         result = await WebBrowser.openAuthSessionAsync(url, authRedirect);
@@ -138,6 +152,8 @@ export function useAuthBridge({ appHost, inject, openAuthPage }: Options): AuthB
         result = null;
       } finally {
         busy.current = false;
+        external.current = { inFlight: false, endedAt: Date.now() };
+        writeFlags({ authStartedAt: undefined });
       }
       const outcome = sessionOutcome(id, result, authRedirect);
       reply(outcome.reply);

@@ -81,7 +81,7 @@ test.describe('로그인 화면 /auth', () => {
     await mockCloud(context);
     await page.goto('/auth');
     const group = page.getByRole('group', { name: '로그인 방법' });
-    await expect(group.getByRole('button')).toHaveText(['카카오로 계속하기', 'Google로 계속하기', 'Apple로 계속하기']);
+    await expect(group.getByRole('button')).toHaveText(['카카오로 계속하기', '구글로 계속하기', 'Apple로 계속하기']);
     await expect(page.getByLabel('이메일')).toHaveCount(0);
     await expect(page.getByRole('button', { name: '나중에 할게요' })).toBeVisible();
     await expect(page.getByText('로그인하면 이용약관과 개인정보 처리방침에 동의하게 돼요.')).toBeVisible();
@@ -107,8 +107,8 @@ test.describe('로그인 화면 /auth', () => {
     await fakeApp(page, 'ios');
     await page.goto('/auth');
     const buttons = page.getByRole('group', { name: '로그인 방법' }).getByRole('button');
-    await expect(buttons).toHaveText(['카카오로 계속하기', 'Google로 계속하기', 'Apple로 계속하기']);
-    await page.getByRole('button', { name: 'Google로 계속하기' }).click();
+    await expect(buttons).toHaveText(['카카오로 계속하기', '구글로 계속하기', 'Apple로 계속하기']);
+    await page.getByRole('button', { name: '구글로 계속하기' }).click();
     await expect(page.locator('#auth-message')).toContainText('구글 로그인 화면을 여는 중이에요');
     await expect(page.getByRole('button', { name: '카카오로 계속하기' })).toBeDisabled();
 
@@ -127,8 +127,8 @@ test.describe('로그인 화면 /auth', () => {
     await page.evaluate((id) => (window as unknown as { TripDiaryBridge: { receive: (value: unknown) => void } }).TripDiaryBridge.receive({ type: 'auth.result_v1', id, ok: false, reason: 'cancel' }), message?.id);
     await expect(page.locator('#auth-message')).toHaveText(CANCEL_TEXT);
     await expect(page.getByRole('alert')).toHaveCount(0); // 취소는 오류 색 없이 안내로만
-    for (const name of ['카카오로 계속하기', 'Google로 계속하기', 'Apple로 계속하기']) await expect(page.getByRole('button', { name })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Google로 계속하기' })).toBeFocused();
+    for (const name of ['카카오로 계속하기', '구글로 계속하기', 'Apple로 계속하기']) await expect(page.getByRole('button', { name })).toBeEnabled();
+    await expect(page.getByRole('button', { name: '구글로 계속하기' })).toBeFocused();
     expect(await posted(page)).toHaveLength(1);
     expect(cloud.find('/auth/v1/authorize')).toHaveLength(0);
   });
@@ -137,7 +137,7 @@ test.describe('로그인 화면 /auth', () => {
     await mockCloud(context);
     await fakeApp(page, 'android');
     await page.goto('/auth');
-    await expect(page.getByRole('group', { name: '로그인 방법' }).getByRole('button')).toHaveText(['카카오로 계속하기', 'Google로 계속하기']);
+    await expect(page.getByRole('group', { name: '로그인 방법' }).getByRole('button')).toHaveText(['카카오로 계속하기', '구글로 계속하기']);
     await expect(page.getByRole('button', { name: /Apple/ })).toHaveCount(0);
   });
 
@@ -151,7 +151,7 @@ test.describe('로그인 화면 /auth', () => {
       await page.getByRole('banner').getByRole('link', { name: '로그인', exact: true }).click();
     }
     await expect(page).toHaveURL(/\/auth$/);
-    await page.getByRole('button', { name: 'Google로 계속하기' }).click();
+    await page.getByRole('button', { name: '구글로 계속하기' }).click();
     await expect(page).toHaveURL(isMobile() ? /\/profile$/ : /\/stats$/); // 로그인을 시작한 화면으로 돌아와요
     await expect(page.getByText('구글로 로그인했어요.')).toBeVisible();
     expect(cloud.oauthProvider).toBe('google');
@@ -236,9 +236,6 @@ test.describe('계정 입구', () => {
 test.describe('로그인 화면 접근성·대비', () => {
   for (const scheme of ['light', 'dark'] as const) {
     test(`/auth ${scheme}: axe 심각·치명 0건, 글자 대비 미달 0건`, async ({ page, context }) => {
-      // 알려진 결함(낮음, 로그인 개편 전부터): 휴대폭(390px) 라이트에서 사진 띠의 한 줄 문구 "계획은 가볍게, 추억은 오래."(.tagline, opacity 0.92)가 사진 위에서 4.02:1이라 4.5:1에 못 미쳐요.
-      // 재현: 클라우드 빌드 390px, 라이트 → /auth. 고치면 이 test.fail이 알려 줘요(이 줄을 지워요). 고침: 문구 opacity를 1로, 또는 --photo-scrim을 더 짙게.
-      test.fail(scheme === 'light' && isMobile(), '휴대폭 라이트 /auth 사진 띠 문구 대비 4.02:1');
       await mockCloud(context);
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await page.goto('/auth');

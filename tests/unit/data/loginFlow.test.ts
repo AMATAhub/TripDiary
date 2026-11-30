@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   LOGIN_LATER_KEY,
   LOGIN_RETURN_KEY,
-  clearLoginDeferred,
   consumeReturnPath,
   deferLogin,
   isLoginDeferred,
@@ -54,8 +53,25 @@ describe('sanitizeReturnPath: 같은 사이트의 경로만', () => {
     ['로그인 화면 자신', '/auth'],
     ['로그인 화면 + 쿼리', '/auth?welcome=1'],
     ['로그인 화면 하위', '/auth/callback'],
+    // 정리하면 '//evil.com'이 되는 경로 (점 구간·인코딩한 점·상위 폴더)
+    ['점 구간 뒤 //', '/.//evil.com'],
+    ['인코딩한 점 뒤 //', '/%2e//evil.com'],
+    ['인코딩한 대문자 점 뒤 //', '/%2E//evil.com'],
+    ['상위 폴더 뒤 //', '/a/..//evil.com'],
+    ['역슬래시 하나', '/\\evil'],
+    ['역슬래시 둘', '/\\\\evil'],
+    ['// 그대로', '//evil'],
   ])('%s이면 null', (_name, raw) => {
     expect(sanitizeReturnPath(raw)).toBeNull();
+  });
+
+  it('정리한 결과는 늘 한 개의 /로 시작하는 같은 사이트 경로예요', () => {
+    for (const raw of ['/./plan', '/%2e/plan', '/a/b/../../stats', '/./', '/x/%2e%2e/diary?trip=t1']) {
+      const clean = sanitizeReturnPath(raw);
+      expect(clean).not.toBeNull();
+      expect(clean?.startsWith('/')).toBe(true);
+      expect(clean?.startsWith('//')).toBe(false);
+    }
   });
 });
 
@@ -111,8 +127,6 @@ describe('첫 실행 로그인 "나중에" 표시', () => {
     deferLogin();
     expect(isLoginDeferred()).toBe(true);
     expect(localStorage.getItem(LOGIN_LATER_KEY)).toBe('1');
-    clearLoginDeferred();
-    expect(isLoginDeferred()).toBe(false);
   });
 
   it('키는 기존 규칙(ttotteona:)을 따르고 SDK 세션 키(ttotteona:auth)와 겹치지 않아요', () => {

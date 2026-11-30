@@ -2,7 +2,7 @@
  * /auth — 외부 계정(카카오·구글·Apple) 로그인 화면이자 첫 실행 로그인 화면(?welcome=1).
  * docs/design/login-external.md 3·4장. 이메일·비밀번호 로그인은 없어요(2026-11-30 소유자 결정).
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { House, LogOut } from 'lucide-react';
 import { availableProviders, consumeReturnPath, deferLogin, signInWithProvider, signOut, useAuth } from '@/data/supabase/auth';
@@ -34,6 +34,32 @@ function useOnline(): boolean {
   return useSyncExternalStore(subscribeOnline, onlineSnapshot, () => true);
 }
 
+/** 화면을 그린 뒤에도 앱 정보를 다시 보는 때(ms). 안드로이드 앱은 window.TripDiaryApp을 늦게(injectedJavaScript) 넣을 수 있어요. */
+const PROVIDER_RECHECK_MS = [0, 250, 1000, 3000];
+
+function subscribeProviders(listener: () => void): () => void {
+  const timers = PROVIDER_RECHECK_MS.map((ms) => setTimeout(listener, ms));
+  window.addEventListener('pageshow', listener);
+  window.addEventListener('focus', listener);
+  document.addEventListener('visibilitychange', listener);
+  return () => {
+    for (const timer of timers) clearTimeout(timer);
+    window.removeEventListener('pageshow', listener);
+    window.removeEventListener('focus', listener);
+    document.removeEventListener('visibilitychange', listener);
+  };
+}
+const providersSnapshot = () => availableProviders().join(',');
+
+/**
+ * 이 기기에서 보여 줄 로그인 방법. 처음 한 번만 정하지 않고 앱 정보가 늦게 들어와도 다시 맞춰요
+ * (안드로이드 앱에서 Apple 버튼이 남지 않게). 어떤 경로로 로그인할지는 누를 때 다시 정해요(signInWithProvider).
+ */
+function useProviders(): AuthProvider[] {
+  const key = useSyncExternalStore(subscribeProviders, providersSnapshot, providersSnapshot);
+  return useMemo(() => (key ? (key.split(',') as AuthProvider[]) : []), [key]);
+}
+
 type Message = { tone: 'info' | 'warn' | 'error'; text: string };
 
 export default function AuthPage() {
@@ -47,7 +73,7 @@ export default function AuthPage() {
   const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
   const welcome = search.get('welcome') === '1';
   const legacy = legacyNotice(search, hash);
-  const [providers] = useState(availableProviders);
+  const providers = useProviders();
   // 제공자 화면(또는 앱의 인증 창)에서 돌아온 주소(/auth?code=…)로 열렸는지. 주소에서 code가 지워져도 처음 값을 기억해요.
   const [returning] = useState(() => search.has('code'));
   const [pending, setPending] = useState<AuthProvider | null>(null);
@@ -108,6 +134,8 @@ export default function AuthPage() {
     if (!configured || lock.current) return;
     lock.current = true;
     started.current = true;
+    // 앱이 꺼졌다가 홈(/)으로 다시 열려도 첫 실행 로그인 화면이 저장한 돌아갈 경로를 덮어쓰지 않게, 로그인을 시작하면 본 것으로 쳐요.
+    deferLogin();
     setPending(chosen);
     setMessage({ tone: 'info', text: openingMessage(chosen) });
     const result = await signInWithProvider(chosen);
@@ -217,8 +245,10 @@ export default function AuthPage() {
                 ))}
               </div>
 
-              <div className={styles.message} id="auth-message" aria-live="polite">
-                {statusLine ? <Note tone={statusLine.tone}>{statusLine.text}</Note> : null}
+              {/* 안내·경고는 polite 영역이 읽고, 오류는 Note 자신(role=alert)이 읽어요. 오류를 polite 영역 안에 두면 두 번 읽혀요. */}
+              <div className={styles.message} id="auth-message">
+                <div aria-live="polite">{statusLine && statusLine.tone !== 'error' ? <Note tone={statusLine.tone}>{statusLine.text}</Note> : null}</div>
+                {statusLine?.tone === 'error' ? <Note tone="error">{statusLine.text}</Note> : null}
               </div>
 
               <div className={styles.later}>
@@ -226,6 +256,7 @@ export default function AuthPage() {
                   {AUTH_COPY.later}
                 </Button>
                 <p className={styles.help}>{AUTH_COPY.help}</p>
+                {providers.includes('apple') ? <p className={styles.help}>{AUTH_COPY.appleRelay}</p> : null}
                 <p className={styles.terms}>
                   로그인하면 <Link to="/terms">이용약관</Link>과 <Link to="/privacy">개인정보 처리방침</Link>에 동의하게 돼요.
                 </p>

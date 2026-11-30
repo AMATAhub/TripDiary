@@ -20,6 +20,13 @@ export const OPEN_EXTERNAL = 'auth.openExternal_v1';
 export const APPLE_NATIVE = 'auth.appleNative_v1';
 export const AUTH_RESULT = 'auth.result_v1';
 
+/**
+ * 로그인 주소를 받을 Supabase 프로젝트 host (ref qseagikryciqrebujcfw, 서울). 공개 값이에요(docs/setup/login-providers.md).
+ * 운영 앱·테스트 앱 모두 이 프로젝트를 써요. 프로젝트를 옮기면 여기와 웹 VITE_SUPABASE_URL을 함께 바꿔요.
+ * (이 파일은 다른 앱 파일을 불러오지 않아서 설정 값을 여기에 둬요.)
+ */
+export const SUPABASE_PROJECT_HOST = 'qseagikryciqrebujcfw.supabase.co';
+
 /** 운영 앱·테스트 앱의 scheme과 로그인 복귀 주소 (웹 NATIVE_AUTH_REDIRECTS와 같아요) */
 export const PROD_SCHEME = 'tripdiary';
 export const TEST_SCHEME = 'tripdiary-test';
@@ -35,8 +42,8 @@ const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const HASHED_NONCE_RE = /^[0-9a-f]{64}$/;
 /** 출력 가능한 ASCII만(공백·제어 문자·유니코드 없음) */
 const PRINTABLE_ASCII = /^[\x21-\x7e]+$/;
-/** https://<프로젝트>.supabase.co/auth/v1/authorize?… (사용자 정보·포트·조각 없음) */
-const AUTHORIZE_RE = /^https:\/\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.supabase\.co\/auth\/v1\/authorize\?([^#]*)$/i;
+/** https://<host>/auth/v1/authorize?… (조각 없음). host는 SUPABASE_PROJECT_HOST와 같아야 해요(사용자 정보·포트가 붙으면 달라져 거절돼요). */
+const AUTHORIZE_RE = /^https:\/\/([^/?#\\]+)\/auth\/v1\/authorize\?([^#]*)$/;
 /** Supabase PKCE code는 UUID지만 모양이 바뀌어도 받게 URL에 안전한 글자만 봐요 */
 const CODE_RE = /^[A-Za-z0-9._~-]{1,512}$/;
 const ERROR_RE = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -125,8 +132,10 @@ export function replyScript(reply: AuthReply, appHost: string): string {
 }
 
 /**
- * 메시지를 보낸 화면이 앱 host의 https 화면인지. onMessage의 nativeEvent.url을 줘요
- * (iOS는 메인 프레임 주소, Android는 보낸 프레임의 origin이에요).
+ * 메시지를 보낸 화면이 앱 host의 https 화면인지. onMessage의 nativeEvent.url을 줘요.
+ * iOS는 보낸 프레임의 주소(WKScriptMessage.frameInfo.request.URL)예요. Android는 보낸 프레임의 origin
+ * (WebMessageListener의 sourceOrigin)이고, 그 기능이 없는 옛 WebView에서는 메인 프레임 주소(getUrl)예요.
+ * 어느 쪽이든 앱 host가 아니면 받지 않아요.
  */
 export function isAppPageUrl(url: unknown, appHost: string): boolean {
   if (typeof url !== 'string' || url.length > MAX_URL_CHARS) return false;
@@ -213,20 +222,25 @@ function isOwnRedirect(value: string, authRedirect: string): boolean {
 
 /**
  * 시스템 인증 창으로 열어도 되는 로그인 주소인지 (웹 isAuthorizeUrl과 같은 규칙).
- * - https://<프로젝트>.supabase.co/auth/v1/authorize (앱은 프로젝트 주소를 모르니 *.supabase.co 한 단계만 받아요)
+ * - https://<SUPABASE_PROJECT_HOST>/auth/v1/authorize (우리 프로젝트만. 다른 *.supabase.co는 거절)
  * - provider: kakao·google·apple (안드로이드는 apple 거절)
  * - redirect_to: 이 빌드의 authRedirect
+ * - PKCE: code_challenge가 있고 code_challenge_method가 s256(대소문자 무관). 확인 값은 로그인을 시작한 WebView에만 있어요.
  * 맞으면 제공자, 아니면 null.
  */
 export function validateAuthorizeUrl(raw: unknown, authRedirect: string, platform: AppPlatform): AuthProvider | null {
   if (typeof raw !== 'string' || raw.length > MAX_URL_CHARS || !PRINTABLE_ASCII.test(raw)) return null;
   const match = AUTHORIZE_RE.exec(raw);
-  if (!match) return null;
+  if (!match || match[1].toLowerCase() !== SUPABASE_PROJECT_HOST) return null;
   const params = parseQuery(match[2]);
   if (!params) return null;
   const provider = single(params, 'provider');
   const redirectTo = single(params, 'redirect_to');
   if (provider === null || provider === 'duplicate' || redirectTo === null || redirectTo === 'duplicate') return null;
+  const challenge = single(params, 'code_challenge');
+  const method = single(params, 'code_challenge_method');
+  if (challenge === null || challenge === 'duplicate' || challenge === '' || method === null || method === 'duplicate') return null;
+  if (method.toLowerCase() !== 's256') return null;
   if (!(PROVIDERS as readonly string[]).includes(provider)) return null;
   if (provider === 'apple' && platform !== 'ios') return null;
   if (!isOwnRedirect(redirectTo, authRedirect)) return null;
@@ -272,6 +286,47 @@ export function parseAuthRedirect(raw: unknown, authRedirect: string): AuthRedir
   const code = single(query, 'code');
   if (code === null || code === 'duplicate' || !CODE_RE.test(code)) return null;
   return { kind: 'code', code };
+}
+
+/** 로그인 시작 기록을 믿는 시간. 시스템 인증 창 대기(웹 EXTERNAL_TIMEOUT_MS)와 같은 10분이에요. */
+export const AUTH_FLIGHT_TTL_MS = 10 * 60 * 1000;
+/**
+ * 인증 창이 닫힌 뒤에도 복귀 주소 이벤트를 받는 짧은 시간. Android는 앱으로 돌아오는 순간 인증 창 결과를
+ * 'dismiss'로 먼저 주고 복귀 주소 이벤트가 조금 늦게 올 수 있어요.
+ */
+export const AUTH_LATE_EVENT_MS = 30 * 1000;
+/** 기록 뒤 기기 시계가 조금 뒤로 가는 것(시각 맞추기)은 봐줘요 */
+const FLIGHT_CLOCK_SKEW_MS = 60 * 1000;
+
+function within(since: number | null | undefined, now: number, limit: number): boolean {
+  if (typeof since !== 'number' || !Number.isFinite(since) || !Number.isFinite(now)) return false;
+  const age = now - since;
+  return age >= -FLIGHT_CLOCK_SKEW_MS && age <= limit;
+}
+
+export type AuthRedirectGate = {
+  /** session: 이 앱이 연 인증 창이 돌려준 주소 · event: 실행 중 들어온 주소 · initial: 앱을 처음 연 주소(콜드 스타트) */
+  source: 'session' | 'event' | 'initial';
+  /** 이 앱이 연 시스템 인증 창이 지금 열려 있는지 */
+  inFlight: boolean;
+  /** 이 실행에서 인증 창이 마지막으로 닫힌 시각(ms) */
+  endedAt?: number | null;
+  /** 기기에 남긴 로그인 시작 시각(ms, 앱을 다시 켜도 남아요) */
+  startedAt?: number | null;
+  now: number;
+};
+
+/**
+ * 복귀 주소(<authRedirect>?code=… / ?error=…)를 받을지.
+ * - session: 받아요
+ * - event: 인증 창이 열려 있을 때, 또는 닫힌 지 30초 안일 때만
+ * - initial: 앱이 이 주소로 처음 열림(인증 중 Android가 앱을 정리한 경우) → 기기에 남긴 시작 시각이 10분 안일 때만
+ * 그 밖에는(다른 앱·웹이 보낸 링크) 무시해요. 남이 만든 code를 이 WebView에 넣어 남의 계정으로 로그인시키는 일을 막아요.
+ */
+export function shouldAcceptAuthRedirect(input: AuthRedirectGate): boolean {
+  if (input.source === 'session') return true;
+  if (input.source === 'event') return input.inFlight || within(input.endedAt, input.now, AUTH_LATE_EVENT_MS);
+  return within(input.startedAt, input.now, AUTH_FLIGHT_TTL_MS);
 }
 
 /** WebView에 열 로그인 마무리 화면: https://<앱 host>/auth?code=…&from=app (오류면 error·error_code만) */

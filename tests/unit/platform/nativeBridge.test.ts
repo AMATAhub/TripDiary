@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getNativeApp,
   hasCapability,
-  isNativeApp,
   parseNativeAppInfo,
   receiveBridgeMessage,
   resetBridgeForTests,
@@ -91,7 +90,6 @@ describe('parseNativeAppInfo: 앱 정보 모양 검사', () => {
 describe('getNativeApp · hasCapability', () => {
   it('브라우저(앱 정보 없음)에서는 null이고 기능도 없어요', () => {
     expect(getNativeApp()).toBeNull();
-    expect(isNativeApp()).toBe(false);
     expect(hasCapability('auth.openExternal_v1')).toBe(false);
   });
 
@@ -102,7 +100,6 @@ describe('getNativeApp · hasCapability', () => {
     expect(getNativeApp()).toBeNull();
     installApp();
     expect(getNativeApp()?.platform).toBe('ios');
-    expect(isNativeApp()).toBe(true);
   });
 
   it('앱이 알려 준 기능만 있다고 답해요', () => {

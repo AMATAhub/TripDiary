@@ -93,10 +93,6 @@ export function getNativeApp(): NativeAppInfo | null {
   return info;
 }
 
-export function isNativeApp(): boolean {
-  return getNativeApp() !== null;
-}
-
 /** 앱이 이 기능(메시지 이름)을 지원한다고 알려 줬는지 */
 export function hasCapability(name: string): boolean {
   return getNativeApp()?.capabilities.includes(name) ?? false;

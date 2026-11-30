@@ -1,6 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
+import { LOGIN_RETURN_KEY } from '@/data/supabase/loginFlow';
 import { featureForPath } from '@/app/routeTable';
 import LegalPage from '@/features/legal';
 
@@ -12,7 +13,10 @@ const open = (path: string) =>
   );
 const hrefOf = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 describe('계정 삭제 안내 (/account-deletion)', () => {
   it('주소가 약관·방침 화면 코드로 이어져요', () => {
@@ -33,6 +37,12 @@ describe('계정 삭제 안내 (/account-deletion)', () => {
     // 외부 계정만 써서(2026-11-30) 비밀번호 재설정 링크가 없어요
     expect(screen.queryByRole('link', { name: '비밀번호 재설정' })).toBeNull();
     expect(screen.getByText(/처음 가입한 방법\(카카오·구글·Apple 중 하나\)으로 로그인해요/)).toBeTruthy();
+  });
+
+  it('로그인 버튼은 이 안내로 돌아올 경로를 기억해요', () => {
+    open('/account-deletion');
+    fireEvent.click(screen.getByRole('link', { name: '로그인' }));
+    expect(JSON.parse(localStorage.getItem(LOGIN_RETURN_KEY) ?? '{}').path).toBe('/account-deletion');
   });
 
   it('개인정보 처리방침에서 삭제 안내로 갈 수 있어요', () => {
