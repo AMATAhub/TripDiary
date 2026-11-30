@@ -61,10 +61,12 @@ export function isCloudConfigured(): boolean {
   return getCloudConfig() !== null;
 }
 
-/** 인증 메일 링크가 돌아올 주소. Supabase 대시보드의 Redirect URLs에 `<origin>/auth`를 등록해요. */
-export function authRedirectUrl(mode?: 'update'): string {
-  const base = `${window.location.origin}/auth`;
-  return mode ? `${base}?mode=${mode}` : base;
+/**
+ * 브라우저에서 외부 계정 로그인 뒤 돌아올 주소. Supabase 대시보드의 Redirect URLs에 `<origin>/auth`를 등록해요.
+ * 앱은 이 주소 대신 앱이 알려 준 `tripdiary://auth`를 써요(src/platform/native/bridge.ts).
+ */
+export function authRedirectUrl(): string {
+  return `${window.location.origin}/auth`;
 }
 
 /** 테스트 전용: 환경값 캐시를 비워요. */

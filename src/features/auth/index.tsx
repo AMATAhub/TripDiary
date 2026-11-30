@@ -1,51 +1,13 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { ArrowRight, House, KeyRound, LogIn, LogOut, Mail, UserPlus } from 'lucide-react';
-import {
-  type AuthResult,
-  requestPasswordReset,
-  signIn,
-  signInWithGoogle,
-  signOut,
-  signUp,
-  updatePassword,
-  useAuth,
-  validateEmail,
-  validatePassword,
-} from '@/data/supabase/auth';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, House, LogOut, Mail } from 'lucide-react';
+import { signInWithProvider, signOut, useAuth } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
-import { Button, Card, Cover, LinkButton, Note, PillTabs, type TabItem, TextField, isImeComposing, useToast } from '@/ui';
+import { Button, Card, Cover, LinkButton, Note, useToast } from '@/ui';
 import { Logo } from '@/ui/Logo';
 import styles from './auth.module.css';
 
-type Mode = 'login' | 'signup' | 'reset' | 'update';
-type TabMode = Exclude<Mode, 'update'>;
-
-const TABS: readonly TabItem<TabMode>[] = [
-  { value: 'login', label: '로그인', icon: LogIn },
-  { value: 'signup', label: '회원가입', icon: UserPlus },
-  { value: 'reset', label: '비밀번호 재설정', icon: KeyRound },
-];
-
-const TITLES: Record<Mode, { title: string; sub: string }> = {
-  login: { title: '다시 만나 반가워요', sub: '로그인하면 다른 기기와 기록을 이어 쓸 수 있어요.' },
-  signup: { title: '첫 여행을 함께해요', sub: '가입해도 기록은 먼저 이 기기에 저장돼요.' },
-  reset: { title: '비밀번호를 잊으셨나요?', sub: '가입한 이메일로 재설정 링크를 보내 드려요.' },
-  update: { title: '새 비밀번호 설정', sub: '앞으로 쓸 비밀번호를 정해 주세요.' },
-};
-
-const SUBMIT_LABEL: Record<Mode, string> = {
-  login: '로그인',
-  signup: '회원가입',
-  reset: '재설정 메일 보내기',
-  update: '비밀번호 바꾸기',
-};
-
-interface FieldErrors {
-  email?: string;
-  password?: string;
-  confirm?: string;
-}
+// 이메일·비밀번호 로그인을 없앴어요(2026-11-30). 이 화면은 로그인 개편 UI 단계에서 카카오·구글·Apple 화면으로 다시 만들어요.
+const HEADING = { title: '다시 만나 반가워요', sub: '로그인하면 다른 기기와 기록을 이어 쓸 수 있어요.' };
 
 /** 구글 로그인 버튼의 "G" 표시 (구글 안내의 네 가지 색) */
 function GoogleMark() {
@@ -59,24 +21,10 @@ function GoogleMark() {
   );
 }
 
-function parseMode(value: string | null): Mode {
-  return value === 'signup' || value === 'reset' || value === 'update' ? value : 'login';
-}
-
 export default function AuthPage() {
   const configured = isCloudConfigured();
   const auth = useAuth();
   const toast = useToast();
-  const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const requested = parseMode(params.get('mode'));
-  // 새 비밀번호 화면은 재설정 링크로 들어왔거나 로그인한 상태에서만 열려요
-  const mode: Mode = auth.recovery ? 'update' : requested === 'update' && auth.status !== 'signed-in' && auth.status !== 'loading' ? 'reset' : requested;
-
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -85,85 +33,18 @@ export default function AuthPage() {
     if (auth.linkError) setMessage({ tone: 'error', text: auth.linkError });
   }, [auth.linkError]);
 
-  const changeMode = (next: TabMode) => {
-    setErrors({});
-    setMessage(null);
-    setPassword('');
-    setConfirm('');
-    const nextParams = new URLSearchParams(params);
-    if (next === 'login') nextParams.delete('mode');
-    else nextParams.set('mode', next);
-    setParams(nextParams, { replace: true });
-  };
-
-  const validate = (): FieldErrors => {
-    const next: FieldErrors = {};
-    if (mode !== 'update') {
-      const emailError = validateEmail(email);
-      if (emailError) next.email = emailError;
-    }
-    if (mode !== 'reset') {
-      const passwordError = mode === 'login' ? (password ? null : '비밀번호를 입력해 주세요.') : validatePassword(password);
-      if (passwordError) next.password = passwordError;
-    }
-    if ((mode === 'signup' || mode === 'update') && !next.password && confirm !== password) {
-      next.confirm = '두 비밀번호가 달라요. 한 번 더 확인해 주세요.';
-    }
-    return next;
-  };
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!configured || lock.current) return; // 연타·중복 제출 방지
-    const found = validate();
-    setErrors(found);
-    if (Object.keys(found).length > 0) {
-      const first = found.email ? 'auth-email' : found.password ? 'auth-password' : 'auth-confirm';
-      document.getElementById(first)?.focus();
-      return;
-    }
-    lock.current = true;
-    setBusy(true);
-    setMessage(null);
-    let result: AuthResult;
-    try {
-      if (mode === 'login') result = await signIn(email, password);
-      else if (mode === 'signup') result = await signUp(email, password);
-      else if (mode === 'reset') result = await requestPasswordReset(email);
-      else result = await updatePassword(password);
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-    if (!result.ok) {
-      setMessage({ tone: 'error', text: result.error });
-      return;
-    }
-    setPassword('');
-    setConfirm('');
-    if (mode === 'login') {
-      toast.show({ message: result.message });
-      navigate('/', { replace: true });
-    } else if (mode === 'update') {
-      toast.show({ message: result.message });
-      navigate('/settings?tab=security', { replace: true });
-    } else {
-      setMessage({ tone: 'info', text: result.message });
-    }
-  };
-
   // 구글 화면으로 넘어가면 이 페이지를 떠나요. 실패했을 때만 여기서 알려 줘요.
   const onGoogle = async () => {
     if (!configured || lock.current) return;
     lock.current = true;
     setBusy(true);
     setMessage(null);
-    const result = await signInWithGoogle();
-    if (!result.ok) {
+    const result = await signInWithProvider('google');
+    if (!result.ok || !result.redirecting) {
       lock.current = false;
       setBusy(false);
-      setMessage({ tone: 'error', text: result.error });
     }
+    if (!result.ok) setMessage({ tone: result.cancelled ? 'info' : 'error', text: result.error });
   };
 
   const onSignOut = async () => {
@@ -177,13 +58,8 @@ export default function AuthPage() {
     else toast.error(result.error);
   };
 
-  // 조합 중(한글 입력)의 Enter로 폼이 제출되지 않게 막아요
-  const guardIme = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (event.key === 'Enter' && isImeComposing(event)) event.preventDefault();
-  };
-
-  const heading = TITLES[mode];
-  const signedIn = auth.status === 'signed-in' && !auth.recovery;
+  const heading = HEADING;
+  const signedIn = auth.status === 'signed-in';
   const formDisabled = !configured || busy || auth.status === 'loading';
 
   return (
@@ -231,72 +107,8 @@ export default function AuthPage() {
             </div>
           ) : (
             <>
-              {mode !== 'update' ? <PillTabs items={TABS} value={mode} onChange={changeMode} label="로그인 방법" className={styles.tabs} /> : null}
-
-              <form onSubmit={submit} onKeyDown={guardIme} noValidate aria-busy={busy} aria-describedby={message ? 'auth-message' : undefined}>
-                <fieldset className={styles.form} disabled={formDisabled}>
-                  <legend className="sr-only">{SUBMIT_LABEL[mode]}</legend>
-                  {mode !== 'update' ? (
-                    <TextField
-                      id="auth-email"
-                      label="이메일"
-                      type="email"
-                      inputMode="email"
-                      autoComplete="email"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      maxLength={254}
-                      value={email}
-                      onChange={(value) => {
-                        setEmail(value);
-                        if (errors.email) setErrors({ ...errors, email: undefined });
-                      }}
-                      error={errors.email}
-                      placeholder="name@example.com"
-                    />
-                  ) : null}
-                  {mode !== 'reset' ? (
-                    <TextField
-                      id="auth-password"
-                      label={mode === 'update' ? '새 비밀번호' : '비밀번호'}
-                      type="password"
-                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                      maxLength={128}
-                      value={password}
-                      onChange={(value) => {
-                        setPassword(value);
-                        if (errors.password) setErrors({ ...errors, password: undefined });
-                      }}
-                      error={errors.password}
-                      hint={mode === 'login' ? undefined : '8자 이상으로 정해 주세요.'}
-                    />
-                  ) : null}
-                  {mode === 'signup' || mode === 'update' ? (
-                    <TextField
-                      id="auth-confirm"
-                      label="비밀번호 확인"
-                      type="password"
-                      autoComplete="new-password"
-                      maxLength={128}
-                      value={confirm}
-                      onChange={(value) => {
-                        setConfirm(value);
-                        if (errors.confirm) setErrors({ ...errors, confirm: undefined });
-                      }}
-                      error={errors.confirm}
-                    />
-                  ) : null}
-                  <Button type="submit" variant="primary" block icon={mode === 'reset' ? Mail : mode === 'signup' ? UserPlus : mode === 'update' ? KeyRound : LogIn}>
-                    {busy ? '처리하는 중…' : SUBMIT_LABEL[mode]}
-                  </Button>
-                </fieldset>
-              </form>
-
-              {configured && (mode === 'login' || mode === 'signup') ? (
+              {configured ? (
                 <div className={styles.social}>
-                  <p className={styles.divider}>
-                    <span>또는</span>
-                  </p>
                   <Button variant="ghost" block onClick={onGoogle} disabled={formDisabled}>
                     <GoogleMark />
                     Google로 계속하기
