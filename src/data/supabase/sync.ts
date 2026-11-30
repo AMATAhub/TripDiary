@@ -21,11 +21,13 @@
  *   기기 기록은 이 기기에서 처음 동기화한 계정에 "연결"돼요(meta `cloud:device-owner`).
  *   다른 계정으로 로그인하면 동기화를 멈추고(issue = 'account-switch') 사용자에게 물어요.
  *     - resolveAccountSwitch('merge')       : 이 기기의 기록을 새 계정에도 올리고, 새 계정 기록을 받아 합쳐요.
+ *                                             이전 계정이 멤버로 참여한 여행은 빼 둬요(cloud:held:<계정>, 기기에는 그대로).
  *     - resolveAccountSwitch('local-only')  : 클라우드 동기화를 끄고 아무것도 옮기지 않아요.
  *   어느 경우에도 이전 계정의 기기 기록을 지우지 않고, 묻지 않고 새 계정에 올리지도 않아요.
  *   로그아웃해도 기기 기록은 그대로 남아요(지우려면 설정의 "빈 여행장으로 시작").
  */
 import { useSyncExternalStore } from 'react';
+import { detachedCopyName } from '@/domain/collab';
 import { keepSchedulePlaces, mergeTrips, topWithoutCollections } from '@/domain/merge';
 import type { MergeConflict, TripScalarFields } from '@/domain/merge';
 import { type TombstoneKind, applyTombstones, isBuried, isEmptyTombstones, mergeTombstones } from '@/domain/tombstones';
@@ -67,6 +69,13 @@ export interface SyncConflict {
   remote: unknown;
   /** 자동으로 먼저 적용해 둔 쪽 */
   chosen: 'local' | 'remote';
+  /**
+   * 서버 쪽 값을 마지막으로 고친 사람(user id, 소문자) — 화면의 "{닉네임}의 값".
+   * 항목은 그 항목의 updatedBy, 여행 삭제(deleted)는 서버 행의 updated_by예요.
+   * 여행 정보(kind=trip)와 서버 쪽에서 지운 항목은 누가 했는지 정확히 몰라 비워 둬요(화면은 "멤버의 값").
+   * 내 id면 내 다른 기기예요.
+   */
+  remoteBy?: string;
 }
 
 export type Decision =
@@ -103,6 +112,12 @@ type TopFields = TripScalarFields;
 
 /** 목록(경비·준비물 포함)·삭제 표식·rev·updatedAt을 뺀 여행 필드 */
 const topOf = topWithoutCollections;
+
+/** 항목·행의 updatedBy (없거나 이상하면 undefined) */
+function actorOf(value: unknown): string | undefined {
+  const by = typeof value === 'object' && value !== null ? (value as { updatedBy?: unknown }).updatedBy : undefined;
+  return typeof by === 'string' && by.length > 0 && by.length <= 80 ? by.toLowerCase() : undefined;
+}
 
 function conflictKey(tripId: string, kind: SyncConflictKind, id: string): string {
   return `${tripId}:${kind}:${id}`;
@@ -147,6 +162,7 @@ function threeWay<T extends { updatedAt?: string }>(
       // (표식이 없는 옛 기록은 고친 쪽을 남겨요 — 기록을 조용히 잃지 않아요.) 어느 쪽이든 충돌로 알려 고를 수 있어요.
       const existing = l ?? r;
       pick = l && r ? (M.get(key) ?? ((l.updatedAt ?? '') >= (r.updatedAt ?? '') ? l : r)) : existing && isBuried(existing, marks[key]) ? undefined : existing;
+      const remoteBy = actorOf(r);
       conflicts.push({
         key: conflictKey(trip.id, kind, key),
         tripId: trip.id,
@@ -156,6 +172,7 @@ function threeWay<T extends { updatedAt?: string }>(
         local: l ?? null,
         remote: r ?? null,
         chosen: pick === l ? 'local' : 'remote',
+        ...(remoteBy ? { remoteBy } : {}),
       });
     }
     if (pick) out.push(pick);
@@ -218,7 +235,7 @@ export function mergeWithBase(base: Trip | null | undefined, local: Trip, remote
   return { trip, conflicts };
 }
 
-function deletedConflict(trip: Trip, localDeleted: boolean): SyncConflict {
+function deletedConflict(trip: Trip, localDeleted: boolean, remoteBy?: string): SyncConflict {
   return {
     key: conflictKey(trip.id, 'deleted', trip.id),
     tripId: trip.id,
@@ -229,6 +246,7 @@ function deletedConflict(trip: Trip, localDeleted: boolean): SyncConflict {
     remote: localDeleted ? trip : null,
     // 삭제와 수정이 부딪치면 항상 기록이 남는 쪽(수정)을 먼저 적용해요
     chosen: localDeleted ? 'remote' : 'local',
+    ...(remoteBy ? { remoteBy } : {}),
   };
 }
 
@@ -268,8 +286,9 @@ export function reconcileTrip(base: BaseEntry | undefined, local: Trip | undefin
 
   // 둘 다 바뀌었어요
   if (!local && remote.deleted) return { action: 'forget' };
-  if (!local && remote.trip) return { action: 'pull', record: remote, conflicts: [deletedConflict(remote.trip, true)] };
-  if (local && remote.deleted) return { action: 'push', trip: local, expectedRev: remote.rev, conflicts: [deletedConflict(local, false)] };
+  const remoteBy = actorOf(remote);
+  if (!local && remote.trip) return { action: 'pull', record: remote, conflicts: [deletedConflict(remote.trip, true, remoteBy)] };
+  if (local && remote.deleted) return { action: 'push', trip: local, expectedRev: remote.rev, conflicts: [deletedConflict(local, false, remoteBy)] };
   if (local && remote.trip) {
     const merged = mergeWithBase(baseTrip, local, remote.trip);
     return { action: 'merge', trip: merged.trip, expectedRev: remote.rev, conflicts: merged.conflicts };
@@ -307,7 +326,10 @@ export interface DetachedTrip {
   fromId: string;
   /** 기기에 남긴 내 사본의 id */
   toId: string;
+  /** 같이 쓰던 여행의 이름 */
   name: string;
+  /** 사본의 이름: "<이름> (내 사본)" (detachedCopyName) */
+  copyName: string;
   ownerId: string;
   /** removed: 빠졌거나 소유자가 탈퇴 · deleted: 소유자가 여행을 지움 · left: 내가 나감 */
   reason: 'removed' | 'deleted' | 'left';
@@ -324,8 +346,33 @@ export interface SyncReport {
   detached: DetachedTrip[];
   /** 기기에서 지워서 나간 같이 쓰는 여행 수 */
   left: number;
-  /** 내 여행과 id가 겹쳐 받지 못한 같이 쓰는 여행 수 */
+  /** 내 여행과 id가 겹쳐 받지 못한 같이 쓰는 여행 수 (= clashes 중 kind 'shared'의 수) */
   skippedClash: number;
+  /** id가 겹쳐 받지 못한 여행 (같은 여행은 한 번만) */
+  clashes: SkippedClash[];
+}
+
+/**
+ * id가 겹쳐 받지 못한 여행.
+ * - kind 'shared': 같이 쓰는 여행(남의 여행)을 받지 못했어요. 이 기기의 다른 여행이 같은 id를 써요.
+ * - kind 'own': 내 계정의 여행을 이 기기에 받지 못했어요. 같이 쓰는 여행이 이 기기에서 같은 id를 써요(드문 경우).
+ */
+export interface SkippedClash {
+  kind: 'shared' | 'own';
+  /** 받지 못한 여행의 주인 */
+  ownerId: string;
+  /** 서버 여행 id (= 이 기기에서 겹치는 여행 id) */
+  tripId: string;
+  /** 받지 못한 여행의 이름 (서버 값을 읽을 수 없으면 '') */
+  name: string;
+  /** 이 기기에서 그 id를 쓰는 여행의 이름 (기기에 없으면 null) */
+  localName: string | null;
+  /**
+   * rehome(내 기기 여행을 새 id로 옮기기)으로 풀 수 있는지.
+   * 이 기기 여행이 내 여행(같이 쓰는 남의 여행이 아님)이고 기기에 있을 때만 true예요.
+   * 내 여행에 멤버가 있는지는 서버에 물어야 해서 collab.resolveSkippedClash가 한 번 더 확인해요.
+   */
+  resolvable: boolean;
 }
 
 /** 같이 쓰는 여행(남의 여행)의 주인과 내 역할. 여행 payload에는 넣지 않고 동기화 메타에만 둬요. */
@@ -348,6 +395,11 @@ const accessKey = (userId: string) => `cloud:access:${userId}`;
 export const DEVICE_OWNER_KEY = 'cloud:device-owner';
 /** 자동으로 올리지 않는 기기 여행 id 목록 (같이 편집이 끝나 남긴 사본). 계정과 상관없이 이 기기 기준이에요. */
 export const LOCAL_ONLY_KEY = 'cloud:local-only';
+/**
+ * 계정별: 이 계정으로 올리지도 받지도 않는 기기 여행 id (계정 전환 "합치기" 때 이전 계정이 멤버로 참여한 여행).
+ * 그 여행은 기기에 그대로 남고, 이전 계정으로 다시 로그인하면 이어서 같이 써요.
+ */
+export const heldKey = (userId: string) => `cloud:held:${userId}`;
 
 /** base 키: 내 여행은 여행 id 그대로(옛 기록과 같아요), 남의 여행은 `소유자:id` (id가 겹쳐도 섞이지 않게) */
 export function recordKey(me: string, ownerId: string | undefined, id: string): string {
@@ -360,6 +412,7 @@ export class CloudSync {
   private base: BaseMap | null = null;
   private access: AccessMap | null = null;
   private localOnly: Set<string> | null = null;
+  private held: Set<string> | null = null;
   private running: Promise<SyncReport> | null = null;
 
   constructor(
@@ -389,6 +442,11 @@ export class CloudSync {
     return this.localOnly;
   }
 
+  private async loadHeld(): Promise<Set<string>> {
+    if (!this.held) this.held = new Set((await this.deps.meta.get<string[]>(heldKey(this.deps.userId))) ?? []);
+    return this.held;
+  }
+
   private async saveBase(): Promise<void> {
     if (this.base) await this.deps.meta.set(baseKey(this.deps.userId), this.base);
     if (this.access) await this.deps.meta.set(accessKey(this.deps.userId), this.access);
@@ -416,6 +474,31 @@ export class CloudSync {
     return (await this.loadBase())[recordKey(this.deps.userId, ref.ownerId, ref.id)]?.remoteRev;
   }
 
+  /** 이 계정으로 올리지도 받지도 않는 기기 여행 id (계정 전환 때 남의 여행) */
+  async heldIds(): Promise<string[]> {
+    return [...(await this.loadHeld())];
+  }
+
+  /**
+   * 계정 전환: 이전 계정이 멤버로 참여한 여행(주인이 이전 계정이 아님) 중 이 기기에 있는 것의 id.
+   * 지금 계정도 같은 여행의 멤버로 알고 있으면 빼요(그건 지금 계정의 같이 쓰는 여행이에요).
+   */
+  async joinedByAccount(previousUserId: string): Promise<string[]> {
+    if (!previousUserId || previousUserId === this.deps.userId) return [];
+    const previous = (await this.deps.meta.get<AccessMap>(accessKey(previousUserId))) ?? {};
+    const mine = await this.loadAccess();
+    const localIds = new Set(this.deps.local.list().map((trip) => trip.id));
+    return Object.keys(previous).filter((id) => localIds.has(id) && !mine[id]);
+  }
+
+  /** 이 기기 여행을 이 계정의 동기화에서 빼 둬요 (계정 전환 "합치기"). 지우지 않아요. */
+  async holdBack(ids: readonly string[]): Promise<void> {
+    if (ids.length === 0) return;
+    const held = await this.loadHeld();
+    ids.forEach((id) => held.add(id));
+    await this.deps.meta.set(heldKey(this.deps.userId), [...held]);
+  }
+
   /** 기기 사본을 내 계정에 올려도 된다고 사용자가 고르면 불러요 (다음 동기화 때 내 여행으로 올라가요). */
   async allowUpload(localId: string): Promise<void> {
     const set = await this.loadLocalOnly();
@@ -427,8 +510,9 @@ export class CloudSync {
     const base = await this.loadBase();
     const access = await this.loadAccess();
     const localOnly = await this.loadLocalOnly();
+    const held = await this.loadHeld();
     const me = this.deps.userId;
-    const locals = this.deps.local.list().filter((trip) => !trip.isSample && !localOnly.has(trip.id));
+    const locals = this.deps.local.list().filter((trip) => !trip.isSample && !localOnly.has(trip.id) && !held.has(trip.id));
     const keys = new Set<string>();
     let count = 0;
     for (const trip of locals) {
@@ -488,23 +572,55 @@ export class CloudSync {
   private async copyToLocal(trip: Trip, ownerId: string, reason: DetachedTrip['reason']): Promise<DetachedTrip> {
     const localOnly = await this.loadLocalOnly();
     const toId = this.deps.newId?.() ?? newId('trip');
-    const copy: Trip = { ...trip, id: toId };
+    const copyName = detachedCopyName(trip.name);
+    await this.moveLocal(trip, { ...trip, id: toId, name: copyName });
+    localOnly.add(toId);
+    return { fromId: trip.id, toId, name: trip.name, copyName, ownerId, reason };
+  }
+
+  /** 기기 여행을 새 id로 옮겨요 (사진도 함께, 할 수 있으면) */
+  private async moveLocal(trip: Trip, copy: Trip): Promise<void> {
     if (this.deps.local.replaceId) await this.deps.local.replaceId(trip.id, copy);
     else {
       await this.deps.local.apply([copy]);
       await this.deps.local.remove(trip.id);
     }
-    localOnly.add(toId);
-    return { fromId: trip.id, toId, name: trip.name, ownerId, reason };
+  }
+
+  /**
+   * id가 겹쳐 같이 쓰는 여행을 받지 못할 때(SkippedClash 'shared'): 이 기기의 내 여행을 새 id로 옮겨요.
+   * 이름·내용·사진은 그대로예요. 다음 동기화에서
+   *   - 새 id의 여행이 내 여행으로 올라가고(기기 사본이었으면 계속 기기에만 남아요),
+   *   - 내 계정의 예전 id 여행은 서버에서 지워져요(묘비 — 옮긴 것과 같아요. 내 다른 기기에서도 새 id로 바뀌어요),
+   *   - 그 뒤 같이 쓰는 여행을 예전 id로 받아요.
+   * 같이 쓰는 남의 여행이거나 기기에 없으면 아무것도 하지 않고 null이에요.
+   * 내 여행에 멤버가 있는지(옮기면 멤버에게서 사라져요)는 부르는 쪽이 서버에 확인해요.
+   * 주의: 내 다른 기기에서 예전 id에 묶인 사진은 따라오지 않아요(사진은 기기마다 있어요).
+   */
+  async rehome(localId: string): Promise<{ fromId: string; toId: string } | null> {
+    if ((await this.loadAccess())[localId]) return null;
+    const trip = this.deps.local.list().find((item) => item.id === localId);
+    if (!trip || trip.isSample) return null;
+    const toId = this.deps.newId?.() ?? newId('trip');
+    await this.moveLocal(trip, { ...trip, id: toId });
+    const localOnly = await this.loadLocalOnly();
+    if (localOnly.delete(localId)) localOnly.add(toId);
+    const held = await this.loadHeld();
+    if (held.delete(localId)) held.add(toId);
+    await this.saveBase();
+    if (this.held) await this.deps.meta.set(heldKey(this.deps.userId), [...this.held]);
+    return { fromId: localId, toId };
   }
 
   private async run(scope?: TripRef): Promise<SyncReport> {
-    const report: SyncReport = { pushed: 0, pulled: 0, merged: 0, deleted: 0, conflicts: [], skippedInvalid: 0, detached: [], left: 0, skippedClash: 0 };
+    const report: SyncReport = { pushed: 0, pulled: 0, merged: 0, deleted: 0, conflicts: [], skippedInvalid: 0, detached: [], left: 0, skippedClash: 0, clashes: [] };
     // 올리는 사이에 서버가 또 바뀌면(push 거절) 다시 받아서 한 번 더 맞춰요.
     for (let pass = 0; pass < 3; pass += 1) {
+      report.clashes = []; // 겹침은 마지막 판의 것만 남겨요
       const retry = await this.pass(report, scope);
       if (!retry) break;
     }
+    report.skippedClash = report.clashes.filter((clash) => clash.kind === 'shared').length;
     if (!scope) await this.deps.meta.set(syncedKey(this.deps.userId), this.deps.now().toISOString());
     return report;
   }
@@ -522,9 +638,15 @@ export class CloudSync {
     const base = await this.loadBase();
     const access = await this.loadAccess();
     const localOnly = await this.loadLocalOnly();
-    const remoteList = await this.listRemote(scope);
+    const held = await this.loadHeld();
+    const remoteList = (await this.listRemote(scope)).filter((record) => !held.has(record.id)); // 계정 전환으로 빼 둔 여행 id는 받지 않아요
     const allLocal = this.deps.local.list();
     const localIds = new Set(allLocal.map((trip) => trip.id));
+    const localName = (id: string) => allLocal.find((trip) => trip.id === id)?.name ?? null;
+    const clash = (kind: SkippedClash['kind'], record: RemoteTripRecord, ownerId: string, resolvable: boolean) => {
+      if (report.clashes.some((item) => item.ownerId === ownerId && item.tripId === record.id)) return;
+      report.clashes.push({ kind, ownerId, tripId: record.id, name: record.trip?.name ?? '', localName: localName(record.id), resolvable });
+    };
 
     const remote = new Map<string, RemoteTripRecord>();
     for (const record of remoteList) {
@@ -533,26 +655,34 @@ export class CloudSync {
       if (ownerId !== me) {
         const mapped = access[record.id];
         if (mapped && mapped.ownerId !== ownerId) {
-          report.skippedClash += 1; // 다른 사람의 같은 id 여행이 이미 이 기기에 있어요
+          if (!record.deleted) clash('shared', record, ownerId, false); // 다른 사람의 같은 id 여행이 이미 이 기기에 있어요
           continue;
         }
         if (!mapped) {
-          // 처음 보는 같이 쓰는 여행. 이 기기의 내 여행과 id가 겹치면 받지 않아요(내 기록을 남의 여행에 섞지 않게).
-          const ownSameId = remoteList.some((other) => (other.ownerId ?? me) === me && other.id === record.id);
-          if (ownSameId || base[record.id] || localIds.has(record.id)) {
-            report.skippedClash += 1;
+          // 처음 보는 같이 쓰는 여행. 이 기기의 여행이나 살아 있는 내 서버 여행과 id가 겹치면 받지 않아요(내 기록을 남의 여행에 섞지 않게).
+          // 내 서버 여행이 묘비뿐이고 기기에도 없으면(옮겼거나 지움) 받아요.
+          if (record.deleted) continue; // 지워진 여행에 새로 들어가지 않아요
+          const ownLive = remoteList.some((other) => (other.ownerId ?? me) === me && other.id === record.id && !other.deleted);
+          if (ownLive || base[record.id]?.trip || localIds.has(record.id)) {
+            const occupant = allLocal.find((trip) => trip.id === record.id);
+            clash('shared', record, ownerId, Boolean(occupant && !occupant.isSample));
             continue;
           }
-          if (record.deleted) continue; // 지워진 여행에 새로 들어가지 않아요
           access[record.id] = { ownerId, role: record.role ?? 'editor' };
         } else if (record.role && record.role !== mapped.role) mapped.role = record.role;
       }
       remote.set(key, record);
     }
+    // 같이 쓰는 여행이 쓰는 id의 내 서버 여행은 이 기기에 받지 않아요 (두 여행이 기기의 한 자리에 섞이지 않게)
+    for (const [key, record] of remote) {
+      if ((record.ownerId ?? me) !== me || !access[record.id]) continue;
+      remote.delete(key);
+      if (!record.deleted) clash('own', record, me, false);
+    }
 
     const local = new Map<string, Trip>();
     for (const trip of allLocal) {
-      if (localOnly.has(trip.id)) continue;
+      if (localOnly.has(trip.id) || held.has(trip.id)) continue;
       local.set(recordKey(me, access[trip.id]?.ownerId, trip.id), trip);
     }
     /** 키 → 서버 여행 */
@@ -739,9 +869,17 @@ export interface CloudStatus {
   issue: CloudIssue;
   /** 화면에 보여 줄 한 줄 (해요체) */
   message: string | null;
+  /** id가 겹쳐 받지 못한 여행 (마지막 전체 동기화 기준). 화면 숫자는 kind 'shared'만 세요. */
+  clashes: SkippedClash[];
+  /**
+   * 계정 전환: 이전 계정이 멤버로 참여한 여행 중 이 기기에 있는 수.
+   * "합치기"를 골라도 이 여행은 지금 계정에 올리지 않아요(기기에는 그대로, 이전 계정으로 다시 로그인하면 이어서 같이 써요).
+   * issue가 'account-switch'일 때 채워요. 고른 뒤에도 마지막 값을 남겨요.
+   */
+  heldBack: number;
 }
 
-const INITIAL_STATUS: CloudStatus = { enabled: false, state: 'idle', lastSyncedAt: null, pending: 0, conflicts: [], issue: null, message: null };
+const INITIAL_STATUS: CloudStatus = { enabled: false, state: 'idle', lastSyncedAt: null, pending: 0, conflicts: [], issue: null, message: null, clashes: [], heldBack: 0 };
 let status: CloudStatus = INITIAL_STATUS;
 const statusListeners = new Set<() => void>();
 
@@ -825,16 +963,36 @@ async function publishAccess(sync: CloudSync): Promise<void> {
   }
 }
 
-const DETACH_MESSAGE: Record<DetachedTrip['reason'], (name: string) => string> = {
-  removed: (name) => `'${name}' 같이 쓰기가 끝났어요. 이 기기에 내 사본으로 남겼어요(클라우드에는 올리지 않아요).`,
-  deleted: (name) => `소유자가 '${name}' 여행을 지웠어요. 이 기기에 내 사본으로 남겼어요(클라우드에는 올리지 않아요).`,
-  left: (name) => `'${name}'에서 나왔어요. 이 기기에 내 사본으로 남겼어요(클라우드에는 올리지 않아요).`,
+/** 사본 알림 문구 (docs/design/collab.md 9-1). title은 제목, message는 본문이에요. */
+export const DETACH_MESSAGE: Record<DetachedTrip['reason'], { title: (name: string) => string; message: (copyName: string) => string }> = {
+  removed: {
+    title: (name) => `'${name}' 함께 편집이 끝났어요`,
+    message: (copyName) => `소유자가 멤버에서 뺐거나 계정을 지웠어요. 지금까지의 내용은 이 기기에 '${copyName}'으로 남겼어요. 사본은 클라우드에 올리지 않아요.`,
+  },
+  deleted: {
+    title: (name) => `소유자가 '${name}' 여행을 지웠어요`,
+    message: (copyName) => `지금까지의 내용은 이 기기에 '${copyName}'으로 남겼어요. 사본은 클라우드에 올리지 않아요.`,
+  },
+  left: {
+    title: (name) => `'${name}'에서 나왔어요`,
+    message: (copyName) => `지금까지의 내용은 이 기기에 '${copyName}'으로 남겼어요. 사본은 클라우드에 올리지 않아요.`,
+  },
 };
 
 /** 기기 사본으로 바뀐 여행을 화면 알림으로 넘겨요 */
 export function noticeDetached(detached: readonly DetachedTrip[]): void {
   pushCollabNotices(
-    detached.map((item) => ({ id: `detached:${item.toId}`, kind: 'detached', tripId: item.toId, fromId: item.fromId, name: item.name, reason: item.reason, message: DETACH_MESSAGE[item.reason](item.name) })),
+    detached.map((item) => ({
+      id: `detached:${item.toId}`,
+      kind: 'detached',
+      tripId: item.toId,
+      fromId: item.fromId,
+      name: item.name,
+      copyName: item.copyName,
+      reason: item.reason,
+      title: DETACH_MESSAGE[item.reason].title(item.name),
+      message: DETACH_MESSAGE[item.reason].message(item.copyName),
+    })),
   );
 }
 
@@ -886,6 +1044,8 @@ export async function syncNow(scope?: TripRef): Promise<void> {
       state: 'idle',
       lastSyncedAt: getNow().toISOString(),
       conflicts,
+      // 겹침은 전체를 받아야 알 수 있어요. 여행 하나만 받았으면 그 여행의 겹침만 바꿔요
+      clashes: scope ? [...status.clashes.filter((item) => item.ownerId !== scope.ownerId || item.tripId !== scope.id), ...report.clashes] : report.clashes,
       issue: report.skippedInvalid > 0 ? 'invalid-remote' : null,
       message: report.skippedInvalid > 0 ? `클라우드의 여행 ${report.skippedInvalid}개를 읽지 못해 그대로 뒀어요. 기기 기록은 그대로예요.` : null,
     });
@@ -928,10 +1088,13 @@ async function activate(store: AppStore, userId: string): Promise<void> {
   controller.sync = new CloudSync({ local: storeLocalTrips(store), remote: new SupabaseRemoteTrips(client, userId), meta, userId, now: getNow });
   const lastSyncedAt = (await meta.get<string>(syncedKey(userId))) ?? null;
   if (owner && owner !== userId) {
+    const heldBack = (await controller.sync.joinedByAccount(owner)).length;
+    if (!controller || controller.userId !== userId) return;
     setStatus({
       enabled: true,
       state: 'error',
       lastSyncedAt,
+      heldBack,
       issue: 'account-switch',
       message: '이 기기의 기록은 다른 계정과 동기화했었어요. 이 계정에도 올릴지 골라 주세요. 아무것도 지우지 않았어요.',
     });
@@ -1071,21 +1234,35 @@ export function dismissConflicts(): void {
 
 /**
  * 다른 계정으로 로그인했을 때의 선택.
- * - 'merge'      : 이 기기의 기록을 지금 계정에도 올리고 지금 계정의 기록을 받아 합쳐요.
+ * - 'merge'      : 이 기기의 내 여행을 지금 계정에도 올리고 지금 계정의 기록을 받아 합쳐요.
+ *                  이전 계정이 멤버로 참여한 여행(남의 여행)은 올리지 않아요(소유자 결정 2026-11-30).
+ *                  그 여행은 기기에 그대로 남고(사본으로 바꾸지 않아요), 지금 계정으로는 고친 내용이 올라가지 않아요.
+ *                  이전 계정으로 다시 로그인하면 이어서 같이 써요.
  * - 'local-only' : 클라우드 동기화를 꺼요. 아무것도 옮기거나 지우지 않아요.
+ * @returns 합치기에서 뺀 여행 수(heldBack). 아무 일도 하지 않았거나 'local-only'면 null
  */
-export async function resolveAccountSwitch(choice: 'merge' | 'local-only'): Promise<void> {
+export async function resolveAccountSwitch(choice: 'merge' | 'local-only'): Promise<{ heldBack: number } | null> {
   const current = controller;
-  if (!current?.userId || status.issue !== 'account-switch') return;
+  if (!current?.userId || status.issue !== 'account-switch') return null;
   if (choice === 'local-only') {
     current.store.updatePreferences((prefs) => ({ ...prefs, cloudSyncOff: true }));
-    return;
+    return null;
   }
-  await storeSyncMeta(current.store).set(DEVICE_OWNER_KEY, current.userId);
-  setStatus({ issue: null, message: null, state: 'idle' });
+  const meta = storeSyncMeta(current.store);
+  const previous = await meta.get<string>(DEVICE_OWNER_KEY);
+  let heldBack = 0;
+  if (current.sync && previous) {
+    const ids = await current.sync.joinedByAccount(previous);
+    await current.sync.holdBack(ids);
+    heldBack = ids.length;
+  }
+  if (controller !== current) return null;
+  await meta.set(DEVICE_OWNER_KEY, current.userId);
+  setStatus({ issue: null, message: null, state: 'idle', heldBack });
   if (!current.stopCollab) {
     const { getSupabase } = await import('./client');
     await startCollabFor(current, await getSupabase(), current.userId);
   }
   await syncNow();
+  return { heldBack };
 }

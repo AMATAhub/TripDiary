@@ -6,7 +6,7 @@
  *   다시 만들면 서버가 이전 링크를 끄므로 기억도 바꿔요.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { MAX_TRIP_MEMBERS, isInviteToken, normalizeInviteEmail, presenceColor } from '@/domain/collab';
+import { MAX_TRIP_MEMBERS, NICKNAME_MAX, cleanNickname, isInviteToken, normalizeInviteEmail, presenceColor } from '@/domain/collab';
 import { TRIP_ROLES, type TripRole } from '@/domain/types';
 import type { CollabMember, EmailInvite } from './collabState';
 import { COLLAB_ERRORS, errorCode } from './collabErrors';
@@ -22,7 +22,10 @@ export type CollabFailure =
   | 'limit'
   | 'invalid-email'
   | 'auth'
-  | 'network';
+  | 'network'
+  | 'invalid-nickname'
+  | 'clash-shared'
+  | 'clash-missing';
 
 export type CollabResult<T> = { ok: true; data: T } | { ok: false; error: string; reason: CollabFailure };
 
@@ -37,6 +40,9 @@ export const COLLAB_MESSAGES: Record<CollabFailure, string> = {
   'invalid-email': '이메일 주소를 확인해 주세요.',
   auth: '로그인이 필요해요. 다시 로그인한 뒤 해 주세요.',
   network: '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.',
+  'invalid-nickname': `닉네임은 1~${NICKNAME_MAX}자로 적어 주세요.`,
+  'clash-shared': '이 기기의 여행도 멤버와 같이 쓰고 있어서 새 번호로 옮길 수 없어요. 이 기기의 기록은 그대로예요.',
+  'clash-missing': '옮길 여행을 이 기기에서 찾지 못했어요. 이 기기의 기록은 그대로예요.',
 };
 
 const fail = <T>(reason: CollabFailure): CollabResult<T> => ({ ok: false, error: COLLAB_MESSAGES[reason], reason });
@@ -302,5 +308,52 @@ export class MembersApi {
   /** 멤버 본인이 나가요 (소유자는 못 나가요) */
   async leave(ownerId: string, tripId: string): Promise<CollabResult<boolean>> {
     return this.call('leave_trip', { p_owner_id: ownerId, p_trip_id: tripId }, (data) => ({ ok: true, data: data === true }));
+  }
+
+  /**
+   * 내 여행 중 다른 멤버가 있는 것: 여행 id → 멤버 수(나 포함).
+   * trip_members를 한 번 읽어요(RLS: 내가 주인인 여행의 멤버 줄은 보여요). 소유자 줄은 세지 않고 1을 더해요.
+   */
+  async listOwnedShared(): Promise<CollabResult<Record<string, number>>> {
+    try {
+      const { data, error } = await this.deps.client.from('trip_members').select('trip_id, role').eq('owner_id', this.deps.userId).neq('role', 'owner');
+      if (error) return fail(failureOf(error));
+      const counts: Record<string, number> = {};
+      for (const raw of Array.isArray(data) ? data : []) {
+        const tripId = str((raw as Record<string, unknown> | null)?.trip_id, 80);
+        if (tripId) counts[tripId] = (counts[tripId] ?? 1) + 1;
+      }
+      return { ok: true, data: counts };
+    } catch {
+      return fail('network');
+    }
+  }
+
+  // ───────────── 내 닉네임 (profiles.display_name, 본인 줄만 읽고 써요) ─────────────
+
+  /** 내 닉네임. 비어 있으면 '' (멤버에게는 '멤버'로 보여요) */
+  async getMyNickname(): Promise<CollabResult<string>> {
+    try {
+      const { data, error } = await this.deps.client.from('profiles').select('display_name').eq('id', this.deps.userId).maybeSingle();
+      if (error) return fail(failureOf(error));
+      return { ok: true, data: str((data as Record<string, unknown> | null)?.display_name, NICKNAME_MAX * 2).trim() };
+    } catch {
+      return fail('network');
+    }
+  }
+
+  /** 내 닉네임을 바꿔요 (앞뒤 공백을 빼고 1~20자). 저장한 값을 돌려줘요 */
+  async setMyNickname(value: string): Promise<CollabResult<string>> {
+    const nickname = cleanNickname(value);
+    if (!nickname) return fail('invalid-nickname');
+    try {
+      const { data, error } = await this.deps.client.from('profiles').update({ display_name: nickname }).eq('id', this.deps.userId).select('display_name');
+      if (error) return fail(errorCode(error) === '23514' ? 'invalid-nickname' : failureOf(error));
+      // 고친 줄이 없으면 프로필 줄이 없거나(가입 트리거 실패) 로그인이 풀렸어요
+      if (!Array.isArray(data) || data.length === 0) return fail('auth');
+      return { ok: true, data: nickname };
+    } catch {
+      return fail('network');
+    }
   }
 }

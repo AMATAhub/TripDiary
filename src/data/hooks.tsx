@@ -6,6 +6,7 @@ import type { AppState, AppStore } from './store';
 import {
   type CollabMember,
   type CollabNotice,
+  type CollabSnapshot,
   type EmailInvite,
   type LoadStatus,
   type RealtimeStatus,
@@ -16,6 +17,7 @@ import {
   setEditingField,
   subscribeCollab,
 } from './supabase/collabState';
+import type { CollabResult } from './supabase/membersApi';
 
 export { PROFILE_PHOTO_TRIP_ID } from '@/domain/types';
 
@@ -211,8 +213,9 @@ export function useImageUrl(ref: string | undefined, variant: 'full' | 'thumb' =
 // 상태는 ./supabase/collabState(SDK 없음)에서 읽고, 서버 일(초대·멤버·나가기)은 필요할 때 ./supabase/collab을 불러와요.
 
 export type { CollabMember, CollabNotice, EmailInvite, LoadStatus, RealtimeStatus } from './supabase/collabState';
-export type { PresenceColor } from '@/domain/collab';
-export { fieldPath, presenceColor } from '@/domain/collab';
+export type { PresenceColor, RecentChange } from '@/domain/collab';
+export { NICKNAME_MAX, agoLabel, cleanNickname, detachedCopyName, fieldPath, presenceColor, recentChange } from '@/domain/collab';
+export type { CollabFailure, CollabResult } from './supabase/membersApi';
 
 function useCollabSlice<T>(select: (snapshot: ReturnType<typeof getCollab>) => T): T {
   return useSyncExternalStore(subscribeCollab, () => select(getCollab()), () => select(getCollab()));
@@ -316,6 +319,77 @@ export function useCollabNotices(): { notices: CollabNotice[]; dismiss: (id: str
   return useMemo(() => ({ notices, dismiss: dismissCollabNotice }), [notices]);
 }
 
+/**
+ * 내 닉네임 (profiles.display_name). 로그인했으면 처음 쓸 때 받아요.
+ * needsNickname: 받아 왔는데 비어 있어요 → 참여 화면에서 먼저 묻기(비어 있으면 멤버에게 "멤버"로 보여요).
+ * save는 1~20자(앞뒤 공백 뺌)만 저장하고, 틀리면 `{ ok:false, reason:'invalid-nickname' }`이에요.
+ */
+export function useMyNickname(): {
+  status: LoadStatus;
+  /** 불러오기 전이면 null, 비어 있으면 '' */
+  nickname: string | null;
+  needsNickname: boolean;
+  error: string | null;
+  refresh: () => void;
+  save: (nickname: string) => Promise<CollabResult<string>>;
+} {
+  const me = useCollabSlice((snapshot) => snapshot.me);
+  const profile = useCollabSlice((snapshot) => snapshot.profile);
+  const refresh = useCallback(() => {
+    void loadCollab().then((collab) => collab.refreshNickname());
+  }, []);
+  const save = useCallback((nickname: string) => loadCollab().then((collab) => collab.saveNickname(nickname)), []);
+  const idle = profile.status === 'idle';
+  useEffect(() => {
+    if (me && idle) refresh();
+  }, [me, idle, refresh]);
+  return useMemo(
+    () => ({ status: profile.status, nickname: profile.nickname, needsNickname: profile.nickname === '', error: profile.error ?? null, refresh, save }),
+    [profile, refresh, save],
+  );
+}
+
+function useCollabSnapshot(): CollabSnapshot {
+  return useSyncExternalStore(subscribeCollab, getCollab, getCollab);
+}
+
+/**
+ * 같이 쓰는 여행 id 모음 (목록·홈·캘린더 칩). 네트워크 없이 기기에 기억한 값과 받아 둔 값으로 셈해요.
+ * 여행 하나만 볼 때는 useTripAccess(id).shared와 같아요.
+ */
+export function useSharedTripIds(): ReadonlySet<string> {
+  const snapshot = useCollabSnapshot();
+  const trips = useTrips();
+  return useMemo(() => new Set(trips.filter((trip) => isSharedTrip(snapshot, trip.id)).map((trip) => trip.id)), [snapshot, trips]);
+}
+
+/**
+ * 회원탈퇴 경고용 숫자.
+ * - owned: 내가 만든 같이 쓰는 여행(다른 멤버가 있는 내 여행) 중 이 기기에 있는 것
+ * - joined: 내가 멤버로 참여한 여행 중 이 기기에 있는 것
+ * - status: owned를 서버에서 다시 받은 상태. 'ready'가 아니면 owned는 기기에 기억한 값이라 모자랄 수 있어요(화면은 숫자 없는 문구).
+ * 화면에 나오면 서버에서 한 번 다시 받아요.
+ */
+export function useSharedTripCounts(): { owned: number; joined: number; status: LoadStatus; refresh: () => void } {
+  const me = useCollabSlice((snapshot) => snapshot.me);
+  const ownShared = useCollabSlice((snapshot) => snapshot.ownShared);
+  const access = useCollabSlice((snapshot) => snapshot.access);
+  const status = useCollabSlice((snapshot) => snapshot.ownSharedStatus);
+  const trips = useTrips();
+  const refresh = useCallback(() => {
+    void loadCollab().then((collab) => collab.refreshOwnShared());
+  }, []);
+  useEffect(() => {
+    if (me) refresh();
+  }, [me, refresh]);
+  return useMemo(() => {
+    const ids = new Set(trips.map((trip) => trip.id));
+    const owned = Object.entries(ownShared).filter(([id, count]) => count > 1 && ids.has(id) && !access[id]).length;
+    const joined = Object.keys(access).filter((id) => ids.has(id)).length;
+    return { owned, joined, status, refresh };
+  }, [trips, ownShared, access, status, refresh]);
+}
+
 type CollabModule = typeof import('./supabase/collab');
 
 /** 같이 편집 서버 일 (초대·참여·멤버 빼기·나가기). 모두 `{ ok, data | error }`를 돌려주고 예외를 던지지 않아요. */
@@ -332,6 +406,10 @@ export interface CollabActions {
   removeMember: CollabModule['removeMember'];
   leaveTrip: CollabModule['leaveTrip'];
   uploadLocalCopy: CollabModule['uploadLocalCopy'];
+  /** 내 닉네임 저장 (1~20자) */
+  saveNickname: CollabModule['saveNickname'];
+  /** id가 겹쳐 못 받은 같이 쓰는 여행: 이 기기의 내 여행을 새 id로 옮기고 받아요 (cloud status clashes) */
+  resolveSkippedClash: CollabModule['resolveSkippedClash'];
 }
 
 const COLLAB_ACTIONS: CollabActions = {
@@ -347,6 +425,8 @@ const COLLAB_ACTIONS: CollabActions = {
   removeMember: (...args) => loadCollab().then((collab) => collab.removeMember(...args)),
   leaveTrip: (...args) => loadCollab().then((collab) => collab.leaveTrip(...args)),
   uploadLocalCopy: (...args) => loadCollab().then((collab) => collab.uploadLocalCopy(...args)),
+  saveNickname: (...args) => loadCollab().then((collab) => collab.saveNickname(...args)),
+  resolveSkippedClash: (...args) => loadCollab().then((collab) => collab.resolveSkippedClash(...args)),
 };
 
 export function useCollabActions(): CollabActions {

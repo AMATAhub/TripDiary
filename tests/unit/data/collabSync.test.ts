@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { type Expense, type PackingItem, type Trip, expenseSchema, packingItemSchema, tripSchema } from '@/domain/types';
-import { CloudSync, LOCAL_ONLY_KEY, type LocalTrips, type SyncMeta, applyConflictChoice, mergeWithBase } from '@/data/supabase/sync';
+import { CloudSync, DETACH_MESSAGE, LOCAL_ONLY_KEY, type LocalTrips, type SyncMeta, applyConflictChoice, heldKey, mergeWithBase, reconcileTrip } from '@/data/supabase/sync';
 import type { PushInput, PushResult, RemoteTripRecord, RemoteTrips } from '@/data/supabase/remoteTrips';
 
 const T0 = '2026-11-01T00:00:00.000Z';
@@ -301,7 +301,8 @@ describe('CloudSync — 같이 쓰는 여행 (v2)', () => {
     const { server, editor } = await sharedSetup();
     server.removeMember(OWNER, 't', EDITOR);
     const report = await editor.sync.sync();
-    expect(report.detached).toEqual([{ fromId: 't', toId: 'copy_1', name: '여행 t', ownerId: OWNER, reason: 'removed' }]);
+    expect(report.detached).toEqual([{ fromId: 't', toId: 'copy_1', name: '여행 t', copyName: '여행 t (내 사본)', ownerId: OWNER, reason: 'removed' }]);
+    expect(editor.local.trips.get('copy_1')?.name).toBe('여행 t (내 사본)'); // 소유자 결정: 사본 이름 뒤에 " (내 사본)"
     expect(editor.local.trips.has('t')).toBe(false);
     expect(editor.local.trips.get('copy_1')?.expenses).toHaveLength(2);
     expect(editor.local.replaced).toEqual([{ from: 't', to: 'copy_1' }]);
@@ -319,7 +320,7 @@ describe('CloudSync — 같이 쓰는 여행 (v2)', () => {
     await editor.sync.sync();
     await editor.sync.allowUpload('copy_1');
     await editor.sync.sync();
-    expect(server.rows.get(`${EDITOR}/copy_1`)?.trip?.name).toBe('여행 t');
+    expect(server.rows.get(`${EDITOR}/copy_1`)?.trip?.name).toBe('여행 t (내 사본)');
   });
 
   it('소유자가 여행을 지우면(묘비) 편집자 기기에는 사본이 남아요', async () => {
@@ -328,7 +329,7 @@ describe('CloudSync — 같이 쓰는 여행 (v2)', () => {
     await owner.sync.sync();
     const report = await editor.sync.sync();
     expect(report.detached.map((item) => [item.fromId, item.reason])).toEqual([['t', 'deleted']]);
-    expect(editor.local.trips.get('copy_1')?.name).toBe('여행 t');
+    expect(editor.local.trips.get('copy_1')?.name).toBe('여행 t (내 사본)');
   });
 
   it('올리다가 TD002(접근 없음)를 받으면 사본으로 남기고 다시 시도하지 않아요', async () => {
@@ -344,7 +345,7 @@ describe('CloudSync — 같이 쓰는 여행 (v2)', () => {
     };
     const report = await editor.sync.sync();
     expect(report.detached).toEqual([expect.objectContaining({ fromId: 't', reason: 'removed' })]);
-    expect(editor.local.trips.get('copy_1')?.name).toBe('고친 이름');
+    expect(editor.local.trips.get('copy_1')?.name).toBe('고친 이름 (내 사본)');
     expect(server.pushes.filter((push) => push.as === EDITOR)).toHaveLength(1);
   });
 
@@ -400,6 +401,214 @@ describe('CloudSync — 같이 쓰는 여행 (v2)', () => {
     expect(Object.keys(base)).toEqual(['t']);
     const editorKeys = Object.keys(((await sharedSetup()).editor.meta.data.get(`cloud:base:${EDITOR}`) ?? {}) as Record<string, unknown>);
     expect(editorKeys).toEqual([`${OWNER}:t`]);
+  });
+});
+
+// ─────────────────── 후속: 충돌의 상대·사본 이름·id 겹침·계정 전환 ───────────────────
+
+describe('충돌의 상대 (remoteBy)', () => {
+  const base = makeTrip('t');
+
+  it('같은 항목 충돌에는 서버 쪽 항목의 updatedBy가 붙어요 (소문자)', () => {
+    const local = bump(base, T1, { expenses: [exp('e1', T3, { amount: 5000, updatedBy: OWNER }), exp('e2')] });
+    const remote = bump(base, T2, { expenses: [exp('e1', T2, { amount: 7000, updatedBy: EDITOR.toUpperCase() }), exp('e2')] });
+    const { conflicts } = mergeWithBase(base, local, remote);
+    expect(conflicts).toEqual([expect.objectContaining({ kind: 'expense', id: 'e1', remoteBy: EDITOR })]);
+  });
+
+  it('서버 쪽이 지운 항목·여행 정보 충돌은 누가 했는지 몰라 비워 둬요', () => {
+    const local = bump(base, T1, { name: '내 이름', packing: [pack('k1', T1, { done: true, updatedBy: OWNER }), pack('k2')] });
+    const remote = bump(base, T2, { name: '남의 이름', packing: [pack('k2')] });
+    const { conflicts } = mergeWithBase(base, local, remote);
+    expect(conflicts.map((conflict) => [conflict.kind, 'remoteBy' in conflict])).toEqual([
+      ['trip', false],
+      ['packing', false],
+    ]);
+  });
+
+  it('여행 삭제 충돌은 서버 행의 updated_by예요', () => {
+    const entry = { remoteRev: 1, trip: base };
+    const edited = bump(base, T1, { name: '고침' });
+    const tomb: RemoteTripRecord = { id: 't', rev: 2, updatedAt: T2, updatedBy: OWNER, deleted: true, trip: null };
+    const decision = reconcileTrip(entry, edited, tomb);
+    expect(decision.action === 'push' && decision.conflicts).toEqual([expect.objectContaining({ kind: 'deleted', remoteBy: OWNER })]);
+    const kept: RemoteTripRecord = { id: 't', rev: 2, updatedAt: T2, updatedBy: EDITOR, deleted: false, trip: bump(base, T2, { name: '남이 고침' }) };
+    const pulled = reconcileTrip(entry, undefined, kept);
+    expect(pulled.action === 'pull' && pulled.conflicts).toEqual([expect.objectContaining({ kind: 'deleted', remoteBy: EDITOR })]);
+  });
+
+  it('동기화로 생긴 충돌에도 상대가 붙어요 (소유자 기기에서 본 편집자)', async () => {
+    const { owner, editor } = await sharedSetup();
+    const e = editor.local.trips.get('t')!;
+    editor.local.trips.set('t', bump(e, T1, { expenses: [exp('e1', T1, { amount: 7000, updatedBy: EDITOR }), exp('e2')] }));
+    await editor.sync.sync();
+    const o = owner.local.trips.get('t')!;
+    owner.local.trips.set('t', bump(o, T2, { expenses: [exp('e1', T2, { amount: 5000, updatedBy: OWNER }), exp('e2')] }));
+    const report = await owner.sync.sync();
+    expect(report.conflicts).toEqual([expect.objectContaining({ kind: 'expense', id: 'e1', remoteBy: EDITOR, chosen: 'local' })]);
+  });
+});
+
+describe('사본 이름과 알림 문구', () => {
+  it('사본은 "<이름> (내 사본)"이고 알림 제목·본문이 디자인 9-1과 같아요', async () => {
+    const { editor } = await sharedSetup();
+    const detached = await editor.sync.detach('t', 'left');
+    expect(detached).toMatchObject({ name: '여행 t', copyName: '여행 t (내 사본)' });
+    expect(editor.local.trips.get('copy_1')?.name).toBe('여행 t (내 사본)');
+    expect(DETACH_MESSAGE.left.title('여행 t')).toBe("'여행 t'에서 나왔어요");
+    expect(DETACH_MESSAGE.left.message('여행 t (내 사본)')).toBe("지금까지의 내용은 이 기기에 '여행 t (내 사본)'으로 남겼어요. 사본은 클라우드에 올리지 않아요.");
+    expect(DETACH_MESSAGE.removed.title('교토')).toBe("'교토' 함께 편집이 끝났어요");
+    expect(DETACH_MESSAGE.removed.message('교토 (내 사본)')).toBe("소유자가 멤버에서 뺐거나 계정을 지웠어요. 지금까지의 내용은 이 기기에 '교토 (내 사본)'으로 남겼어요. 사본은 클라우드에 올리지 않아요.");
+    expect(DETACH_MESSAGE.deleted.title('교토')).toBe("소유자가 '교토' 여행을 지웠어요");
+  });
+
+  it('60자 이름의 사본은 원래 이름을 줄여 여행 이름 한도 안에 둬요', async () => {
+    const server = new Server();
+    const long = '가'.repeat(60);
+    const owner = device(server, OWNER, [makeTrip('t', { name: long })]);
+    await owner.sync.sync();
+    server.addMember(OWNER, 't', EDITOR);
+    const editor = device(server, EDITOR);
+    await editor.sync.sync();
+    server.removeMember(OWNER, 't', EDITOR);
+    const report = await editor.sync.sync();
+    const name = editor.local.trips.get('copy_1')?.name ?? '';
+    expect(name.length).toBe(60);
+    expect(name.endsWith(' (내 사본)')).toBe(true);
+    expect(tripSchema.safeParse(editor.local.trips.get('copy_1')).success).toBe(true);
+    expect(report.detached[0]).toMatchObject({ name: long, copyName: name });
+  });
+});
+
+describe('id가 겹친 같이 쓰는 여행 (clashes · rehome)', () => {
+  async function clashSetup() {
+    const server = new Server();
+    const owner = device(server, OWNER, [makeTrip('same', { name: '소유자 여행' })]);
+    await owner.sync.sync();
+    server.addMember(OWNER, 'same', EDITOR);
+    const editor = device(server, EDITOR, [makeTrip('same', { name: '내 여행' })]);
+    const report = await editor.sync.sync();
+    return { server, owner, editor, report };
+  }
+
+  it('겹친 여행의 주인·id·이름과 풀 수 있는지를 알려 줘요 (여러 판을 돌아도 한 번만)', async () => {
+    const { report } = await clashSetup();
+    expect(report.skippedClash).toBe(1);
+    expect(report.clashes).toEqual([{ kind: 'shared', ownerId: OWNER, tripId: 'same', name: '소유자 여행', localName: '내 여행', resolvable: true }]);
+  });
+
+  it('rehome: 내 여행을 새 id로 옮기면 내 예전 서버 여행은 묘비, 새 id는 내 여행, 같이 쓰는 여행은 예전 id로 받아요', async () => {
+    const { server, editor } = await clashSetup();
+    const before = editor.local.trips.get('same')!;
+    expect(await editor.sync.rehome('same')).toEqual({ fromId: 'same', toId: 'copy_1' });
+    expect(editor.local.replaced).toEqual([{ from: 'same', to: 'copy_1' }]);
+    expect(editor.local.trips.get('copy_1')).toEqual({ ...before, id: 'copy_1' }); // 이름·내용 그대로
+
+    const first = await editor.sync.sync();
+    expect(server.rows.get(`${EDITOR}/same`)?.deleted).toBe(true);
+    expect(server.rows.get(`${EDITOR}/copy_1`)?.trip?.name).toBe('내 여행');
+    expect(first.skippedClash).toBe(1); // 이번 판에는 아직 내 서버 여행이 살아 있었어요
+
+    const second = await editor.sync.sync();
+    expect(second.clashes).toEqual([]);
+    expect(editor.local.trips.get('same')?.name).toBe('소유자 여행');
+    expect(await editor.sync.accessMap()).toEqual({ same: { ownerId: OWNER, role: 'editor' } });
+    expect(server.rows.get(`${OWNER}/same`)?.trip?.name).toBe('소유자 여행');
+
+    // 그 뒤로는 조용해요: 내 묘비가 같이 쓰는 여행을 덮지 않고, 내 여행이 다시 올라가지 않아요
+    const pushes = server.pushes.length;
+    const third = await editor.sync.sync();
+    expect(third).toMatchObject({ pulled: 0, pushed: 0, deleted: 0, clashes: [] });
+    expect(server.pushes.length).toBe(pushes);
+    expect(await editor.sync.pendingCount()).toBe(0);
+  });
+
+  it('rehome은 같이 쓰는 여행·없는 여행·샘플에는 아무것도 하지 않아요', async () => {
+    const { editor } = await sharedSetup();
+    expect(await editor.sync.rehome('t')).toBeNull();
+    expect(await editor.sync.rehome('nope')).toBeNull();
+    editor.local.trips.set('sample', makeTrip('sample', { isSample: true }));
+    expect(await editor.sync.rehome('sample')).toBeNull();
+    expect(editor.local.trips.has('t')).toBe(true);
+  });
+
+  it('기기 사본(local-only)을 옮기면 새 id도 기기에만 남아요', async () => {
+    const { server, editor } = await clashSetup();
+    editor.meta.data.set(LOCAL_ONLY_KEY, ['same']);
+    const fresh = new CloudSync({ local: editor.local, remote: editor.remote, meta: editor.meta, userId: EDITOR, now: () => new Date(T3), newId: () => 'moved' });
+    await fresh.rehome('same');
+    expect(editor.meta.data.get(LOCAL_ONLY_KEY)).toEqual(['moved']);
+    await fresh.sync();
+    expect(server.rows.has(`${EDITOR}/moved`)).toBe(false);
+  });
+
+  it('같이 쓰는 여행이 쓰는 id로 내 서버 여행이 되살아나도 기기의 같이 쓰는 여행을 덮지 않아요 (kind own)', async () => {
+    const { server, editor } = await clashSetup();
+    await editor.sync.rehome('same');
+    await editor.sync.sync();
+    await editor.sync.sync();
+    // 내 다른 기기가 예전 id의 내 여행을 다시 올렸어요
+    const row = server.rows.get(`${EDITOR}/same`)!;
+    server.rows.set(`${EDITOR}/same`, { ...row, rev: row.rev + 1, deleted: false, trip: makeTrip('same', { name: '되살아난 내 여행' }) });
+    const report = await editor.sync.sync();
+    expect(editor.local.trips.get('same')?.name).toBe('소유자 여행');
+    expect(report.skippedClash).toBe(0);
+    expect(report.clashes).toEqual([expect.objectContaining({ kind: 'own', ownerId: EDITOR, tripId: 'same', name: '되살아난 내 여행', localName: '소유자 여행', resolvable: false })]);
+  });
+
+  it('다른 사람의 같은 id 여행이 이미 기기에 있으면 풀 수 없다고 알려요', async () => {
+    const THIRD = 'cccccccc-0000-4000-8000-000000000003';
+    const { server, editor } = await sharedSetup();
+    const third = device(server, THIRD, [makeTrip('t', { name: '셋째 여행' })]);
+    await third.sync.sync();
+    server.addMember(THIRD, 't', EDITOR);
+    const report = await editor.sync.sync();
+    expect(report.clashes).toEqual([expect.objectContaining({ kind: 'shared', ownerId: THIRD, tripId: 't', resolvable: false })]);
+  });
+});
+
+describe('계정 전환 합치기: 참여한 여행은 새 계정에 올리지 않아요 (holdBack)', () => {
+  const NEW = 'dddddddd-0000-4000-8000-000000000004';
+
+  async function switchSetup() {
+    const { server, owner, editor } = await sharedSetup();
+    editor.local.trips.set('mine', makeTrip('mine', { name: '편집자가 만든 여행' }));
+    await editor.sync.sync();
+    // 같은 기기에서 다른 계정(NEW)으로 로그인
+    const next = new CloudSync({ local: editor.local, remote: server.remoteFor(NEW), meta: editor.meta, userId: NEW, now: () => new Date(T3) });
+    return { server, owner, editor, next };
+  }
+
+  it('이전 계정이 멤버로 참여한 여행 id를 세요 (지금 계정과 같으면 없음)', async () => {
+    const { editor, next } = await switchSetup();
+    expect(await next.joinedByAccount(EDITOR)).toEqual(['t']);
+    expect(await next.joinedByAccount(NEW)).toEqual([]);
+    expect(await editor.sync.joinedByAccount(OWNER)).toEqual([]); // 소유자 계정은 참여한 여행이 없어요
+  });
+
+  it('빼 둔 여행은 올리지도 받지도 않고, 기기에는 그대로 남아요. 내 여행만 합쳐요', async () => {
+    const { server, editor, next } = await switchSetup();
+    await next.holdBack(await next.joinedByAccount(EDITOR));
+    expect(editor.meta.data.get(heldKey(NEW))).toEqual(['t']);
+    expect(await next.pendingCount()).toBe(1); // 'mine'만
+    await next.sync();
+    expect(server.rows.get(`${NEW}/mine`)?.trip?.name).toBe('편집자가 만든 여행');
+    expect(server.rows.has(`${NEW}/t`)).toBe(false);
+    expect(editor.local.trips.get('t')?.name).toBe('여행 t');
+    expect(await next.pendingCount()).toBe(0);
+  });
+
+  it('이전 계정으로 돌아오면 그 여행을 이어서 같이 써요 (나가기·사본 없음)', async () => {
+    const { server, editor, next } = await switchSetup();
+    await next.holdBack(await next.joinedByAccount(EDITOR));
+    await next.sync();
+    const trip = editor.local.trips.get('t')!;
+    editor.local.trips.set('t', bump(trip, T2, { name: '돌아와서 고침' }));
+    const back = new CloudSync({ local: editor.local, remote: server.remoteFor(EDITOR), meta: editor.meta, userId: EDITOR, now: () => new Date(T3) });
+    const report = await back.sync();
+    expect(report).toMatchObject({ left: 0, detached: [] });
+    expect(server.leaves).toEqual([]);
+    expect(server.rows.get(`${OWNER}/t`)?.trip?.name).toBe('돌아와서 고침');
   });
 });
 

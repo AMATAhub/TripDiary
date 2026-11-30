@@ -49,9 +49,22 @@ export interface CollabNotice {
   tripId: string;
   /** 같이 쓰던 여행 id (이제 기기에 없어요 — 열려 있던 화면을 옮길 때 써요) */
   fromId: string;
+  /** 같이 쓰던 여행의 이름 */
   name: string;
+  /** 사본의 이름 "<이름> (내 사본)" */
+  copyName: string;
   reason: 'removed' | 'deleted' | 'left';
+  /** 제목 (docs/design/collab.md 9-1) */
+  title: string;
+  /** 본문 */
   message: string;
+}
+
+/** 내 닉네임 (profiles.display_name). nickname은 불러오기 전이면 null, 비어 있으면 '' */
+export interface ProfileEntry {
+  status: LoadStatus;
+  nickname: string | null;
+  error?: string;
 }
 
 export interface MembersEntry {
@@ -75,6 +88,14 @@ export interface CollabSnapshot {
   editing: { tripId: string; field: string | null } | null;
   /** 지금 화면에 열린 여행 (여러 화면이 같은 여행을 열 수 있어 수를 세요) */
   open: Record<string, number>;
+  /**
+   * 내 여행 중 다른 멤버가 있는 것: 여행 id → 멤버 수(나 포함, 2 이상).
+   * 기기 메타에 기억해서 목록·홈·캘린더 칩을 네트워크 없이 그려요. 멤버 목록을 받을 때·로그인할 때 고쳐요.
+   */
+  ownShared: Record<string, number>;
+  /** ownShared를 서버에서 다시 받은 상태 (ready면 서버 기준으로 맞아요) */
+  ownSharedStatus: LoadStatus;
+  profile: ProfileEntry;
 }
 
 const EMPTY: CollabSnapshot = {
@@ -88,6 +109,9 @@ const EMPTY: CollabSnapshot = {
   notices: [],
   editing: null,
   open: {},
+  ownShared: {},
+  ownSharedStatus: 'idle',
+  profile: { status: 'idle', nickname: null },
 };
 
 let state: CollabSnapshot = EMPTY;
@@ -175,9 +199,49 @@ export function openCollabTrip(tripId: string): () => void {
   };
 }
 
-/** 같이 쓰는 여행인지: 남의 여행이거나, 내 여행에 다른 멤버가 있거나, 초대를 만들었어요 */
+/** 내 여행의 멤버 수 기억을 바꿔요 (2 미만이면 지워요). 바뀌었으면 true */
+export function setOwnSharedCount(tripId: string, count: number): boolean {
+  const before = state.ownShared[tripId] ?? 0;
+  const after = count > 1 ? count : 0;
+  if (before === after) return false;
+  const ownShared = { ...state.ownShared };
+  if (after > 1) ownShared[tripId] = after;
+  else delete ownShared[tripId];
+  update({ ownShared });
+  return true;
+}
+
+export function setOwnShared(ownShared: Record<string, number>, status?: LoadStatus): void {
+  update({ ownShared, ...(status ? { ownSharedStatus: status } : {}) });
+}
+
+export function setOwnSharedStatus(status: LoadStatus): void {
+  if (state.ownSharedStatus !== status) update({ ownSharedStatus: status });
+}
+
+/** 내 닉네임 상태. 닉네임이 바뀌면 받아 둔 멤버 목록의 내 줄도 바꿔요 */
+export function setProfile(profile: ProfileEntry): void {
+  const nickname = profile.nickname;
+  if (nickname === null || nickname === state.profile.nickname) {
+    update({ profile });
+    return;
+  }
+  const shown = nickname || '멤버';
+  const members: Record<string, MembersEntry> = {};
+  for (const [tripId, entry] of Object.entries(state.members)) {
+    members[tripId] = entry.list.some((member) => member.isMe && member.nickname !== shown)
+      ? { ...entry, list: entry.list.map((member) => (member.isMe ? { ...member, nickname: shown } : member)) }
+      : entry;
+  }
+  update({ profile, members });
+}
+
+/** 같이 쓰는 여행인지: 남의 여행이거나, 내 여행에 다른 멤버가 있거나(받은 목록·기억), 초대를 만들었어요 */
 export function isSharedTrip(snapshot: CollabSnapshot, tripId: string): boolean {
   if (snapshot.access[tripId]) return true;
   if (snapshot.inviting[tripId]) return true;
-  return (snapshot.members[tripId]?.list.length ?? 0) > 1;
+  const members = snapshot.members[tripId];
+  // 이번에 받은 멤버 목록이 있으면 그것이 맞아요. 없으면 기기에 기억한 값으로 판단해요
+  if (members && members.status === 'ready') return members.list.length > 1;
+  return (members?.list.length ?? 0) > 1 || (snapshot.ownShared[tripId] ?? 0) > 1;
 }

@@ -89,7 +89,7 @@ describe('같이 편집 훅', () => {
     const store = new AppStore(new MemoryRepository());
     await store.init();
     const hook = renderHook(() => useCollabNotices(), { wrapper: wrapper(store) });
-    act(() => pushCollabNotices([{ id: 'detached:c1', kind: 'detached', tripId: 'c1', fromId: 't', name: '교토', reason: 'removed', message: '끝났어요' }]));
+    act(() => pushCollabNotices([{ id: 'detached:c1', kind: 'detached', tripId: 'c1', fromId: 't', name: '교토', copyName: '교토 (내 사본)', reason: 'removed', title: "'교토' 함께 편집이 끝났어요", message: '끝났어요' }]));
     expect(hook.result.current.notices.map((notice) => notice.tripId)).toEqual(['c1']);
     act(() => hook.result.current.dismiss('detached:c1'));
     expect(hook.result.current.notices).toEqual([]);

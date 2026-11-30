@@ -5,23 +5,41 @@
  * - 열린 여행마다 멤버 목록을 한 번 받아(내 여행이면 같이 쓰는지 알려고) 같이 쓰는 여행이면 실시간 채널을 열어요.
  * - 내가 편집 중인 칸(collabState.editing)을 presence로 보내요.
  * - 서버 신호를 받으면 그 여행만 다시 받아요. 내가 쓴 것의 메아리(updated_by = 나, rev = 마지막으로 맞춘 값)는 건너뛰어요.
+ * - 내 여행에 다른 멤버가 있는지 기기 메타(collab:shared:<계정>)에 기억해요(목록 칩·탈퇴 경고). 켤 때 한 번, 멤버 목록을 받을 때마다 고쳐요.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { joinUrl } from '@/domain/collab';
 import { getNow } from '@/platform/clock';
 import type { AppStore } from '../store';
-import { getCollab, isSharedTrip, markInviting, setEmailInvites, setRealtimeStatus, setTripMembers, setTripPresence, subscribeCollab } from './collabState';
+import {
+  getCollab,
+  isSharedTrip,
+  markInviting,
+  setEmailInvites,
+  setOwnShared,
+  setOwnSharedCount,
+  setOwnSharedStatus,
+  setProfile,
+  setRealtimeStatus,
+  setTripMembers,
+  setTripPresence,
+  subscribeCollab,
+} from './collabState';
 import { type AcceptedInvite, type CollabResult, type InvitePreview, type LinkInvite, MembersApi, type TripInvite, COLLAB_MESSAGES } from './membersApi';
 import { TripRealtime, realtimeClientOf } from './realtime';
-import { type CloudSync, type TripRef, getSyncSession, noticeDetached, storeSyncMeta, syncNow } from './sync';
+import { type CloudSync, type SyncMeta, type TripRef, getSyncSession, noticeDetached, storeSyncMeta, syncNow } from './sync';
 
 interface Session {
   store: AppStore;
   sync: CloudSync;
   userId: string;
   members: MembersApi;
+  meta: SyncMeta;
   realtime: TripRealtime | null;
 }
+
+/** 기기 메타: 내 여행 id → 멤버 수(나 포함, 2 이상만) */
+export const ownSharedKey = (userId: string) => `collab:shared:${userId}`;
 
 let session: Session | null = null;
 
@@ -39,10 +57,11 @@ function origin(): string {
 /** 같이 편집을 켜요 (sync.ts가 로그인·동기화가 켜질 때 불러요). 돌려주는 함수로 꺼요. */
 export function startCollab(input: { store: AppStore; sync: CloudSync; client: unknown; userId: string }): () => void {
   const client = input.client as SupabaseClient;
-  const members = new MembersApi({ client, meta: storeSyncMeta(input.store), userId: input.userId, now: getNow });
+  const meta = storeSyncMeta(input.store);
+  const members = new MembersApi({ client, meta, userId: input.userId, now: getNow });
   const rtClient = realtimeClientOf(client);
   const me = input.userId.toLowerCase();
-  const current: Session = { store: input.store, sync: input.sync, userId: input.userId, members, realtime: null };
+  const current: Session = { store: input.store, sync: input.sync, userId: input.userId, members, meta, realtime: null };
   if (rtClient) {
     current.realtime = new TripRealtime({
       client: rtClient,
@@ -94,6 +113,16 @@ export function startCollab(input: { store: AppStore; sync: CloudSync; client: u
   const unsubscribe = subscribeCollab(reconcile);
   const unsubscribeStore = input.store.subscribe(reconcile); // 여행이 지워지거나 사본으로 바뀌면 채널을 닫아요
   reconcile();
+  void (async () => {
+    // 기억한 값을 먼저 보여 주고, 서버에서 한 번 다시 받아요
+    try {
+      const remembered = await meta.get<Record<string, number>>(ownSharedKey(input.userId));
+      if (session === current && remembered && getCollab().ownSharedStatus === 'idle') setOwnShared(cleanCounts(remembered));
+    } catch {
+      /* 기억을 못 읽어도 서버에서 받아요 */
+    }
+    if (session === current) await refreshOwnShared();
+  })();
   return () => {
     unsubscribe();
     unsubscribeStore();
@@ -119,13 +148,109 @@ export async function refreshMembers(tripId: string): Promise<void> {
   const ref = refFor(tripId);
   const result = await current.members.listMembers(ref.ownerId, ref.id);
   if (session !== current) return;
-  if (result.ok) setTripMembers(tripId, { status: 'ready', list: result.data });
-  else if (result.reason === 'no-access' && ref.ownerId === current.userId) setTripMembers(tripId, { status: 'ready', list: [] }); // 아직 올리지 않은 내 여행
-  else setTripMembers(tripId, { status: 'error', list: previous?.list ?? [], error: result.error });
+  const mine = ref.ownerId === current.userId;
+  if (result.ok) {
+    setTripMembers(tripId, { status: 'ready', list: result.data });
+    if (mine) await rememberOwnShared(current, tripId, result.data.length);
+  } else if (result.reason === 'no-access' && mine) {
+    setTripMembers(tripId, { status: 'ready', list: [] }); // 아직 올리지 않은 내 여행
+    await rememberOwnShared(current, tripId, 0);
+  } else setTripMembers(tripId, { status: 'error', list: previous?.list ?? [], error: result.error });
   if (refreshAgain.delete(tripId)) void refreshMembers(tripId);
 }
 
 const refreshAgain = new Set<string>();
+
+function cleanCounts(value: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (typeof value !== 'object' || value === null) return out;
+  for (const [id, count] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof count === 'number' && Number.isFinite(count) && count > 1 && id.length <= 80) out[id] = Math.floor(count);
+  }
+  return out;
+}
+
+async function saveOwnShared(current: Session): Promise<void> {
+  try {
+    await current.meta.set(ownSharedKey(current.userId), getCollab().ownShared);
+  } catch {
+    /* 기억을 못 써도 화면 상태는 맞아요 */
+  }
+}
+
+async function rememberOwnShared(current: Session, tripId: string, count: number): Promise<void> {
+  if (setOwnSharedCount(tripId, count) && session === current) await saveOwnShared(current);
+}
+
+/**
+ * 내 여행 중 다른 멤버가 있는 것을 서버에서 다시 받아 기억해요 (목록 칩·회원탈퇴 경고 숫자).
+ * 실패하면 기억한 값을 그대로 두고 상태만 error예요.
+ */
+export async function refreshOwnShared(): Promise<void> {
+  const current = session;
+  if (!current) return;
+  setOwnSharedStatus('loading');
+  const result = await current.members.listOwnedShared();
+  if (session !== current) return;
+  if (!result.ok) {
+    setOwnSharedStatus('error');
+    return;
+  }
+  setOwnShared(result.data, 'ready');
+  await saveOwnShared(current);
+}
+
+/** 내 닉네임을 다시 받아요 */
+export async function refreshNickname(): Promise<void> {
+  const current = session;
+  if (!current) return;
+  const previous = getCollab().profile;
+  setProfile({ status: 'loading', nickname: previous.nickname });
+  const result = await current.members.getMyNickname();
+  if (session !== current) return;
+  setProfile(result.ok ? { status: 'ready', nickname: result.data } : { status: 'error', nickname: previous.nickname, error: result.error });
+}
+
+/** 내 닉네임을 저장해요 (1~20자). 저장하면 받아 둔 멤버 목록의 내 이름도 바뀌어요 */
+export async function saveNickname(nickname: string): Promise<CollabResult<string>> {
+  const current = session;
+  if (!current) return notSignedIn();
+  const result = await current.members.setMyNickname(nickname);
+  if (result.ok && session === current) setProfile({ status: 'ready', nickname: result.data });
+  return result;
+}
+
+export interface ResolvedClash {
+  /** 이 기기 여행을 옮긴 새 id */
+  movedTo: string;
+  /** 같이 쓰는 여행의 이 기기 id (받았으면 예전 id, 아직 못 받았으면 null) */
+  localId: string | null;
+}
+
+/**
+ * id가 겹쳐 받지 못한 같이 쓰는 여행(cloud status의 clashes, kind 'shared')을 풀어요:
+ * 이 기기의 내 여행을 새 id로 옮기고(내용·사진 그대로) 다시 동기화해서 같이 쓰는 여행을 받아요.
+ * 내 여행에 다른 멤버가 있으면 옮기지 않아요(옮기면 그 멤버에게서 사라져요) → 'clash-shared'.
+ * 자세한 동작은 CloudSync.rehome.
+ */
+export async function resolveSkippedClash(tripId: string): Promise<CollabResult<ResolvedClash>> {
+  const current = session;
+  if (!current) return notSignedIn();
+  if (getCollab().access[tripId]) return { ok: false, error: COLLAB_MESSAGES['clash-shared'], reason: 'clash-shared' };
+  if (!current.store.getTrip(tripId)) return { ok: false, error: COLLAB_MESSAGES['clash-missing'], reason: 'clash-missing' };
+  // 내 서버 여행에 멤버가 있는지 확인해요 (서버에 없으면 no-access — 옮겨도 돼요)
+  const members = await current.members.listMembers(current.userId, tripId);
+  if (session !== current) return notSignedIn();
+  if (members.ok && members.data.length > 1) return { ok: false, error: COLLAB_MESSAGES['clash-shared'], reason: 'clash-shared' };
+  if (!members.ok && members.reason !== 'no-access') return members;
+  const moved = await current.sync.rehome(tripId);
+  if (!moved) return { ok: false, error: COLLAB_MESSAGES['clash-missing'], reason: 'clash-missing' };
+  // 첫 동기화가 예전 id의 내 서버 여행을 지우고(묘비) 새 id를 올려요. 다음 동기화가 같이 쓰는 여행을 받아요.
+  await syncNow();
+  await syncNow();
+  const entry = getCollab().access[tripId];
+  return { ok: true, data: { movedTo: moved.toId, localId: entry ? tripId : null } };
+}
 
 /** 내 여행이 아직 서버에 없으면 먼저 올려요 (초대는 서버에 있는 여행에만 만들 수 있어요) */
 async function ensureUploaded(current: Session, tripId: string): Promise<boolean> {
