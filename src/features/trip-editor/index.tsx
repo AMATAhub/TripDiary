@@ -287,7 +287,9 @@ function EditorForm({ trip }: { trip: Trip | null }) {
             </Note>
           ) : null}
 
+          {/* 나라·도시를 먼저 골라요: 고르면 여행 이름이 저절로 채워져요(이름을 직접 고치기 전까지) */}
           <div className={styles.twoCol}>
+            <DestinationField id={FIELD_ID.destinations} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} error={errors.destinations} />
             <TextField
               id={FIELD_ID.name}
               label="여행 이름"
@@ -299,7 +301,6 @@ function EditorForm({ trip }: { trip: Trip | null }) {
               hint={`${form.name.trim().length}/60`}
               required
             />
-            <DestinationField id={FIELD_ID.destinations} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} error={errors.destinations} />
           </div>
 
           <fieldset className={styles.fieldset}>

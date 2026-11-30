@@ -23,3 +23,13 @@ test('날짜 칩은 키보드로도 열려요(Enter)', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/trips\/demo-paris\/edit\?focus=dates$/);
 });
+
+test('여행 만들기: 나라·도시 칸이 여행 이름 칸보다 먼저 나와요(고르면 이름이 저절로 채워져서)', async ({ page }) => {
+  await openWith(page, 0, '/trips/new');
+  const destination = page.getByRole('combobox', { name: '나라·도시' });
+  const name = page.getByRole('textbox', { name: '여행 이름' });
+  await expect(destination).toBeVisible();
+  await expect(name).toBeVisible();
+  const destinationFirst = await destination.evaluate((dest, nameHandle) => Boolean(dest.compareDocumentPosition(nameHandle as Node) & Node.DOCUMENT_POSITION_FOLLOWING), await name.elementHandle());
+  expect(destinationFirst).toBe(true);
+});

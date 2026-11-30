@@ -259,10 +259,7 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/trips\/new/);
 
-  const name = page.getByLabel('여행 이름', { exact: false }).first();
-  await tabTo(page, name, { label: '여행 이름 입력' });
-  await page.keyboard.type('키보드 여행');
-
+  // 나라·도시가 먼저예요(고르면 여행 이름이 저절로 채워져요)
   const destination = page.getByRole('combobox');
   await tabTo(page, destination, { label: '나라·도시 입력' });
   await page.keyboard.type('교토');
@@ -270,6 +267,13 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page.getByText('교토').first()).toBeVisible();
+
+  const name = page.getByLabel('여행 이름', { exact: false }).first();
+  await tabTo(page, name, { label: '여행 이름 입력' });
+  await expect(name).not.toHaveValue(''); // 저절로 채워진 이름
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('키보드 여행');
+  await expect(name).toHaveValue('키보드 여행');
 
   // 달력: 방향키로 이동, Enter로 출발일 → 도착일
   const startDay = page.locator('button[data-date][tabindex="0"]');
