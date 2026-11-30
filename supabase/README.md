@@ -210,6 +210,17 @@ VITE_SUPABASE_ANON_KEY=<anon(public) 키>
   - 이름·색은 presence에 넣지 않고 `list_trip_members()`의 `display_name`과 `user_id`로 정해요(남이 이름을 꾸며 보내도 보이지 않게).
 - **멤버를 뺀 뒤**: 이미 열린 채널은 액세스 토큰을 새로 받거나 다시 연결할 때까지 남을 수 있어요. 신호에 내용이 없고 데이터는 `list_trips_v2`(RLS)로만 받으므로 빠진 사람은 새 내용을 못 받아요. presence(누가 어느 칸)는 그동안 보일 수 있어요.
 
+### 8-5-1. 운영 적용 전 확인: Realtime 메시지 파티션
+
+- 새 프로젝트나 Realtime을 한 번도 쓰지 않은 프로젝트는 `realtime.messages`(파티션 테이블)에 파티션이 없을 수 있어요. 이때 `realtime.send`는 실패해도 WARNING만 남겨서 `trip_changed`·`members_changed` 신호가 **오류 없이 사라지고**, presence insert는 오류가 나요(2026-11-30 테스트 프로젝트 `tripdiary-test`에서 확인).
+- postgres 역할로는 파티션을 만들 수 없어요. Realtime 서비스가 만들게 공개 채널에 한 번 접속하거나 broadcast를 한 번 보낸 뒤, 아래로 파티션이 있는지 확인해요.
+  ```sql
+  select c.relname from pg_inherits i join pg_class c on c.oid = i.inhrelid
+  join pg_class p on p.oid = i.inhparent join pg_namespace n on n.oid = p.relnamespace
+  where n.nspname = 'realtime' and p.relname = 'messages' order by 1;
+  ```
+- 테스트 프로젝트(`zqlhbbtispuskinnaosv`)에는 0001~0005가 적용돼 있고, 0005 SQL 테스트 145개가 실제 Supabase에서 통과했어요(2026-11-30).
+
 ### 8-6. 옛 `push_trip` 거절과 되돌리기
 
 - 0005는 `push_trip`의 인자·반환·권한을 그대로 두고 맨 앞에 검사 하나만 더해요: 내 여행에 나 말고 멤버가 있으면 `TD001`. 같이 편집을 모르는 옛 번들이 멤버의 편집을 덮어쓰지 못하게요(소유자 결정 12).

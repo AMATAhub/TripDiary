@@ -112,6 +112,8 @@ create unique index trip_invites_email_pending_idx on public.trip_invites (owner
   where kind = 'email' and revoked_at is null and accepted_at is null and declined_at is null;
 create index trip_invites_email_lookup_idx on public.trip_invites (email_lower)
   where kind = 'email' and revoked_at is null and accepted_at is null and declined_at is null;
+-- 탈퇴(auth.users 삭제) 때 on delete set null 이 이 열을 찾아요 (advisor unindexed_foreign_keys)
+create index trip_invites_accepted_by_idx on public.trip_invites (accepted_by) where accepted_by is not null;
 
 alter table public.trip_invites enable row level security;
 revoke all on public.trip_invites from anon, authenticated;
