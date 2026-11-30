@@ -7,7 +7,8 @@
  *   (Android는 onShouldStartLoadWithRequest의 JS 답이 늦으면 그냥 열어요).
  * - 제3자 쿠키는 꺼요(Supabase는 fetch 헤더로 로그인해서 쿠키가 필요 없어요).
  * - WebView 저장소는 기본값 그대로(영구) 써요. incognito·캐시 지우기를 쓰지 않아요.
- * - 새 WebView↔앱 연결 메시지는 v1에 없어요.
+ *   (로그인 PKCE 확인 값도 이 저장소에 있어서, 시스템 인증 창에서 돌아오면 같은 WebView에서 세션을 만들어요.)
+ * - WebView↔앱 연결 메시지 v1은 로그인만 있어요(useAuthBridge.ts, 규칙은 authBridge.ts). 앱 host 화면에만 알려요.
  */
 import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
@@ -32,6 +33,7 @@ import { PhotoPermissionSheets, usePhotoPermissionPrompt } from './photoPermissi
 import { StatusScreen } from './StatusScreen';
 import { Sheet } from './Sheet';
 import { usePalette } from './theme';
+import { useAuthBridge } from './useAuthBridge';
 import { resolveWebUrl } from './webUrl';
 
 /** EXPO_PUBLIC_WEB_URL은 빌드할 때 번들에 들어가요(내부 빌드 전용). 없거나 https가 아니면 운영 주소예요. */
@@ -71,7 +73,7 @@ export function Shell() {
   const [status, setStatusState] = useState<Status>('loading');
   const statusRef = useRef<Status>('loading');
   const [mount, setMount] = useState({ key: 0, uri: target.url, alive: true });
-  const [googleNotice, setGoogleNotice] = useState(false);
+  const [signInNotice, setSignInNotice] = useState(false);
   const canGoBack = useRef(false);
   const currentUrl = useRef(target.url);
   /** 두 번째 문이 멈춘 뒤 되돌아갈 마지막 앱 화면 */
@@ -204,14 +206,34 @@ export function Shell() {
           /* 열 앱이 없으면 조용히 넘어가요 */
         });
         return false;
-      case 'googleNotice':
+      case 'signInNotice':
         rememberHandled(sourceUrl);
-        setGoogleNotice(true);
+        setSignInNotice(true);
         return false;
       case 'block':
         return false;
     }
   };
+
+  /**
+   * 로그인 마무리 화면(https://<앱 host>/auth?code=…)을 이 WebView에 열어요.
+   * 화면이 떠 있으면 지금 문서에서 옮기고(뒤로 가기 기록에 인증 화면을 남기지 않게 replace),
+   * 아직 여는 중이거나 오류 화면이면 그 주소로 새로 열어요(콜드 스타트 포함).
+   */
+  const openAuthPage = (url: string) => {
+    if (statusRef.current === 'ready' && mount.alive && webRef.current) {
+      webRef.current.injectJavaScript(`window.location.replace(${JSON.stringify(url)});true;`);
+      return;
+    }
+    crashStreak.current = 0;
+    remount(url);
+  };
+
+  const authBridge = useAuthBridge({
+    appHost: target.host,
+    inject: (script) => webRef.current?.injectJavaScript(script),
+    openAuthPage,
+  });
 
   const onShouldStartLoadWithRequest = (request: ShouldStartLoadRequest) =>
     act(decideNavigation({ url: request.url, appHost: target.host, isTopFrame: request.isTopFrame }), request.url);
@@ -297,6 +319,10 @@ export function Shell() {
                   onLoad={onLoad}
                   onError={onError}
                   onHttpError={onHttpError}
+                  injectedJavaScriptBeforeContentLoaded={authBridge.injectedScript}
+                  // Android는 문서 시작 전 코드가 첫 화면에서 늦을 수 있어서 다 열린 뒤 한 번 더 넣어요(이미 있으면 그대로)
+                  injectedJavaScript={authBridge.injectedScript}
+                  onMessage={authBridge.onMessage}
                   onRenderProcessGone={onRendererGone}
                   onContentProcessDidTerminate={onRendererGone}
                   contentInsetAdjustmentBehavior="never"
@@ -312,8 +338,8 @@ export function Shell() {
         </KeyboardAvoidingView>
       </SafeAreaView>
       <PhotoPermissionSheets {...photo} palette={palette} />
-      <Sheet visible={googleNotice} title={copy.google.title} body={copy.google.body} palette={palette} onDismiss={() => setGoogleNotice(false)}>
-        <Button label={copy.google.ok} onPress={() => setGoogleNotice(false)} palette={palette} />
+      <Sheet visible={signInNotice} title={copy.signInNotice.title} body={copy.signInNotice.body} palette={palette} onDismiss={() => setSignInNotice(false)}>
+        <Button label={copy.signInNotice.ok} onPress={() => setSignInNotice(false)} palette={palette} />
       </Sheet>
     </View>
   );
