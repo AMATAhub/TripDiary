@@ -258,6 +258,18 @@ export async function mockCloud(
       }
       return route.fulfill(json(rows));
     }
+    if (path === '/rest/v1/profiles') {
+      // 내 닉네임(profiles.display_name): 본인 줄만 읽고 써요. 닉네임은 server.users의 name으로 둬요
+      const self = server.users.get(me.id);
+      if (request.method() === 'GET') {
+        const row = { display_name: self?.name ?? '' };
+        return route.fulfill(request.headers().accept?.includes('vnd.pgrst.object') ? json(row) : json([row]));
+      }
+      if (request.method() === 'PATCH' && self) {
+        self.name = String(input.display_name ?? '');
+        return route.fulfill(json([{ display_name: self.name }]));
+      }
+    }
     if (path.startsWith('/rest/v1/rpc/')) {
       const result = collabRpc(server, me.id, path.slice('/rest/v1/rpc/'.length), input, url, mock);
       if (result) return route.fulfill(result);
