@@ -32,7 +32,7 @@ export function MemberList({ members, others, onRemove, labelledBy }: { members:
               </p>
               {state ? <p className={styles.fine}>{state}</p> : null}
             </div>
-            {onRemove && member.role !== 'owner' && !member.isMe ? <IconButton icon={UserMinus} label={`${member.nickname} 빼기`} size="sm" onClick={() => onRemove(member)} /> : null}
+            {onRemove && member.role !== 'owner' && !member.isMe ? <IconButton icon={UserMinus} label={`${member.nickname} 빼기`} size="sm" className={styles.removeButton} onClick={() => onRemove(member)} /> : null}
           </li>
         );
       })}

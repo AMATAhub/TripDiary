@@ -5,7 +5,7 @@
 -- 그대로 두고 "멤버가 있는 여행이면 거절" 검사만 더해요. 되돌리기: supabase/rollback/0005_push_trip_v1_guard_revert.sql
 --
 -- 새로 생기는 것
---   * trips.updated_by           마지막으로 쓴 사용자(소유자·편집자). 탈퇴하면 null
+--   * trips.updated_by           마지막으로 쓴 사용자(소유자·편집자). 탈퇴하면 null. 클라이언트가 직접 못 바꿔요(트리거)
 --   * trip_members               여행 멤버. 소유자 행은 첫 초대를 만들 때 함께 넣어요(role='owner')
 --   * trip_invites               편집 링크(token_hash, 7일, 10번) + 이메일 초대(email_lower, 수락 전까지 대기)
 --   * trip_invite_attempts       잘못된 링크 토큰 시도 횟수(사용자당 1시간 10번)
@@ -16,12 +16,14 @@
 --         can_join_trip_topic
 --   * Realtime: 비공개 채널 topic `trip:<owner_id>:<trip_id>` — realtime.messages RLS로 소유자·멤버만,
 --     trips 쓰기 → 'trip_changed', 멤버 바뀜 → 'members_changed' (서버가 보내요), presence(편집 중인 칸)
+--   * 트리거 trips_guard_updated_by(클라이언트 직접 쓰기로 updated_by 못 바꿈),
+--     trips_revoke_invites_on_delete(여행이 묘비가 되면 대기 중인 초대를 끄고 이메일 주소를 비움)
 --
 -- 오류 코드 (SQLSTATE, supabase-js 의 error.code 로 와요)
 --   TD001 shared_trip_requires_v2  옛 push_trip 으로 멤버가 있는 여행을 쓰려 함
 --   TD002 no_trip_access           여행이 없거나 소유자·멤버가 아님(빠졌거나 여행이 지워짐)
 --   TD003 role_forbidden           역할이 모자람(편집자의 삭제, 보기 전용의 쓰기, 소유자의 나가기 등)
---   TD004 limit_reached            대기 중인 이메일 초대가 20개를 넘음
+--   TD004 limit_reached            대기 중인 이메일 초대가 여행당 20개, 계정당 100개를 넘음
 --   28000 not authenticated, 22023 잘못된 인자 (0001 과 같아요)
 --   초대 수락·조회의 실패(만료·인원 초과·시도 제한)는 오류가 아니라 { ok:false, reason } 으로 돌려줘요.
 --   (오류를 던지면 시도 횟수 기록까지 되돌려져서 제한이 동작하지 않아요.)
@@ -32,9 +34,41 @@
 alter table public.trips
   add column updated_by uuid references auth.users (id) on delete set null;
 comment on column public.trips.updated_by is
-  '마지막으로 이 행을 쓴 사용자(push_trip_v2 가 채워요). 옛 push_trip 은 채우지 않아요. 탈퇴하면 null.';
+  '마지막으로 이 행을 쓴 사용자(push_trip_v2 가 채워요). 옛 push_trip 은 채우지 않아요. 탈퇴하면 null. 클라이언트 직접 쓰기로는 못 바꿔요.';
 
 create index trips_updated_by_idx on public.trips (updated_by) where updated_by is not null;
+
+-- 소유자는 0001 정책(trips_insert_own·trips_update_own)으로 trips 를 직접 쓸 수 있어요. 그 길로
+-- updated_by 를 다른 멤버로 꾸미지 못하게, 클라이언트 역할(authenticated·anon)의 쓰기에서는 값을 되돌려요.
+-- push_trip_v2(security definer)는 함수 소유자로 돌아서 이 검사에 걸리지 않아요.
+-- 열 권한 회수(revoke update (updated_by))는 표 전체 update 권한이 있으면 효과가 없어서 트리거로 해요.
+-- null 로 비우는 것은 그대로 둬요(탈퇴 연쇄 on delete set null 과 부딪히지 않게요).
+create or replace function public.trips_guard_updated_by()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if current_user in ('authenticated', 'anon') and new.updated_by is not null then
+    if tg_op = 'INSERT' then
+      new.updated_by := null;
+    elsif new.updated_by is distinct from old.updated_by then
+      new.updated_by := old.updated_by;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+comment on function public.trips_guard_updated_by() is
+  '트리거 전용: 클라이언트가 trips.updated_by 를 직접 넣거나 바꾸지 못하게 해요(push_trip_v2 만 채워요).';
+
+create trigger trips_guard_updated_by
+  before insert or update on public.trips
+  for each row
+  execute function public.trips_guard_updated_by();
+
+revoke execute on function public.trips_guard_updated_by() from public, anon, authenticated;
 
 -- ───────────────────────────── trip_members ─────────────────────────────
 -- 소유자 행(role='owner', user_id = owner_id)은 첫 초대를 만들 때(또는 수락할 때) 함께 들어가요.
@@ -79,6 +113,7 @@ create policy trips_select_member on public.trips
 -- kind='link'  : 원래 토큰은 저장하지 않고 sha256 만 둬요. 원래 토큰은 만들 때 한 번만 돌려줘요.
 --                기본 7일, 10번까지. 여행당 살아 있는 링크는 하나(새로 만들면 이전 것은 꺼져요).
 -- kind='email' : 메일은 보내지 않아요. 그 이메일(인증된 주소)로 로그인한 사람에게만 보여요. 기한 없음.
+--                받기·거절·끄기(멤버 빼기로 꺼진 것 포함) 때 email_lower 를 비워요. 주소는 대기 중에만 남아요.
 -- 클라이언트는 이 테이블을 직접 못 읽어요(정책 없음). 소유자는 list_trip_invites() 로 봐요.
 
 create table public.trip_invites (
@@ -101,11 +136,12 @@ create table public.trip_invites (
   constraint trip_invites_uses_max check (uses <= max_uses),
   constraint trip_invites_shape check (
     (kind = 'link' and token_hash is not null and email_lower is null and expires_at is not null)
-    or (kind = 'email' and token_hash is null and email_lower is not null)
+    or (kind = 'email' and token_hash is null
+        and (email_lower is not null or revoked_at is not null or accepted_at is not null or declined_at is not null))
   )
 );
 comment on table public.trip_invites is
-  '같이 편집 초대. link 는 토큰 해시만, email 은 소문자 주소만 둬요. 클라이언트 직접 접근 불가(RPC 전용).';
+  '같이 편집 초대. link 는 토큰 해시만, email 은 대기 중에만 소문자 주소를 둬요(끝나면 비워요). 클라이언트 직접 접근 불가(RPC 전용).';
 
 create index trip_invites_trip_idx on public.trip_invites (owner_id, trip_id);
 create unique index trip_invites_email_pending_idx on public.trip_invites (owner_id, trip_id, email_lower)
@@ -498,7 +534,8 @@ begin
     raise exception 'not authenticated' using errcode = '28000';
   end if;
   update public.trip_invites i
-     set revoked_at = now()
+     set revoked_at = now(),
+         email_lower = null
    where i.id = p_invite_id and i.owner_id = v_uid
      and i.revoked_at is null and i.accepted_at is null and i.declined_at is null;
   return found;
@@ -705,6 +742,13 @@ begin
     if v_pending >= 20 then
       raise exception 'limit_reached' using errcode = 'TD004', detail = 'at most 20 pending email invites per trip';
     end if;
+    -- 계정당 대기 초대 총량(여행을 많이 만들어 남의 받은 초대함을 채우는 것을 막아요)
+    select count(*) into v_pending from public.trip_invites i
+     where i.owner_id = v_uid and i.kind = 'email'
+       and i.revoked_at is null and i.accepted_at is null and i.declined_at is null;
+    if v_pending >= 100 then
+      raise exception 'limit_reached' using errcode = 'TD004', detail = 'at most 100 pending email invites per account';
+    end if;
     insert into public.trip_invites (owner_id, trip_id, kind, role, email_lower, expires_at)
     values (v_uid, p_trip_id, 'email', 'editor', v_email, null)
     returning id into v_id;
@@ -775,8 +819,10 @@ begin
   select lower(u.email) into v_email from auth.users u
    where u.id = v_uid and u.email is not null and u.email_confirmed_at is not null;
 
+  -- 대기 중인 초대는 주소로, 이미 받은 초대(주소를 비웠어요)는 받은 사람으로 찾아요.
   select * into v_inv from public.trip_invites i
-   where i.id = p_invite_id and i.kind = 'email' and i.email_lower = v_email;
+   where i.id = p_invite_id and i.kind = 'email'
+     and (i.email_lower = v_email or (i.accepted_at is not null and i.accepted_by = v_uid));
   if v_email is null or not found then
     return jsonb_build_object('ok', false, 'reason', 'invalid');
   end if;
@@ -792,13 +838,21 @@ begin
      or (v_inv.accepted_at is not null and v_inv.accepted_by is distinct from v_uid) then
     return jsonb_build_object('ok', false, 'reason', 'expired');
   end if;
+  -- 이미 받은 초대는 지금도 멤버일 때만 ok(already_member). 빠지거나 나간 뒤에는 같은 초대로 다시 못 들어와요.
+  if v_inv.accepted_at is not null and not exists (
+       select 1 from public.trip_members m
+        where m.owner_id = v_inv.owner_id and m.trip_id = v_inv.trip_id and m.user_id = v_uid) then
+    return jsonb_build_object('ok', false, 'reason', 'expired');
+  end if;
 
   v_result := public.collab_add_member(v_inv.owner_id, v_inv.trip_id, v_uid, v_inv.role);
   if v_result = 'member_limit' then
     return jsonb_build_object('ok', false, 'reason', 'member_limit');
   end if;
   if v_inv.accepted_at is null then
-    update public.trip_invites i set accepted_at = now(), accepted_by = v_uid, uses = 1 where i.id = v_inv.id;
+    update public.trip_invites i
+       set accepted_at = now(), accepted_by = v_uid, uses = 1, email_lower = null
+     where i.id = v_inv.id;
   end if;
 
   select case when v_uid = v_inv.owner_id then 'owner' else m.role end into v_role
@@ -832,7 +886,8 @@ begin
     return false;
   end if;
   update public.trip_invites i
-     set declined_at = now()
+     set declined_at = now(),
+         email_lower = null
    where i.id = p_invite_id and i.kind = 'email' and i.email_lower = v_email
      and i.revoked_at is null and i.accepted_at is null and i.declined_at is null;
   return found;
@@ -892,6 +947,8 @@ $$;
 comment on function public.list_trip_members(uuid, text) is '여행 멤버의 닉네임·역할. 소유자·멤버만 불러요.';
 
 -- 소유자가 멤버를 빼요. 소유자 자신은 뺄 수 없어요(TD003). 뺐으면 true.
+-- 뺀 사람의 인증된 주소로 온 이 여행의 대기 중인 이메일 초대도 함께 꺼요(다시 들어오지 못하게).
+-- 이미 받은 초대는 accept_email_invite 가 "지금 멤버일 때만" 받아 줘요. 편집 링크는 화면에서 따로 물어 꺼요.
 create or replace function public.remove_trip_member(p_trip_id text, p_user_id uuid)
 returns boolean
 language plpgsql
@@ -899,7 +956,8 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_uid uuid := auth.uid();
+  v_uid   uuid := auth.uid();
+  v_email text;
 begin
   if v_uid is null then
     raise exception 'not authenticated' using errcode = '28000';
@@ -909,10 +967,22 @@ begin
   end if;
   delete from public.trip_members m
    where m.owner_id = v_uid and m.trip_id = p_trip_id and m.user_id = p_user_id and m.role <> 'owner';
-  return found;
+  if not found then
+    return false;
+  end if;
+
+  select lower(u.email) into v_email from auth.users u where u.id = p_user_id and u.email is not null;
+  if v_email is not null then
+    update public.trip_invites i
+       set revoked_at = now(),
+           email_lower = null
+     where i.owner_id = v_uid and i.trip_id = p_trip_id and i.kind = 'email' and i.email_lower = v_email
+       and i.revoked_at is null and i.accepted_at is null and i.declined_at is null;
+  end if;
+  return true;
 end;
 $$;
-comment on function public.remove_trip_member(text, uuid) is '내 여행에서 멤버를 빼요.';
+comment on function public.remove_trip_member(text, uuid) is '내 여행에서 멤버를 빼요. 그 사람에게 온 대기 중인 이메일 초대도 꺼요.';
 
 -- 멤버가 스스로 나가요. 소유자는 나갈 수 없어요(TD003). 나갔으면 true.
 create or replace function public.leave_trip(p_owner_id uuid, p_trip_id text)
@@ -1054,6 +1124,33 @@ create trigger trips_broadcast_change
   for each row
   when (old.rev is distinct from new.rev)
   execute function public.broadcast_trip_change();
+
+-- 여행이 묘비가 되면(소유자의 삭제, push_trip v1·v2 모두) 살아 있는 초대를 꺼요. 이메일 초대는 주소도 비워요.
+-- 묘비 행은 남아서 on delete cascade 가 돌지 않으므로 여기서 정리해요. 멤버 행은 남겨요(멤버가 묘비를 받아 사본을 남겨요).
+create or replace function public.revoke_invites_on_trip_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.trip_invites i
+     set revoked_at = now(),
+         email_lower = null
+   where i.owner_id = new.owner_id and i.trip_id = new.id
+     and i.revoked_at is null and i.accepted_at is null and i.declined_at is null;
+  return null;
+end;
+$$;
+comment on function public.revoke_invites_on_trip_delete() is '트리거 전용: 여행이 묘비가 되면 그 여행의 대기 중인 초대(링크·이메일)를 꺼요.';
+
+create trigger trips_revoke_invites_on_delete
+  after update of deleted_at on public.trips
+  for each row
+  when (old.deleted_at is null and new.deleted_at is not null)
+  execute function public.revoke_invites_on_trip_delete();
+
+revoke execute on function public.revoke_invites_on_trip_delete() from public, anon, authenticated;
 
 -- event 'members_changed', payload { owner_id, trip_id, user_id, change: 'joined' | 'left' }
 -- ('left' 는 스스로 나감·소유자가 뺌·탈퇴·여행 삭제를 모두 포함해요)

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link2, Share2 } from 'lucide-react';
-import { useNow, usePreferences, useShared, useTrips } from '@/data/hooks';
+import { useJoinedTripIds, useNow, usePreferences, useShared, useTrips } from '@/data/hooks';
 import { formatRange } from '@/domain/date';
 import { tripStatus, tripTitlePlace } from '@/domain/trip';
 import { shareExcludedPlaces, tripToShared } from '@/domain/share';
@@ -25,16 +25,18 @@ function TripPicker({ onPick }: { onPick: (id: string) => void }) {
   const trips = useTrips();
   const now = useNow();
   const author = useLocalAuthor();
+  // 같이 쓰는 남의 여행(편집자로 참여)은 소유자만 공유 일정으로 올릴 수 있어요 (docs/design/collab.md COD-7)
+  const joined = useJoinedTripIds();
   const rows = useMemo(
     () =>
       trips
-        .filter((trip) => !trip.isSample && !trip.archived)
+        .filter((trip) => !trip.isSample && !trip.archived && !joined.has(trip.id))
         .map((trip) => {
           const result = tripToShared(trip, author, { token: 'preview', visibility: 'link', includeNotes: false, now });
           return { trip, past: tripStatus(trip, now) === 'past', blocked: result.ok ? null : result.reason };
         })
         .sort((a, b) => Number(b.past) - Number(a.past) || b.trip.startDate.localeCompare(a.trip.startDate)),
-    [trips, author, now],
+    [trips, author, now, joined],
   );
 
   if (rows.length === 0) {
@@ -259,9 +261,10 @@ export function PublishDialog({ open, initialTripId, onClose }: { open: boolean;
 function PublishBody({ initialTripId, onClose }: { initialTripId: string | null; onClose: () => void }) {
   const trips = useTrips();
   usePreferences();
+  const joined = useJoinedTripIds();
   const [tripId, setTripId] = useState<string | null>(initialTripId);
   const [done, setDone] = useState<(PublishOutcome & { ok: true }) | null>(null);
-  const trip = tripId ? trips.find((candidate) => candidate.id === tripId && !candidate.isSample) : undefined;
+  const trip = tripId ? trips.find((candidate) => candidate.id === tripId && !candidate.isSample && !joined.has(candidate.id)) : undefined;
   const doneAt = useRef(0);
   const finish = (outcome: PublishOutcome & { ok: true }) => {
     doneAt.current = performance.now();

@@ -136,6 +136,14 @@ export function resetCollab(me: string | null = null): void {
   update({ ...EMPTY, me, open: state.open, notices: state.notices, editing: state.editing });
 }
 
+/** 로그인한 계정을 알려요. 같이 편집 세션(collab.ts)이 만들어진 뒤에 불러서, me를 보고 도는 화면 effect가 세션을 바로 써요. */
+export function setCollabMe(me: string | null): void {
+  if (state.me !== me) update({ me });
+}
+
+/** 기기 메타: 이 기기에서 만든 편집 링크 (계정별). 로그아웃·계정 전환 때 지워요. */
+export const linksKey = (userId: string) => `collab:links:${userId}`;
+
 export function setCollabAccess(access: CollabAccessMap): void {
   update({ access });
 }

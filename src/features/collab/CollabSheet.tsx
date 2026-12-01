@@ -217,6 +217,8 @@ function OwnerView({ trip, me, members: rawMembers, others, status }: { trip: Pi
   const [removing, setRemoving] = useState<CollabMember | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   const [removeError, setRemoveError] = useState('');
+  // 빼기 확인 창의 "편집 링크도 끄기" (살아 있는 링크가 있을 때만 보여요, 기본은 켬 — 뺀 사람이 같은 링크로 돌아오지 못하게)
+  const [revokeWithRemove, setRevokeWithRemove] = useState(true);
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
   const [emailNote, setEmailNote] = useState('');
@@ -259,6 +261,7 @@ function OwnerView({ trip, me, members: rawMembers, others, status }: { trip: Pi
   }, [link.status]);
 
   const otherDeviceLink = !link.value ? invites.value.find((invite) => invite.kind === 'link' && invite.usable) ?? null : null;
+  const liveLinkId = link.value?.inviteId ?? otherDeviceLink?.id ?? null;
   const pending = invites.value.filter((invite) => invite.kind === 'email' && invite.usable);
   const linkUses = link.value ? invites.value.find((invite) => invite.id === link.value?.inviteId)?.uses : undefined;
 
@@ -361,13 +364,31 @@ function OwnerView({ trip, me, members: rawMembers, others, status }: { trip: Pi
     setRemoveBusy(true);
     setRemoveError('');
     const result = await actions.removeMember(trip.id, removing.userId);
-    setRemoveBusy(false);
     if (!result.ok) {
+      setRemoveBusy(false);
       setRemoveError(result.error);
       return;
     }
-    setLine({ message: `${removing.nickname}님을 뺐어요.` });
+    let message = `${removing.nickname}님을 뺐어요.`;
+    if (liveLinkId && revokeWithRemove) {
+      const revoked = await actions.revokeInvite(trip.id, liveLinkId);
+      if (revoked.ok) {
+        setLink({ status: 'ready', value: null });
+        message = `${removing.nickname}님을 빼고 편집 링크도 껐어요.`;
+      } else {
+        message = `${removing.nickname}님을 뺐어요. 편집 링크는 끄지 못했어요. 링크 끄기를 다시 눌러 주세요.`;
+      }
+      void loadInvites();
+    }
+    setRemoveBusy(false);
+    setLine({ message });
     setRemoving(null);
+  };
+
+  const askRemove = (member: CollabMember) => {
+    setRemoveError('');
+    setRevokeWithRemove(true);
+    setRemoving(member);
   };
 
   const createLabel = busy === 'create' ? '링크를 만드는 중이에요…' : null;
@@ -474,10 +495,7 @@ function OwnerView({ trip, me, members: rawMembers, others, status }: { trip: Pi
               members={members}
               others={others}
               labelledBy={membersHeadId}
-              onRemove={(member) => {
-                setRemoveError('');
-                setRemoving(member);
-              }}
+              onRemove={askRemove}
             />
             {members.length <= 1 ? <p className={styles.fine}>아직 함께하는 사람이 없어요. 위에서 편집 링크를 보내거나 이메일로 추가해 보세요.</p> : null}
           </section>
@@ -572,6 +590,15 @@ function OwnerView({ trip, me, members: rawMembers, others, status }: { trip: Pi
         <p>
           {removing?.nickname}님은 더 이상 이 여행을 고칠 수 없어요. {removing?.nickname}님 기기에는 지금까지의 내용이 사본으로 남아요. 다시 초대하면 돌아올 수 있어요.
         </p>
+        {liveLinkId ? (
+          <label className={styles.checkRow}>
+            <input type="checkbox" checked={revokeWithRemove} onChange={(event) => setRevokeWithRemove(event.target.checked)} disabled={removeBusy} />
+            <span>
+              편집 링크도 끄기
+              <span className={styles.fine}>켜 두면 링크를 가진 {removing?.nickname}님이 다시 들어올 수 있어요. 이미 참여한 다른 사람은 그대로예요.</span>
+            </span>
+          </label>
+        ) : null}
         {removeError ? <Note tone="error">{removeError}</Note> : null}
       </Dialog>
     </div>

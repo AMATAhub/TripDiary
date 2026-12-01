@@ -7,8 +7,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRepository } from '@/data/memoryRepository';
 import { AppStore } from '@/data/store';
-import { ownSharedKey, refreshMembers, resolveSkippedClash, saveNickname, startCollab } from '@/data/supabase/collab';
-import { getCollab, resetCollab, setCollabAccess } from '@/data/supabase/collabState';
+import { leaveTrip, ownSharedKey, refreshMembers, resolveSkippedClash, saveNickname, startCollab } from '@/data/supabase/collab';
+import { dismissCollabNotice, getCollab, openCollabTrip, resetCollab, setCollabAccess } from '@/data/supabase/collabState';
 import { CloudSync, storeLocalTrips, storeSyncMeta } from '@/data/supabase/sync';
 import { makeTrip } from '../helpers/factories';
 
@@ -17,6 +17,9 @@ const FRIEND = 'aaaaaaaa-0000-4000-8000-000000000001';
 const OWNER = 'cccccccc-0000-4000-8000-000000000003';
 
 type Row = Record<string, unknown>;
+
+/** leave_trip 요청이 서버에 닿은 순간 할 일 (실시간 신호로 판이 먼저 도는 순서를 흉내 내요) */
+let onLeaveRpc: () => void = () => undefined;
 
 /** 여행별 멤버 (나 포함) */
 const membersOf: Record<string, string[]> = {};
@@ -46,6 +49,10 @@ function fakeClient() {
     from: query,
     rpc: (fn: string, args: Row) => {
       calls.push(`rpc:${fn}:${String(args?.p_trip_id ?? '')}`);
+      if (fn === 'leave_trip') {
+        onLeaveRpc();
+        return Promise.resolve({ data: true, error: null });
+      }
       if (fn === 'list_trip_members') {
         const users = membersOf[String(args.p_trip_id)];
         if (!users) return Promise.resolve({ data: null, error: { code: 'TD002', message: 'no_trip_access' } });
@@ -72,6 +79,8 @@ async function setup() {
 
 let stopCollab: () => void = () => undefined;
 afterEach(() => {
+  onLeaveRpc = () => undefined;
+  for (const notice of getCollab().notices) dismissCollabNotice(notice.id);
   stopCollab();
   resetCollab(null);
   for (const key of Object.keys(membersOf)) delete membersOf[key];
@@ -150,5 +159,43 @@ describe('collab — id 겹침 풀기 (resolveSkippedClash)', () => {
     expect(result).toEqual({ ok: true, data: { movedTo: 'moved_1', localId: null } }); // 동기화가 꺼져 있어 아직 받지 못했어요
     expect(store.getTrip('solo')).toBeUndefined();
     expect(store.getTrip('moved_1')).toMatchObject({ name: before.name, places: before.places });
+  });
+});
+
+describe('collab — 같이 쓰지 않는 내 여행은 멤버를 묻지 않아요 (코드리뷰 #10)', () => {
+  it('내 여행 목록을 받은 뒤 같이 쓰지 않는 여행을 열어도 list_trip_members를 부르지 않아요', async () => {
+    membersOf.mine = [ME, FRIEND];
+    const { client, stop } = await setup();
+    stopCollab = stop;
+    const closeSolo = openCollabTrip('solo');
+    const closeMine = openCollabTrip('mine');
+    await vi.waitFor(() => expect(getCollab().ownSharedStatus).toBe('ready'));
+    await vi.waitFor(() => expect(getCollab().members.mine?.status).toBe('ready'));
+    expect(getCollab().members.solo).toEqual({ status: 'ready', list: [] });
+    expect(client.calls.filter((call) => call.startsWith('rpc:list_trip_members'))).toEqual(['rpc:list_trip_members:mine']);
+    closeSolo();
+    closeMine();
+  });
+});
+
+describe('collab — 나가기 (E2E 결함 2, 코드리뷰 #11)', () => {
+  it('나가는 중에 판이 먼저 돌아도 사본은 하나고 안내도 "나왔어요" 하나예요', async () => {
+    const { store, sync, meta, stop } = await setup();
+    stopCollab = stop;
+    await meta.set(`cloud:access:${ME}`, { solo: { ownerId: OWNER, role: 'editor' } });
+    setCollabAccess({ solo: { ownerId: OWNER, role: 'editor' } });
+    // 서버에서 나가는 순간 실시간 신호가 와서 전체 판이 먼저 돌아요 (서버 목록에는 이미 없어요)
+    let racing: Promise<unknown> = Promise.resolve();
+    onLeaveRpc = () => {
+      racing = sync.sync();
+    };
+    const result = await leaveTrip('solo');
+    await racing;
+    expect(result).toMatchObject({ ok: true });
+    const copies = store.getState().trips.filter((trip) => trip.name.endsWith('(내 사본)'));
+    expect(copies).toHaveLength(1);
+    expect(store.getTrip('solo')).toBeUndefined();
+    const notices = getCollab().notices.filter((notice) => notice.kind === 'detached');
+    expect(notices.map((notice) => [notice.fromId, notice.reason])).toEqual([['solo', 'left']]);
   });
 });

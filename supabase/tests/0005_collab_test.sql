@@ -223,6 +223,21 @@ do $$ begin
   perform tdtest.ok(not exists (select 1 from realtime.messages where topic like '%:t0'), 'Realtime: 공유 안 한 여행은 신호 없음');
 end $$;
 
+-- updated_by 는 클라이언트 직접 쓰기로 꾸밀 수 없어요(소유자의 trips_update_own·trips_insert_own 길)
+select tdtest.login('aaaaaaaa-0000-4000-8000-000000000001');
+update public.trips set updated_by = 'aaaaaaaa-0000-4000-8000-000000000003' where id = 't1';
+update public.trips set updated_by = 'aaaaaaaa-0000-4000-8000-000000000002' where id = 't0';
+insert into public.trips (owner_id, id, payload, rev, updated_at, updated_by)
+values ('aaaaaaaa-0000-4000-8000-000000000001', 'tx', tdtest.trip('tx', '직접'), 1, now(), 'aaaaaaaa-0000-4000-8000-000000000002');
+reset role;
+do $$ begin
+  perform tdtest.ok((select updated_by from public.trips where id = 't1') = 'aaaaaaaa-0000-4000-8000-000000000002',
+                    'updated_by: 소유자가 직접 update 로 바꿔도 그대로');
+  perform tdtest.ok((select updated_by from public.trips where id = 't0') is null, 'updated_by: 공유 안 한 여행도 직접 못 채워요');
+  perform tdtest.ok((select updated_by from public.trips where id = 'tx') is null, 'updated_by: 직접 insert 로 못 채워요');
+end $$;
+delete from public.trips where id = 'tx';
+
 -- 남은 멤버 목록·쓰기 불가
 select tdtest.login('aaaaaaaa-0000-4000-8000-000000000003');
 select tdtest.throws($q$select * from public.list_trip_members('aaaaaaaa-0000-4000-8000-000000000001', 't1')$q$, 'TD002', '남: 멤버 목록 TD002');
@@ -317,6 +332,67 @@ do $$ begin
   perform tdtest.ok(not public.revoke_trip_invite(tdtest.get('d_invite')::uuid), '이메일: 받은 초대는 못 꺼요');
 end $$;
 
+-- 끝난 초대(받음·거절·끔)는 주소를 비워요. 대기 중인 초대만 주소가 남아요.
+reset role;
+do $$ begin
+  perform tdtest.ok((select email_lower is null and accepted_at is not null from public.trip_invites where id = tdtest.get('d_invite')::uuid),
+                    '이메일 보관: 받으면 주소를 비워요');
+  perform tdtest.ok((select email_lower is null and declined_at is not null from public.trip_invites where id = tdtest.get('c_invite')::uuid),
+                    '이메일 보관: 거절하면 주소를 비워요');
+  perform tdtest.ok((select email_lower is null and revoked_at is not null from public.trip_invites where id = tdtest.get('nobody_invite')::uuid),
+                    '이메일 보관: 끄면 주소를 비워요');
+  perform tdtest.ok((select email_lower = 'e@example.com' from public.trip_invites where id = tdtest.get('e_invite')::uuid),
+                    '이메일 보관: 대기 중인 초대는 주소가 남아요');
+end $$;
+
+-- ═════════════ 7b. 뺀 멤버는 예전 초대로 다시 못 들어와요 ═════════════
+-- t2: A 소유. D 는 이메일 초대로, F8 은 링크로 들어와요(F8 에게는 대기 중인 이메일 초대도 있어요).
+select tdtest.login('aaaaaaaa-0000-4000-8000-000000000001');
+do $$ declare r jsonb; begin
+  perform public.push_trip_v2(null, 't2', tdtest.trip('t2', '교토'), null, now(), false);
+  perform tdtest.put('d2_invite', public.invite_trip_member_by_email('t2', 'd@example.com') ->> 'invite_id');
+  perform tdtest.put('f8_invite', public.invite_trip_member_by_email('t2', 'f8@example.com') ->> 'invite_id');
+  r := public.create_trip_link_invite('t2');
+  perform tdtest.put('token2', r ->> 'token');
+  perform tdtest.put('link2_invite', r ->> 'invite_id');
+end $$;
+select tdtest.login('aaaaaaaa-0000-4000-8000-000000000004');
+select tdtest.ok((public.accept_email_invite(tdtest.get('d2_invite')::uuid) ->> 'ok')::boolean, '재참여: D 가 이메일 초대로 들어와요');
+select tdtest.login('ffffffff-0000-4000-8000-000000000008');
+select tdtest.ok((public.accept_trip_invite(tdtest.get('token2')) ->> 'ok')::boolean, '재참여: F8 이 링크로 들어와요');
+
+select tdtest.login('aaaaaaaa-0000-4000-8000-000000000001');
+select tdtest.ok(public.remove_trip_member('t2', 'aaaaaaaa-0000-4000-8000-000000000004'), '재참여: 소유자가 D 를 빼요');
+select tdtest.ok(public.remove_trip_member('t2', 'ffffffff-0000-4000-8000-000000000008'), '재참여: 소유자가 F8 을 빼요');
+
+select tdtest.login('aaaaaaaa-0000-4000-8000-000000000004');
+do $$ begin
+  perform tdtest.ok(public.accept_email_invite(tdtest.get('d2_invite')::uuid) = '{"ok": false, "reason": "expired"}'::jsonb,
+                    '재참여: 뺀 사람은 받은 이메일 초대를 다시 써도 expired');
+  perform tdtest.ok((select count(*) from public.list_trips_v2(null) where id = 't2') = 0, '재참여: D 의 목록에 t2 가 없어요');
+end $$;
+
+select tdtest.login('ffffffff-0000-4000-8000-000000000008');
+do $$ declare r jsonb; begin
+  perform tdtest.ok((select count(*) from public.list_my_email_invites() where trip_id = 't2') = 0,
+                    '재참여: 뺀 사람의 대기 중인 이메일 초대가 꺼져요');
+  r := public.accept_email_invite(tdtest.get('f8_invite')::uuid);
+  perform tdtest.ok(not (r ->> 'ok')::boolean, '재참여: 꺼진 이메일 초대는 못 받아요');
+end $$;
+
+-- 편집 링크는 화면에서 "링크도 끄기"를 고르면 revoke_trip_invite 로 꺼요. 끄기 전에는 링크로 다시 들어올 수 있어요.
+select tdtest.login('aaaaaaaa-0000-4000-8000-000000000001');
+select tdtest.ok(public.revoke_trip_invite(tdtest.get('link2_invite')::uuid), '재참여: 소유자가 링크를 꺼요');
+select tdtest.login('ffffffff-0000-4000-8000-000000000008');
+select tdtest.ok(public.accept_trip_invite(tdtest.get('token2')) = '{"ok": false, "reason": "expired"}'::jsonb,
+                 '재참여: 꺼진 링크로는 다시 못 들어와요');
+reset role;
+do $$ begin
+  perform tdtest.ok((select revoked_at is not null and email_lower is null from public.trip_invites where id = tdtest.get('f8_invite')::uuid),
+                    '재참여: 빼기로 꺼진 초대도 주소를 비워요');
+  perform tdtest.ok(not exists (select 1 from public.trip_members where trip_id = 't2' and user_id <> owner_id), '재참여: t2 에 멤버가 없어요');
+end $$;
+
 -- ═════════════ 8. 잘못된 토큰 시도 제한 ═════════════
 select tdtest.login('aaaaaaaa-0000-4000-8000-000000000003');
 do $$ declare r jsonb; i int; begin
@@ -407,8 +483,35 @@ do $$ declare r jsonb; begin
 end $$;
 select tdtest.login('ffffffff-0000-4000-8000-000000000005');
 select tdtest.ok(public.get_trip_invite(tdtest.get('token')) ->> 'reason' = 'expired', '묘비: 링크 expired');
+reset role;
+do $$ begin
+  perform tdtest.ok((select email_lower is null and revoked_at is not null from public.trip_invites where id = tdtest.get('e_invite')::uuid),
+                    '묘비: 대기 중이던 이메일 초대를 끄고 주소를 비워요');
+  perform tdtest.ok(not exists (select 1 from public.trip_invites
+                                 where owner_id = 'aaaaaaaa-0000-4000-8000-000000000001' and trip_id = 't1'
+                                   and revoked_at is null and accepted_at is null and declined_at is null),
+                    '묘비: 살아 있는 초대가 없어요');
+end $$;
 select tdtest.login('aaaaaaaa-0000-4000-8000-000000000001');
 select tdtest.throws($q$select public.create_trip_link_invite('t1')$q$, 'TD002', '묘비: 지운 여행은 링크를 못 만들어요');
+
+-- ═════════════ 12b. 계정당 대기 이메일 초대 100개 ═════════════
+-- C 가 여행 6개를 만들어 5개에 20개씩(100개) 초대하면, 6번째 여행의 첫 초대는 TD004.
+select tdtest.login('aaaaaaaa-0000-4000-8000-000000000003');
+do $$ declare t int; n int; begin
+  for t in 1..6 loop
+    perform public.push_trip_v2(null, 'c' || t, tdtest.trip('c' || t, '스팸' || t), null, now(), false);
+  end loop;
+  for t in 1..5 loop
+    for n in 1..20 loop
+      perform public.invite_trip_member_by_email('c' || t, 'spam' || t || '-' || n || '@example.com');
+    end loop;
+  end loop;
+  perform tdtest.throws($q$select public.invite_trip_member_by_email('c6', 'spam6-1@example.com')$q$, 'TD004',
+                        '초대 총량: 계정당 대기 초대 100개를 넘으면 TD004');
+  perform tdtest.ok(public.revoke_trip_invite((select id from public.list_trip_invites('c1') limit 1)), '초대 총량: 하나 끄면');
+  perform tdtest.ok((public.invite_trip_member_by_email('c6', 'spam6-1@example.com') ->> 'ok')::boolean, '초대 총량: 다시 초대할 수 있어요');
+end $$;
 
 -- ═════════════ 13. 로그인 없음 ═════════════
 reset role;

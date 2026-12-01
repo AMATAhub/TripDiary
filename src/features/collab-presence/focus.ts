@@ -30,6 +30,14 @@ function entry(tripId: string): TripFocus {
   return found;
 }
 
+/** 보내는 곳도 들어가 있는 칸도 없는 여행은 지워요 (같이 쓰지 않는 여행에 항목이 남지 않게) */
+function prune(tripId: string, state: TripFocus): void {
+  if (state.senders.size === 0 && state.focused === null && state.base === null && trips.get(tripId) === state) {
+    clearTimeout(state.timer);
+    trips.delete(tripId);
+  }
+}
+
 function flush(state: TripFocus, force = false): void {
   const wanted = state.focused ?? state.base;
   const sender = state.senders.values().next().value;
@@ -77,6 +85,7 @@ export function blurField(tripId: string, path: string): void {
     if (state.focused !== path) return;
     state.focused = null;
     flush(state);
+    prune(tripId, state);
   }, BLUR_DELAY);
 }
 
@@ -88,6 +97,7 @@ export function releaseField(tripId: string, path: string): void {
   state.timer = undefined;
   state.focused = null;
   flush(state);
+  prune(tripId, state);
 }
 
 /** 대화상자처럼 열린 동안 편집 중으로 둘 경로. 돌려주는 함수로 풀어요. */
@@ -100,6 +110,7 @@ export function holdBase(tripId: string, path: string): () => void {
     if (!current || current.base !== path) return;
     current.base = null;
     flush(current);
+    prune(tripId, current);
   };
 }
 

@@ -42,7 +42,7 @@ export function CollabNoticeHost() {
       const target = redirectFor(location.pathname, location.search, notice.fromId, notice.tripId);
       // 그 여행을 보던 화면은 사본으로 주소를 바꾸고(뒤로 가기에 남기지 않아요), 옮긴 뒤 토스트를 띄워요
       if (target) navigate(target, { replace: true, state: carryToast(notice.title) });
-      else toast.show({ message: notice.title, actionLabel: '사본 열기', onAction: () => navigate(`/plan?trip=${notice.tripId}`), durationMs: 6000, key: notice.id });
+      else toast.show({ message: notice.title, actionLabel: '사본 열기', onAction: () => navigate(`/plan?trip=${encodeURIComponent(notice.tripId)}`), durationMs: 6000, key: notice.id });
     }
   }, [notices, location.pathname, location.search, navigate, toast]);
 
@@ -94,7 +94,12 @@ function NoticeActions({ notice, onDone }: { notice: CollabNotice; onDone?: () =
     setBusy(true);
     setError('');
     try {
-      await actions.uploadLocalCopy(notice.tripId);
+      // 올리기는 오프라인이거나 동기화가 실패해도 예외를 던지지 않아요 → 서버에 올라갔는지 확인한 뒤에만 알려요
+      const uploaded = await actions.uploadLocalCopy(notice.tripId);
+      if (!uploaded) {
+        setError('아직 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 사본은 이 기기에 그대로예요.');
+        return;
+      }
       dismiss(notice.id);
       toast.show({ message: `'${notice.copyName}'을 내 계정에 올렸어요. 이제 내 여행이에요.` });
       onDone?.();

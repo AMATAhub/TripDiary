@@ -86,6 +86,19 @@ const urlCache = new Map<string, { url: string; refs: number }>();
  */
 export const IMAGE_RETRY_MAX = 5;
 
+const ASSET_PATH_RE = /^\/(?:img|bg)\/[A-Za-z0-9_\-./]+$/;
+
+/**
+ * `asset:` 참조를 이 사이트의 정적 파일 주소로 바꿔요. `/img/`·`/bg/` 아래 파일만 받아요.
+ * 같이 쓰는 여행은 다른 멤버가 쓴 값이라, `asset:https://…`·`asset://…` 같은 바깥 주소는 null(그리지 않음)이에요.
+ */
+export function assetUrlOf(ref: string): string | null {
+  if (!ref.startsWith('asset:')) return null;
+  const path = ref.slice(6);
+  if (path.length > 200 || !ASSET_PATH_RE.test(path) || path.includes('..') || path.includes('//')) return null;
+  return path;
+}
+
 /**
  * 이미지 참조를 화면에 쓸 주소로 바꿔요.
  * - `asset:/img/x.webp` → 정적 파일 주소
@@ -201,7 +214,10 @@ export function useImageUrl(ref: string | undefined, variant: 'full' | 'thumb' =
   }, [store, photoId, key, variant]);
 
   if (!ref) return { url: null, loading: false, failed: false };
-  if (ref.startsWith('asset:')) return { url: ref.slice(6), loading: false, failed: false };
+  if (ref.startsWith('asset:')) {
+    const url = assetUrlOf(ref);
+    return { url, loading: false, failed: url === null };
+  }
   if (photoId) {
     const ready = state.key === key;
     return { url: ready ? state.url : null, loading: !ready, failed: ready && state.failed };
@@ -237,6 +253,28 @@ export function useTripAccess(tripId: string | null | undefined): TripAccess {
   const entry = useCollabSlice((snapshot) => snapshot.access[id]);
   const shared = useCollabSlice((snapshot) => (id ? isSharedTrip(snapshot, id) : false));
   return useMemo(() => (entry ? { role: entry.role, ownerId: entry.ownerId, shared: true } : { role: 'owner', ownerId: me, shared }), [entry, me, shared]);
+}
+
+/** 내가 소유자가 아닌(멤버로 참여한) 여행 id 모음. 공유 일정 게시처럼 소유자만 하는 일에서 빼요. */
+export function useJoinedTripIds(): ReadonlySet<string> {
+  const access = useCollabSlice((snapshot) => snapshot.access);
+  return useMemo(() => new Set(Object.keys(access)), [access]);
+}
+
+/**
+ * 내 여행을 함께 편집하는 다른 사람 수(나 빼고). 받은 멤버 목록이 있으면 그것으로, 없으면 기기에 기억한 값으로 세요.
+ * 남의 여행이거나 같이 쓰지 않으면 0.
+ */
+export function useOtherMemberCount(tripId: string | null | undefined): number {
+  const id = tripId ?? '';
+  const joined = useCollabSlice((snapshot) => Boolean(snapshot.access[id]));
+  const listed = useCollabSlice((snapshot) => {
+    const entry = snapshot.members[id];
+    return entry?.status === 'ready' ? entry.list.length : null;
+  });
+  const remembered = useCollabSlice((snapshot) => snapshot.ownShared[id] ?? 0);
+  if (!id || joined) return 0;
+  return Math.max(0, (listed ?? remembered) - 1);
 }
 
 /** 화면이 여행을 열고 있는 동안 표시해요 (멤버 목록·실시간 채널이 그 여행에만 열려요) */
@@ -405,7 +443,8 @@ export interface CollabActions {
   declineEmailInvite: CollabModule['declineEmailInvite'];
   removeMember: CollabModule['removeMember'];
   leaveTrip: CollabModule['leaveTrip'];
-  uploadLocalCopy: CollabModule['uploadLocalCopy'];
+  /** 사본을 내 계정에 올려요. 실제로 서버에 올라갔으면 true (오프라인·실패면 false) */
+  uploadLocalCopy: (tripId: string) => Promise<boolean>;
   /** 내 닉네임 저장 (1~20자) */
   saveNickname: CollabModule['saveNickname'];
   /** id가 겹쳐 못 받은 같이 쓰는 여행: 이 기기의 내 여행을 새 id로 옮기고 받아요 (cloud status clashes) */
@@ -424,10 +463,26 @@ const COLLAB_ACTIONS: CollabActions = {
   declineEmailInvite: (...args) => loadCollab().then((collab) => collab.declineEmailInvite(...args)),
   removeMember: (...args) => loadCollab().then((collab) => collab.removeMember(...args)),
   leaveTrip: (...args) => loadCollab().then((collab) => collab.leaveTrip(...args)),
-  uploadLocalCopy: (...args) => loadCollab().then((collab) => collab.uploadLocalCopy(...args)),
+  uploadLocalCopy: async (tripId) => {
+    const collab = await loadCollab();
+    await collab.uploadLocalCopy(tripId);
+    return isUploaded(tripId);
+  },
   saveNickname: (...args) => loadCollab().then((collab) => collab.saveNickname(...args)),
   resolveSkippedClash: (...args) => loadCollab().then((collab) => collab.resolveSkippedClash(...args)),
 };
+
+/** 내 계정의 서버에 이 여행이 있는지 (마지막으로 맞춘 서버 rev가 있으면 올라간 거예요) */
+async function isUploaded(tripId: string): Promise<boolean> {
+  try {
+    const { getSyncSession } = await import('./supabase/sync');
+    const active = getSyncSession();
+    if (!active) return false;
+    return (await active.sync.remoteRevOf({ ownerId: active.userId, id: tripId })) !== undefined;
+  } catch {
+    return false;
+  }
+}
 
 export function useCollabActions(): CollabActions {
   return COLLAB_ACTIONS;

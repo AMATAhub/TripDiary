@@ -11,6 +11,7 @@ import { Button, Card, Chip, Cover, EmptyState, LinkButton, Note, PageHeader, Se
 import { EditFlowBar, editFlowHref } from '@/features/shared/EditFlowBar';
 import { InviteSuggestion, inviteAfterCreate, isInviteEmail, useCompanionHint } from '@/features/collab/InviteSuggestion';
 import { LeaveTripButton } from '@/features/collab/LeaveTripDialog';
+import { SharedDeleteDialog } from '@/features/collab/SharedDeleteDialog';
 import { PresenceCell, PresenceScope } from '@/features/collab-presence';
 import { fieldPath } from '@/domain/collab';
 import { DestinationField } from './DestinationField';
@@ -140,7 +141,11 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   // 함께 편집: 새 여행에서 저장 뒤 초대할 이메일, 편집자 여부 (docs/design/collab.md 4장, 2-6)
   const [pendingInvites, setPendingInvites] = useState<string[]>([]);
   const collab = useCollabActions();
-  const editorRole = useTripAccess(trip?.id ?? null).role === 'editor' && Boolean(trip);
+  const tripAccess = useTripAccess(trip?.id ?? null);
+  const editorRole = tripAccess.role === 'editor' && Boolean(trip);
+  // 소유자가 같이 쓰는 여행을 지우면 먼저 물어요 (혼자 쓰는 여행은 바로 지우고 되돌리기)
+  const sharedOwned = Boolean(trip) && !editorRole && tripAccess.shared;
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const companionHint = useCompanionHint(trip, companionText);
 
   const idRef = useRef(trip?.id ?? newId('trip'));
@@ -440,9 +445,20 @@ function EditorForm({ trip }: { trip: Trip | null }) {
             {trip && editorRole ? (
               <LeaveTripButton trip={trip} label="이 여행에서 나가기" className={styles.deleteButton} />
             ) : trip ? (
-              <Button variant="danger" icon={Trash2} onClick={remove} className={styles.deleteButton}>
+              <Button variant="danger" icon={Trash2} onClick={sharedOwned ? () => setConfirmRemove(true) : remove} className={styles.deleteButton}>
                 여행 삭제
               </Button>
+            ) : null}
+            {trip && sharedOwned ? (
+              <SharedDeleteDialog
+                trip={trip}
+                open={confirmRemove}
+                onClose={() => setConfirmRemove(false)}
+                onConfirm={() => {
+                  setConfirmRemove(false);
+                  remove();
+                }}
+              />
             ) : null}
             <Button onClick={cancel}>취소</Button>
             <Button variant="primary" type="submit" id={FIELD_ID.form} disabled={saving} icon={ArrowRight} className={cx(styles.submit)}>

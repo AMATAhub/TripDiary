@@ -142,12 +142,12 @@ VITE_SUPABASE_ANON_KEY=<anon(public) 키>
 
 | 테이블 | 내용 |
 | --- | --- |
-| `trips.updated_by` | 마지막으로 쓴 사용자. `push_trip_v2`가 채우고 옛 `push_trip`은 채우지 않아요. 탈퇴하면 null |
+| `trips.updated_by` | 마지막으로 쓴 사용자. `push_trip_v2`가 채우고 옛 `push_trip`은 채우지 않아요. 탈퇴하면 null. 트리거 `trips_guard_updated_by`가 클라이언트 역할(`authenticated`·`anon`)의 직접 insert·update로는 값을 넣거나 바꾸지 못하게 해요(비우기만 그대로) |
 | `trip_members(owner_id, trip_id, user_id, role, joined_at)` | 기본 키 `(owner_id, trip_id, user_id)`. `role`은 `owner`·`editor`·`viewer`(지금 화면은 `owner`·`editor`만). **소유자 행**(`role='owner'`, `user_id = owner_id`)은 첫 초대를 만들 때(링크·이메일) 함께 들어가요. 소유자 행만 있으면 "공유 안 함"과 같아요. 소유자 포함 **최대 10명** |
-| `trip_invites` | `kind='link'`: `token_hash`(sha256)만 저장, 기본 7일·10번, 여행당 살아 있는 링크 하나. `kind='email'`: `email_lower`만 저장, 메일 발송 없음, 수락·거절·끄기 전까지 대기(기한 없음), 여행당 대기 20개까지 |
+| `trip_invites` | `kind='link'`: `token_hash`(sha256)만 저장, 기본 7일·10번, 여행당 살아 있는 링크 하나. `kind='email'`: `email_lower`만 저장, 메일 발송 없음, 수락·거절·끄기 전까지 대기(기한 없음), 대기 초대는 여행당 20개·계정당 100개까지. **끝난 초대(받음·거절·끔·멤버 빼기·여행 묘비)는 `email_lower`를 비워요** |
 | `trip_invite_attempts` | 모르는 링크 토큰 시도 횟수. 사용자당 1시간 창에서 10번이 넘으면 창이 끝날 때까지 `rate_limited` |
 
-여행이 지워지면(행 삭제 — 탈퇴 포함) 멤버·초대가 연쇄로 지워져요. 묘비(`deleted_at`)만 남긴 여행은 멤버 행이 남아서 멤버도 묘비를 받아요.
+여행이 지워지면(행 삭제 — 탈퇴 포함) 멤버·초대가 연쇄로 지워져요. 묘비(`deleted_at`)만 남긴 여행은 멤버 행이 남아서 멤버도 묘비를 받아요. 묘비가 되면 트리거 `trips_revoke_invites_on_delete`가 대기 중인 초대(링크·이메일)를 끄고 주소를 비워요.
 
 ### 8-2. RPC (모두 로그인 필요, `anon` 실행 권한 없음)
 
@@ -162,10 +162,10 @@ VITE_SUPABASE_ANON_KEY=<anon(public) 키>
 | `accept_trip_invite(p_token text)` | `{ok:true, owner_id, trip_id, role, already_member}` \| `{ok:false, reason}` | 이미 멤버·소유자면 횟수를 안 올리고 ok |
 | `invite_trip_member_by_email(p_trip_id text, p_email text)` | `{ok:true, invite_id}` | 소유자만. 주소는 소문자·앞뒤 공백 제거. 계정이 있든 없든 같은 모양(가입 여부 안 드러남). 같은 주소는 같은 초대 |
 | `list_my_email_invites()` | 행 `invite_id, owner_id, trip_id, trip_title, owner_name, role, created_at` | 내 계정의 **인증된** 이메일(`auth.users.email`, `email_confirmed_at` 있음)로 온 대기 중인 초대. Apple '이메일 가리기' 중계 주소·인증 안 된 주소는 안 맞아요 → 편집 링크로 안내 |
-| `accept_email_invite(p_invite_id uuid)` | `accept_trip_invite`와 같은 모양 | 내 인증된 주소로 온 초대만 |
+| `accept_email_invite(p_invite_id uuid)` | `accept_trip_invite`와 같은 모양 | 내 인증된 주소로 온 초대만. 이미 받은 초대는 **지금도 멤버일 때만** `already_member`, 빠지거나 나간 뒤에는 `expired`(뺀 멤버가 같은 초대로 돌아오지 못하게) |
 | `decline_email_invite(p_invite_id uuid)` | boolean | 목록에서 빼요 |
 | `list_trip_members(p_owner_id uuid, p_trip_id text)` | 행 `user_id, display_name, role, joined_at, is_me` | 소유자·멤버만. 소유자가 맨 앞, 나머지는 들어온 순서. 닉네임만(이메일 없음). `user_id`는 `updated_by`·presence를 닉네임으로 바꾸는 데 써요 |
-| `remove_trip_member(p_trip_id text, p_user_id uuid)` | boolean | 소유자만, 자기 자신은 못 빼요(TD003) |
+| `remove_trip_member(p_trip_id text, p_user_id uuid)` | boolean | 소유자만, 자기 자신은 못 빼요(TD003). 뺀 사람의 인증된 주소로 온 이 여행의 대기 이메일 초대도 꺼요. 편집 링크는 끄지 않아요 — 화면이 빼기 확인 창에서 "편집 링크도 끄기"를 고르면 `revoke_trip_invite`로 꺼요 |
 | `leave_trip(p_owner_id uuid, p_trip_id text)` | boolean | 멤버 본인. 소유자는 못 나가요(TD003) |
 | `can_join_trip_topic(p_topic text)` | boolean | Realtime 정책이 쓰는 검사. 클라이언트가 불러도 돼요 |
 
@@ -179,7 +179,7 @@ VITE_SUPABASE_ANON_KEY=<anon(public) 키>
 | `TD001` | `shared_trip_requires_v2` | 옛 `push_trip`으로 멤버(소유자 말고)가 있는 여행을 씀 | 새 번들은 모든 여행을 `push_trip_v2`로 써요. 옛 번들은 동기화 오류로 보여요(새로고침 안내) |
 | `TD002` | `no_trip_access` | 여행이 없거나 소유자·멤버가 아님 | 같이 쓰던 여행이면 **접근을 잃은 것**(빠짐·나감·소유자 탈퇴) → 기기 사본으로 남겨요 |
 | `TD003` | `role_forbidden` | 편집자의 삭제, 보기 전용의 쓰기, 소유자의 나가기·자기 빼기 | 버튼을 숨겨요(서버는 마지막 방어) |
-| `TD004` | `limit_reached` | 대기 중 이메일 초대 20개 초과 | 안내 |
+| `TD004` | `limit_reached` | 대기 중 이메일 초대가 여행당 20개 또는 계정당 100개 초과 | 안내 |
 | `28000` / `22023` | `not authenticated` / 인자 오류(`payload id mismatch`, `invalid_email`, `invalid trip id`) | 0001과 같아요 | |
 
 ### 8-4. 클라이언트 동기화 메모
@@ -219,7 +219,7 @@ VITE_SUPABASE_ANON_KEY=<anon(public) 키>
   join pg_class p on p.oid = i.inhparent join pg_namespace n on n.oid = p.relnamespace
   where n.nspname = 'realtime' and p.relname = 'messages' order by 1;
   ```
-- 테스트 프로젝트(`zqlhbbtispuskinnaosv`)에는 0001~0005가 적용돼 있고, 0005 SQL 테스트 145개가 실제 Supabase에서 통과했어요(2026-11-30).
+- 테스트 프로젝트(`zqlhbbtispuskinnaosv`)에는 0001~0005가 적용돼 있고, 0005 SQL 테스트 145개가 실제 Supabase에서 통과했어요(2026-11-30). 2026-12-01 보안 수정(재참여 막기·이메일 비우기·`updated_by` 트리거·초대 총량·묘비 때 초대 끄기)은 테스트 프로젝트에 다시 적용하고 SQL 테스트를 다시 돌려야 해요.
 
 ### 8-6. 옛 `push_trip` 거절과 되돌리기
 
@@ -230,6 +230,16 @@ VITE_SUPABASE_ANON_KEY=<anon(public) 키>
 
 `delete_my_account()`(0003)는 바꾸지 않았어요. 연쇄로 정리돼요: 내가 소유한 여행 → 멤버·초대 삭제(멤버에게는 `members_changed left`, 전체 목록에서 사라짐 → 기기 사본), 내가 멤버인 여행 → 멤버 행 삭제·`updated_by` null, 시도 기록 삭제. 탈퇴 화면은 "같이 쓰는 여행은 멤버에게서도 사라져요(멤버 기기에는 사본이 남아요)"를 알려야 해요.
 
-### 8-8. SQL 확인
+### 8-8. 운영 적용 순서 (0005 → 웹·앱)
+
+새 번들은 `push_trip_v2`·`list_trips_v2`가 없으면 모든 동기화가 실패해요. 그래서 **SQL을 먼저, 번들은 나중에** 올려요.
+
+1. 운영 DB에 `0005_collab.sql`을 적용해요(SQL Editor 또는 `supabase db push`). 웹 배포·앱 스토어 빌드보다 **먼저** 해요.
+2. Realtime 메시지 파티션이 있는지 확인해요(8-5-1). 없으면 공개 채널에 한 번 접속하거나 broadcast를 한 번 보내 만든 뒤 다시 확인해요.
+3. 웹을 main 커밋으로 배포해요(앱 WebView도 같은 주소라 함께 바뀌어요). 스토어 앱 빌드는 그 뒤에 해요.
+4. **옛 번들 안내(TD001)**: 배포 전에 열려 있던 탭·PWA 캐시·옛 앱은 `push_trip` v1을 써요. 같이 쓰는 여행(멤버가 있는 내 여행)을 올리면 `TD001`로 막혀 일반 동기화 오류로 보이고 뒤로 미뤄 다시 시도해요. 안내 문구는 "새로고침(앱은 업데이트)하면 다시 동기화돼요". 문제가 크면 소유자 결정으로 되돌리기 조각(8-6)을 실행해요.
+5. 배포 직후 운영에서 로그인 → 동기화(`list_trips_v2` 200) → 편집 링크 만들기를 한 번씩 확인해요.
+
+### 8-9. SQL 확인
 
 `supabase/tests/0005_collab_test.sql` — 한 트랜잭션에서 시험 계정을 만들고 끝에 되돌려요. 로컬 스택(`supabase start`)에서 `psql "<supabase status 의 DB URL>" -v ON_ERROR_STOP=1 -f supabase/tests/0005_collab_test.sql`. 끝까지 가면 `ALL PASSED: N checks`. pgTAP 파일이 아니라 `supabase test db` 대상이 아니에요. 운영 DB에서는 돌리지 않아요.

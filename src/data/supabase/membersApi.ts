@@ -8,7 +8,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { MAX_TRIP_MEMBERS, NICKNAME_MAX, cleanNickname, isInviteToken, normalizeInviteEmail, presenceColor } from '@/domain/collab';
 import { TRIP_ROLES, type TripRole } from '@/domain/types';
-import type { CollabMember, EmailInvite } from './collabState';
+import { type CollabMember, type EmailInvite, linksKey } from './collabState';
 import { COLLAB_ERRORS, errorCode } from './collabErrors';
 import type { SyncMeta } from './sync';
 
@@ -85,7 +85,6 @@ export interface AcceptedInvite {
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const linksKey = (userId: string) => `collab:links:${userId}`;
 
 const str = (value: unknown, max = 200): string => (typeof value === 'string' ? value.slice(0, max) : '');
 const role = (value: unknown): TripRole => ((TRIP_ROLES as readonly string[]).includes(value as string) ? (value as TripRole) : 'editor');

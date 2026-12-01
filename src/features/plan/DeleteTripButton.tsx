@@ -6,6 +6,7 @@ import { tripToday } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { Button, Dialog, useToast } from '@/ui';
 import { LeaveTripButton } from '@/features/collab/LeaveTripDialog';
+import { SharedDeleteNote } from '@/features/collab/SharedDeleteDialog';
 
 /**
  * 여행 계획 화면의 "삭제": 확인 창 → 삭제 → 되돌리기 알림. 여행 수정 화면의 "여행 삭제"와 같은 동작이에요.
@@ -52,6 +53,7 @@ function DeleteTripOwnerButton({ trip, className }: { trip: Trip; className?: st
         <p>
           “{trip.name}” 여행{counts ? `과 담긴 ${counts}` : ''}이 지워져요. 삭제 직후 알림에서 <strong>되돌리기</strong>를 누르면 되살릴 수 있어요.
         </p>
+        <SharedDeleteNote tripId={trip.id} />
       </Dialog>
     </>
   );

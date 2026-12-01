@@ -7,7 +7,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { type Expense, type PackingItem, type Trip, expenseSchema, packingItemSchema, tripSchema } from '@/domain/types';
-import { CloudSync, DETACH_MESSAGE, LOCAL_ONLY_KEY, type LocalTrips, type SyncMeta, applyConflictChoice, heldKey, mergeWithBase, reconcileTrip } from '@/data/supabase/sync';
+import { CloudSync, DETACH_MESSAGE, LOCAL_ONLY_KEY, type LocalTrips, type SyncMeta, UNDO_WINDOW_MS, applyConflictChoice, heldKey, mergeWithBase, reconcileTrip, storeLocalTrips, storeSyncMeta } from '@/data/supabase/sync';
+import { AppStore } from '@/data/store';
+import { MemoryRepository } from '@/data/memoryRepository';
 import type { PushInput, PushResult, RemoteTripRecord, RemoteTrips } from '@/data/supabase/remoteTrips';
 
 const T0 = '2026-11-01T00:00:00.000Z';
@@ -349,15 +351,21 @@ describe('CloudSync — 같이 쓰는 여행 (v2)', () => {
     expect(server.pushes.filter((push) => push.as === EDITOR)).toHaveLength(1);
   });
 
-  it('편집자가 기기에서 지우면 서버 여행을 지우지 않고 나가요 (leave_trip)', async () => {
+  it('편집자가 기기에서 지우면 서버 여행을 지우지 않고 나가요 (leave_trip) — 되돌리기 창이 끝난 뒤에', async () => {
     const { server, editor } = await sharedSetup();
+    // 되돌리기 창을 시계로 재요: 처음 본 때부터 UNDO_WINDOW_MS가 지나야 해요
+    let at = new Date(T3).getTime();
+    const timed = new CloudSync({ local: editor.local, remote: editor.remote, meta: editor.meta, userId: EDITOR, now: () => new Date(at) });
     editor.local.trips.delete('t');
-    const report = await editor.sync.sync();
+    await timed.sync();
+    expect(server.leaves).toEqual([]);
+    at += UNDO_WINDOW_MS;
+    const report = await timed.sync();
     expect(report.left).toBe(1);
     expect(server.leaves).toEqual([{ as: EDITOR, ownerId: OWNER, id: 't' }]);
     expect(server.pushes.filter((push) => push.as === EDITOR)).toEqual([]);
     expect(server.rows.get(`${OWNER}/t`)?.deleted).toBe(false);
-    expect(await editor.sync.accessMap()).toEqual({});
+    expect(await timed.accessMap()).toEqual({});
   });
 
   it('나가기(detach left): 사본을 남기고 같이 쓰는 기록을 잊어요', async () => {
@@ -661,5 +669,250 @@ describe('SupabaseRemoteTrips — 같이 편집 경로', () => {
     const trip = makeTrip('t');
     expect(rowToRecord({ owner_id: OWNER.toUpperCase(), id: 't', rev: 2, updated_at: T1, deleted_at: null, payload: trip, updated_by: EDITOR, role: 'editor' })).toMatchObject({ ownerId: OWNER, role: 'editor', updatedBy: EDITOR, trip });
     expect(rowToRecord({ owner_id: OWNER, id: 't', rev: 2, updated_at: T1, deleted_at: null, payload: trip, role: 'boss' }).role).toBeUndefined();
+  });
+});
+
+// ─────────────────── 회차 끝 수정: 사본 보호·여러 탭·되돌리기 창 ───────────────────
+
+/** 시계를 손으로 움직이는 기기 (되돌리기 창 테스트) */
+function clockDevice(server: Server, userId: string, trips: Trip[], isShared?: () => boolean) {
+  const local = new MemoryLocal(trips);
+  const meta = new MemoryMeta();
+  const remote = server.remoteFor(userId);
+  const clock = { at: new Date(T3).getTime() };
+  const sync = new CloudSync({ local, remote, meta, userId, now: () => new Date(clock.at), newId: () => 'copy_1', ...(isShared ? { isShared } : {}) });
+  return { local, meta, remote, sync, clock };
+}
+
+describe('사본 보호 (코드리뷰 #1·#2)', () => {
+  it('같은 판의 뒤 push가 던져도 사본은 local-only로 남아서, 새 CloudSync가 올리지 않아요', async () => {
+    const { server, editor } = await sharedSetup();
+    editor.local.trips.set('x', makeTrip('x'));
+    server.removeMember(OWNER, 't', EDITOR);
+    const original = editor.remote.push.bind(editor.remote);
+    editor.remote.push = async () => {
+      throw new Error('network');
+    };
+    await expect(editor.sync.sync()).rejects.toThrow('network');
+    expect(editor.local.trips.has('copy_1')).toBe(true);
+    expect(editor.meta.data.get(LOCAL_ONLY_KEY)).toEqual(['copy_1']);
+    editor.remote.push = original;
+    const again = new CloudSync({ local: editor.local, remote: editor.remote, meta: editor.meta, userId: EDITOR, now: () => new Date(T3) });
+    await again.sync();
+    expect([...server.rows.keys()].filter((key) => key.startsWith(`${EDITOR}/`))).toEqual([`${EDITOR}/x`]);
+    expect(await again.accessMap()).toEqual({});
+  });
+
+  it('다른 탭(CloudSync)이 만든 사본을 이 탭이 올리지 않고, local-only 기록도 지우지 않아요', async () => {
+    const { server, editor } = await sharedSetup();
+    const tabB = new CloudSync({ local: editor.local, remote: server.remoteFor(EDITOR), meta: editor.meta, userId: EDITOR, now: () => new Date(T3), newId: () => 'copy_b' });
+    await tabB.sync(); // 탭 B가 낡은 값을 캐시해요
+    server.removeMember(OWNER, 't', EDITOR);
+    await editor.sync.sync(); // 탭 A가 사본(copy_1)을 만들어요
+    expect(editor.local.trips.has('copy_1')).toBe(true);
+    await tabB.sync();
+    expect([...server.rows.keys()].filter((key) => key.startsWith(`${EDITOR}/`))).toEqual([]);
+    expect(editor.meta.data.get(LOCAL_ONLY_KEY)).toEqual(['copy_1']);
+    expect(await tabB.accessMap()).toEqual({});
+    expect([...editor.local.trips.keys()]).toEqual(['copy_1']); // 사본이 둘이 되지 않아요
+  });
+
+  it('여행장 초기화(store.clearAll) 뒤에는 캐시한 base·access로 leave_trip을 보내지 않아요', async () => {
+    const server = new Server();
+    const owner = device(server, OWNER, [makeTrip('t')]);
+    await owner.sync.sync();
+    server.addMember(OWNER, 't', EDITOR);
+    const store = new AppStore(new MemoryRepository());
+    await store.init();
+    const sync = new CloudSync({ local: storeLocalTrips(store), remote: server.remoteFor(EDITOR), meta: storeSyncMeta(store), userId: EDITOR, now: () => new Date(T3) });
+    await sync.sync();
+    expect(store.getTrip('t')).toBeDefined();
+    await store.clearAll();
+    await sync.sync();
+    expect(server.leaves).toEqual([]);
+    expect(server.rows.get(`${OWNER}/t`)?.deleted).toBe(false);
+  });
+});
+
+describe('되돌리기 창 (코드리뷰 #4)', () => {
+  it('편집자가 지운 여행은 창이 끝나기 전에는 나가지 않고, 되돌리면 아무 일도 없어요', async () => {
+    const server = new Server();
+    const owner = device(server, OWNER, [makeTrip('t')]);
+    await owner.sync.sync();
+    server.addMember(OWNER, 't', EDITOR);
+    const editor = clockDevice(server, EDITOR, []);
+    await editor.sync.sync();
+    const trip = editor.local.trips.get('t')!;
+    editor.local.trips.delete('t');
+    await editor.sync.sync();
+    expect(server.leaves).toEqual([]);
+    expect(await editor.sync.accessMap()).toEqual({ t: { ownerId: OWNER, role: 'editor' } });
+    editor.clock.at += UNDO_WINDOW_MS - 1;
+    await editor.sync.sync();
+    expect(server.leaves).toEqual([]);
+    editor.local.trips.set('t', trip); // 되돌리기
+    editor.clock.at += 10 * UNDO_WINDOW_MS;
+    await editor.sync.sync();
+    expect(server.leaves).toEqual([]);
+    expect(server.pushes.filter((push) => push.as === EDITOR)).toEqual([]);
+    expect(await editor.sync.accessMap()).toEqual({ t: { ownerId: OWNER, role: 'editor' } });
+  });
+
+  it('창이 끝난 뒤에도 지워져 있으면 그때 나가요', async () => {
+    const server = new Server();
+    const owner = device(server, OWNER, [makeTrip('t')]);
+    await owner.sync.sync();
+    server.addMember(OWNER, 't', EDITOR);
+    const editor = clockDevice(server, EDITOR, []);
+    await editor.sync.sync();
+    editor.local.trips.delete('t');
+    await editor.sync.sync();
+    editor.clock.at += UNDO_WINDOW_MS;
+    const report = await editor.sync.sync();
+    expect(report.left).toBe(1);
+    expect(server.leaves).toEqual([{ as: EDITOR, ownerId: OWNER, id: 't' }]);
+  });
+
+  it('같이 쓰는 내 여행을 지우면 묘비도 창이 끝난 뒤에 보내고, 되돌리면 보내지 않아요', async () => {
+    const server = new Server();
+    const owner = clockDevice(server, OWNER, [makeTrip('t')], () => true);
+    await owner.sync.sync();
+    server.addMember(OWNER, 't', EDITOR);
+    const trip = owner.local.trips.get('t')!;
+    owner.local.trips.delete('t');
+    await owner.sync.sync();
+    expect(server.rows.get(`${OWNER}/t`)?.deleted).toBe(false);
+    owner.local.trips.set('t', trip); // 되돌리기
+    owner.clock.at += 10 * UNDO_WINDOW_MS;
+    await owner.sync.sync();
+    expect(server.rows.get(`${OWNER}/t`)?.deleted).toBe(false);
+    // 다시 지우고 창이 끝나면 묘비
+    owner.local.trips.delete('t');
+    await owner.sync.sync();
+    owner.clock.at += UNDO_WINDOW_MS;
+    await owner.sync.sync();
+    expect(server.rows.get(`${OWNER}/t`)?.deleted).toBe(true);
+  });
+
+  it('같이 쓰지 않는 내 여행은 예전처럼 바로 지워요', async () => {
+    const server = new Server();
+    const owner = clockDevice(server, OWNER, [makeTrip('t')], () => false);
+    await owner.sync.sync();
+    owner.local.trips.delete('t');
+    await owner.sync.sync();
+    expect(server.rows.get(`${OWNER}/t`)?.deleted).toBe(true);
+  });
+});
+
+describe('동기화 겹침 (코드리뷰 #5·#9·#11, E2E 결함 2)', () => {
+  it('전체 목록 때문에 빠진 것처럼 보여도 get으로 확인해서 있으면 사본을 만들지 않아요', async () => {
+    const { editor } = await sharedSetup();
+    const list = editor.remote.list.bind(editor.remote);
+    editor.remote.list = async () => (await list()).filter((record) => record.id !== 't'); // 쪽 사이에 한 줄이 빠진 목록
+    const report = await editor.sync.sync();
+    expect(report.detached).toEqual([]);
+    expect(editor.local.trips.has('t')).toBe(true);
+    expect(await editor.sync.accessMap()).toEqual({ t: { ownerId: OWNER, role: 'editor' } });
+    expect(editor.remote.calls).toContain(`get:${OWNER}/t`);
+  });
+
+  it('돌고 있는 판과 detach가 겹쳐도 사본은 하나예요', async () => {
+    const { server, editor } = await sharedSetup();
+    server.removeMember(OWNER, 't', EDITOR);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const list = editor.remote.list.bind(editor.remote);
+    editor.remote.list = async () => {
+      await gate;
+      return list();
+    };
+    const running = editor.sync.sync();
+    const leaving = editor.sync.detach('t', 'left');
+    release();
+    const [, detached] = await Promise.all([running, leaving]);
+    expect([...editor.local.trips.keys()]).toEqual(['copy_1']);
+    expect(editor.local.replaced).toHaveLength(1);
+    expect(detached).toMatchObject({ fromId: 't', toId: 'copy_1' });
+  });
+
+  it('나가는 중(beginLeave)에 판이 먼저 돌아도 이유는 left 하나로 같은 사본을 가리켜요', async () => {
+    const { server, editor } = await sharedSetup();
+    editor.sync.beginLeave('t');
+    server.removeMember(OWNER, 't', EDITOR);
+    const report = await editor.sync.sync();
+    expect(report.detached).toEqual([expect.objectContaining({ toId: 'copy_1', reason: 'left' })]);
+    expect(await editor.sync.detach('t', 'left')).toEqual(report.detached[0]);
+    expect(editor.local.replaced).toHaveLength(1);
+  });
+
+  it('돌고 있는 전체 판이 초대 수락보다 먼저 목록을 받았어도 syncTrip은 새로 받아요', async () => {
+    const server = new Server();
+    const owner = device(server, OWNER, [makeTrip('t')]);
+    await owner.sync.sync();
+    const editor = device(server, EDITOR);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const list = editor.remote.list.bind(editor.remote);
+    let listed: () => void = () => undefined;
+    const listedPromise = new Promise<void>((resolve) => {
+      listed = resolve;
+    });
+    editor.remote.list = async () => {
+      const rows = await list(); // 수락 전의 목록
+      listed();
+      await gate;
+      return rows;
+    };
+    const full = editor.sync.sync();
+    await listedPromise;
+    server.addMember(OWNER, 't', EDITOR);
+    const scoped = editor.sync.syncTrip({ ownerId: OWNER, id: 't' });
+    release();
+    await full;
+    expect((await scoped).pulled).toBe(1);
+    expect(await editor.sync.accessMap()).toEqual({ t: { ownerId: OWNER, role: 'editor' } });
+  });
+
+  it('범위 지정 판이 돌 때 부른 전체 판은 그 결과를 재사용하지 않고 새로 돌아요', async () => {
+    const { editor } = await sharedSetup();
+    editor.remote.calls.length = 0;
+    const scoped = editor.sync.syncTrip({ ownerId: OWNER, id: 't' });
+    const full = editor.sync.sync();
+    await Promise.all([scoped, full]);
+    expect(editor.remote.calls).toEqual([`get:${OWNER}/t`, 'list']);
+  });
+
+  it('fresh 전체 판은 돌고 있는 판이 끝난 뒤 새로 돌아요', async () => {
+    const { editor } = await sharedSetup();
+    editor.remote.calls.length = 0;
+    const first = editor.sync.sync();
+    const second = editor.sync.sync({ fresh: true });
+    await Promise.all([first, second]);
+    expect(editor.remote.calls).toEqual(['list', 'list']);
+  });
+});
+
+describe('viewer는 올리지 않아요 (니트)', () => {
+  it('올리기가 forbidden이면 그 여행은 다음 판에서 다시 올리지 않고, 올릴 것으로 세지 않아요', async () => {
+    const { server, editor } = await sharedSetup();
+    const trip = editor.local.trips.get('t')!;
+    editor.local.trips.set('t', bump(trip, T1, { name: '고침' }));
+    const original = editor.remote.push.bind(editor.remote);
+    let tries = 0;
+    editor.remote.push = async (input) => {
+      tries += 1;
+      void original;
+      void input;
+      return { ok: false, denied: 'forbidden' };
+    };
+    await editor.sync.sync();
+    await editor.sync.sync();
+    expect(tries).toBe(1);
+    expect(await editor.sync.pendingCount()).toBe(0);
+    expect(server.pushes).toHaveLength(1); // 소유자의 첫 올리기뿐
   });
 });

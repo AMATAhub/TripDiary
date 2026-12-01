@@ -1,4 +1,4 @@
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Archive, ArchiveRestore, BookOpen, MapPinned, Pencil, Share2, Trash2 } from 'lucide-react';
 import { useTripAccess } from '@/data/hooks';
 import { formatNights, formatRange } from '@/domain/date';
@@ -10,6 +10,7 @@ import styles from './trips.module.css';
 import { OriginLink } from '@/features/shared/OriginLink';
 import { SharedTripChip } from '@/features/collab/chips';
 import { LeaveTripButton } from '@/features/collab/LeaveTripDialog';
+import { SharedDeleteDialog } from '@/features/collab/SharedDeleteDialog';
 
 interface Props {
   trip: Trip;
@@ -44,6 +45,9 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
   // 같이 쓰는 여행: 칩을 붙이고, 편집자에게는 공유 일정·삭제 대신 나가기 (docs/design/collab.md 2-3, 2-6)
   const access = useTripAccess(trip.id);
   const editor = access.role === 'editor';
+  // 소유자가 같이 쓰는 여행을 지우면 멤버에게 미치는 일을 먼저 알려요 (혼자 쓰는 여행은 바로 지우고 되돌리기)
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const askRemove = () => (access.shared ? setConfirmRemove(true) : onRemove(trip));
 
   // 다이어리 등에서 ?trip= 으로 찾아온 여행: 그 카드로 스크롤해요
   useEffect(() => {
@@ -110,10 +114,21 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
             {canShare(trip) && !editor ? <IconLink to={shareHref(trip)} icon={Share2} label={`${trip.name} 공유 일정으로 올리기`} size="sm" /> : null}
             {!upcoming || archived ? <IconLink to={editHref(trip)} icon={Pencil} label={`${trip.name} 수정`} size="sm" /> : null}
             {!archived ? <IconButton icon={Archive} label={`${trip.name} 보관`} size="sm" onClick={() => onArchive(trip)} /> : null}
-            {editor ? <LeaveTripButton trip={trip} iconOnly /> : <IconButton icon={Trash2} label={`${trip.name} 삭제`} size="sm" onClick={() => onRemove(trip)} />}
+            {editor ? <LeaveTripButton trip={trip} iconOnly /> : <IconButton icon={Trash2} label={`${trip.name} 삭제`} size="sm" onClick={askRemove} />}
           </div>
         </div>
       </div>
+      {!editor && access.shared ? (
+        <SharedDeleteDialog
+          trip={trip}
+          open={confirmRemove}
+          onClose={() => setConfirmRemove(false)}
+          onConfirm={() => {
+            setConfirmRemove(false);
+            onRemove(trip);
+          }}
+        />
+      ) : null}
     </Card>
   );
 });

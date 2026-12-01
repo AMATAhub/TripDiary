@@ -2,14 +2,14 @@
  * /join/:token — 편집 링크로 참여하기 (docs/design/collab.md 5장).
  * 로그인 전 → 로그인하고 돌아오기 · 미리보기(여행 이름·소유자 닉네임만) · 닉네임이 비었으면 먼저 받기 · 참여/거절 · 오류 화면.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { CloudOff, Hourglass, Link2Off, LogIn, TimerOff, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { NICKNAME_MAX, type CollabResult, cleanNickname, useCollabActions, useMyNickname, usePreferences, useTripAccess } from '@/data/hooks';
 import { isInviteToken } from '@/domain/collab';
 import type { InvitePreview } from '@/data/supabase/membersApi';
-import { Button, Card, Chip, Cover, EmptyState, LinkButton, Note, PageHeader, Skeleton, TextField } from '@/ui';
+import { Button, Card, Chip, Cover, Icon, LinkButton, Note, PageHeader, Skeleton, TextField } from '@/ui';
 import { LoginLinkButton } from '@/features/auth/LoginLink';
 import { carryToast } from './CollabNoticeHost';
 import { COLLAB_MESSAGES, type CollabFailure, useAuthState, useLazyCloudStatus, withKeepNote } from './env';
@@ -58,31 +58,43 @@ function Home() {
   );
 }
 
+/** 초대를 열 수 없을 때의 카드. 제목을 제목 요소(h2)로 둬서 화면 읽기 프로그램이 제목으로 건너뛸 수 있어요. */
+function JoinState({ icon, title, body, actions }: { icon?: LucideIcon; title: string; body?: ReactNode; actions?: ReactNode }) {
+  return (
+    <Card variant="strong" className={styles.joinCard}>
+      <div className={styles.joinState}>
+        {icon ? <Icon icon={icon} size={22} /> : null}
+        <h2 className={styles.joinStateTitle}>{title}</h2>
+        {body ? <p className={styles.noticeText}>{body}</p> : null}
+        {actions ? <div className={styles.joinActions}>{actions}</div> : null}
+      </div>
+    </Card>
+  );
+}
+
 function JoinError({ reason, message, token, onRetry }: { reason: CollabFailure; message: string; token: string; onRetry: () => void }) {
   const view = ERROR_VIEW[reason] ?? ERROR_VIEW.invalid;
   const returnTo = `/join/${token}`;
   return (
-    <Card variant="strong" className={styles.joinCard}>
-      <EmptyState
-        icon={view?.icon}
-        title={view?.title ?? '열 수 없는 초대예요'}
-        body={withKeepNote(message)}
-        actions={
-          reason === 'network' ? (
-            <>
-              <Button variant="primary" onClick={onRetry}>
-                다시 시도
-              </Button>
-              <Home />
-            </>
-          ) : reason === 'auth' ? (
-            <LoginLinkButton returnTo={returnTo} />
-          ) : (
+    <JoinState
+      icon={view?.icon}
+      title={view?.title ?? '열 수 없는 초대예요'}
+      body={withKeepNote(message)}
+      actions={
+        reason === 'network' ? (
+          <>
+            <Button variant="primary" onClick={onRetry}>
+              다시 시도
+            </Button>
             <Home />
-          )
-        }
-      />
-    </Card>
+          </>
+        ) : reason === 'auth' ? (
+          <LoginLinkButton returnTo={returnTo} />
+        ) : (
+          <Home />
+        )
+      }
+    />
   );
 }
 
@@ -95,11 +107,7 @@ function JoinContent({ token }: { token: string }) {
   const online = useOnline();
 
   if (auth.status === 'disabled') {
-    return (
-      <Card variant="strong" className={styles.joinCard}>
-        <EmptyState icon={Users} title="이 버전에서는 함께 편집을 쓸 수 없어요" body="기록은 이 기기에 그대로예요." actions={<Home />} />
-      </Card>
-    );
+    return <JoinState icon={Users} title="이 버전에서는 함께 편집을 쓸 수 없어요" body="기록은 이 기기에 그대로예요." actions={<Home />} />;
   }
   if (!valid) return <JoinError reason="invalid" message={COLLAB_MESSAGES.invalid} token={token} onRetry={() => undefined} />;
   if (auth.status === 'loading') return <Skeleton height={220} className={styles.joinCard} />;
@@ -122,18 +130,16 @@ function JoinContent({ token }: { token: string }) {
   if (!online) return <Note tone="warn">지금은 오프라인이에요. 연결되면 초대를 열 수 있어요.</Note>;
   if (preferences.cloudSyncOff) {
     return (
-      <Card variant="strong" className={styles.joinCard}>
-        <EmptyState
-          icon={Users}
-          title="클라우드 동기화를 켜야 함께 편집할 수 있어요"
-          body="이 기기의 기록은 그대로예요."
-          actions={
-            <LinkButton variant="primary" to="/settings?tab=security">
-              동기화 설정 열기
-            </LinkButton>
-          }
-        />
-      </Card>
+      <JoinState
+        icon={Users}
+        title="클라우드 동기화를 켜야 함께 편집할 수 있어요"
+        body="이 기기의 기록은 그대로예요."
+        actions={
+          <LinkButton variant="primary" to="/settings?tab=security">
+            동기화 설정 열기
+          </LinkButton>
+        }
+      />
     );
   }
   if (cloud?.issue === 'account-switch') {
@@ -236,7 +242,7 @@ function JoinPreview({ token }: { token: string }) {
       setStatus({ tone: 'warn', text: COLLAB_COPY.clashAfterJoin });
       return;
     }
-    navigate(`/plan?trip=${result.data.localId}`, { replace: true, state: result.data.alreadyMember ? undefined : carryToast(`'${info.tripTitle}'에 참여했어요.`) });
+    navigate(`/plan?trip=${encodeURIComponent(result.data.localId)}`, { replace: true, state: result.data.alreadyMember ? undefined : carryToast(`'${info.tripTitle}'에 참여했어요.`) });
   };
 
   const cover = (

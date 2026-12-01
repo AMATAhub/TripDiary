@@ -88,6 +88,7 @@ export function startCollab(input: { store: AppStore; sync: CloudSync; client: u
     });
   }
   session = current;
+  refreshAgain.clear(); // 다른 세션의 대기 표시는 버려요
 
   let lastEditing = getCollab().editing;
   const reconcile = () => {
@@ -96,7 +97,14 @@ export function startCollab(input: { store: AppStore; sync: CloudSync; client: u
     for (const tripId of Object.keys(snapshot.open)) {
       const trip = current.store.getTrip(tripId);
       if (!trip || trip.isSample) continue; // 샘플 여행은 서버에 없어요
-      if (!snapshot.members[tripId]) void refreshMembers(tripId);
+      if (!getCollab().members[tripId]) {
+        // (nested reconcile가 이미 받기 시작했을 수 있어서 낡은 snapshot이 아니라 지금 값을 봐요)
+        const own = !snapshot.access[tripId];
+        if (own && !isSharedTrip(snapshot, tripId) && (snapshot.ownSharedStatus === 'ready' || snapshot.ownSharedStatus === 'idle' || snapshot.ownSharedStatus === 'loading')) {
+          // 같이 쓰지 않는 내 여행은 멤버를 묻지 않아요 (내 여행 목록을 서버에서 받은 뒤 ready면 그 목록이 맞아요. 받는 중이면 기다려요)
+          if (snapshot.ownSharedStatus === 'ready') setTripMembers(tripId, { status: 'ready', list: [] });
+        } else void refreshMembers(tripId);
+      }
       if (current.realtime && isSharedTrip(snapshot, tripId)) current.realtime.open(tripId, refFor(tripId));
     }
     if (current.realtime) {
@@ -128,6 +136,7 @@ export function startCollab(input: { store: AppStore; sync: CloudSync; client: u
     unsubscribeStore();
     current.realtime?.closeAll();
     if (session === current) session = null;
+    refreshAgain.clear();
   };
 }
 
@@ -246,8 +255,8 @@ export async function resolveSkippedClash(tripId: string): Promise<CollabResult<
   const moved = await current.sync.rehome(tripId);
   if (!moved) return { ok: false, error: COLLAB_MESSAGES['clash-missing'], reason: 'clash-missing' };
   // 첫 동기화가 예전 id의 내 서버 여행을 지우고(묘비) 새 id를 올려요. 다음 동기화가 같이 쓰는 여행을 받아요.
-  await syncNow();
-  await syncNow();
+  await syncNow(undefined, { fresh: true });
+  await syncNow(undefined, { fresh: true });
   const entry = getCollab().access[tripId];
   return { ok: true, data: { movedTo: moved.toId, localId: entry ? tripId : null } };
 }
@@ -255,7 +264,7 @@ export async function resolveSkippedClash(tripId: string): Promise<CollabResult<
 /** 내 여행이 아직 서버에 없으면 먼저 올려요 (초대는 서버에 있는 여행에만 만들 수 있어요) */
 async function ensureUploaded(current: Session, tripId: string): Promise<boolean> {
   if ((await current.sync.remoteRevOf({ ownerId: current.userId, id: tripId })) !== undefined) return true;
-  await syncNow();
+  await syncNow({ ownerId: current.userId, id: tripId }); // 이 여행만 새로 맞춰요 (돌고 있던 판의 옛 목록을 쓰지 않아요)
   return (await current.sync.remoteRevOf({ ownerId: current.userId, id: tripId })) !== undefined;
 }
 
@@ -327,7 +336,7 @@ export type JoinedTrip = AcceptedInvite & {
 async function afterJoin(result: CollabResult<AcceptedInvite>): Promise<CollabResult<JoinedTrip>> {
   if (!result.ok) return result;
   const { ownerId, tripId } = result.data;
-  if (session && ownerId !== session.userId.toLowerCase()) await syncNow();
+  if (session && ownerId !== session.userId.toLowerCase()) await syncNow({ ownerId, id: tripId }); // 들어온 여행만 새로 받아요
   const mine = session && ownerId === session.userId.toLowerCase();
   const entry = getCollab().access[tripId];
   const localId = mine || (entry && entry.ownerId === ownerId) ? tripId : null;
@@ -388,8 +397,12 @@ export async function leaveTrip(tripId: string): Promise<CollabResult<{ copyId: 
   if (!current) return notSignedIn();
   const entry = getCollab().access[tripId];
   if (!entry) return { ok: false, error: COLLAB_MESSAGES.forbidden, reason: 'forbidden' };
+  current.sync.beginLeave(tripId); // 실시간 신호로 판이 먼저 알아채도 "나왔어요" 하나만 남게
   const result = await current.members.leave(entry.ownerId, tripId);
-  if (!result.ok && result.reason !== 'no-access') return result;
+  if (!result.ok && result.reason !== 'no-access') {
+    current.sync.endLeave(tripId);
+    return result;
+  }
   const detached = await current.sync.detach(tripId, 'left');
   if (detached) noticeDetached([detached]);
   await syncNow();

@@ -35,7 +35,7 @@ import { type DayNote, type Expense, type PackingItem, type Place, type Preferen
 import { getNow } from '@/platform/clock';
 import type { AppStore } from '../store';
 import { type AuthState, getAuthState, initAuth, subscribeAuth } from './auth';
-import { pushCollabNotices, resetCollab, setCollabAccess } from './collabState';
+import { type CollabNotice, getCollab, isSharedTrip, linksKey, pushCollabNotices, resetCollab, setCollabAccess, setCollabMe, subscribeCollab } from './collabState';
 import { isCloudConfigured } from './config';
 import { COLLAB_ERRORS, errorCode } from './collabErrors';
 import type { PushInput, RemoteTripRecord, RemoteTrips } from './remoteTrips';
@@ -401,6 +401,14 @@ export const LOCAL_ONLY_KEY = 'cloud:local-only';
  */
 export const heldKey = (userId: string) => `cloud:held:${userId}`;
 
+/**
+ * 되돌리기 창: 같이 쓰는 여행을 지운 뒤(토스트 "되돌리기" 6초) 이 시간이 지나기 전에는 서버에 알리지 않아요.
+ * 소유자의 삭제(묘비)와 편집자의 나가기(leave_trip)가 해당해요. 토스트(src/ui/toast.tsx)의 6초에 여유 1초를 더했어요.
+ */
+export const UNDO_WINDOW_MS = 7_000;
+
+const noop = () => undefined;
+
 /** base 키: 내 여행은 여행 id 그대로(옛 기록과 같아요), 남의 여행은 `소유자:id` (id가 겹쳐도 섞이지 않게) */
 export function recordKey(me: string, ownerId: string | undefined, id: string): string {
   return !ownerId || ownerId === me ? id : `${ownerId}:${id}`;
@@ -408,12 +416,32 @@ export function recordKey(me: string, ownerId: string | undefined, id: string): 
 
 // ═════════════════════════════ CloudSync ═════════════════════════════
 
+/** 돌고 있는 판 (scope가 없으면 전체) */
+interface RunEntry {
+  scope: TripRef | undefined;
+  promise: Promise<SyncReport>;
+}
+
 export class CloudSync {
   private base: BaseMap | null = null;
   private access: AccessMap | null = null;
+  /** 마지막으로 읽거나 저장한 때의 base·access (저장할 때 다른 탭이 바꾼 항목을 덮어쓰지 않으려고 비교해요) */
+  private baseSnap: BaseMap = {};
+  private accessSnap: AccessMap = {};
   private localOnly: Set<string> | null = null;
   private held: Set<string> | null = null;
-  private running: Promise<SyncReport> | null = null;
+  private running: RunEntry | null = null;
+  private queuedFull: Promise<SyncReport> | null = null;
+  /** 판과 detach·rehome이 한 번에 하나씩만 돌게 이어 붙여요 */
+  private tail: Promise<unknown> = Promise.resolve();
+  /** 기기에서 지운 같이 쓰는 여행이 처음 보인 때 (되돌리기 창) */
+  private removedAt = new Map<string, number>();
+  /** 나가는 중인 여행 id (판이 먼저 알아채도 이유를 left로 남겨요) */
+  private leaving = new Set<string>();
+  /** 이 CloudSync가 사본으로 바꾼 여행 (같은 여행을 두 번 옮기지 않고 같은 사본을 돌려줘요) */
+  private detachedBy = new Map<string, DetachedTrip>();
+  /** 올리기가 역할로 거절된(TD003) 여행 base 키. 역할이 바뀔 때까지 올리지 않아요. */
+  private readOnly = new Set<string>();
 
   constructor(
     private deps: {
@@ -424,6 +452,8 @@ export class CloudSync {
       now: () => Date;
       /** 사본 id 만들기 (테스트에서 고정) */
       newId?: () => string;
+      /** 내 여행에 다른 멤버가 있는지 (있으면 지운 것을 되돌리기 창이 끝난 뒤에 알려요) */
+      isShared?: (ref: TripRef) => boolean;
     },
   ) {}
 
@@ -447,10 +477,69 @@ export class CloudSync {
     return this.held;
   }
 
+  /** 다른 탭이 고쳤을 수 있어서 판을 시작할 때마다 기기 메타에서 다시 읽어요 (기기 메타를 지운 "초기화" 뒤에도 맞아요) */
+  private async refresh(): Promise<void> {
+    const { meta, userId } = this.deps;
+    this.base = (await meta.get<BaseMap>(baseKey(userId))) ?? {};
+    this.baseSnap = { ...this.base };
+    this.access = (await meta.get<AccessMap>(accessKey(userId))) ?? {};
+    this.accessSnap = { ...this.access };
+    const localOnly = await this.loadLocalOnly();
+    const held = await this.loadHeld();
+    localOnly.clear();
+    ((await meta.get<string[]>(LOCAL_ONLY_KEY)) ?? []).forEach((id) => localOnly.add(id));
+    held.clear();
+    ((await meta.get<string[]>(heldKey(userId))) ?? []).forEach((id) => held.add(id));
+  }
+
+  /** 자동으로 올리지 않는 여행 id를 바로 저장해요 (읽고-고치고-쓰기라 다른 탭이 더한 id를 지우지 않아요) */
+  private async updateLocalOnly(mutate: (ids: Set<string>) => void): Promise<void> {
+    const stored = new Set((await this.deps.meta.get<string[]>(LOCAL_ONLY_KEY)) ?? []);
+    mutate(stored);
+    await this.deps.meta.set(LOCAL_ONLY_KEY, [...stored]);
+    const mine = await this.loadLocalOnly();
+    mine.clear();
+    stored.forEach((id) => mine.add(id));
+  }
+
+  private async updateHeld(mutate: (ids: Set<string>) => void): Promise<void> {
+    const key = heldKey(this.deps.userId);
+    const stored = new Set((await this.deps.meta.get<string[]>(key)) ?? []);
+    mutate(stored);
+    await this.deps.meta.set(key, [...stored]);
+    const mine = await this.loadHeld();
+    mine.clear();
+    stored.forEach((id) => mine.add(id));
+  }
+
+  /**
+   * base·access를 저장해요. 이번 판에서 바꾸지 않은 항목은 메타에 있는 값(다른 탭이 바꾼 것)을 따라요.
+   * (local-only·held는 바꿀 때 바로 저장해요 — updateLocalOnly·updateHeld)
+   */
   private async saveBase(): Promise<void> {
-    if (this.base) await this.deps.meta.set(baseKey(this.deps.userId), this.base);
-    if (this.access) await this.deps.meta.set(accessKey(this.deps.userId), this.access);
-    if (this.localOnly) await this.deps.meta.set(LOCAL_ONLY_KEY, [...this.localOnly]);
+    if (this.base) this.baseSnap = await this.mergeSave(baseKey(this.deps.userId), this.base, this.baseSnap);
+    if (this.access) this.accessSnap = await this.mergeSave(accessKey(this.deps.userId), this.access, this.accessSnap);
+  }
+
+  private async mergeSave<T>(key: string, memory: Record<string, T>, snapshot: Record<string, T>): Promise<Record<string, T>> {
+    const stored = (await this.deps.meta.get<Record<string, T>>(key)) ?? {};
+    const merged: Record<string, T> = {};
+    for (const id of new Set([...Object.keys(memory), ...Object.keys(stored), ...Object.keys(snapshot)])) {
+      const touched = memory[id] !== snapshot[id]; // 항목은 바꿀 때 새 객체로 넣어요
+      const pick = touched ? memory[id] : stored[id];
+      if (pick !== undefined) merged[id] = pick;
+    }
+    await this.deps.meta.set(key, merged);
+    for (const id of Object.keys(memory)) delete memory[id];
+    Object.assign(memory, merged); // 판이 들고 있는 같은 객체를 그대로 써요
+    return { ...merged };
+  }
+
+  /** 한 번에 하나씩 (판·detach·rehome이 같은 base·access를 동시에 고치지 않게) */
+  private exclusive<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.tail.then(task, task);
+    this.tail = result.then(noop, noop);
+    return result;
   }
 
   /** 같이 쓰는 여행 목록 (기기 여행 id → 주인·역할). 네트워크 없이 읽어요. */
@@ -494,15 +583,12 @@ export class CloudSync {
   /** 이 기기 여행을 이 계정의 동기화에서 빼 둬요 (계정 전환 "합치기"). 지우지 않아요. */
   async holdBack(ids: readonly string[]): Promise<void> {
     if (ids.length === 0) return;
-    const held = await this.loadHeld();
-    ids.forEach((id) => held.add(id));
-    await this.deps.meta.set(heldKey(this.deps.userId), [...held]);
+    await this.updateHeld((held) => ids.forEach((id) => held.add(id)));
   }
 
   /** 기기 사본을 내 계정에 올려도 된다고 사용자가 고르면 불러요 (다음 동기화 때 내 여행으로 올라가요). */
   async allowUpload(localId: string): Promise<void> {
-    const set = await this.loadLocalOnly();
-    if (set.delete(localId)) await this.deps.meta.set(LOCAL_ONLY_KEY, [...set]);
+    await this.updateLocalOnly((set) => void set.delete(localId));
   }
 
   /** 아직 서버에 올리지 않은 기기 변경 수 (네트워크 없이 계산해요) */
@@ -519,63 +605,101 @@ export class CloudSync {
       const key = recordKey(me, access[trip.id]?.ownerId, trip.id);
       keys.add(key);
       const entry = base[key];
+      if (this.readOnly.has(key)) continue; // 역할로 올릴 수 없는 여행은 올릴 것으로 세지 않아요
       if (!entry?.trip || stamp(entry.trip) !== stamp(trip)) count += 1;
     }
     for (const [key, entry] of Object.entries(base)) if (entry.trip && !keys.has(key)) count += 1;
     return count;
   }
 
-  /** 한 번 동기화해요. 동시에 여러 번 불러도 한 번만 돌아요. */
-  sync(): Promise<SyncReport> {
-    return this.start();
+  /**
+   * 한 번 동기화해요. 동시에 여러 번 불러도 한 번만 돌아요.
+   * 돌고 있는 것이 여행 하나만 받는 판이면 그 결과를 쓰지 않고 끝난 뒤 전체를 새로 돌아요.
+   * fresh면 돌고 있는 판의 결과도 쓰지 않아요 (방금 서버에서 바뀐 것을 꼭 봐야 할 때: 초대 수락·id 옮기기).
+   */
+  sync(options: { fresh?: boolean } = {}): Promise<SyncReport> {
+    const running = this.running;
+    if (!running) return this.start();
+    if (!options.fresh && !running.scope) return running.promise;
+    this.queuedFull ??= this.startAfterRunning().finally(() => {
+      this.queuedFull = null;
+    });
+    return this.queuedFull;
   }
 
   /**
-   * 여행 하나만 다시 받아 맞춰요 (실시간 신호). 전체 동기화가 돌고 있으면 끝난 뒤에 해요.
+   * 여행 하나만 다시 받아 맞춰요 (실시간 신호·초대 수락 뒤). 돌고 있는 판이 있으면 끝난 뒤에 새로 받아요
+   * (돌고 있는 판은 이 여행이 바뀌기 전의 목록을 쓰고 있을 수 있어요).
    * 서버 어댑터가 하나 받기(get)를 못 하면 전체 목록으로 대신해요.
    */
   syncTrip(ref: TripRef): Promise<SyncReport> {
-    const wait = this.running ? this.running.then(
-      () => undefined,
-      () => undefined,
-    ) : Promise.resolve();
-    return wait.then(() => this.start(ref));
+    return this.startAfterRunning(ref);
+  }
+
+  private async startAfterRunning(scope?: TripRef): Promise<SyncReport> {
+    while (this.running) await this.running.promise.then(noop, noop);
+    return this.start(scope);
   }
 
   private start(scope?: TripRef): Promise<SyncReport> {
-    if (!this.running) {
-      this.running = this.run(scope).finally(() => {
-        this.running = null;
-      });
-    }
-    return this.running;
+    if (this.running) return this.running.promise;
+    const entry: RunEntry = {
+      scope,
+      promise: this.exclusive(() => this.run(scope)).finally(() => {
+        if (this.running === entry) this.running = null;
+      }),
+    };
+    this.running = entry;
+    return entry.promise;
+  }
+
+  /** 나가는 중이에요: 이 사이에 판이 먼저 알아채도 사본 알림 이유는 left예요 (collab.leaveTrip이 서버에 나가기 전에 불러요) */
+  beginLeave(localId: string): void {
+    this.leaving.add(localId);
+  }
+
+  /** 나가지 못했어요 (서버가 거절·네트워크) */
+  endLeave(localId: string): void {
+    this.leaving.delete(localId);
   }
 
   /**
    * 같이 쓰는 여행을 이 기기의 내 사본(새 id)으로 바꿔요. 사본은 자동으로 올리지 않아요.
    * 나가기를 서버에 알린 뒤(leave_trip) 화면이 불러요. 같이 쓰는 여행이 아니면 아무것도 하지 않아요.
    */
-  async detach(localId: string, reason: DetachedTrip['reason']): Promise<DetachedTrip | null> {
-    const access = await this.loadAccess();
-    const entry = access[localId];
-    if (!entry) return null;
-    const base = await this.loadBase();
-    const trip = this.deps.local.list().find((item) => item.id === localId);
-    const key = recordKey(this.deps.userId, entry.ownerId, localId);
-    const result = trip ? await this.copyToLocal(trip, entry.ownerId, reason) : null;
-    delete base[key];
-    delete access[localId];
-    await this.saveBase();
-    return result;
+  detach(localId: string, reason: DetachedTrip['reason']): Promise<DetachedTrip | null> {
+    // 돌고 있는 판과 겹치지 않게 같은 줄에 세워요 (판이 이미 사본으로 바꿨으면 그 사본을 돌려줘요)
+    return this.exclusive(async () => {
+      await this.refresh();
+      const access = await this.loadAccess();
+      const base = await this.loadBase();
+      const entry = access[localId];
+      if (!entry) {
+        this.leaving.delete(localId);
+        return this.detachedBy.get(localId) ?? null;
+      }
+      const trip = this.deps.local.list().find((item) => item.id === localId);
+      const result = trip ? await this.copyToLocal(trip, entry.ownerId, reason) : null;
+      delete base[recordKey(this.deps.userId, entry.ownerId, localId)];
+      delete access[localId];
+      this.leaving.delete(localId);
+      await this.saveBase();
+      return result;
+    });
   }
 
+  /**
+   * 사본을 만들어요. 옮기기 전에 local-only를 먼저 저장해서, 이 판이 뒤에서 실패해도 사본이 내 계정에 올라가지 않아요.
+   * (base·access 정리와 저장은 부르는 쪽이 바로 이어서 해요)
+   */
   private async copyToLocal(trip: Trip, ownerId: string, reason: DetachedTrip['reason']): Promise<DetachedTrip> {
-    const localOnly = await this.loadLocalOnly();
     const toId = this.deps.newId?.() ?? newId('trip');
     const copyName = detachedCopyName(trip.name);
+    await this.updateLocalOnly((ids) => void ids.add(toId));
     await this.moveLocal(trip, { ...trip, id: toId, name: copyName });
-    localOnly.add(toId);
-    return { fromId: trip.id, toId, name: trip.name, copyName, ownerId, reason };
+    const detached: DetachedTrip = { fromId: trip.id, toId, name: trip.name, copyName, ownerId, reason: this.leaving.has(trip.id) ? 'left' : reason };
+    this.detachedBy.set(trip.id, detached);
+    return detached;
   }
 
   /** 기기 여행을 새 id로 옮겨요 (사진도 함께, 할 수 있으면) */
@@ -597,19 +721,23 @@ export class CloudSync {
    * 내 여행에 멤버가 있는지(옮기면 멤버에게서 사라져요)는 부르는 쪽이 서버에 확인해요.
    * 주의: 내 다른 기기에서 예전 id에 묶인 사진은 따라오지 않아요(사진은 기기마다 있어요).
    */
-  async rehome(localId: string): Promise<{ fromId: string; toId: string } | null> {
-    if ((await this.loadAccess())[localId]) return null;
-    const trip = this.deps.local.list().find((item) => item.id === localId);
-    if (!trip || trip.isSample) return null;
-    const toId = this.deps.newId?.() ?? newId('trip');
-    await this.moveLocal(trip, { ...trip, id: toId });
-    const localOnly = await this.loadLocalOnly();
-    if (localOnly.delete(localId)) localOnly.add(toId);
-    const held = await this.loadHeld();
-    if (held.delete(localId)) held.add(toId);
-    await this.saveBase();
-    if (this.held) await this.deps.meta.set(heldKey(this.deps.userId), [...this.held]);
-    return { fromId: localId, toId };
+  rehome(localId: string): Promise<{ fromId: string; toId: string } | null> {
+    return this.exclusive(async () => {
+      await this.refresh();
+      if ((await this.loadAccess())[localId]) return null;
+      const trip = this.deps.local.list().find((item) => item.id === localId);
+      if (!trip || trip.isSample) return null;
+      const toId = this.deps.newId?.() ?? newId('trip');
+      await this.moveLocal(trip, { ...trip, id: toId });
+      await this.updateLocalOnly((ids) => {
+        if (ids.delete(localId)) ids.add(toId);
+      });
+      await this.updateHeld((ids) => {
+        if (ids.delete(localId)) ids.add(toId);
+      });
+      await this.saveBase();
+      return { fromId: localId, toId };
+    });
   }
 
   private async run(scope?: TripRef): Promise<SyncReport> {
@@ -633,8 +761,20 @@ export class CloudSync {
     return this.deps.remote.list();
   }
 
+  /** 기기에서 지운 여행의 되돌리기 창이 아직 열려 있는지. 처음 보면 지금부터 재요. */
+  private undoWindowOpen(key: string): boolean {
+    const now = this.deps.now().getTime();
+    const first = this.removedAt.get(key);
+    if (first === undefined) {
+      this.removedAt.set(key, now);
+      return true;
+    }
+    return now - first < UNDO_WINDOW_MS;
+  }
+
   private async pass(report: SyncReport, scope?: TripRef): Promise<boolean> {
     const me = this.deps.userId;
+    await this.refresh();
     const base = await this.loadBase();
     const access = await this.loadAccess();
     const localOnly = await this.loadLocalOnly();
@@ -669,7 +809,11 @@ export class CloudSync {
             continue;
           }
           access[record.id] = { ownerId, role: record.role ?? 'editor' };
-        } else if (record.role && record.role !== mapped.role) mapped.role = record.role;
+          this.detachedBy.delete(record.id); // 다시 들어왔어요
+        } else if (record.role && record.role !== mapped.role) {
+          access[record.id] = { ...mapped, role: record.role };
+          this.readOnly.delete(key); // 역할이 바뀌었으니 다시 올려 봐요
+        }
       }
       remote.set(key, record);
     }
@@ -711,8 +855,16 @@ export class CloudSync {
     for (const key of keys) {
       const ref = refOfKey(key);
       const shared = ref.ownerId !== me;
-      const record = remote.get(key);
+      let record = remote.get(key);
       const current = local.get(key);
+      if (shared && !record && current && !scope && this.deps.remote.get) {
+        // 쪽 사이에 한 줄이 빠진 목록일 수 있어요(받는 도중 앞 행이 지워지면 한 줄이 밀려요). 사본으로 바꾸기 전에 하나 받기로 확인해요.
+        const confirmed = await this.deps.remote.get(ref.ownerId, ref.id);
+        if (confirmed) {
+          record = { ...confirmed, ownerId: confirmed.ownerId ?? ref.ownerId };
+          remote.set(key, record);
+        }
+      }
       if (record?.invalid) report.skippedInvalid += 1;
 
       if (shared) {
@@ -721,12 +873,15 @@ export class CloudSync {
           // 목록에 없음(빠짐·나감·소유자 탈퇴) 또는 소유자가 지움 → 기기에 내 사본을 남겨요
           if (current) report.detached.push(await this.copyToLocal(current, ref.ownerId, record?.deleted ? 'deleted' : 'removed'));
           forgetShared(key, ref.id);
+          if (current) await this.saveBase(); // 사본과 같이 바로 남겨요 (뒤에서 실패해도 사본이 내 여행으로 올라가지 않아요)
           continue;
         }
         if (!current && base[key]) {
-          // 기기에서 지웠어요 → 서버의 여행은 그대로 두고 나가요
+          // 기기에서 지웠어요 → 되돌리기 창이 끝난 뒤, 서버의 여행은 그대로 두고 나가요
+          if (this.undoWindowOpen(key)) continue;
           if (this.deps.remote.leave) await this.deps.remote.leave(ref.ownerId, ref.id);
           forgetShared(key, ref.id);
+          this.removedAt.delete(key);
           report.left += 1;
           continue;
         }
@@ -760,17 +915,24 @@ export class CloudSync {
           break;
         }
         case 'push':
+          if (this.readOnly.has(key)) break;
           pushes.push({ key, ref, input: { id: ref.id, ownerId: ref.ownerId, trip: decision.trip, expectedRev: decision.expectedRev, updatedAt: decision.trip.updatedAt }, baseTrip: decision.trip, conflicts: decision.conflicts, merged: false });
           break;
         case 'push-delete':
+          // 같이 쓰는 내 여행의 삭제(묘비)는 되돌리기 창이 끝난 뒤에 보내요 (그 전에 보내면 멤버가 사본을 받고, 되돌려도 중복이 생겨요)
+          if (this.deps.isShared?.(ref) && this.undoWindowOpen(key)) break;
           pushes.push({ key, ref, input: { id: ref.id, ownerId: ref.ownerId, trip: null, expectedRev: decision.expectedRev, updatedAt: this.deps.now().toISOString() }, baseTrip: null, conflicts: [], merged: false });
           break;
         case 'merge':
+          if (this.readOnly.has(key)) break;
           toApply.push(decision.trip);
           pushes.push({ key, ref, input: { id: ref.id, ownerId: ref.ownerId, trip: decision.trip, expectedRev: decision.expectedRev, updatedAt: decision.trip.updatedAt }, baseTrip: decision.trip, conflicts: decision.conflicts, merged: true });
           break;
       }
     }
+
+    // 다시 보이거나 정리된 여행은 되돌리기 창 기록에서 빼요
+    for (const key of [...this.removedAt.keys()]) if (local.has(key) || !base[key]) this.removedAt.delete(key);
 
     // 받은 것·합친 것을 기기에 써요. 그 사이 사용자가 같은 여행을 고쳤으면 건너뛰어요(다음에 다시 맞춰요).
     if (toApply.length > 0) {
@@ -810,7 +972,8 @@ export class CloudSync {
           const trip = this.deps.local.list().find((item) => item.id === push.ref.id);
           if (trip) report.detached.push(await this.copyToLocal(trip, push.ref.ownerId, 'removed'));
           forgetShared(push.key, push.ref.id);
-        }
+          if (trip) await this.saveBase();
+        } else if (result.denied === 'forbidden') this.readOnly.add(push.key); // 읽기만 되는 역할: 역할이 바뀔 때까지 다시 올리지 않아요
       } else {
         retry = true;
       }
@@ -979,6 +1142,64 @@ export const DETACH_MESSAGE: Record<DetachedTrip['reason'], { title: (name: stri
   },
 };
 
+/** 기기 메타: 확인을 누르기 전의 사본 안내 (새로고침해도 남아요). 이 기기 기준이에요. */
+export const NOTICES_KEY = 'collab:notices';
+
+const DETACH_REASONS: readonly string[] = ['removed', 'deleted', 'left'];
+
+/** 메타에서 읽은 안내를 걸러요 (모양이 이상하면 버려요) */
+function cleanNotices(value: unknown): CollabNotice[] {
+  if (!Array.isArray(value)) return [];
+  const out: CollabNotice[] = [];
+  for (const item of value as Record<string, unknown>[]) {
+    if (typeof item !== 'object' || item === null) continue;
+    const text = (key: string): string | null => {
+      const value = item[key];
+      return typeof value === 'string' && value.length <= 400 ? value : null;
+    };
+    const id = text('id');
+    const tripId = text('tripId');
+    const fromId = text('fromId');
+    const name = text('name');
+    const copyName = text('copyName');
+    const title = text('title');
+    const message = text('message');
+    const reason = text('reason');
+    if (item.kind !== 'detached' || !id || !tripId || !fromId || name === null || copyName === null || !title || message === null || !reason || !DETACH_REASONS.includes(reason)) continue;
+    out.push({ id, kind: 'detached', tripId, fromId, name, copyName, reason: reason as CollabNotice['reason'], title, message });
+  }
+  return out;
+}
+
+/**
+ * 사본 안내를 기기 메타에 남겨요: 확인을 누를 때까지(dismissCollabNotice) 새로고침해도 다시 보여요.
+ * 시작할 때 저장된 것을 불러오고(사본이 아직 있는 것만), 안내가 바뀔 때마다 저장해요. 돌려주는 함수로 멈춰요.
+ */
+function persistNotices(store: AppStore): () => void {
+  const meta = storeSyncMeta(store);
+  let ready = false;
+  let last = getCollab().notices;
+  const save = () => {
+    last = getCollab().notices;
+    void meta.set(NOTICES_KEY, last).catch(() => undefined);
+  };
+  void (async () => {
+    try {
+      const raw = await meta.get<unknown>(NOTICES_KEY);
+      pushCollabNotices(cleanNotices(raw).filter((notice) => store.getTrip(notice.tripId)));
+      if (raw !== undefined) last = []; // 걸러낸 것까지 반영해서 한 번 다시 저장해요
+    } catch {
+      /* 못 읽어도 새 안내는 화면에 나와요 */
+    }
+    ready = true;
+    if (getCollab().notices !== last) save();
+  })();
+  const unsubscribe = subscribeCollab(() => {
+    if (ready && getCollab().notices !== last) save();
+  });
+  return unsubscribe;
+}
+
 /** 기기 사본으로 바뀐 여행을 화면 알림으로 넘겨요 */
 export function noticeDetached(detached: readonly DetachedTrip[]): void {
   pushCollabNotices(
@@ -1022,9 +1243,10 @@ function schedule(delayMs: number): void {
 
 /**
  * 지금 바로 동기화해요. 꺼져 있거나 오프라인이면 아무것도 하지 않아요.
- * scope를 주면 그 여행 하나만 다시 받아 맞춰요(같이 편집 실시간 신호).
+ * scope를 주면 그 여행 하나만 다시 받아 맞춰요(같이 편집 실시간 신호·초대 수락).
+ * fresh면 돌고 있던 판의 결과를 쓰지 않고 새로 돌아요.
  */
-export async function syncNow(scope?: TripRef): Promise<void> {
+export async function syncNow(scope?: TripRef, options: { fresh?: boolean } = {}): Promise<void> {
   const current = controller;
   if (!current?.sync || status.issue === 'account-switch') return;
   if (isOffline()) {
@@ -1033,7 +1255,7 @@ export async function syncNow(scope?: TripRef): Promise<void> {
   }
   setStatus({ state: 'syncing', message: null });
   try {
-    const report = scope ? await current.sync.syncTrip(scope) : await current.sync.sync();
+    const report = scope ? await current.sync.syncTrip(scope) : await current.sync.sync(options);
     if (controller !== current) return;
     current.failures = 0;
     noticeDetached(report.detached);
@@ -1085,11 +1307,19 @@ async function activate(store: AppStore, userId: string): Promise<void> {
     setStatus({ enabled: true, state: 'error', issue: 'server', message: '클라우드에 연결하지 못했어요. 기기 기록은 그대로예요.' });
     return;
   }
-  controller.sync = new CloudSync({ local: storeLocalTrips(store), remote: new SupabaseRemoteTrips(client, userId), meta, userId, now: getNow });
+  controller.sync = new CloudSync({
+    local: storeLocalTrips(store),
+    remote: new SupabaseRemoteTrips(client, userId),
+    meta,
+    userId,
+    now: getNow,
+    isShared: (ref) => isSharedTrip(getCollab(), ref.id), // 같이 쓰는 내 여행의 삭제는 되돌리기 창이 끝난 뒤에 보내요
+  });
   const lastSyncedAt = (await meta.get<string>(syncedKey(userId))) ?? null;
   if (owner && owner !== userId) {
     const heldBack = (await controller.sync.joinedByAccount(owner)).length;
     if (!controller || controller.userId !== userId) return;
+    void publishDeviceAccess(store, ++accessEpoch, owner); // 계정을 고르기 전에도 이 기기 주인의 같이 쓰는 여행을 알아봐요
     setStatus({
       enabled: true,
       state: 'error',
@@ -1109,19 +1339,47 @@ async function activate(store: AppStore, userId: string): Promise<void> {
 
 /** 같이 편집(멤버 목록·실시간)을 켜요. 실패해도 동기화는 그대로 해요. */
 async function startCollabFor(current: Controller, client: unknown, userId: string): Promise<void> {
-  resetCollab(userId);
+  accessEpoch += 1;
+  // 세션(collab.ts)을 만든 뒤에 내 id를 알려요: me를 보고 도는 화면 effect(받은 초대·닉네임·미리보기)가 한 번에 세션을 써요
+  resetCollab(null);
   if (current.sync) await publishAccess(current.sync);
   try {
     const { startCollab } = await import('./collab');
     if (controller !== current || current.userId !== userId || !current.sync) return;
     current.stopCollab = startCollab({ store: current.store, sync: current.sync, client, userId });
+    setCollabMe(userId);
   } catch (error) {
     console.warn('[cloud] 같이 편집을 켜지 못했어요', error);
   }
 }
 
-function deactivate(): void {
+/** 로그아웃·꺼짐 뒤에도 이 기기 주인(마지막으로 동기화한 계정)의 같이 쓰는 여행 목록을 메타에서 알려요 (편집자 여행이 owner로 보이지 않게) */
+let accessEpoch = 0;
+async function publishDeviceAccess(store: AppStore, epoch: number, ownerId?: string): Promise<void> {
+  try {
+    const meta = storeSyncMeta(store);
+    const owner = ownerId ?? (await meta.get<string>(DEVICE_OWNER_KEY));
+    if (!owner) return;
+    const access = (await meta.get<AccessMap>(accessKey(owner))) ?? {};
+    if (epoch !== accessEpoch || getCollab().me !== null) return; // 그 사이 로그인했거나 다시 바뀌었어요
+    setCollabAccess({ ...access });
+  } catch {
+    /* 메타를 못 읽어도 화면은 그대로예요 */
+  }
+}
+
+/** 이 기기에 남은 편집 링크 토큰을 지워요 (원래 토큰은 서버에 없고 기기에만 있어요 — 로그아웃·계정 전환 때) */
+async function clearLinkTokens(store: AppStore, userId: string): Promise<void> {
+  try {
+    await storeSyncMeta(store).set(linksKey(userId), {});
+  } catch {
+    /* 못 지워도 로그아웃은 계속해요 */
+  }
+}
+
+function deactivate(options: { signOut?: boolean } = {}): void {
   if (controller?.timer) clearTimeout(controller.timer);
+  const previous = controller?.userId ?? null;
   if (controller) {
     controller.stopCollab?.();
     controller.stopCollab = null;
@@ -1131,6 +1389,11 @@ function deactivate(): void {
   }
   resetCollab(null);
   setStatus({ ...INITIAL_STATUS });
+  if (controller) {
+    const epoch = ++accessEpoch;
+    void publishDeviceAccess(controller.store, epoch);
+    if (options.signOut && previous) void clearLinkTokens(controller.store, previous);
+  }
 }
 
 /**
@@ -1159,12 +1422,13 @@ export function startCloudSync(store: AppStore): () => void {
     store.setActor(auth.status === 'signed-in' ? (auth.user?.id ?? null) : null);
     const wanted = cloudSyncTarget(auth, store.getState().preferences);
     if (wanted === controller.userId) return;
-    deactivate();
+    deactivate({ signOut: true });
     if (!wanted) return;
     controller.userId = wanted;
     void activate(store, wanted);
   };
 
+  const stopNotices = persistNotices(store);
   const unsubscribeAuth = subscribeAuth(evaluate);
   const unsubscribeStore = store.subscribe(() => {
     const prefs = store.getState().preferences;
@@ -1194,8 +1458,10 @@ export function startCloudSync(store: AppStore): () => void {
     if (controller?.sync) void syncNow();
   }, 5 * 60_000);
   evaluate();
+  if (!controller.userId) void publishDeviceAccess(store, ++accessEpoch); // 로그아웃 상태로 열어도 편집자 여행을 editor로 알아봐요
 
   return () => {
+    stopNotices();
     unsubscribeAuth();
     unsubscribeStore();
     window.removeEventListener('online', onOnline);

@@ -265,6 +265,22 @@
   font-size: 24px;
   color: var(--ink);
 }
+.joinState {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--muted);
+}
+.joinState .joinActions {
+  justify-self: stretch;
+}
+.joinStateTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
 .joinOwner {
   margin: 0;
   font-size: 13px;
@@ -306,4 +322,30 @@
   .collabButton {
     flex: 1 0 100%;
   }
+  /* 멤버 줄 "빼기": 좁은 화면에서는 보이는 크기도 44px (3-6) */
+  .member .removeButton {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+  }
+}
+
+/* 멤버 빼기 확인 창의 "편집 링크도 끄기" */
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding-top: 8px;
+  cursor: pointer;
+}
+.checkRow .fine {
+  display: block;
+}
+.checkRow input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: 0 0 auto;
+  accent-color: var(--ink);
 }

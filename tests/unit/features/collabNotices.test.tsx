@@ -12,6 +12,13 @@ import { ME, OWNER, fakeCollab, makeStore, polyfillDialog, renderUi, resetFakeCo
 
 vi.mock('@/data/supabase/collab', async () => (await import('../helpers/collabUi')).fakeCollab);
 
+/** 사본 올리기 뒤 "서버에 올라갔는지"는 동기화 세션의 remoteRevOf로 봐요. 테스트마다 올라감·안 올라감을 바꿔요. */
+const upload = vi.hoisted(() => ({ landed: true }));
+vi.mock('@/data/supabase/sync', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/data/supabase/sync')>()),
+  getSyncSession: () => ({ userId: 'me', sync: { remoteRevOf: () => Promise.resolve(upload.landed ? 1 : undefined) } }),
+}));
+
 const { CollabNoticeCard, CollabNoticeNote, redirectFor } = await import('@/features/collab/CollabNoticeHost');
 const { InviteInbox } = await import('@/features/collab/InviteInbox');
 const { RealtimeChip, OFFLINE_CHIP_DELAY_MS } = await import('@/features/collab/chips');
@@ -34,6 +41,7 @@ const INVITE = { inviteId: 'e1', ownerId: OWNER, tripId: 'tr', tripTitle: '오�
 beforeAll(polyfillDialog);
 beforeEach(() => {
   resetFakeCollab();
+  upload.landed = true;
   sessionStorage.clear();
   setAuthState({ status: 'signed-in', user: { id: ME, email: 'me@example.com', provider: 'google' }, linkError: null, recovery: false });
   act(() => {
@@ -69,6 +77,18 @@ describe('사본 알림', () => {
     await waitFor(() => expect(fakeCollab.uploadLocalCopy).toHaveBeenCalledWith('copy'));
     expect(await screen.findByText("'교토 가을 산책 (내 사본)'을 내 계정에 올렸어요. 이제 내 여행이에요.")).toBeTruthy();
     expect(screen.queryByText(NOTICE.message)).toBeNull();
+  });
+
+  it('올리기가 서버에 닿지 않았으면(오프라인·실패) 올렸다고 하지 않고 안내를 남겨요', async () => {
+    upload.landed = false;
+    const store = await makeStore();
+    renderUi(<CollabNoticeNote />, { store, path: '/plan?trip=copy' });
+    act(() => pushCollabNotices([NOTICE]));
+    fireEvent.click(await screen.findByRole('button', { name: '내 계정에 올리기' }));
+    await waitFor(() => expect(fakeCollab.uploadLocalCopy).toHaveBeenCalledWith('copy'));
+    expect(await screen.findByText('아직 올리지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 사본은 이 기기에 그대로예요.')).toBeTruthy();
+    expect(screen.queryByText("'교토 가을 산책 (내 사본)'을 내 계정에 올렸어요. 이제 내 여행이에요.")).toBeNull();
+    expect(screen.getByText(NOTICE.message)).toBeTruthy();
   });
 
   it('다른 화면이면 주소는 그대로, 토스트에 사본 열기. 알림 화면 카드는 확인을 누르면 사라져요', async () => {

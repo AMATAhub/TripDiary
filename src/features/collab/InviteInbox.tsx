@@ -98,7 +98,7 @@ function InviteRow({ invite }: { invite: EmailInvite }) {
       setNote({ tone: 'warn', text: COLLAB_COPY.clashAfterJoin });
       return;
     }
-    navigate(`/plan?trip=${result.data.localId}`, { state: carryToast(`'${invite.tripTitle}'에 참여했어요.`) });
+    navigate(`/plan?trip=${encodeURIComponent(result.data.localId)}`, { state: carryToast(`'${invite.tripTitle}'에 참여했어요.`) });
   };
 
   const decline = async () => {

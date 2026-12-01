@@ -397,9 +397,8 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
     await expect(third.page.getByRole('button', { name: `${TRIP_NAME} 참여하기` })).toHaveCount(0);
   });
 
-  // 알려진 결함: 같이 편집이 켜지는 순간(내 id를 먼저 알리고 → 세션을 나중에 만듦)에 화면 effect가 한 번만 불러서, 새로 열자마자는 받은 초대·닉네임 요청이 조용히 빠질 수 있어요.
-  // 고쳐지면 test.fixme를 test로 바꿔요. 재현: 받은 초대가 있는 계정(여행도 기기에 있음)으로 /를 새로 열면 토스트·종 숫자가 안 나와요(알림 화면을 한 번 열면 나와요).
-  test.fixme('새로 열자마자 받은 초대 토스트("함께 편집 초대가 1개 있어요.")와 종의 안 읽음 숫자가 보여요', async ({ browser, page, context }) => {
+  // 같이 편집이 켜질 때 내 id를 세션이 만들어진 뒤에 알려요(sync.ts startCollabFor) — 새로 열자마자도 받은 초대·닉네임 요청이 빠지지 않아요.
+  test('새로 열자마자 받은 초대 토스트("함께 편집 초대가 1개 있어요.")와 종의 안 읽음 숫자가 보여요', async ({ browser, page, context }) => {
     const server = createCloudServer();
     const owner = await openOwner(page, context, server);
     const member = await openMember(browser, server);
@@ -479,8 +478,10 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
     await expect(confirm).toHaveCount(0);
     await expect(dialog.getByRole('heading', { name: '멤버 2/10' })).toBeVisible();
     await dialog.getByRole('button', { name: `${MEMBER_NAME} 빼기` }).click();
+    // 살아 있는 편집 링크가 있으면 "편집 링크도 끄기"가 기본으로 켜져 있어요(다시 들어오지 못하게)
+    await expect(confirm.getByRole('checkbox', { name: /편집 링크도 끄기/ })).toBeChecked();
     await confirm.getByRole('button', { name: '빼기' }).click();
-    await expect(dialog.getByRole('status')).toContainText(`${MEMBER_NAME}님을 뺐어요.`);
+    await expect(dialog.getByRole('status')).toContainText(`${MEMBER_NAME}님을 빼고 편집 링크도 껐어요.`);
     await expect(dialog.getByRole('heading', { name: '멤버 1/10' })).toBeVisible();
     expect(server.members.get(`${USER_ID}/${TRIP_ID}`)?.has(SECOND_USER.id)).toBe(false);
     await closeSheet(owner.page);
@@ -561,8 +562,8 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
 
   // ───────────── 알려진 결함 (test.fail: 고쳐지면 "예상과 달리 통과"로 알려 주니 그때 test.fail을 지워요) ─────────────
 
-  // 스스로 나가도 "소유자가 멤버에서 뺐거나…" 알림이 하나 더 생겨요(같은 사본에 알림 둘). 실시간 신호와 나가기가 겹치는 순서 문제라 매번 나오지는 않아서(데스크톱 3/3, 모바일 2/3) test.fail 대신 fixme로 둬요.
-  test.fixme('알려진 결함: 편집자가 나가면 알림은 "나왔어요" 하나만 남아요', async ({ browser, page, context }) => {
+  // 스스로 나가면 알림은 "나왔어요" 하나예요: 실시간 신호로 판이 먼저 알아채도 나가는 중(beginLeave)이면 이유가 left로 같은 사본을 가리켜요.
+  test('편집자가 나가면 알림은 "나왔어요" 하나만 남아요', async ({ browser, page, context }) => {
     allowMemberConsole(/list_trip_members/);
     const { member } = await joined(browser, page, context);
     await member.page.getByRole('button', { name: `${TRIP_NAME}에서 나가기` }).click();
@@ -574,7 +575,6 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
 
   test('알려진 결함: 멤버 빼기 아이콘 버튼도 390px에서 44px 이상이에요', async ({ browser, page, context }) => {
     test.skip(!isMobile(), '390px 전용 점검이에요');
-    test.fail(true, '멤버 줄의 "빼기" IconButton이 390px에서 28x28이에요(디자인 3-6: 767px 이하 44px)');
     const { owner } = await joined(browser, page, context);
     const dialog = await openSheet(owner.page);
     const box = await dialog.getByRole('button', { name: `${MEMBER_NAME} 빼기` }).boundingBox();

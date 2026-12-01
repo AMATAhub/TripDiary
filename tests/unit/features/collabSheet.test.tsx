@@ -134,6 +134,42 @@ describe('소유자 보기', () => {
     expect(await within(sheet).findByText('민지님을 뺐어요.')).toBeTruthy();
   });
 
+  it('살아 있는 편집 링크가 있으면 빼기 확인 창에서 링크도 꺼요(기본 켬). 뺀 사람이 같은 링크로 돌아오지 못하게', async () => {
+    seedOwner();
+    fakeCollab.listInvites.mockResolvedValue({ ok: true, data: [{ id: 'old', kind: 'link', role: 'editor', email: null, createdAt: '2026-11-30T06:00:00.000Z', expiresAt: LINK.expiresAt, maxUses: 10, uses: 1, usable: true }] });
+    const sheet = await openSheet();
+    await within(sheet).findByText(/다른 기기에서 만들었어요/);
+    fireEvent.click(within(sheet).getByRole('button', { name: '민지 빼기' }));
+    const confirm = screen.getByRole('dialog', { name: '민지님을 뺄까요?' });
+    const check = within(confirm).getByRole('checkbox', { name: /편집 링크도 끄기/ }) as HTMLInputElement;
+    expect(check.checked).toBe(true);
+    fireEvent.click(within(confirm).getByRole('button', { name: '빼기' }));
+    await waitFor(() => expect(fakeCollab.revokeInvite).toHaveBeenCalledWith('tr', 'old'));
+    expect(fakeCollab.removeMember).toHaveBeenCalledWith('tr', FRIEND);
+    expect(await within(sheet).findByText('민지님을 빼고 편집 링크도 껐어요.')).toBeTruthy();
+  });
+
+  it('링크 끄기를 풀면 멤버만 빼요. 링크가 없으면 체크 칸도 없어요', async () => {
+    seedOwner();
+    fakeCollab.listInvites.mockResolvedValue({ ok: true, data: [{ id: 'old', kind: 'link', role: 'editor', email: null, createdAt: '2026-11-30T06:00:00.000Z', expiresAt: LINK.expiresAt, maxUses: 10, uses: 1, usable: true }] });
+    const sheet = await openSheet();
+    await within(sheet).findByText(/다른 기기에서 만들었어요/);
+    fireEvent.click(within(sheet).getByRole('button', { name: '민지 빼기' }));
+    const confirm = screen.getByRole('dialog', { name: '민지님을 뺄까요?' });
+    fireEvent.click(within(confirm).getByRole('checkbox', { name: /편집 링크도 끄기/ }));
+    fireEvent.click(within(confirm).getByRole('button', { name: '빼기' }));
+    expect(await within(sheet).findByText('민지님을 뺐어요.')).toBeTruthy();
+    expect(fakeCollab.revokeInvite).not.toHaveBeenCalled();
+    cleanup();
+
+    seedOwner();
+    fakeCollab.listInvites.mockResolvedValue({ ok: true, data: [] });
+    const fresh = await openSheet();
+    await within(fresh).findByRole('button', { name: '편집 링크 만들기' });
+    fireEvent.click(within(fresh).getByRole('button', { name: '민지 빼기' }));
+    expect(within(screen.getByRole('dialog', { name: '민지님을 뺄까요?' })).queryByRole('checkbox')).toBeNull();
+  });
+
   it('10명이 차면 링크·이메일 대신 안내 하나', async () => {
     const others = Array.from({ length: 9 }, (_, index) => member(`cccccccc-0000-4000-8000-00000000000${index}`, `멤버${index}`, 'editor'));
     seedOwner(others);
