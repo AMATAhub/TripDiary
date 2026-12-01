@@ -246,9 +246,10 @@ test.describe('P15 저장 용량', () => {
     const before = (await tripById(page, 'demo-paris'))!.places.length;
     await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.setFaults({ quotaExceeded: true }));
     await page.getByRole('tab', { name: /일정 만들기/ }).click();
-    await page.getByRole('button', { name: '맵 검색' }).click();
-    const form = page.getByRole('form', { name: '맵 검색' });
-    await form.getByLabel('장소 이름').fill('용량 부족 때 담는 곳');
+    await page.route('https://nominatim.openstreetmap.org/**', (route) => route.fulfill({ json: [] }));
+    await page.getByRole('searchbox', { name: '장소 검색' }).fill('용량 부족 때 담는 곳');
+    await page.getByRole('button', { name: '‘용량 부족 때 담는 곳’ 지도에서 찾기' }).click();
+    const form = page.getByRole('form', { name: '지도 검색' });
     await form.locator('button[type="submit"]').click();
 
     await expect(page.getByText(/기기 저장 공간이 부족해서 저장하지 못했어요.*이전 기록은 그대로예요/)).toBeVisible();
@@ -362,10 +363,13 @@ test.describe('P17 다른 도시의 샘플 장소', () => {
   test('P17: 샘플이 없는 도시(베를린) 여행의 장소 찾기는 "준비 중"을 먼저 알리고, 다른 도시 샘플 장소를 기본으로 보여 주지 않아요', async ({ page }) => {
     await openWith(page, 0);
     await createTripViaForm(page, '베를린 테스트', '독일 베를린');
-    await expect(page.getByText(/베를린 장소 검색은 아직 준비 중이에요/)).toBeVisible();
+    await expect(page.getByText(/베를린 장소 정보는 아직 준비 중이에요/)).toBeVisible();
     await expect(page.getByRole('list', { name: '검색 결과' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /기요미즈데라 가고 싶은 곳에 담기/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '맵 검색' })).toBeVisible();
+    // 별도 "맵 검색" 버튼 없이, 검색창에 이름을 적으면 지도에서 찾을 수 있어요
+    await expect(page.getByRole('button', { name: '맵 검색' })).toHaveCount(0);
+    await page.getByRole('searchbox', { name: '장소 검색' }).fill('Brandenburger Tor');
+    await expect(page.getByRole('button', { name: '‘Brandenburger Tor’ 지도에서 찾기' })).toBeVisible();
   });
 
   test('P17: 다른 도시의 샘플 장소를 담으면 도시가 다르다는 경고가 나와요', async ({ page }) => {
@@ -404,7 +408,7 @@ test.describe('P18 시간대 추론', () => {
       await page.waitForURL(/\/plan\?trip=/);
       const trip = (await tripsOf(page)).find((t) => !t.isSample)!;
       expect(trip.timezone).toBe(zone);
-      await expect(page.getByText(`현지 시간 · ${zone}`)).toBeVisible();
+      await expect(page.getByText(new RegExp(`^현지 시간 오[전후] \\d{1,2}:\\d{2} · ${zone.replace('/', '\\/')} · `))).toBeVisible();
     });
   }
 });

@@ -99,7 +99,11 @@ function PlaceDetail({ id, candidate }: { id: string; candidate: PlaceCandidate 
 /** 여행지에서 이보다 멀면 "이 도시의 장소 검색은 준비 중"으로 봐요 */
 const COVERAGE_KM = 80;
 
-/** 장소 검색(PlaceProvider) + 분류 칩 + 맵 검색(이름으로 지도에서 찾아 담기). 결과를 누르면 자세히(사진 칸·시기·시간·활동)가 펼쳐지고 지도에서 위치를 보여 줘요. */
+/**
+ * 장소 검색(PlaceProvider) + 분류 칩 + 지도 검색. 검색창 하나로 샘플 장소·공용 일정·지도(구글 Places 또는 OpenStreetMap)를 찾아요.
+ * 검색어를 적으면 "‘검색어’ 지도에서 찾기"가 나오고, 누르면 그 이름으로 지도에서 찾아 담는 칸이 펼쳐져요.
+ * 결과를 누르면 자세히(사진 칸·시기·시간·활동)가 펼쳐지고 지도에서 위치를 보여 줘요.
+ */
 export function PlaceSearch({
   trip,
   actions,
@@ -131,7 +135,14 @@ export function PlaceSearch({
   const [results, setResults] = useState<PlaceCandidate[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [showFar, setShowFar] = useState(false);
-  const [manualOpen, setManualOpen] = useState(false);
+  /** 지도에서 찾을 이름 (null이면 지도 검색 칸을 닫아 둬요). 같은 이름으로 다시 눌러도 새로 찾게 번호를 붙여요. */
+  const [mapQuery, setMapQuery] = useState<{ name: string; n: number } | null>(null);
+  const openMap = (name: string) => {
+    const typed = name.trim().slice(0, 80);
+    if (typed) setMapQuery((prev) => ({ name: typed, n: (prev?.n ?? 0) + 1 }));
+  };
+  const closeMap = () => setMapQuery(null);
+  const typed = query.trim();
   // 샘플 장소 목록은 기본으로 접어 둬요 (실제 검색 제공자면 늘 펼쳐요)
   const [sampleOpen, setSampleOpen] = useState(false);
   const listOpen = !provider.sample || sampleOpen;
@@ -192,29 +203,42 @@ export function PlaceSearch({
         <h3 id="plan-search-title" className={styles.blockTitle}>
           <span className={styles.stepBadge}>2</span> {stepTitle}
         </h3>
-        <Button size="sm" variant="ghost" icon={MapPinned} className={styles.mapSearch} onClick={() => setManualOpen((open) => !open)} aria-expanded={manualOpen}>
-          맵 검색
-        </Button>
       </div>
-      {manualOpen ? (
+      <div className={styles.searchRow}>
+        <Search size={16} strokeWidth={1.5} aria-hidden="true" className={styles.searchIcon} />
+        <TextField
+          label="장소 검색"
+          hideLabel
+          placeholder="일정 추가하기"
+          value={query}
+          onChange={setQuery}
+          onEnter={onCommon || onCustom ? addTyped : () => openMap(query)}
+          type="search"
+          className={styles.searchField}
+        />
+      </div>
+      {typed && !mapQuery ? (
+        <Button size="sm" variant="ghost" icon={MapPinned} className={styles.mapSearch} onClick={() => openMap(query)}>
+          ‘{typed.slice(0, 40)}’ 지도에서 찾기
+        </Button>
+      ) : null}
+      {mapQuery ? (
         <ManualPlaceForm
+          key={mapQuery.n}
           trip={trip}
+          initialName={mapQuery.name}
           onSubmit={(candidate, stay) => {
             const place = actions.addCandidate(candidate);
             if (place && stay) actions.addStay(place.id, stay);
             if (place) {
-              setManualOpen(false);
+              closeMap();
               onAdded(place.id);
             }
           }}
-          onCancel={() => setManualOpen(false)}
+          onCancel={closeMap}
           onPreview={onPreview}
         />
       ) : null}
-      <div className={styles.searchRow}>
-        <Search size={16} strokeWidth={1.5} aria-hidden="true" className={styles.searchIcon} />
-        <TextField label="장소 검색" hideLabel placeholder="일정 추가하기" value={query} onChange={setQuery} onEnter={onCommon || onCustom ? addTyped : undefined} type="search" className={styles.searchField} />
-      </div>
       <div className={styles.chipRow} role="group" aria-label="분류">
         <Chip onClick={() => setCategory(null)} selected={category === null}>
           전체
@@ -226,11 +250,11 @@ export function PlaceSearch({
         ))}
       </div>
       {onCommon ? <CommonPicks query={query} slotLabel={slotLabel} onCommon={onCommon} onCustom={onCustom} /> : null}
-      {failed ? <Note tone="error">장소를 찾지 못했어요. 담아 둔 장소는 그대로예요. 맵 검색으로 담을 수 있어요.</Note> : null}
+      {failed ? <Note tone="error">장소를 찾지 못했어요. 담아 둔 장소는 그대로예요. 검색창에 이름을 적고 지도에서 찾아 담을 수 있어요.</Note> : null}
       {outOfCoverage ? (
         // "준비 중" 안내는 샘플 정보를 접어 둬도 보여요. 다른 도시 샘플을 보면 샘플 정보도 같이 펴요.
         <Note>
-          {city} 장소 검색은 아직 준비 중이에요. 맵 검색으로 담을 수 있어요.{' '}
+          {city} 장소 정보는 아직 준비 중이에요. 검색창에 이름을 적고 지도에서 찾아 담을 수 있어요.{' '}
           <button
             type="button"
             className={styles.inlineLink}
@@ -266,17 +290,13 @@ export function PlaceSearch({
           {results && shown.length === 0 && !outOfCoverage ? (
             <EmptyState
               title={category ? `${category} 분류에 맞는 장소가 없어요` : '검색 결과가 없어요'}
-              body="다른 검색어를 입력하거나 맵 검색으로 담아 보세요."
+              body={typed ? '다른 검색어를 입력하거나 위의 지도에서 찾기로 담아 보세요.' : '검색창에 장소 이름을 적으면 지도에서도 찾을 수 있어요.'}
               actions={
                 category ? (
                   <Button size="sm" onClick={() => setCategory(null)}>
                     전체 분류 보기
                   </Button>
-                ) : (
-                  <Button size="sm" icon={MapPinned} onClick={() => setManualOpen(true)}>
-                    맵 검색
-                  </Button>
-                )
+                ) : undefined
               }
             />
           ) : null}
