@@ -21,6 +21,7 @@ import { type NewTripDraft, type SuggestedTrip, defaultDraft, keptSuggestions, p
 import { type SaveResult, saveFlow } from './saveFlow';
 import { type FlowPhase, useFlowSession } from './useFlowSession';
 import styles from './photoflow.module.css';
+import { SharedPhotoLine } from '@/features/collab/chips';
 
 export interface PhotoFlowScreenProps {
   /** 사진을 담을 여행. null이면 사진으로 새 여행을 만들어요 */
@@ -337,6 +338,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                 </div>
               ) : null}
               {declined ? <Note>사진 없이도 방문 기록과 감상은 그대로 남길 수 있어요. 마음이 바뀌면 &lsquo;사진 고르기&rsquo;를 다시 눌러 주세요.</Note> : null}
+              {trip ? <SharedPhotoLine tripId={trip.id} /> : null}
             </div>
           ) : null}
 

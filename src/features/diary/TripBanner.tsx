@@ -4,6 +4,8 @@ import { tripCoverRef } from '@/domain/trip';
 import type { PhotoMeta, Trip, TripStatus } from '@/domain/types';
 import { Chip, Cover, IconLink, LinkButton } from '@/ui';
 import styles from './diary.module.css';
+import { CollabButton } from '@/features/collab/CollabButton';
+import { LastChangeLine, RealtimeChip, SharedTripChipFor } from '@/features/collab/chips';
 
 /**
  * 배너 사진의 그려질 너비. 배너는 낮고 넓어서(object-fit: cover) 너비가 기준이에요.
@@ -28,6 +30,8 @@ export function TripBanner({ trip, status, photoCount, visitCount, photos, daysL
         <div className={styles.chipRow}>
           <Chip variant="photo">{STATUS_TEXT[status]}</Chip>
           {trip.isSample ? <Chip variant="photo">샘플 여행</Chip> : null}
+          <SharedTripChipFor tripId={trip.id} variant="photo" />
+          <RealtimeChip tripId={trip.id} variant="photo" />
           {cover ? <Chip variant="photo">{ownPhoto ? '내 여행 사진' : '여행 분위기 참고 사진'}</Chip> : null}
         </div>
         <h2 className={`display ${styles.bannerName}`} id="diary-trip-name">
@@ -36,6 +40,7 @@ export function TripBanner({ trip, status, photoCount, visitCount, photos, daysL
         <p className={styles.bannerMeta}>
           {cities} · {formatRange(trip.startDate, trip.endDate)} · {countDays(trip.startDate, trip.endDate)}일
         </p>
+        <LastChangeLine trip={trip} onPhoto />
         <p className={styles.bannerStats}>
           {daysLeft !== undefined && daysLeft > 0 ? (
             // 떠나기 전: 방문·사진 수 대신 출발까지 남은 날을 크게
@@ -58,6 +63,7 @@ export function TripBanner({ trip, status, photoCount, visitCount, photos, daysL
         <LinkButton to={`/plan?trip=${trip.id}`} size="sm" icon={CalendarRange} className={styles.bannerLink}>
           일정 보기
         </LinkButton>
+        <CollabButton trip={trip} variant="photo" />
         <IconLink to={`/trips/${trip.id}/edit`} icon={Settings} label={`${trip.name} 설정`} variant="photo" size="sm" />
       </div>
     </section>

@@ -1,14 +1,18 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowRight, ChevronDown, Trash2, X } from 'lucide-react';
-import { useAppState, usePhotos, useNow, useStore, useTrip } from '@/data/hooks';
+import { useAppState, useCollabActions, usePhotos, useNow, useStore, useTrip, useTripAccess } from '@/data/hooks';
 import { countDays, dateInTimeZone, deviceTimeZone, formatFullDate, weekdayKo } from '@/domain/date';
 import { tripToday } from '@/domain/trip';
 import { COMPANION_STYLES, TRIP_THEMES, type Trip, newId } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import { Button, Card, Chip, Cover, EmptyState, LinkButton, Note, PageHeader, SelectField, Skeleton, TextField, cx, useToast } from '@/ui';
 import { EditFlowBar, editFlowHref } from '@/features/shared/EditFlowBar';
+import { InviteSuggestion, inviteAfterCreate, isInviteEmail, useCompanionHint } from '@/features/collab/InviteSuggestion';
+import { LeaveTripButton } from '@/features/collab/LeaveTripDialog';
+import { PresenceCell, PresenceScope } from '@/features/collab-presence';
+import { fieldPath } from '@/domain/collab';
 import { DestinationField } from './DestinationField';
 import { RangeCalendar } from './RangeCalendar';
 import {
@@ -133,6 +137,11 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   const [saving, setSaving] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [companionText, setCompanionText] = useState('');
+  // 함께 편집: 새 여행에서 저장 뒤 초대할 이메일, 편집자 여부 (docs/design/collab.md 4장, 2-6)
+  const [pendingInvites, setPendingInvites] = useState<string[]>([]);
+  const collab = useCollabActions();
+  const editorRole = useTripAccess(trip?.id ?? null).role === 'editor' && Boolean(trip);
+  const companionHint = useCompanionHint(trip, companionText);
 
   const idRef = useRef(trip?.id ?? newId('trip'));
   const lockRef = useRef(false);
@@ -224,6 +233,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
         toast.show({ message: '여행을 만들었어요. 가고 싶은 곳을 골라 보세요.' });
         navigate(`/plan?trip=${idRef.current}`);
       }
+      if (pendingInvites.length > 0) void inviteAfterCreate(collab, idRef.current, pendingInvites, (message) => toast.show({ message }));
     }
   };
 
@@ -257,6 +267,8 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   const toggleTheme = (theme: string) => update({ themes: form.themes.includes(theme) ? form.themes.filter((item) => item !== theme) : [...form.themes, theme] });
 
   const addCompanionName = () => {
+    // 이메일은 동행 이름(아바타)이 되지 않게 해요. 함께 편집 초대 제안이 따로 떠요
+    if (isInviteEmail(companionText)) return;
     update({ companions: addCompanion(form.companions, companionText) });
     setCompanionText('');
   };
@@ -265,6 +277,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     <div className={styles.page}>
       <PageHeader title={trip ? '여행 수정' : '여행 만들기'} sub={trip ? undefined : '여행지와 날짜만 정하면 돼요. 나머지는 나중에 바꿔도 괜찮아요.'} />
       {trip ? <EditFlowBar tripId={trip.id} step={1} /> : null}
+      <MaybePresenceScope tripId={trip?.id ?? null}>
       <Card variant="strong" label={trip ? '여행 수정' : '여행 만들기'} className={styles.card}>
         <form className={styles.form} onSubmit={submit} onKeyDown={onFormKeyDown} noValidate>
           {restored ? (
@@ -279,6 +292,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
           ) : null}
 
           <div className={styles.twoCol}>
+            <PresenceCell path={trip ? fieldPath('trip', 'name') : null}>
             <TextField
               id={FIELD_ID.name}
               label="여행 이름"
@@ -290,6 +304,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
               hint={`${form.name.trim().length}/60`}
               required
             />
+            </PresenceCell>
             <DestinationField id={FIELD_ID.destinations} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} error={errors.destinations} />
           </div>
 
@@ -351,10 +366,11 @@ function EditorForm({ trip }: { trip: Trip | null }) {
                   onEnter={addCompanionName}
                   onBlur={() => companionText.trim() && addCompanionName()}
                   placeholder="이름을 쓰고 Enter"
-                  hint="홈 화면에 동그란 아바타로 보여요."
+                  hint={companionHint ?? '홈 화면에 동그란 아바타로 보여요.'}
                   autoComplete="off"
                   error={errors.companions}
                 />
+                <InviteSuggestion trip={trip} text={companionText} onClear={() => setCompanionText('')} pending={pendingInvites} onPendingChange={setPendingInvites} />
                 {form.companions.length > 0 ? (
                   <ul className={styles.chips} aria-label="함께 가는 사람 목록">
                     {form.companions.map((name) => (
@@ -421,7 +437,9 @@ function EditorForm({ trip }: { trip: Trip | null }) {
             {[form.companionStyle || '동행 미정', `${form.dayStart}–${form.dayEnd}`, timezoneSummary(form.timezone, form.destinations, form.startDate)].join(' · ')}
           </p>
           <div className={styles.actions}>
-            {trip ? (
+            {trip && editorRole ? (
+              <LeaveTripButton trip={trip} label="이 여행에서 나가기" className={styles.deleteButton} />
+            ) : trip ? (
               <Button variant="danger" icon={Trash2} onClick={remove} className={styles.deleteButton}>
                 여행 삭제
               </Button>
@@ -433,6 +451,12 @@ function EditorForm({ trip }: { trip: Trip | null }) {
           </div>
         </form>
       </Card>
+      </MaybePresenceScope>
     </div>
   );
+}
+
+/** 이미 있는 여행을 고칠 때만 편집 중 표시를 켜요 (새 여행은 서버에 없어요) */
+function MaybePresenceScope({ tripId, children }: { tripId: string | null; children: ReactNode }) {
+  return tripId ? <PresenceScope tripId={tripId}>{children}</PresenceScope> : <>{children}</>;
 }

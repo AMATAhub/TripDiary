@@ -2,7 +2,7 @@ import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useSearchParams } from 'react-router';
 import { BookOpen, ChevronLeft, GitCompareArrows, ImagePlus, Layers, NotebookPen, Plus, Route, Upload } from 'lucide-react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
-import { useAppState, useNow, usePhotos, usePreferences, useStore } from '@/data/hooks';
+import { useAppState, useNow, usePhotos, usePreferences, useSharedTripIds, useStore } from '@/data/hooks';
 import { type LocalDate, diffDays } from '@/domain/date';
 import { tripStatus, tripToday } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
@@ -28,6 +28,7 @@ import { VisitDialog } from './VisitDialog';
 import { defaultDiaryTrip, diaryView, recordedDates, resolveDiaryDate, tripDates } from './model';
 import { type VisitDraft, useDiaryActions } from './useDiaryActions';
 import styles from './diary.module.css';
+import { PhotoShareNote } from '@/features/collab/chips';
 
 type Tab = 'day' | 'album' | 'map';
 
@@ -74,8 +75,8 @@ function rememberCompare(value: boolean): void {
   }
 }
 
-function tripOptionLabel(trip: Trip): string {
-  return `${trip.name} · ${trip.startDate.slice(2).replace(/-/g, '.')}${trip.isSample ? ' · 샘플' : ''}`;
+function tripOptionLabel(trip: Trip, shared = false): string {
+  return `${trip.name} · ${trip.startDate.slice(2).replace(/-/g, '.')}${trip.isSample ? ' · 샘플' : ''}${shared ? ' · 함께 편집' : ''}`;
 }
 
 export default function DiaryPage() {
@@ -286,12 +287,13 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
   const setLightboxIndex = useCallback((index: number) => setLightbox((current) => (current ? { ...current, index } : current)), []);
 
   // 고르는 목록: 모든 여행(떠나기 전 여행도 만들자마자 다이어리를 쓸 수 있어요). 보관한 여행은 뒤로
+  const sharedIds = useSharedTripIds();
   const tripOptions = useMemo(
     () =>
       [...trips]
         .sort((a, b) => Number(a.archived) - Number(b.archived) || b.startDate.localeCompare(a.startDate))
-        .map((item) => ({ value: item.id, label: tripOptionLabel(item) })),
-    [trips],
+        .map((item) => ({ value: item.id, label: tripOptionLabel(item, sharedIds.has(item.id)) })),
+    [trips, sharedIds],
   );
   const picker = tripOptions.length > 1 ? <SelectField label="다이어리 여행 선택" hideLabel value={trip.id} options={tripOptions} onChange={chooseTrip} className={styles.tripPicker} /> : null;
   return (
@@ -371,7 +373,10 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
                 onShowAlbum={() => setTab('album')}
               />
             ) : tab === 'album' ? (
-              <PhotoAlbum trip={trip} date={date} photos={tripPhotos} onOpen={(ids, index) => setLightbox({ ids, index })} onImport={requestImport} />
+              <>
+                {sharedIds.has(trip.id) ? <PhotoShareNote /> : null}
+                <PhotoAlbum trip={trip} date={date} photos={tripPhotos} onOpen={(ids, index) => setLightbox({ ids, index })} onImport={requestImport} />
+              </>
             ) : (
               <DiaryMap trip={trip} date={date} photos={tripPhotos} />
             )}

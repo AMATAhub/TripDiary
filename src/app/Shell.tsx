@@ -6,6 +6,7 @@ import { afterPriorityImages, priorityImagesSettled, subscribePriorityImages } f
 import { SaveIndicator } from './SaveIndicator';
 import { useAppState } from '@/data/hooks';
 import { FirstRunGate, HeaderAccount, LoginToast, ProfileEntry } from '@/features/auth/HeaderAccount';
+import { CollabNoticeHost, CollabNoticeNote } from '@/features/collab/CollabNoticeHost';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { ThemeMenu } from '@/features/profile/ThemeMenu';
 import { Icon, IconLink, LinkButton, Note, cx, useSlidingThumb } from '@/ui';
@@ -144,6 +145,7 @@ export function Shell({ children }: { children?: ReactNode }) {
       <Backdrop pathname={location.pathname} />
       <FirstRunGate />
       <LoginToast />
+      <CollabNoticeHost />
       <a href="#main" className={styles.skip}>
         본문으로 건너뛰기
       </a>
@@ -174,6 +176,7 @@ export function Shell({ children }: { children?: ReactNode }) {
         </header>
         <main id="main" className={cx(styles.main, moved && styles.mainAnimated)} tabIndex={-1} ref={mainRef} key={location.pathname}>
           <StorageBanner />
+          <CollabNoticeNote />
           {children ?? <Outlet />}
         </main>
         {fit ? null : <LegalFooter />}

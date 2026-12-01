@@ -1,5 +1,6 @@
 import { memo, useEffect } from 'react';
 import { Archive, ArchiveRestore, BookOpen, MapPinned, Pencil, Share2, Trash2 } from 'lucide-react';
+import { useTripAccess } from '@/data/hooks';
 import { formatNights, formatRange } from '@/domain/date';
 import { tripTitlePlace } from '@/domain/trip';
 import { TRIP_STATUS_LABEL, type Trip, type TripStatus } from '@/domain/types';
@@ -7,6 +8,8 @@ import { Card, Chip, Cover, IconButton, IconLink, LinkButton, cx } from '@/ui';
 import { canShare, editHref, shareHref } from './actions';
 import styles from './trips.module.css';
 import { OriginLink } from '@/features/shared/OriginLink';
+import { SharedTripChip } from '@/features/collab/chips';
+import { LeaveTripButton } from '@/features/collab/LeaveTripDialog';
 
 interface Props {
   trip: Trip;
@@ -38,6 +41,9 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
   const planTo = `/plan?trip=${trip.id}`;
   const diaryTo = `/diary?trip=${trip.id}`;
   const upcoming = status === 'upcoming';
+  // 같이 쓰는 여행: 칩을 붙이고, 편집자에게는 공유 일정·삭제 대신 나가기 (docs/design/collab.md 2-3, 2-6)
+  const access = useTripAccess(trip.id);
+  const editor = access.role === 'editor';
 
   // 다이어리 등에서 ?trip= 으로 찾아온 여행: 그 카드로 스크롤해요
   useEffect(() => {
@@ -52,6 +58,7 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
         <div className={styles.scrim} aria-hidden="true" />
         <div className={styles.photoTop}>
           <StatusChip status={status} />
+          <SharedTripChip shared={access.shared} variant="photo" />
           {trip.isSample ? <Chip variant="photo">샘플 여행</Chip> : null}
         </div>
         <p className={cx('display', styles.place)}>{place}</p>
@@ -100,10 +107,10 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
             </div>
           )}
           <div className={styles.iconActions}>
-            {canShare(trip) ? <IconLink to={shareHref(trip)} icon={Share2} label={`${trip.name} 공유 일정으로 올리기`} size="sm" /> : null}
+            {canShare(trip) && !editor ? <IconLink to={shareHref(trip)} icon={Share2} label={`${trip.name} 공유 일정으로 올리기`} size="sm" /> : null}
             {!upcoming || archived ? <IconLink to={editHref(trip)} icon={Pencil} label={`${trip.name} 수정`} size="sm" /> : null}
             {!archived ? <IconButton icon={Archive} label={`${trip.name} 보관`} size="sm" onClick={() => onArchive(trip)} /> : null}
-            <IconButton icon={Trash2} label={`${trip.name} 삭제`} size="sm" onClick={() => onRemove(trip)} />
+            {editor ? <LeaveTripButton trip={trip} iconOnly /> : <IconButton icon={Trash2} label={`${trip.name} 삭제`} size="sm" onClick={() => onRemove(trip)} />}
           </div>
         </div>
       </div>

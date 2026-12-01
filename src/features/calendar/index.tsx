@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useNow, useTrips } from '@/data/hooks';
+import { useNow, useSharedTripIds, useTrips } from '@/data/hooks';
 import { buildDateIndex, entryFor } from '@/domain/calendar';
 import { type LocalDate, addMonths, dateInTimeZone, deviceTimeZone, formatDate, formatRangeShort, parseDate, daysInMonth } from '@/domain/date';
 import { tripStatus } from '@/domain/trip';
@@ -25,6 +25,7 @@ export default function CalendarPage() {
 
   const visible = useMemo(() => allTrips.filter((trip) => !trip.archived), [allTrips]);
   const activeFilter = filter !== 'all' && visible.some((trip) => trip.id === filter) ? filter : 'all';
+  const sharedIds = useSharedTripIds();
   const shown = useMemo(() => (activeFilter === 'all' ? visible : visible.filter((trip) => trip.id === activeFilter)), [visible, activeFilter]);
   const index = useMemo(() => buildDateIndex(shown), [shown]);
 
@@ -36,10 +37,10 @@ export default function CalendarPage() {
       const s = tripStatus(trip, now);
       status.set(trip.id, s);
       byId.set(trip.id, trip);
-      barMap.set(trip.id, { id: trip.id, name: trip.name, startDate: trip.startDate, endDate: trip.endDate, isSample: trip.isSample, past: s === 'past', cover: trip.cover });
+      barMap.set(trip.id, { id: trip.id, name: trip.name, startDate: trip.startDate, endDate: trip.endDate, isSample: trip.isSample, shared: sharedIds.has(trip.id), past: s === 'past', cover: trip.cover });
     }
     return { statusById: status, tripsById: byId, barById: barMap, bars: [...barMap.values()] };
-  }, [shown, now]);
+  }, [shown, now, sharedIds]);
 
   const { y: year, m: month } = parseDate(cursor);
   const yearOptions = useMemo(() => {
@@ -66,9 +67,9 @@ export default function CalendarPage() {
       { value: 'all', label: '모든 여행' },
       ...[...visible]
         .sort((a, b) => b.startDate.localeCompare(a.startDate))
-        .map((trip) => ({ value: trip.id, label: `${trip.isSample ? '[샘플] ' : ''}${trip.name} · ${formatRangeShort(trip.startDate, trip.endDate)}` })),
+        .map((trip) => ({ value: trip.id, label: `${trip.isSample ? '[샘플] ' : ''}${trip.name} · ${formatRangeShort(trip.startDate, trip.endDate)}${sharedIds.has(trip.id) ? ' · 함께 편집' : ''}` })),
     ],
-    [visible],
+    [visible, sharedIds],
   );
 
   const panelEntry = selected ? entryFor(index, selected) : entryFor(index, today);

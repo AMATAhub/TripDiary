@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, CalendarPlus, MapPinned, Plus, RefreshCw, Sparkles, Wallet } from 'lucide-react';
 import { ExpensesTab } from '@/features/expenses/ExpensesTab';
 import { EDIT_FLOW_PARAM, EDIT_FLOW_VALUE, EditFlowBar } from '@/features/shared/EditFlowBar';
-import { useAppState, useStore } from '@/data/hooks';
+import { useAppState, useSharedTripIds, useStore } from '@/data/hooks';
 import { type LocalDate, dateInTimeZone } from '@/domain/date';
 import { placesFarFromDestinations } from '@/domain/destinationFit';
 import { type AutoScheduleResult, type Conflict, type RecommendationReport, autoSchedule, conflictsByItem, detectConflicts, recommendationReport } from '@/domain/schedule';
@@ -162,12 +162,13 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
   const today = dateInTimeZone(now, trip.timezone);
   const defaultDate: LocalDate = date ?? (today >= trip.startDate && today <= trip.endDate ? today : trip.startDate);
 
+  const sharedIds = useSharedTripIds();
   const tripOptions = useMemo(
     () =>
       [...trips]
         .sort((a, b) => Number(a.archived) - Number(b.archived) || a.startDate.localeCompare(b.startDate))
-        .map((entry) => ({ value: entry.id, label: `${entry.name}${entry.archived ? ' (보관)' : tripStatus(entry, now) === 'past' ? ' (지난 여행)' : ''}${entry.isSample ? ' · 샘플' : ''}` })),
-    [trips, now],
+        .map((entry) => ({ value: entry.id, label: `${entry.name}${entry.archived ? ' (보관)' : tripStatus(entry, now) === 'past' ? ' (지난 여행)' : ''}${entry.isSample ? ' · 샘플' : ''}${sharedIds.has(entry.id) ? ' · 함께 편집' : ''}` })),
+    [trips, now, sharedIds],
   );
 
   const select = useCallback(

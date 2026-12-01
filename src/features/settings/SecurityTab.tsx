@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Cloud, HardDrive, RefreshCw, Trash2 } from 'lucide-react';
-import { useAppState, useStore, usePreferences } from '@/data/hooks';
+import { Cloud, HardDrive, RefreshCw, Trash2, Users } from 'lucide-react';
+import { useAppState, useStore, usePreferences, useSharedTripCounts, useSharedTripIds, useTripAccess, useTripMembers } from '@/data/hooks';
 import { getNow } from '@/platform/clock';
 import { deleteAccount, signOut, useAuth } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
@@ -10,6 +10,9 @@ import { Button, Card, CardHead, Chip, Dialog, EmptyState, Note, useToast } from
 import { accountLine } from '@/features/auth/account';
 import { LoginLinkButton } from '@/features/auth/LoginLink';
 import { ProviderMark } from '@/features/auth/ProviderMark';
+import { ClashCard } from '@/features/collab/ClashCard';
+import { InviteInbox } from '@/features/collab/InviteInbox';
+import { conflictWording, deleteWarningLines } from '@/features/collab/model';
 import { BackupCard } from './BackupCard';
 import { Row, Switch } from './parts';
 import styles from './settings.module.css';
@@ -80,16 +83,19 @@ function StorageCard() {
 }
 
 function describeValue(kind: SyncConflict['kind'], value: unknown): string {
-  if (value === null || value === undefined) return '삭제됨';
+  if (value === null || value === undefined) return '지웠어요';
   if (typeof value !== 'object') return String(value);
   const record = value as Record<string, unknown>;
   const text = (key: string) => (typeof record[key] === 'string' && record[key] ? (record[key] as string) : '');
   if (kind === 'place') return [text('name'), text('reservedDate') && `예약 ${text('reservedDate')}`].filter(Boolean).join(' · ') || '장소';
   if (kind === 'schedule') return [text('date'), text('start') && `${text('start')}~${text('end')}`].filter(Boolean).join(' ') || '일정';
   if (kind === 'visit') return [text('date'), text('memo') || text('note')].filter(Boolean).join(' · ') || '방문 기록';
-  if (kind === 'note') return text('text') || text('body') || '감상 메모';
+  if (kind === 'note') {
+    const body = text('text') || text('body');
+    return body ? (Array.from(body).length > 40 ? `${Array.from(body).slice(0, 40).join('')}…` : body) : '감상 메모';
+  }
   if (kind === 'expense') return [text('title'), typeof record.amount === 'number' ? `${record.amount.toLocaleString('ko-KR')} ${text('currency')}` : ''].filter(Boolean).join(' · ') || '경비';
-  if (kind === 'packing') return [text('text'), record.done === true ? '챙김' : ''].filter(Boolean).join(' · ') || '준비물';
+  if (kind === 'packing') return [text('text') || '준비물', record.done === true ? '챙김' : '안 챙김'].join(' · ');
   return [text('name'), text('startDate') && `${text('startDate')} ~ ${text('endDate')}`].filter(Boolean).join(' · ') || '여행 정보';
 }
 
@@ -98,7 +104,7 @@ const KIND_LABEL: Record<SyncConflict['kind'], string> = {
   place: '장소',
   schedule: '일정',
   visit: '방문 기록',
-  note: '날짜별 메모',
+  note: '감상',
   expense: '경비',
   packing: '준비물',
   deleted: '삭제된 여행',
@@ -115,7 +121,23 @@ function SyncStatusLine({ status }: { status: CloudStatus }) {
   const synced = formatSynced(status.lastSyncedAt);
   if (status.state === 'syncing') return <>동기화 중이에요…</>;
   if (status.state === 'offline') return <>오프라인이에요. 기기에는 저장돼 있어요. 연결되면 이어서 올려요.</>;
-  if (status.state === 'error') return <>동기화하지 못했어요. {status.message ?? '기기에는 저장돼 있어요. 잠시 뒤 다시 시도해 주세요.'}</>;
+  if (status.state === 'error') {
+    // 옛 앱 번들이 같이 쓰는 여행을 올리려 했어요(TD001): 새로 고치면 새 번들로 올려요 (docs/design/collab.md 9-3)
+    const needsReload = status.message?.includes('앱을 새로 고쳐야') ?? false;
+    return (
+      <>
+        동기화하지 못했어요. {status.message ?? '기기에는 저장돼 있어요. 잠시 뒤 다시 시도해 주세요.'}
+        {needsReload ? (
+          <>
+            {' '}
+            <Button size="sm" onClick={() => window.location.reload()}>
+              새로 고침
+            </Button>
+          </>
+        ) : null}
+      </>
+    );
+  }
   return <>{synced ? `동기화됨 · ${synced}` : '아직 동기화한 적이 없어요.'}</>;
 }
 
@@ -133,6 +155,8 @@ function AccountCard() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [deletedMessage, setDeletedMessage] = useState('');
+  const sharedCounts = useSharedTripCounts();
+  const warning = deleteWarningLines(sharedCounts.owned, sharedCounts.joined, sharedCounts.status === 'ready');
 
   const chip =
     auth.status === 'disabled' ? '이 기기만 사용' : auth.status === 'loading' ? '확인 중' : signedIn ? '로그인됨' : '로그인 전';
@@ -244,7 +268,7 @@ function AccountCard() {
         {signedIn ? (
           <>
             <hr className={styles.divider} />
-            <Row title="회원탈퇴" desc="클라우드의 계정과 기록을 모두 지워요. 되돌릴 수 없어요. 이 기기의 기록은 지워지지 않아요.">
+            <Row title="회원탈퇴" desc={`클라우드의 계정과 기록을 모두 지워요. 되돌릴 수 없어요. 이 기기의 기록은 지워지지 않아요.${sharedCounts.owned >= 1 ? ` 같이 쓰는 여행 ${sharedCounts.owned}개도 함께 사라져요.` : ''}`}>
               <Button size="sm" variant="danger" icon={Trash2} onClick={() => setConfirmOpen(true)}>
                 회원탈퇴
               </Button>
@@ -270,6 +294,16 @@ function AccountCard() {
         <div className={styles.stack}>
           <p>아래 내용이 지워지고 되돌릴 수 없어요.</p>
           <ul className={styles.dialogList}>
+            {warning.owned ? (
+              <li>
+                <Users size={16} aria-hidden="true" /> <strong>{warning.owned}</strong>
+              </li>
+            ) : null}
+            {warning.joined ? (
+              <li>
+                <Users size={16} aria-hidden="true" /> {warning.joined}
+              </li>
+            ) : null}
             <li>클라우드에 올린 여행·장소·일정·방문 기록·메모</li>
             <li>클라우드에 올린 사진 파일</li>
             <li>공유한 일정, 차단·신고 기록, 프로필</li>
@@ -284,11 +318,59 @@ function AccountCard() {
   );
 }
 
+/** 충돌 한 줄: 같이 쓰는 여행이면 "내 값 / {닉네임}의 값" (docs/design/collab.md 8-1) */
+function ConflictRow({ conflict }: { conflict: SyncConflict }) {
+  const access = useTripAccess(conflict.tripId);
+  const me = useTripAccess(null).ownerId;
+  const { members } = useTripMembers(access.shared ? conflict.tripId : null);
+  const wording = conflictWording(access.shared, conflict.remoteBy ?? remoteActor(conflict.remote), me, (userId) => members.find((member) => member.userId.toLowerCase() === userId)?.nickname ?? null);
+  const subject = `${conflict.tripName} ${KIND_LABEL[conflict.kind]}`;
+  const applied = <span className={styles.desc}> 지금 적용됨</span>;
+  return (
+    <li>
+      <div className={styles.stack}>
+        <p className={styles.rowTitle}>
+          {conflict.tripName} · {KIND_LABEL[conflict.kind]}
+        </p>
+        <p className={styles.desc}>
+          {wording.localLabel}: {describeValue(conflict.kind, conflict.local)}
+        </p>
+        <p className={styles.desc}>
+          {wording.remoteLabel}: {describeValue(conflict.kind, conflict.remote)}
+        </p>
+        <div className={styles.actions}>
+          <span>
+            <Button size="sm" onClick={() => resolveConflict(conflict.key, 'local')} aria-label={`${subject}, ${wording.localButton}`}>
+              {wording.localButton}
+            </Button>
+            {wording.shared && conflict.chosen === 'local' ? applied : null}
+          </span>
+          <span>
+            <Button size="sm" onClick={() => resolveConflict(conflict.key, 'remote')} aria-label={`${subject}, ${wording.remoteButton}`}>
+              {wording.remoteButton}
+            </Button>
+            {wording.shared && conflict.chosen === 'remote' ? applied : null}
+          </span>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** 서버 값의 updatedBy (데이터 층이 remoteBy를 주지 않았을 때) */
+function remoteActor(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const by = (value as Record<string, unknown>).updatedBy;
+  return typeof by === 'string' && by ? by.toLowerCase() : undefined;
+}
+
 function ConflictCard() {
   const cloud = useCloudStatus();
   const [busy, setBusy] = useState(false);
   const accountSwitch = cloud.issue === 'account-switch';
+  const sharedTrips = useSharedTripIdsOf(cloud.conflicts.map((conflict) => conflict.tripId));
   if (!accountSwitch && cloud.conflicts.length === 0) return null;
+  const heldBack = cloud.heldBack;
 
   const switchTo = async (choice: 'merge' | 'local-only') => {
     if (busy) return;
@@ -307,9 +389,14 @@ function ConflictCard() {
         {accountSwitch ? (
           <>
             <p className={styles.desc}>이 기기의 기록은 이전에 쓰던 계정의 것이에요. 지금 계정에 합칠지, 클라우드 없이 이 기기에서만 쓸지 골라 주세요. 어느 쪽이든 아무것도 지우지 않아요.</p>
+            {heldBack > 0 ? (
+              <Note>
+                함께 편집으로 참여한 여행 {heldBack}개는 합치지 않아요. 그 여행은 초대받은 이전 계정에 묶여 있어서, 이전 계정으로 다시 로그인하면 이어서 함께 쓸 수 있어요. 그동안 이 기기에는 그대로 남지만, 고친 내용은 올라가지 않아요.
+              </Note>
+            ) : null}
             <div className={styles.actions}>
               <Button variant="primary" onClick={() => void switchTo('merge')} disabled={busy}>
-                지금 계정에 합치기
+                {heldBack > 0 ? '내 여행만 합치기' : '지금 계정에 합치기'}
               </Button>
               <Button onClick={() => void switchTo('local-only')} disabled={busy}>
                 이 기기에서만 쓰기
@@ -319,26 +406,14 @@ function ConflictCard() {
         ) : null}
         {cloud.conflicts.length > 0 ? (
           <>
-            <p className={styles.desc}>같은 항목을 두 곳에서 다르게 고쳤어요. 남길 쪽을 골라 주세요. 고르기 전까지 자동으로 맞춘 내용이 적용돼 있어요.</p>
+            <p className={styles.desc}>
+              {sharedTrips
+                ? '같은 항목을 멤버와 동시에 다르게 고쳤어요. 남길 값을 골라 주세요. 고르기 전까지는 나중에 고친 값이 적용돼 있어요.'
+                : '같은 항목을 두 곳에서 다르게 고쳤어요. 남길 쪽을 골라 주세요. 고르기 전까지 자동으로 맞춘 내용이 적용돼 있어요.'}
+            </p>
             <ul className={styles.list}>
               {cloud.conflicts.map((conflict) => (
-                <li key={conflict.key}>
-                  <div className={styles.stack}>
-                    <p className={styles.rowTitle}>
-                      {conflict.tripName} · {KIND_LABEL[conflict.kind]}
-                    </p>
-                    <p className={styles.desc}>이 기기: {describeValue(conflict.kind, conflict.local)}</p>
-                    <p className={styles.desc}>클라우드: {describeValue(conflict.kind, conflict.remote)}</p>
-                    <div className={styles.actions}>
-                      <Button size="sm" onClick={() => resolveConflict(conflict.key, 'local')}>
-                        이 기기 내용
-                      </Button>
-                      <Button size="sm" onClick={() => resolveConflict(conflict.key, 'remote')}>
-                        클라우드 내용
-                      </Button>
-                    </div>
-                  </div>
-                </li>
+                <ConflictRow key={conflict.key} conflict={conflict} />
               ))}
             </ul>
             <div className={styles.actions}>
@@ -351,6 +426,18 @@ function ConflictCard() {
       </div>
     </Card>
   );
+}
+
+/** 여행 id 중 같이 쓰는 여행이 하나라도 있는지 */
+function useSharedTripIdsOf(tripIds: readonly string[]): boolean {
+  const shared = useSharedTripIds();
+  return tripIds.some((id) => shared.has(id));
+}
+
+/** 이 기기에 같은 id가 있어 받지 못한 같이 쓰는 여행 (docs/design/collab.md 9-5) */
+function SkippedClashCard() {
+  const cloud = useCloudStatus();
+  return <ClashCard clashes={cloud.clashes} className={styles.span2} />;
 }
 
 function BlockedCard() {
@@ -440,6 +527,8 @@ export function SecurityTab() {
     <>
       <StorageCard />
       <AccountCard />
+      <InviteInbox variant="settings" />
+      <SkippedClashCard />
       <ConflictCard />
       <BackupCard />
       <BlockedCard />

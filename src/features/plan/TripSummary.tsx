@@ -5,6 +5,9 @@ import { TRIP_STATUS_LABEL, type Trip } from '@/domain/types';
 import { Card, Chip, Cover, LinkButton } from '@/ui';
 import styles from './plan.module.css';
 import { OriginLink } from '@/features/shared/OriginLink';
+import { CollabButton } from '@/features/collab/CollabButton';
+import { LastChangeLine, RealtimeChip } from '@/features/collab/chips';
+import { TripConflictNote } from '@/features/collab/TripConflictNote';
 import { DeleteTripButton } from './DeleteTripButton';
 import { SaveTripButton } from './SaveTripButton';
 
@@ -25,6 +28,7 @@ export function TripSummary({ trip, now }: { trip: Trip; now: Date }) {
           </h2>
           <Chip variant={status === 'past' ? 'pink' : status === 'archived' ? 'light' : 'lime'}>{TRIP_STATUS_LABEL[status]}</Chip>
           {trip.isSample ? <Chip variant="dashed">샘플 여행</Chip> : null}
+          <RealtimeChip tripId={trip.id} />
         </div>
         <ul className={styles.summaryFacts} aria-label="여행 정보">
           <li>
@@ -48,6 +52,8 @@ export function TripSummary({ trip, now }: { trip: Trip; now: Date }) {
             </Chip>
           </li>
         </ul>
+        <LastChangeLine trip={trip} />
+        <TripConflictNote tripId={trip.id} />
         {trip.origin ? (
           <p className={styles.fineNote}>
             <OriginLink origin={trip.origin} linkClassName={styles.originLink} />
@@ -55,6 +61,7 @@ export function TripSummary({ trip, now }: { trip: Trip; now: Date }) {
         ) : null}
       </div>
       <div className={styles.summaryEdit}>
+        <CollabButton trip={trip} />
         <LinkButton to={`/trips/${trip.id}/edit`} size="sm" icon={Pencil} ariaLabel={`${trip.name} 여행 설정 바꾸기`}>
           여행 설정
         </LinkButton>

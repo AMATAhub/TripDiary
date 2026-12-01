@@ -7,6 +7,7 @@ import { type Trip, TRIP_STATUS_LABEL } from '@/domain/types';
 import type { TripStatus } from '@/domain/types';
 import { Chip, EmptyState, LinkButton, Card, cx } from '@/ui';
 import styles from './calendar.module.css';
+import { SharedTripChipFor } from '@/features/collab/chips';
 
 interface DayPanelProps {
   date: string | null;
@@ -70,6 +71,7 @@ export const DayPanel = memo(function DayPanel({ date, today, entry, tripsById, 
                   <div className={styles.tripTop}>
                     <Chip variant={status === 'past' ? 'pink' : 'lime'}>{TRIP_STATUS_LABEL[status]}</Chip>
                     {trip.isSample ? <Chip variant="dashed">샘플 여행</Chip> : null}
+                    <SharedTripChipFor tripId={trip.id} />
                   </div>
                   <div>
                     <p className={cx('display', styles.tripName)}>{trip.name}</p>

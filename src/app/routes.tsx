@@ -99,6 +99,8 @@ const profile = lazyRoute(() => import('@/features/profile'));
 const notifications = lazyRoute(() => import('@/features/notifications'));
 const auth = lazyRoute(() => import('@/features/auth'));
 const legal = lazyRoute(() => import('@/features/legal'));
+// 같이 편집 참여(/join/:token). 첫 화면 미리 받기(routeTable)에는 넣지 않아요
+const join = lazyRoute(() => import('@/features/collab/JoinPage'));
 
 const HomePage = home.Page;
 const TripsPage = trips.Page;
@@ -114,6 +116,7 @@ const ProfilePage = profile.Page;
 const NotificationsPage = notifications.Page;
 const AuthPage = auth.Page;
 const LegalPage = legal.Page;
+const JoinPage = join.Page;
 
 const LOADERS: Record<RouteFeature, () => Promise<PageModule>> = {
   home: home.preload,
@@ -183,6 +186,7 @@ export function AppRoutes() {
             <Route path="/diary" element={<DiaryPage />} />
             <Route path="/explore" element={<ExplorePage />} />
             <Route path="/shared/:token" element={<SharedPage />} />
+            <Route path="/join/:token" element={<JoinPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/settings" element={<SettingsRoute />} />
             <Route path="/profile" element={<ProfilePage />} />

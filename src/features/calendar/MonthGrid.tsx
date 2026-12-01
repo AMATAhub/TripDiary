@@ -10,6 +10,8 @@ export interface BarTrip {
   startDate: string;
   endDate: string;
   isSample: boolean;
+  /** 같이 쓰는 여행 (막대 이름 앞에 "함께 편집 · ") */
+  shared?: boolean;
   past: boolean;
   cover?: string;
 }
@@ -187,7 +189,7 @@ export function MonthGrid({ year, month, index, trips, tripsById, today, cursor,
               {layout?.segments.map((segment) => {
                 const trip = tripsById.get(segment.tripId);
                 if (!trip) return null;
-                const label = `${trip.isSample ? '샘플 · ' : ''}${trip.name}`;
+                const label = `${trip.shared ? '함께 편집 · ' : ''}${trip.isSample ? '샘플 · ' : ''}${trip.name}`;
                 return (
                   <span
                     key={`${segment.tripId}-${segment.lane}`}

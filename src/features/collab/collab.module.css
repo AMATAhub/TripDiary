@@ -1,0 +1,309 @@
+/* 같이 편집 화면 (docs/design/collab.md). 색은 토큰만 써요. */
+
+.stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.inline {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+/* 입력 칸 높이(44)에 맞춰 버튼을 라벨 아래 칸 줄에 둬요 */
+.inlineButton {
+  flex: none;
+  margin-top: 22px;
+}
+.inlineNote {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.fine {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* 시트: 767px 이하 한 칸, 768px 이상 두 칸(왼쪽이 DOM에서도 먼저) */
+.columns {
+  display: grid;
+  gap: 18px;
+}
+.column {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.linkField input {
+  text-overflow: ellipsis;
+}
+.statusLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 18px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.statusLine:empty {
+  min-height: 0;
+}
+.leaveAction {
+  margin-right: auto;
+}
+
+/* 멤버 목록 */
+.members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.memberText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.memberName {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.email {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.dot12,
+.dot8 {
+  flex: none;
+  display: inline-block;
+  border-radius: 50%;
+}
+.dot12 {
+  width: 12px;
+  height: 12px;
+}
+.dot8 {
+  width: 8px;
+  height: 8px;
+}
+
+/* "함께 편집" 버튼과 사람 점 */
+.collabButton {
+  gap: 8px;
+}
+.dots {
+  display: inline-flex;
+  align-items: center;
+}
+.personDot {
+  width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--glass-chip);
+  color: var(--presence-ink);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1;
+}
+.personDot + .personDot {
+  margin-left: -6px;
+}
+
+/* 최근 변경 줄 */
+.lastChange {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.onPhoto {
+  color: var(--on-photo);
+}
+
+/* 받은 초대·알림 줄 */
+.inbox {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.inboxRow {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+}
+.inboxRow:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.inboxTitle {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+.inboxNote {
+  grid-column: 1 / -1;
+}
+@media (min-width: 1280px) {
+  .inboxRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+.noticeTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.noticeText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.noticeNote {
+  margin-bottom: 12px;
+}
+
+/* 함께 가는 사람: 초대 제안 */
+.suggestion {
+  margin-top: 6px;
+}
+.suggestionText {
+  margin: 0 0 8px;
+}
+.pendingChips {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* /join/:token */
+.joinPage {
+  display: grid;
+  gap: 14px;
+}
+.joinCard {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.joinCover {
+  height: 120px;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.joinCover > * {
+  width: 100%;
+  height: 100%;
+}
+.joinBody {
+  display: grid;
+  gap: 10px;
+}
+.joinTitle {
+  margin: 0;
+  font-size: 24px;
+  color: var(--ink);
+}
+.joinOwner {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.joinList {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.joinActions {
+  display: grid;
+  gap: 8px;
+}
+.joinActions > * {
+  width: 100%;
+}
+@media (min-width: 768px) {
+  .joinCover {
+    height: 160px;
+  }
+  /* DOM은 참여하기가 먼저, 보이는 자리는 오른쪽 */
+  .joinActions {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+  }
+  .joinActions > * {
+    width: auto;
+  }
+}
+
+/* 여행 계획 머리: 767px 이하에서는 "함께 편집" 버튼이 첫 줄을 혼자 써요 (13장) */
+@media (max-width: 767px) {
+  .collabButton {
+    flex: 1 0 100%;
+  }
+}

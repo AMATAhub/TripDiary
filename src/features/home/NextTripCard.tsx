@@ -9,6 +9,7 @@ import { placeById, routePoints, scheduleForDate, selectHome, topPlaces, tripDay
 import type { Trip } from '@/domain/types';
 import { Button, Card, Chip, Cover, IconLink, LinkButton, RouteMap, cx } from '@/ui';
 import styles from './home.module.css';
+import { SharedTripChipFor } from '@/features/collab/chips';
 
 /**
  * 다음 여행 카드 사진 칸의 그려질 너비(object-fit: cover라 "높이 × 1.5"와 너비 중 큰 쪽): 390~412px 화면에서 약 180×182px → 270px.
@@ -169,6 +170,7 @@ export function NextTripCard() {
             </Link>
           </h2>
           {dday ? <span className={styles.dday}>{dday}</span> : null}
+          <SharedTripChipFor tripId={trip.id} />
         </div>
         <IconLink to={`/trips/${trip.id}/edit`} icon={Settings} label="여행 설정" size="sm" />
       </div>

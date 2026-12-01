@@ -5,6 +5,8 @@ import { useAppState } from '@/data/hooks';
 import { formatMonthDay } from '@/domain/date';
 import { type Reminder, type ReminderKind, isUnread } from '@/domain/notifications';
 import { Button, Card, CardHead, Chip, EmptyState, LinkButton, PageHeader, Skeleton, cx } from '@/ui';
+import { CollabNoticeCard } from '@/features/collab/CollabNoticeHost';
+import { InviteInbox } from '@/features/collab/InviteInbox';
 import { groupReminders } from './model';
 import { useMarkRead, useReminders } from './useReminders';
 import styles from './notifications.module.css';
@@ -111,6 +113,8 @@ export default function NotificationsPage() {
   return (
     <div className={styles.page}>
       <PageHeader title="알림" sub={enabled && reminders.length > 0 ? (unread > 0 ? `안 읽은 알림 ${unread}개` : '모두 읽었어요') : undefined} actions={actions} />
+      <InviteInbox variant="notifications" />
+      <CollabNoticeCard />
       {content}
     </div>
   );
