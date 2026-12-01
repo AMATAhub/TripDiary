@@ -6,7 +6,10 @@ import { deleteAccount, signOut, useAuth } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { useSharedApi } from '@/data/supabase/sharedApi';
 import { type CloudStatus, type SyncConflict, dismissConflicts, resolveAccountSwitch, resolveConflict, syncNow, useCloudStatus } from '@/data/supabase/sync';
-import { Button, Card, CardHead, Chip, Dialog, EmptyState, LinkButton, Note, useToast } from '@/ui';
+import { Button, Card, CardHead, Chip, Dialog, EmptyState, Note, useToast } from '@/ui';
+import { accountLine } from '@/features/auth/account';
+import { LoginLinkButton } from '@/features/auth/LoginLink';
+import { ProviderMark } from '@/features/auth/ProviderMark';
 import { BackupCard } from './BackupCard';
 import { Row, Switch } from './parts';
 import styles from './settings.module.css';
@@ -187,7 +190,15 @@ function AccountCard() {
           <p className={styles.desc}>로그인 상태를 확인하고 있어요. 기록은 이 기기에 저장돼 있어요.</p>
         ) : signedIn ? (
           <>
-            <Row title="로그인한 계정" desc={auth.user?.email ?? '이메일 없음'}>
+            <Row
+              title="로그인한 계정"
+              desc={
+                <span className={styles.accountLine}>
+                  {auth.user?.provider ? <ProviderMark provider={auth.user.provider} size={20} /> : null}
+                  <span>{accountLine(auth.user)}</span>
+                </span>
+              }
+            >
               <Button size="sm" onClick={() => void doSignOut()} disabled={signingOut}>
                 {signingOut ? '로그아웃 중…' : '로그아웃'}
               </Button>
@@ -199,9 +210,7 @@ function AccountCard() {
             <p className={styles.desc}>로그인하지 않아도 모든 기능을 쓸 수 있어요. 기록은 이 기기에 저장돼요.</p>
             {auth.linkError ? <Note tone="warn">{auth.linkError}</Note> : null}
             <div className={styles.actions}>
-              <LinkButton to="/auth" variant="primary">
-                이메일 로그인
-              </LinkButton>
+              <LoginLinkButton returnTo="/settings?tab=security" />
             </div>
           </>
         )}
@@ -264,9 +273,10 @@ function AccountCard() {
             <li>클라우드에 올린 여행·장소·일정·방문 기록·메모</li>
             <li>클라우드에 올린 사진 파일</li>
             <li>공유한 일정, 차단·신고 기록, 프로필</li>
-            <li>로그인 계정({auth.user?.email ?? '이메일 없음'})</li>
+            <li>로그인 계정({accountLine(auth.user)})</li>
           </ul>
           <p className={styles.desc}>이 기기에 저장된 여행 기록과 사진은 지워지지 않아요. 계속 이 기기에서 쓸 수 있어요.</p>
+          <p className={styles.desc}>카카오·구글·Apple 계정 자체는 지워지지 않아요.</p>
           {deleteError ? <Note tone="error">{deleteError}</Note> : null}
         </div>
       </Dialog>

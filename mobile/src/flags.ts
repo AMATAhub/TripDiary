@@ -9,6 +9,11 @@ import { File, Paths } from 'expo-file-system';
 export type ShellFlags = {
   /** 사진 권한 안내 시트를 보였는지 (이미 권한이 있어서 건너뛴 경우도 true) */
   photoPermissionAsked?: boolean;
+  /**
+   * 시스템 인증 창으로 로그인을 시작한 시각(ms). 인증 중 Android가 앱을 정리해 복귀 주소로 다시 열릴 때(콜드 스타트)
+   * 이 앱이 시작한 로그인인지 확인하려고 남겨요(10분만 믿어요, authBridge.ts shouldAcceptAuthRedirect). 끝나면 지워요.
+   */
+  authStartedAt?: number;
 };
 
 const FILE_NAME = 'tripdiary-shell-flags.json';
@@ -24,7 +29,9 @@ export function readFlags(): ShellFlags {
     const value: unknown = JSON.parse(file.textSync());
     if (!value || typeof value !== 'object') return {};
     const flags = value as Record<string, unknown>;
-    return { photoPermissionAsked: flags.photoPermissionAsked === true };
+    const result: ShellFlags = { photoPermissionAsked: flags.photoPermissionAsked === true };
+    if (typeof flags.authStartedAt === 'number' && Number.isFinite(flags.authStartedAt)) result.authStartedAt = flags.authStartedAt;
+    return result;
   } catch {
     return {};
   }

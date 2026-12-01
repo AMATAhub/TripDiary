@@ -24,8 +24,9 @@ export type NavigationDecision =
   | { action: 'openBrowser'; url: string }
   /** 메일·전화·지도·intent는 시스템에 넘기고, 열지 못해도 조용히 넘어가요 */
   | { action: 'openSystem'; url: string }
-  /** 구글 로그인은 앱 WebView에서 막혀서 열지 않고 안내만 보여요 */
-  | { action: 'googleNotice' }
+  /** 로그인 화면(구글·카카오·Apple, Supabase 로그인 시작)은 앱 WebView에서 열지 않고 안내만 보여요.
+   *  새 웹은 연결 메시지(auth.openExternal_v1)로 시스템 인증 창을 열어서, 옛 웹 번들이 직접 이동할 때만 와요. */
+  | { action: 'signInNotice' }
   /** 열지 않아요 */
   | { action: 'block' };
 
@@ -40,11 +41,14 @@ function parse(url: string): URL | null {
   }
 }
 
-/** 구글 로그인으로 가는 주소인지 (Supabase OAuth 시작 주소, 구글 계정 화면) */
-export function isGoogleSignIn(url: URL): boolean {
+/** 앱 WebView 안에서 열지 않는 로그인 화면 host (구글 계정, 카카오 로그인, Apple 로그인) */
+const SIGN_IN_HOSTS = new Set(['accounts.google.com', 'kauth.kakao.com', 'appleid.apple.com']);
+
+/** 로그인으로 가는 주소인지 (Supabase OAuth 시작 주소, 구글·카카오·Apple 로그인 화면) */
+export function isSignInPage(url: URL): boolean {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
   const host = url.hostname.toLowerCase();
-  if (host === 'accounts.google.com') return true;
+  if (SIGN_IN_HOSTS.has(host)) return true;
   return host.endsWith('.supabase.co') && url.pathname.startsWith('/auth/v1/authorize');
 }
 
@@ -79,8 +83,8 @@ export function decideNavigation(request: NavigationRequest): NavigationDecision
 
   if (scheme !== 'https:' && scheme !== 'http:') return { action: 'block' };
 
-  // 구글 로그인: 맨 위 화면·새 창이면 안내, iframe이면 조용히 막아요(사용자가 누른 게 아니라서)
-  if (isGoogleSignIn(url)) return inFrame ? { action: 'block' } : { action: 'googleNotice' };
+  // 로그인 화면: 맨 위 화면·새 창이면 안내, iframe이면 조용히 막아요(사용자가 누른 게 아니라서)
+  if (isSignInPage(url)) return inFrame ? { action: 'block' } : { action: 'signInNotice' };
 
   // iframe 안의 이동(지도·영상 삽입 등)은 웹이 정한 대로 둬요
   if (inFrame) return { action: 'allow' };
@@ -95,7 +99,7 @@ export type TopFrameGate =
   /** 앱이 열어도 되는 맨 위 화면이에요 */
   | { stop: false }
   /** 멈추고 마지막 앱 화면으로 되돌려요. external이 있으면 그 규칙대로 바깥에서 열어요. */
-  | { stop: true; external: Extract<NavigationDecision, { action: 'openBrowser' | 'openSystem' | 'googleNotice' }> | null };
+  | { stop: true; external: Extract<NavigationDecision, { action: 'openBrowser' | 'openSystem' | 'signInNotice' }> | null };
 
 /**
  * 두 번째 문: 이미 시작된 맨 위 화면 이동을 다시 봐요(onLoadStart·onNavigationStateChange에서 불러요).
@@ -109,7 +113,7 @@ export function gateTopFrame(request: { url: string; appHost: string; alreadyHan
   const decision = decideNavigation({ url: request.url, appHost: request.appHost, isTopFrame: true });
   if (decision.action === 'allow') return { stop: false };
   if (request.alreadyHandled) return { stop: true, external: null };
-  if (decision.action === 'openBrowser' || decision.action === 'openSystem' || decision.action === 'googleNotice') {
+  if (decision.action === 'openBrowser' || decision.action === 'openSystem' || decision.action === 'signInNotice') {
     return { stop: true, external: decision };
   }
   return { stop: true, external: null };

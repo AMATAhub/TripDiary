@@ -768,21 +768,8 @@ test.describe('설정과 로그인', () => {
     });
   }
 
-  test('로그인 이메일 (/auth) — 클라우드가 없으면 비활성이라 건너뛰고, 있으면 조합 중 Enter로 제출하지 않아요', async ({ page }) => {
-    await openWith(page, 0, '/auth');
-    const email = page.getByLabel('이메일');
-    await expect(email).toBeVisible();
-    if (await email.isDisabled()) {
-      await expect(email).toBeDisabled();
-      test.info().annotations.push({ type: '건너뜀', description: '클라우드 미설정: 이메일 입력이 비활성이에요' });
-      return;
-    }
-    const ime = await newIme(page);
-    await ime.type(email, '한글이메일', { enterWhileComposing: 'chrome' });
-    await expect(email).toHaveValue('한글이메일');
-    await expect(page.locator('form[aria-busy="true"]')).toHaveCount(0);
-    await expect(page.getByRole('alert')).toHaveCount(0);
-  });
+  // 로그인 이메일 칸(/auth) IME 점검은 뺐어요(2026-11-30 로그인 개편): 이메일·비밀번호 로그인이 없어져 /auth에 글자 입력 칸이 없어요.
+  // 같은 조합 입력 점검은 위의 프로필 이름 칸 사례들이 해요.
 });
 
 // ───────────── 알려진 결함 (test.fail) ─────────────

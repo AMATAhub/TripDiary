@@ -10,6 +10,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.amatacompany.tripdiary",
+      "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "여행 사진을 바로 찍어 기록에 넣으려고 카메라를 써요."
@@ -45,6 +46,7 @@
     },
     "owner": "amatacompany",
     "plugins": [
+      "expo-apple-authentication",
       [
         "expo-media-library",
         {

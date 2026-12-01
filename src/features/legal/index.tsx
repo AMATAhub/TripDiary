@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router';
+import { LoginLinkButton } from '@/features/auth/LoginLink';
 import { Card, LinkButton, Note, PageHeader } from '@/ui';
 import styles from './legal.module.css';
 
@@ -74,6 +75,8 @@ function Privacy() {
             <ul>
               <li>IndexedDB: 여행(일정, 장소, 방문 기록, 감상, 준비물, 경비), 사진 파일, 사진 정보(촬영 시각·위치 등), 프로필(이름·사진), 공유 일정, 설정 값.</li>
               <li>localStorage: 화면 보기 방식, 서체·배경 같은 화면 설정, 쓰던 글과 저장 중인 변경의 임시 기록, 로그인 상태(로그인한 경우) 같은 값.</li>
+              <li>로그인에 쓰는 값(localStorage): 로그인을 마치고 돌아갈 화면 주소(30분 동안), 첫 실행 로그인 화면에서 ‘나중에 할게요’를 골랐는지, 로그인하는 동안 쓰는 확인 값(로그인을 마치면 지워요).</li>
+              <li>앱은 로그인 창을 연 시각을 앱 안의 작은 파일에 남겼다가 로그인이 끝나면 지워요. 로그인 창이 열린 사이 앱이 다시 시작돼도 로그인을 이어 가려고 써요.</li>
               <li>sessionStorage: 이번 방문에만 쓰는 값(화면 테마 선택, 화면 새로고침 표시 등). 탭을 닫으면 사라져요.</li>
             </ul>
             <p>설정 › 권한에서 위치 허용을 요청하면 권한을 확인하려고 지금 위치를 한 번 읽을 수 있어요. 위치 값은 저장하거나 보내지 않아요. Android 앱은 위치 권한을 요청하지 않아요.</p>
@@ -84,8 +87,11 @@ function Privacy() {
             <p>로그인하지 않으면 여행 기록을 서버에 올리지 않아요.</p>
             <h3>계정</h3>
             <ul>
-              <li>이메일로 가입하거나 로그인하면 이메일 주소와 비밀번호가 로그인 서버로 가요. 앱은 비밀번호를 저장하지 않아요.</li>
-              <li>웹에서 구글로 로그인하면 구글에서 이메일과 기본 프로필 정보를 받아 로그인에 써요. 앱 화면은 그중 이메일과 계정 식별값만 읽어요.</li>
+              <li>카카오, 구글, Apple 계정으로만 로그인해요. TripDiary는 비밀번호를 받거나 저장하지 않아요.</li>
+              <li>카카오로 로그인하면 카카오에서 닉네임, 이메일, (동의한 경우) 프로필 사진을 받아요. 구글로 로그인하면 이메일과 이름·프로필 사진을, Apple로 로그인하면 이메일(이메일 가리기를 고르면 Apple이 만든 전달용 주소)과 처음 로그인할 때의 이름을 받아요.</li>
+              <li>받은 프로필 정보(닉네임·이름, 프로필 사진 주소, 제공자의 사용자 식별값, 이메일)는 로그인 서버(Supabase)가 계정과 함께 보관해요. 회원탈퇴하면 지워요.</li>
+              <li>앱 화면은 이 중 이메일, 로그인한 계정 종류, 계정 식별값만 읽어요. 화면에 보이는 이름은 이 기기의 프로필 이름이고, 제공자에게서 받은 이름이나 사진은 보여 주지 않아요.</li>
+              <li>Apple이 처음 로그인할 때 이름을 주면 그 이름을 계정 정보에 저장해요.</li>
               <li>쓰는 목적: 로그인, 여행 동기화, 일정 공유, 신고와 차단.</li>
             </ul>
             <h3>여행 동기화</h3>
@@ -130,6 +136,7 @@ function Privacy() {
             <ul>
               <li>지도: 지도를 보여 줄 때 OpenStreetMap(구글 지도를 켠 경우 Google)에 보고 있는 지역의 지도를 요청해요. 다이어리 지도에 사진 위치를 표시하면 그 주변 지역이 요청에 드러나요.</li>
               <li>장소 검색: 장소를 검색하면 검색어와 여행지 주변 위치가 OpenStreetMap(Nominatim)으로 가요. 구글 지도를 켠 경우에는 Google로 가고, 고른 장소의 정보도 Google에 요청해요.</li>
+              <li>로그인: 카카오·구글·Apple로 로그인하면 그 회사의 로그인 화면이 열려요. 그 화면에서 입력한 정보는 그 회사가 처리하고, 동의한 프로필 정보만 TripDiary 로그인 서버로 와요(2번).</li>
               <li>항공편 조회(켠 경우): 편명과 출발 날짜가 TripDiary 서버(Vercel)를 거쳐 항공 정보 서비스(AeroDataBox, RapidAPI)로 가요.</li>
               <li>번역·지도 링크: 번역 사이트(Papago, Google 번역)나 구글 지도 링크를 누르면 번역할 글이나 장소 이름이 주소에 담겨 그 서비스로 가요.</li>
               <li>처리 위탁과 국외 이전: <Todo>법률 검토 후 작성</Todo></li>
@@ -192,22 +199,19 @@ function AccountDeletion() {
             <h2 id="d-web">1. 웹에서 직접 삭제하기</h2>
             <p>TripDiary 앱을 지웠어도 휴대폰이나 컴퓨터의 브라우저에서 계정을 삭제할 수 있어요. 앱을 쓰고 있다면 앱의 설정에서도 지울 수 있어요.</p>
             <ol>
-              <li>이 웹에 로그인해요. 가입한 이메일과 비밀번호를 쓰고, 구글로 가입했다면 구글로 로그인해요.</li>
+              <li>이 웹에 로그인해요. 처음 가입한 방법(카카오·구글·Apple 중 하나)으로 로그인해요.</li>
               <li>설정 › 계정·보안을 열어요.</li>
               <li>‘회원탈퇴’를 눌러요.</li>
               <li>확인창에서 ‘탈퇴하고 클라우드 기록 지우기’를 눌러요. 바로 지워지고 되돌릴 수 없어요.</li>
             </ol>
             <div className={styles.links}>
-              <LinkButton to="/auth" variant="primary">로그인</LinkButton>
+              <LoginLinkButton returnTo="/account-deletion" />
               <LinkButton to="/settings?tab=security">계정·보안 열기</LinkButton>
             </div>
           </section>
           <section className={styles.section} aria-labelledby="d-help">
             <h2 id="d-help">2. 로그인할 수 없을 때</h2>
-            <p>비밀번호를 잊었다면 재설정 메일을 받아 새 비밀번호를 정한 뒤 위 순서로 삭제해요.</p>
-            <div className={styles.links}>
-              <LinkButton to="/auth?mode=reset">비밀번호 재설정</LinkButton>
-            </div>
+            <p>카카오·구글·Apple 계정에 로그인할 수 없다면 그 계정을 먼저 되찾은 뒤 위 순서로 삭제해요. TripDiary는 따로 비밀번호를 두지 않아요.</p>
             <ul>
               <li>그래도 로그인할 수 없으면 가입한 이메일 주소를 알려 주고 삭제를 요청해요. 요청할 곳: <Todo /></li>
               <li>요청을 처리하는 기간: <Todo /></li>

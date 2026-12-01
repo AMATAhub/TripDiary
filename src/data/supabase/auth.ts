@@ -1,59 +1,78 @@
 /**
- * 로그인 상태 저장소와 인증 동작.
+ * 로그인 상태 저장소와 인증 동작. 외부 계정(카카오·구글·Apple)만 써요 (2026-11-30 소유자 결정, 이메일·비밀번호 없음).
  *
  * - 클라우드가 설정되지 않은 빌드에서는 status가 'disabled'이고, 어떤 네트워크 요청도 하지 않아요.
  * - 동작 함수는 예외를 던지지 않고 `{ ok, message | error }`를 돌려줘요. 오류 문구는 한국어(해요체)로
- *   바꿔서 돌려주고, 서버 원문(error.message)은 화면에 그대로 보여 주지 않아요.
- * - 인증 메일 복귀 주소는 `${location.origin}/auth` (BrowserRouter) — 대시보드 Redirect URLs에 등록해요.
+ *   바꿔서 돌려주고(./authErrors.ts), 서버 원문(error.message)은 화면에 그대로 보여 주지 않아요.
+ * - 브라우저 복귀 주소는 `${location.origin}/auth` (BrowserRouter), 앱은 `tripdiary://auth`(앱이 알려 줘요)
+ *   — 둘 다 Supabase 대시보드의 Redirect URLs에 등록해요.
+ * - 웹·앱 차이(시스템 인증 창, Apple 네이티브)는 src/platform/native/ 뒤에 있어요.
  */
 import { useEffect, useSyncExternalStore } from 'react';
-import type { AuthError, Session, SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { getNativeApp } from '@/platform/native/bridge';
+import { appleNativeSignIn, createNonce, isAuthorizeUrl, openExternalAuth, providersFor, sha256Hex, signInRoute } from '@/platform/native/auth';
 import { getSupabase } from './client';
-import { type AuthState, type AuthUser, getAuthState, setAuthState, subscribeAuth } from './authState';
-import { authRedirectUrl, isCloudConfigured } from './config';
+import { AUTH_PROVIDERS, type AuthProvider, type AuthState, type SessionUserLike, getAuthState, setAuthState, subscribeAuth, toAuthUser } from './authState';
+import { type AuthErrorInput, authErrorMessage, isCancelError } from './authErrors';
+import { authRedirectUrl, getCloudConfig, isCloudConfigured } from './config';
+import { saveReturnPath } from './loginFlow';
 
-export type { AuthState, AuthStatus, AuthUser } from './authState';
-export { getAuthState, subscribeAuth } from './authState';
+export type { AccountProvider, AuthProvider, AuthState, AuthStatus, AuthUser } from './authState';
+export { AUTH_PROVIDERS, PROVIDER_LABELS, getAuthState, subscribeAuth } from './authState';
+export { consumeReturnPath, deferLogin, isLoginDeferred, sanitizeReturnPath, saveReturnPath, shouldOfferLogin } from './loginFlow';
 
-export type AuthResult = { ok: true; message: string } | { ok: false; error: string };
+/**
+ * 성공: redirecting이 true면 곧 이 페이지를 떠나요(제공자 화면으로 이동, 또는 앱이 /auth?code= 로 옮김) — 화면은 기다림 상태를 유지해요.
+ * 실패: cancelled가 true면 사용자가 스스로 멈춘 것이라 오류 대신 차분한 안내로 보여 줘요.
+ */
+export type AuthResult = { ok: true; message: string; redirecting?: boolean } | { ok: false; error: string; cancelled?: boolean };
 
-const state = (): AuthState => getAuthState();
 const setState = setAuthState;
 
-function toUser(session: Session | null): AuthUser | null {
-  if (!session?.user) return null;
-  return { id: session.user.id, email: session.user.email ?? null };
+function toUser(session: { user?: SessionUserLike | null } | null | undefined) {
+  return toAuthUser(session?.user);
+}
+
+function isOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+/** SDK 오류 객체에서 코드·상태만 꺼내요 (원문은 쓰지 않아요) */
+function errorInput(error: unknown): AuthErrorInput {
+  const bag = typeof error === 'object' && error !== null ? (error as { code?: unknown; status?: unknown }) : {};
+  return {
+    code: typeof bag.code === 'string' ? bag.code : null,
+    status: typeof bag.status === 'number' ? bag.status : null,
+    offline: isOffline(),
+  };
 }
 
 // ───────────── 시작 ─────────────
 
 let initPromise: Promise<void> | null = null;
 
-/** 주소창의 인증 오류(만료된 링크 등)를 읽어요. 값은 화면에 쓰지 않고 종류만 판단해요. */
+/** 주소창의 로그인 오류(제공자 화면에서 거부, 만료 등)를 읽어요. 원문(error_description)은 쓰지 않고 코드만 봐요. */
 function readLinkError(): string | null {
   if (typeof window === 'undefined') return null;
   const search = new URLSearchParams(window.location.search);
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
   const code = search.get('error_code') ?? hash.get('error_code') ?? search.get('error') ?? hash.get('error');
   if (!code) return null;
-  if (/expired|otp_expired/i.test(code)) return '인증 링크가 만료됐어요. 이 화면에서 메일을 다시 요청해 주세요.';
-  return '인증 링크를 처리하지 못했어요. 같은 브라우저의 로그인 화면에서 메일을 다시 요청해 주세요.';
+  return authErrorMessage({ code });
 }
 
 /**
- * 메일 링크(?code=…)로 들어왔는데 세션이 없으면: 메일을 요청한 브라우저가 아니라서(PKCE 확인 값이 없음) SDK가 링크를 쓰지 못한 거예요.
- * 가입 확인은 서버에서 이미 끝났을 수 있어서 로그인을 안내하고, 재설정은 같은 브라우저에서 다시 요청하게 해요.
- * 다시 불러와도 같은 안내가 뜨지 않게 주소에서 code를 지워요.
+ * 로그인 복귀 주소(?code=…)로 들어왔는데 세션이 없으면: 로그인을 시작한 브라우저(앱이면 그 WebView)가 아니라서
+ * PKCE 확인 값이 없거나, 이미 쓴 값이에요. 처음부터 다시 하게 안내하고, 다시 불러와도 같은 안내가 뜨지 않게 주소에서 code를 지워요.
  */
-function unusedCodeError(recovery: boolean): string | null {
+function unusedCodeError(): string | null {
   if (typeof window === 'undefined') return null;
   const url = new URL(window.location.href);
   if (!url.searchParams.has('code')) return null;
   url.searchParams.delete('code');
   window.history.replaceState(window.history.state, '', url.toString());
-  return recovery
-    ? '재설정 링크는 메일을 요청한 브라우저에서 열어야 해요. 이 화면에서 메일을 다시 요청해 주세요.'
-    : '이 브라우저에서는 메일 링크로 바로 로그인하지 못했어요. 이메일 인증은 끝났을 수 있으니 여기서 로그인해 주세요.';
+  return authErrorMessage({ code: 'flow_state_not_found' });
 }
 
 /**
@@ -68,7 +87,6 @@ export function initAuth(): Promise<void> {
   }
   initPromise = (async () => {
     const linkError = readLinkError();
-    const recoveryHint = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mode') === 'update';
     const client = await getSupabase();
     if (!client) {
       // SDK 청크를 못 불러왔어요 (오프라인 등). 로컬 기록은 그대로 쓸 수 있어요.
@@ -76,18 +94,14 @@ export function initAuth(): Promise<void> {
       initPromise = null;
       return;
     }
-    client.auth.onAuthStateChange((event, session) => {
+    client.auth.onAuthStateChange((_event, session) => {
       const user = toUser(session);
-      setState({
-        status: user ? 'signed-in' : 'signed-out',
-        user,
-        recovery: event === 'PASSWORD_RECOVERY' ? true : event === 'SIGNED_OUT' ? false : state().recovery,
-      });
+      setState({ status: user ? 'signed-in' : 'signed-out', user, recovery: false });
     });
     try {
       const { data } = await client.auth.getSession();
       const user = toUser(data.session);
-      setState({ status: user ? 'signed-in' : 'signed-out', user, linkError: linkError ?? (user ? null : unusedCodeError(recoveryHint)), recovery: state().recovery || (recoveryHint && !!user) });
+      setState({ status: user ? 'signed-in' : 'signed-out', user, linkError: linkError ?? (user ? null : unusedCodeError()), recovery: false });
     } catch {
       setState({ status: 'signed-out', user: null, linkError });
     }
@@ -106,100 +120,85 @@ export function useAuth(): AuthState {
   return snapshot;
 }
 
-// ───────────── 입력 검증 ─────────────
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-export function validateEmail(email: string): string | null {
-  const value = email.trim();
-  if (!value) return '이메일을 입력해 주세요.';
-  if (value.length > 254 || !EMAIL_RE.test(value)) return '이메일 형식을 확인해 주세요. 예: name@example.com';
-  return null;
-}
-
-export function validatePassword(password: string): string | null {
-  if (!password) return '비밀번호를 입력해 주세요.';
-  if (password.length < 8) return '비밀번호는 8자 이상이에요.';
-  if (new TextEncoder().encode(password).length > 72) return '비밀번호가 너무 길어요. 72바이트 이하로 정해 주세요.';
-  return null;
-}
-
-// ───────────── 오류 문구 ─────────────
-
-function friendlyError(error: AuthError | Error | null | undefined, fallback: string): string {
-  if (!error) return fallback;
-  const code = 'code' in error && typeof error.code === 'string' ? error.code : '';
-  const status = 'status' in error && typeof error.status === 'number' ? error.status : 0;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return '인터넷에 연결되어 있지 않아요. 기기에 저장된 기록은 그대로예요.';
-  switch (code) {
-    case 'invalid_credentials':
-      return '이메일 또는 비밀번호가 맞지 않아요.';
-    case 'email_not_confirmed':
-      return '아직 이메일 인증을 마치지 않았어요. 받은 편지함의 인증 메일을 확인해 주세요.';
-    case 'user_already_exists':
-    case 'email_exists':
-      return '이미 가입한 이메일이에요. 로그인하거나 비밀번호를 재설정해 주세요.';
-    case 'weak_password':
-      return '더 안전한 비밀번호가 필요해요. 숫자와 기호를 섞어 주세요.';
-    case 'same_password':
-      return '지금 쓰는 비밀번호와 달라야 해요.';
-    case 'over_email_send_rate_limit':
-    case 'over_request_rate_limit':
-      return '요청이 많아 잠시 막혔어요. 잠시 뒤 다시 시도해 주세요.';
-    case 'signup_disabled':
-      return '지금은 새로 가입할 수 없어요.';
-    case 'session_not_found':
-    case 'refresh_token_not_found':
-      return '로그인 시간이 지났어요. 다시 로그인해 주세요.';
-  }
-  if (status === 429) return '요청이 많아 잠시 막혔어요. 잠시 뒤 다시 시도해 주세요.';
-  if (status >= 500 || status === 0) return '서버에 연결하지 못했어요. 기기에 저장된 기록은 그대로예요.';
-  return fallback;
-}
-
-async function withClient(run: (client: SupabaseClient) => Promise<AuthResult>): Promise<AuthResult> {
+async function withClient(run: (client: SupabaseClient) => Promise<AuthResult>, fallback = '처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.'): Promise<AuthResult> {
   if (!isCloudConfigured()) return { ok: false, error: '이 버전은 이 기기에만 저장해요. 로그인 없이 모든 기능을 쓸 수 있어요.' };
   const client = await getSupabase();
   if (!client) return { ok: false, error: '로그인 기능을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.' };
   try {
     return await run(client);
   } catch (error) {
-    return { ok: false, error: friendlyError(error instanceof Error ? error : null, '처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.') };
+    return { ok: false, error: authErrorMessage(errorInput(error), { fallback }) };
   }
 }
 
-// ───────────── 동작 ─────────────
+// ───────────── 외부 계정 로그인 ─────────────
 
-export function signUp(email: string, password: string): Promise<AuthResult> {
-  return withClient(async (client) => {
-    const { data, error } = await client.auth.signUp({
-      email: email.trim(),
-      password,
-      options: { emailRedirectTo: authRedirectUrl() },
-    });
-    if (error) return { ok: false, error: friendlyError(error, '가입하지 못했어요. 잠시 뒤 다시 시도해 주세요.') };
-    if (data.session) return { ok: true, message: '가입했어요. 여행을 시작해 볼까요?' };
-    return { ok: true, message: '가입 확인 메일을 보냈어요. 받은 편지함에서 인증해 주세요.' };
-  });
+/** 이 기기에서 보여 줄 로그인 방법 (순서 그대로 버튼을 그려요). 웹·아이폰 앱은 카카오·구글·Apple, 안드로이드 앱은 카카오·구글. */
+export function availableProviders(): AuthProvider[] {
+  return providersFor(getNativeApp());
 }
 
-export function signIn(email: string, password: string): Promise<AuthResult> {
-  return withClient(async (client) => {
-    const { error } = await client.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) return { ok: false, error: friendlyError(error, '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.') };
-    return { ok: true, message: '반가워요. 여행을 이어가 볼까요?' };
-  });
+export interface SignInOptions {
+  /** 로그인을 마치면 돌아갈 같은 사이트 경로 (예: '/plan?trip=…'). 안전하지 않으면 무시해요. */
+  returnTo?: string | null;
+}
+
+function failure(input: AuthErrorInput, provider: AuthProvider): AuthResult {
+  const error = authErrorMessage({ ...input, offline: input.offline ?? isOffline() }, { provider });
+  return isCancelError(input) ? { ok: false, error, cancelled: true } : { ok: false, error };
+}
+
+/** Apple 이름 (처음 로그인할 때만 와요). 한글·한자·가나면 성+이름 붙여서, 아니면 이름 성 순서. */
+function appleFullName(givenName?: string, familyName?: string): string | undefined {
+  if (!givenName && !familyName) return undefined;
+  const text = `${familyName ?? ''}${givenName ?? ''}`;
+  if (/[\u3040-\u30ff\u3131-\u318e\uac00-\ud7a3\u4e00-\u9fff]/.test(text)) return text;
+  return [givenName, familyName].filter(Boolean).join(' ');
 }
 
 /**
- * 구글 계정으로 로그인(처음이면 가입)해요. 구글 화면으로 넘어갔다가 /auth 로 돌아오면
- * SDK가 주소의 ?code= 를 읽어 세션으로 바꿔요(PKCE). 돌아올 주소는 Supabase Redirect URLs에 있어야 해요.
+ * 외부 계정으로 로그인(처음이면 가입)해요.
+ * - 브라우저: 제공자 화면으로 페이지를 옮겼다가 /auth 로 돌아오면 SDK가 ?code= 를 세션으로 바꿔요(PKCE).
+ * - 앱(시스템 인증 창 기능): 이 WebView에서 로그인 주소만 만들고(확인 값은 이 WebView 저장소에) 앱이 시스템 인증 창으로 열어요.
+ *   앱이 tripdiary://auth?code= 를 받으면 이 WebView를 /auth?code=…&from=app 으로 옮겨 같은 방식으로 세션을 만들어요.
+ * - 아이폰 앱 + Apple: 앱의 Apple 로그인 창에서 받은 idToken을 nonce와 함께 Supabase에 넘겨요.
  */
-export function signInWithGoogle(): Promise<AuthResult> {
+export function signInWithProvider(provider: AuthProvider, options: SignInOptions = {}): Promise<AuthResult> {
+  if (!AUTH_PROVIDERS.includes(provider)) return Promise.resolve({ ok: false, error: '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.' });
+  if (!availableProviders().includes(provider)) return Promise.resolve({ ok: false, error: '이 기기에서는 이 방법으로 로그인할 수 없어요. 다른 방법으로 로그인해 주세요.' });
   return withClient(async (client) => {
-    const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authRedirectUrl() } });
-    if (error) return { ok: false, error: friendlyError(error, '구글로 로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.') };
-    return { ok: true, message: '구글 로그인 화면으로 이동해요.' };
+    if (options.returnTo !== undefined && options.returnTo !== null) saveReturnPath(options.returnTo);
+    const app = getNativeApp();
+    const route = signInRoute(provider, app);
+
+    if (route === 'app-apple-native') {
+      const nonce = createNonce();
+      const apple = await appleNativeSignIn(await sha256Hex(nonce));
+      if (!apple.ok) return failure({ reason: apple.reason }, provider);
+      const { idToken, givenName, familyName } = apple.credential;
+      const { error } = await client.auth.signInWithIdToken({ provider: 'apple', token: idToken, nonce });
+      if (error) return failure(errorInput(error), provider);
+      const fullName = appleFullName(givenName, familyName);
+      if (fullName) {
+        // 실패해도 로그인은 끝났어요. 이름은 다음에 프로필에서 정할 수 있어요.
+        await client.auth.updateUser({ data: { full_name: fullName, given_name: givenName, family_name: familyName } }).catch(() => undefined);
+      }
+      return { ok: true, message: '반가워요. 여행을 이어가 볼까요?' };
+    }
+
+    if (route === 'app-external' && app) {
+      const { data, error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo: app.authRedirect, skipBrowserRedirect: true } });
+      if (error) return failure(errorInput(error), provider);
+      const base = getCloudConfig()?.url;
+      if (!data?.url || !base || !isAuthorizeUrl(data.url, base, app.authRedirect)) return failure({ reason: 'invalid' }, provider);
+      const opened = await openExternalAuth(data.url);
+      if (!opened.ok) return failure({ reason: opened.reason }, provider);
+      return { ok: true, message: '로그인을 마무리하고 있어요.', redirecting: true };
+    }
+
+    const { error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo: authRedirectUrl() } });
+    if (error) return failure(errorInput(error), provider);
+    return { ok: true, message: '로그인 화면으로 이동해요.', redirecting: true };
   });
 }
 
@@ -207,30 +206,9 @@ export function signInWithGoogle(): Promise<AuthResult> {
 export function signOut(): Promise<AuthResult> {
   return withClient(async (client) => {
     const { error } = await client.auth.signOut({ scope: 'local' });
-    if (error) return { ok: false, error: friendlyError(error, '로그아웃하지 못했어요.') };
+    if (error) return { ok: false, error: authErrorMessage(errorInput(error), { fallback: '로그아웃하지 못했어요.' }) };
     setState({ recovery: false });
     return { ok: true, message: '로그아웃했어요. 이 기기의 여행 기록은 그대로예요.' };
-  });
-}
-
-export function requestPasswordReset(email: string): Promise<AuthResult> {
-  return withClient(async (client) => {
-    const { error } = await client.auth.resetPasswordForEmail(email.trim(), { redirectTo: authRedirectUrl('update') });
-    // 가입 여부를 알려 주지 않으려고, 대부분의 실패도 같은 안내를 보여 줘요 (요청 제한·서버 오류만 따로).
-    if (error && (error.status === 429 || (error.status ?? 0) >= 500)) {
-      return { ok: false, error: friendlyError(error, '메일을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.') };
-    }
-    return { ok: true, message: '가입한 이메일이면 재설정 메일이 도착해요. 받은 편지함을 확인해 주세요.' };
-  });
-}
-
-/** 재설정 메일 링크로 돌아왔거나 로그인한 상태에서 새 비밀번호를 정해요. */
-export function updatePassword(password: string): Promise<AuthResult> {
-  return withClient(async (client) => {
-    const { error } = await client.auth.updateUser({ password });
-    if (error) return { ok: false, error: friendlyError(error, '비밀번호를 바꾸지 못했어요. 이전 비밀번호는 그대로예요.') };
-    setState({ recovery: false });
-    return { ok: true, message: '비밀번호를 바꿨어요.' };
   });
 }
 

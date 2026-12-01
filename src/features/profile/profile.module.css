@@ -80,3 +80,21 @@
     height: 84px;
   }
 }
+
+/* 계정 카드 (프로필 맨 위, docs/design/login-external.md 2-5) */
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+.accountLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
