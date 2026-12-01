@@ -209,3 +209,16 @@ export function hasHangul(text: string): boolean {
 export function googleMapsSearchUrl(name: string, where?: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([name, where].filter(Boolean).join(' '))}`;
 }
+
+/**
+ * 지도에서 고른 한 곳을 구글 지도에서 여는 공식 링크(Maps URLs, 키 필요 없음).
+ * 휴대폰에 구글 지도 앱이 있으면 앱으로, 없으면 브라우저로 열려요.
+ * 구글에서 찾은 곳은 장소 ID로 정확히 그곳을, OpenStreetMap에서 찾은 곳은 좌표로 열어요.
+ */
+export function googleMapsPlaceUrl(result: Pick<GeocodeResult, 'id' | 'name' | 'lat' | 'lng'>): string {
+  if (result.id.startsWith('google:')) {
+    const placeId = result.id.slice('google:'.length);
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(result.name)}&query_place_id=${encodeURIComponent(placeId)}`;
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${result.lat.toFixed(6)}%2C${result.lng.toFixed(6)}`;
+}

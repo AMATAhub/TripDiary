@@ -219,10 +219,21 @@ async function mockGeocode(page: Page, places: readonly { name: string; lat: str
   });
 }
 
-/** 직접 입력: 이름으로 지도에서 찾아(가짜 응답) 한 곳이 나오면 바로 골라져요 */
+/** 검색창에 이름을 적고 "‘이름’ 지도에서 찾기"를 눌러 지도 검색 칸을 열어요. 열리자마자 그 이름으로 찾아요. */
+async function openMapSearch(page: Page, name: string): Promise<ReturnType<Page['getByRole']>> {
+  await page.getByRole('searchbox', { name: '장소 검색' }).fill(name);
+  await page.getByRole('button', { name: `‘${name}’ 지도에서 찾기` }).click();
+  const form = page.getByRole('form', { name: '지도 검색' });
+  await expect(form.getByLabel('장소 이름')).toHaveValue(name);
+  return form;
+}
+
+/** 지도 검색(가짜 응답)에서 한 곳이 나오면 바로 골라져요 */
 async function findOnMap(form: ReturnType<Page['getByRole']>): Promise<void> {
-  await form.getByRole('button', { name: '지도에서 찾기' }).click();
   await expect(form.getByText('지도에 표시했어요')).toBeVisible();
+  // 고른 곳은 구글 지도(휴대폰은 앱)로 바로 열거나 링크를 복사할 수 있어요 (OpenStreetMap 결과는 좌표로)
+  await expect(form.getByRole('link', { name: /구글 지도 앱에서 열기/ })).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=-?\d+\.\d{6}%2C-?\d+\.\d{6}$/);
+  await expect(form.getByRole('button', { name: '구글 지도 링크 링크 복사' })).toBeEnabled();
 }
 
 async function addPlacesByHand(page: Page): Promise<void> {
@@ -230,9 +241,7 @@ async function addPlacesByHand(page: Page): Promise<void> {
   await page.getByRole('tab', { name: /^일정 만들기/ }).click();
   await mockGeocode(page, PLACES);
   for (const place of PLACES) {
-    await page.getByRole('button', { name: '맵 검색' }).click();
-    const form = page.getByRole('form', { name: '맵 검색' });
-    await form.getByLabel('장소 이름').pressSequentially(place.name);
+    const form = await openMapSearch(page, place.name);
     await form.getByLabel('분류').selectOption(place.category);
     await findOnMap(form);
     await form.getByRole('button', { name: '일정 추가', exact: true }).click();
@@ -536,9 +545,7 @@ async function tripWithPhotos(page: Page): Promise<TripDates> {
   const dates = await createTrip(page);
   await mockGeocode(page, [{ name: '센소지', lat: SENSOJI.lat, lng: SENSOJI.lng }]);
   await page.getByRole('tab', { name: /^일정 만들기/ }).click();
-  await page.getByRole('button', { name: '맵 검색' }).click();
-  const form = page.getByRole('form', { name: '맵 검색' });
-  await form.getByLabel('장소 이름').pressSequentially('센소지');
+  const form = await openMapSearch(page, '센소지');
   await findOnMap(form);
   await form.getByRole('button', { name: '일정 추가', exact: true }).click();
   await page.getByRole('button', { name: '일정에 넣기' }).first().click();

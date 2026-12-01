@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Check } from 'lucide-react';
 import { cx } from '@/ui';
@@ -22,9 +23,9 @@ const STEPS = [
 
 /**
  * 단계 표시줄. 지난 단계는 눌러서 돌아갈 수 있어요.
- * 1단계(여행 수정 화면)의 "다음"은 폼 제출 버튼이고, 2단계의 마무리는 여행 계획 화면의 "변경 저장"이에요.
+ * 1단계(여행 수정 화면)의 "다음"은 폼 제출 버튼이고, 2단계(여행 계획)는 actions로 오른쪽에 "이전"(1단계로)·"다음"(변경 저장으로 마무리)을 받아요.
  */
-export function EditFlowBar({ tripId, step }: { tripId: string; step: 1 | 2 }) {
+export function EditFlowBar({ tripId, step, actions }: { tripId: string; step: 1 | 2; /** 오른쪽 이전·다음 버튼 */ actions?: ReactNode }) {
   return (
     <nav className={styles.bar} aria-label="여행 수정 단계">
       <ol className={styles.steps}>
@@ -51,6 +52,7 @@ export function EditFlowBar({ tripId, step }: { tripId: string; step: 1 | 2 }) {
           );
         })}
       </ol>
+      {actions ? <div className={styles.actions}>{actions}</div> : null}
     </nav>
   );
 }

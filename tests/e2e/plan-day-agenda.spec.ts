@@ -1,6 +1,6 @@
 /**
  * 날짜별 일정: 내가 정한 일정만 보여요(빈 시간 줄 없음). 빈 시간은 "일정 만들기"에서 정해요.
- * 일정 만들기 ① 시간 정하기: 24시간 막대(회색 = 빈 시간) + 시작·완료 시각. 겹치면 "이미 일정이 있는 시간이에요".
+ * 일정 만들기 ① 시간 정하기: 24시간 막대(회색 = 빈 시간) + 시작·완료 칸(미세 조정). 겹치면 "이미 일정이 있는 시간이에요" 팝업.
  * 여행 요약에는 09–21 같은 고정 하루 대신 현지 시간대와 내 시간과의 시차를 적어요.
  */
 import type { Locator, Page } from '@playwright/test';
@@ -66,20 +66,22 @@ test.describe('날짜별 일정: 내가 정한 일정만', () => {
     await openPlan(page);
     await expect(page.getByText(/하루 09:00–21:00/)).toHaveCount(0);
     // 데스크톱 프로젝트는 뉴욕 시간, 모바일은 서울 시간으로 돌아요 (도쿄 11월)
-    const expected = testInfo.project.name === 'mobile' ? '현지 시간 · Asia/Tokyo · 한국과 시차 없어요' : '현지 시간 · Asia/Tokyo · 미국 동부보다 14시간 빨라요';
-    await expect(page.getByText(expected)).toBeVisible();
-    // 기기 시계로 지금 현지 시각(오전/오후 h:mm)도 보여 줘요
-    await expect(page.getByText(expected)).toContainText(/지금 오[전후] \d{1,2}:\d{2}/);
+    // 지금 현지 시각(오전/오후 h:mm)은 "현지 시간" 바로 다음, 맨 앞에 와요
+    const difference = testInfo.project.name === 'mobile' ? '한국과 시차 없어요' : '미국 동부보다 14시간 빨라요';
+    await expect(page.getByText(new RegExp(`^현지 시간 오[전후] \\d{1,2}:\\d{2} · Asia/Tokyo · ${difference}`))).toBeVisible();
   });
 });
 
 test.describe('숙소: 머무는 날짜를 따로', () => {
-  test('맵 검색에서 숙소를 하루만(11.4 → 11.5) 담으면 그 날짜에 들어가고, 일정표에 머무는 줄이 생기고, 숙소 시간에는 다른 일정도 넣을 수 있어요', async ({ page }) => {
+  test('검색창 → 지도에서 찾기로 숙소를 하루만(11.4 → 11.5) 담으면 그 날짜에 들어가고, 일정표에 머무는 줄이 생기고, 숙소 시간에는 다른 일정도 넣을 수 있어요', async ({ page }) => {
     await openPlan(page);
     await page.getByRole('tab', { name: /^일정 만들기/ }).click();
-    await page.getByRole('button', { name: '맵 검색' }).click();
-    const form = page.getByRole('form', { name: '맵 검색' });
-    await form.getByLabel('장소 이름').fill('하루 료칸');
+    // 검색창에 이름을 적고 "지도에서 찾기"를 누르면 지도 검색 칸이 그 이름으로 열려요 (지도 검색은 결과 없음으로 바꿔 둬요)
+    await page.route('https://nominatim.openstreetmap.org/**', (route) => route.fulfill({ json: [] }));
+    await page.getByRole('searchbox', { name: '장소 검색' }).fill('하루 료칸');
+    await page.getByRole('button', { name: '‘하루 료칸’ 지도에서 찾기' }).click();
+    const form = page.getByRole('form', { name: '지도 검색' });
+    await expect(form.getByLabel('장소 이름')).toHaveValue('하루 료칸');
     await form.getByLabel('분류').selectOption('숙소');
     await form.getByLabel('체크인 날짜').selectOption('2026-11-04');
     await form.getByLabel('체크아웃 날짜').selectOption('2026-11-05');
@@ -91,9 +93,9 @@ test.describe('숙소: 머무는 날짜를 따로', () => {
     const picker = page.getByRole('region', { name: /시간 정하기/ });
     await chooseDay(picker, /2일 · 11\.4/);
     await expect(picker.getByRole('group', { name: '11월 4일 머무는 숙소' }).getByRole('button')).toHaveAccessibleName('15:00–24:00 · 숙소 · 하루 료칸 (체크인)');
-    await pickTime(picker, '시작 시각', '오후', '3시', '00분');
+    await pickTime(picker, '시작', '오후', '3시', '00분');
     await expect(page.getByRole('dialog', { name: '이미 일정이 있는 시간이에요' })).toHaveCount(0);
-    await expect(picker.getByRole('status')).toContainText('11월 4일 15:00–16:00을 정했어요');
+    await expect(picker.getByRole('status')).toContainText('11월 4일 15:00–16:00');
 
     // 날짜별 일정: 머무는 날에 숙소 줄이 보여요
     await page.getByRole('tab', { name: /^날짜별 일정/ }).click();
@@ -134,18 +136,18 @@ test.describe('일정 만들기 ① 시간 정하기', () => {
     await expect(picker.getByRole('group', { name: '11월 3일 24시간 일정 막대' }).getByRole('button')).toHaveCount(4);
 
     // 09:30 시작 → 센소지(09–10)와 겹쳐요
-    await pickTime(picker, '시작 시각', '오전', '9시', '30분');
+    await pickTime(picker, '시작', '오전', '9시', '30분');
     const clash = page.getByRole('dialog', { name: '이미 일정이 있는 시간이에요' });
     await expect(clash).toContainText('센소지');
-    await expect(picker.getByRole('status')).toContainText('이미 일정이 있는 시간이에요');
+    await expect(picker.getByRole('status')).toContainText('이미 일정이 있어요');
     await clash.getByRole('button', { name: '시간 다시 고르기' }).click();
     await expect(clash).toHaveCount(0);
 
     // 시작을 10:00으로 옮기면 길이(1시간)는 그대로라 완료도 11:00으로 따라와요
-    await pickTime(picker, '시작 시각', '오전', '10시', '00분');
-    await expect(picker.getByRole('status')).toContainText('11월 3일 10:00–11:00을 정했어요');
-    await pickTime(picker, '완료 시각', '오전', '11시', '00분');
-    await expect(picker.getByRole('status')).toContainText('11월 3일 10:00–11:00을 정했어요');
+    await pickTime(picker, '시작', '오전', '10시', '00분');
+    await expect(picker.getByRole('status')).toContainText('11월 3일 10:00–11:00');
+    await pickTime(picker, '완료', '오전', '11시', '00분');
+    await expect(picker.getByRole('status')).toContainText('11월 3일 10:00–11:00');
     // 정한 시간은 막대에 칠해져요 (10시 = 41.67%)
     await expect(picker.getByTestId('day-bar-pick')).toHaveAttribute('style', /left: 41\.66/);
     // 완료까지 정하면 ② 일정 선택으로 옮겨 검색칸에 커서를 둬요
@@ -161,6 +163,140 @@ test.describe('일정 만들기 ① 시간 정하기', () => {
     await adder.click();
     await expect(table.getByRole('listitem').filter({ hasText: name })).toContainText('10:00–11:00');
     await expect(picker.getByRole('status')).toHaveCount(0);
+  });
+
+  test('이미 넣은(고정된) 일정도 막대나 시간표에서 한 번 누르면 시간을 다시 골라요: 끌기·시작 칸으로 바꾸고 완료', async ({ page }) => {
+    await openPlan(page);
+    // 센소지(09–10)를 고정 일정으로 만들어 둬요
+    await page.evaluate(() => {
+      const api = (window as unknown as { __ttotteona: { store: { updateTrip: (id: string, fn: (trip: { schedule: { id: string }[] }) => unknown) => void } } }).__ttotteona;
+      api.store.updateTrip('prd-tokyo', (trip) => ({ ...trip, schedule: trip.schedule.map((item) => (item.id === 's1' ? { ...item, fixed: true } : item)) }));
+    });
+    const picker = await openMake(page);
+    await chooseDay(picker, /1일 · 11\.3/);
+    const table = picker.getByRole('list', { name: '11월 3일 시간표' });
+    const bar = picker.getByRole('group', { name: '11월 3일 24시간 일정 막대' });
+    const senso = table.getByRole('listitem').filter({ hasText: '센소지' });
+
+    // 막대의 센소지 칸을 한 번 누르면 그 일정의 시간을 다시 고르는 중이 돼요 (손잡이가 생겨요)
+    await bar.getByRole('button', { name: /센소지/ }).click();
+    await expect(picker.getByRole('status')).toContainText('센소지 시간 바꾸는 중 · 11월 3일 09:00–10:00');
+    await expect(picker.getByRole('slider', { name: '시작 시각 끌어서 바꾸기' })).toHaveAttribute('aria-valuetext', '09:00');
+    // 시작 칸으로 06:00 → 길이 1시간 그대로 06:00–07:00, 바로 일정에 들어가요
+    await pickTime(picker, '시작', '오전', '6시', '00분');
+    await expect(senso).toContainText('06:00–07:00');
+    // 완료 칸으로 늘려 06:00–09:00, 가운데를 잡고 1시간 뒤로 끌면 07:00–10:00
+    await pickTime(picker, '완료', '오전', '9시', '00분');
+    await expect(senso).toContainText('06:00–09:00');
+    await bar.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    const box = (await bar.boundingBox())!;
+    const hourPx = box.width / 24;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + hourPx * 7.5, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i += 1) await page.mouse.move(box.x + hourPx * (7.5 + i / 6), y);
+    await page.mouse.up();
+    await expect(senso).toContainText('07:00–10:00');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await picker.getByRole('button', { name: '완료', exact: true }).click();
+    await expect(picker.getByRole('status')).toHaveCount(0);
+
+    // 시간표의 시간을 눌러도 다시 골라요
+    await table.getByRole('button', { name: '센소지 07:00–10:00 시간 다시 고르기' }).click();
+    await expect(picker.getByRole('status')).toContainText('센소지 시간 바꾸는 중');
+    // 다시 고르는 중에 ② 에서 할 일을 고르면 새로 넣지 않고, "~에서 ~로 변경됩니다" 팝업 뒤 그 일정의 할 일만 바꿔요
+    await page.getByRole('searchbox', { name: '장소 검색' }).fill('아침 산책');
+    await page.getByRole('button', { name: '‘아침 산책’ 이 일정 추가하기' }).click();
+    const swap = page.getByRole('dialog', { name: '할 일을 바꿀까요?' });
+    await expect(swap).toContainText('‘센소지’에서 ‘아침 산책’으로 변경됩니다');
+    await swap.getByRole('button', { name: '바꾸기' }).click();
+    await expect(swap).toHaveCount(0);
+    await expect(table.getByRole('listitem')).toHaveCount(4);
+    await expect(table.getByRole('listitem').filter({ hasText: '아침 산책' })).toContainText('07:00–10:00');
+    await expect(table.getByRole('listitem').filter({ hasText: '센소지' })).toHaveCount(0);
+    // 취소하면 그대로예요
+    await page.getByRole('searchbox', { name: '장소 검색' }).fill('낮잠');
+    await page.getByRole('button', { name: '‘낮잠’ 이 일정 추가하기' }).click();
+    await expect(page.getByRole('dialog', { name: '할 일을 바꿀까요?' })).toContainText('‘아침 산책’에서 ‘낮잠’으로 변경됩니다');
+    await page.getByRole('dialog', { name: '할 일을 바꿀까요?' }).getByRole('button', { name: '취소' }).click();
+    await expect(table.getByRole('listitem').filter({ hasText: '낮잠' })).toHaveCount(0);
+    await picker.getByRole('button', { name: '완료', exact: true }).click();
+    // 고정은 그대로예요
+    const fixed = await page.evaluate(() => (window as unknown as { __ttotteona: { store: { getTrip: (id: string) => { schedule: { id: string; fixed?: boolean; start: string }[] } } } }).__ttotteona.store.getTrip('prd-tokyo').schedule.find((item) => item.id === 's1'));
+    expect(fixed).toMatchObject({ fixed: true, start: '07:00' });
+  });
+
+  test('고른 칸 가운데를 잡고 끌면 길이 그대로 통째로 옮겨요 (13–16시 → 15–18시 → 3–6시, 0시 밖으로는 안 나가요)', async ({ page }) => {
+    await openPlan(page);
+    const picker = await openMake(page);
+    await chooseDay(picker, /2일 · 11\.4/);
+    const track = picker.getByRole('group', { name: '11월 4일 24시간 일정 막대' });
+    await track.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    const box = (await track.boundingBox())!;
+    const hourPx = box.width / 24;
+    let y = box.y + box.height / 2;
+    const drag = async (fromX: number, toX: number) => {
+      await page.mouse.move(fromX, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i += 1) await page.mouse.move(fromX + ((toX - fromX) * i) / 6, y);
+      await page.mouse.up();
+    };
+    // 13–14시를 고르고 완료 손잡이로 16시까지 늘려 3시간 칸을 만들어요 (휴대폰 폭에서도 가운데를 잡을 수 있게)
+    await page.mouse.click(box.x + hourPx * 13.5, y);
+    await expect(picker.getByRole('status')).toContainText('11월 4일 13:00–14:00');
+    await pickTime(picker, '완료', '오후', '4시', '00분');
+    await expect(picker.getByRole('status')).toContainText('11월 4일 13:00–16:00');
+    await track.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    Object.assign(box, (await track.boundingBox())!);
+    y = box.y + box.height / 2;
+
+    /** 고른 칸의 지금 가운데를 잡고 minutes만큼 끌어요 (끌 때마다 위치를 다시 재요) */
+    const pick = picker.getByTestId('day-bar-pick');
+    // 완료 시각을 고르면 ② 일정 선택으로 부드럽게 스크롤해요. 그 스크롤이 끝난 뒤(검색칸에 커서)에 막대로 돌아와요.
+    await expect(page.getByRole('searchbox', { name: '장소 검색' })).toBeFocused();
+    const shift = async (minutes: number) => {
+      // 칸을 화면 가운데로 가져오고, 칸 위치가 멈춘 뒤에 잡아요
+      // 두 프레임 동안 스크롤 위치가 그대로면 멈춘 거예요
+      await page.waitForFunction(
+        () =>
+          new Promise<boolean>((resolve) => {
+            const before = window.scrollY;
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.scrollY === before)));
+          }),
+      );
+      await pick.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      let now = (await pick.boundingBox())!;
+      await expect
+        .poll(async () => {
+          const next = (await pick.boundingBox())!;
+          const still = Math.abs(next.y - now.y) < 0.5 && Math.abs(next.x - now.x) < 0.5;
+          now = next;
+          return still;
+        })
+        .toBe(true);
+      const center = now.x + now.width / 2;
+      y = now.y + now.height / 2;
+      await drag(center, center + (hourPx * minutes) / 60);
+    };
+    // 30분 단위로만 옮겨요: 10분쯤 끌면 그대로, 25분쯤 끌면 30분 옮겨져요
+    await shift(10);
+    await expect(picker.getByRole('status')).toContainText('11월 4일 13:00–16:00');
+    await shift(25);
+    await expect(picker.getByRole('status')).toContainText('11월 4일 13:30–16:30');
+    await shift(-25);
+    await expect(picker.getByRole('status')).toContainText('11월 4일 13:00–16:00');
+
+    // 오른쪽으로 2시간 → 15:00–18:00
+    await shift(120);
+    await expect(picker.getByRole('status')).toContainText('11월 4일 15:00–18:00');
+    await expect(picker.getByRole('slider', { name: '시작 시각 끌어서 바꾸기' })).toHaveAttribute('aria-valuetext', '15:00');
+    // 왼쪽으로 12시간 → 03:00–06:00 (길이 3시간 그대로)
+    await shift(-720);
+    await expect(picker.getByRole('status')).toContainText('11월 4일 03:00–06:00');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // 0시 밖으로는 안 나가요
+    await shift(-420);
+    await expect(picker.getByRole('status')).toContainText('11월 4일 00:00–03:00');
   });
 
   test('고른 칸 양 끝의 ‹ › 손잡이를 끌거나 화살표 키로 30분씩 옮겨 시각을 바꿔요', async ({ page }) => {
@@ -186,29 +322,36 @@ test.describe('일정 만들기 ① 시간 정하기', () => {
     await page.mouse.move(handle.x + handle.width / 2 + hourPx, handle.y + handle.height / 2, { steps: 4 });
     await page.mouse.move(handle.x + handle.width / 2 + hourPx * 2, handle.y + handle.height / 2, { steps: 4 });
     await page.mouse.up();
-    await expect(picker.getByRole('status')).toContainText('11월 4일 13:00–16:00을 정했어요');
+    await expect(picker.getByRole('status')).toContainText('11월 4일 13:00–16:00');
 
     // 키보드: 시작 손잡이에서 ← 는 30분, PageDown은 2시간 앞으로 (30분 눈금에 맞춰요)
     await start.focus();
     await page.keyboard.press('ArrowLeft');
     await expect(start).toHaveAttribute('aria-valuetext', '12:30');
     await page.keyboard.press('PageDown');
-    await expect(picker.getByRole('status')).toContainText('11월 4일 10:30–16:00을 정했어요');
+    await expect(picker.getByRole('status')).toContainText('11월 4일 10:30–16:00');
     // 5분 단위는 시작 시각에서 고쳐요: 10:35 → 손잡이 → 는 11:00으로 눈금에 맞춰요
-    await pickTime(picker, '시작 시각', '오전', '10시', '35분');
+    await pickTime(picker, '시작', '오전', '10시', '35분');
     await expect(start).toHaveAttribute('aria-valuetext', '10:35');
     await start.focus();
     await page.keyboard.press('ArrowRight');
     await expect(start).toHaveAttribute('aria-valuetext', '11:00');
   });
 
-  test('"다음 날"은 빈 시간이 남아 있어도 팝업 없이 바로 넘어가요', async ({ page }) => {
+  test('시간 정하기는 간소화: "다음 날" 버튼·안내 문구 없이, 정한 시간 한 줄과 취소·일정 선택만 보여요', async ({ page }) => {
     await openPlan(page);
     const picker = await openMake(page);
     await chooseDay(picker, /1일 · 11\.3/);
-    await picker.getByRole('button', { name: '다음 날' }).click();
+    await expect(picker.getByRole('button', { name: '다음 날' })).toHaveCount(0);
+    await expect(picker).not.toContainText('막대의 회색(빈) 곳을 눌러');
+    await expect(picker.getByRole('status')).toHaveCount(0);
+    // 날짜 칩으로는 빈 시간이 남아 있어도 팝업 없이 바로 넘어가요
+    await chooseDay(picker, /2일 · 11\.4/);
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(picker.getByRole('group', { name: '시간표 날짜' }).getByRole('button', { name: /2일 · 11\.4/ })).toHaveAttribute('aria-pressed', 'true');
+    await pickTime(picker, '시작', '오후', '6시', '00분');
+    await expect(picker.getByRole('status')).toContainText('11월 4일 18:00–19:00');
+    await expect(picker.getByRole('button', { name: '취소', exact: true })).toBeVisible();
+    await expect(picker.getByRole('button', { name: '일정 선택', exact: true })).toBeVisible();
   });
   test('일정 선택: 공용 일정(기본 접힘)과 "이 일정 추가하기"는 정한 시간에, 완료가 시작보다 이르면 다음 날까지 이어져요', async ({ page }) => {
     await openPlan(page);
@@ -226,8 +369,8 @@ test.describe('일정 만들기 ① 시간 정하기', () => {
     await common.getByRole('button', { name: '저녁 식사' }).click();
     await expect(page.getByText('먼저 ① 시간 정하기에서 시작·완료 시각을 정해 주세요.')).toBeVisible();
 
-    await pickTime(picker, '시작 시각', '오후', '6시', '20분');
-    await pickTime(picker, '완료 시각', '오후', '8시', '00분');
+    await pickTime(picker, '시작', '오후', '6시', '20분');
+    await pickTime(picker, '완료', '오후', '8시', '00분');
     await common.getByRole('button', { name: '저녁 식사' }).click();
     await expect(table.getByRole('listitem').filter({ hasText: '저녁 식사' })).toContainText('18:20–20:00');
 
@@ -237,20 +380,20 @@ test.describe('일정 만들기 ① 시간 정하기', () => {
     await search.fill('유심');
     await expect(common.getByRole('button', { name: '유심·eSIM 개통' })).toBeVisible();
     // 밤 22:00 → 다음 날 01:30
-    await pickTime(picker, '시작 시각', '오후', '10시', '00분');
-    await pickTime(picker, '완료 시각', '오전', '1시', '30분');
+    await pickTime(picker, '시작', '오후', '10시', '00분');
+    await pickTime(picker, '완료', '오전', '1시', '30분');
     await expect(picker).toContainText('다음 날');
     await search.fill('야시장 산책');
     await common.getByRole('button', { name: '‘야시장 산책’ 이 일정 추가하기' }).click();
     await expect(table.getByRole('listitem').filter({ hasText: '야시장 산책' })).toContainText('22:00–24:00');
     // 검색 후 Enter = "이 일정 추가하기" (같은 이름의 공용 일정이 있으면 그걸 넣어요)
-    await pickTime(picker, '시작 시각', '오전', '10시', '00분');
-    await pickTime(picker, '완료 시각', '오전', '11시', '00분');
+    await pickTime(picker, '시작', '오전', '10시', '00분');
+    await pickTime(picker, '완료', '오전', '11시', '00분');
     await search.fill('친구 만나기');
     await search.press('Enter');
     await expect(table.getByRole('listitem').filter({ hasText: '친구 만나기' })).toContainText('10:00–11:00');
-    await pickTime(picker, '시작 시각', '오후', '12시', '00분');
-    await pickTime(picker, '완료 시각', '오후', '1시', '00분');
+    await pickTime(picker, '시작', '오후', '12시', '00분');
+    await pickTime(picker, '완료', '오후', '1시', '00분');
     await search.fill('점심 식사');
     await search.press('Enter');
     await expect(table.getByRole('listitem').filter({ hasText: '점심 식사' })).toContainText('12:00–13:00');
@@ -262,8 +405,8 @@ test.describe('일정 만들기 ① 시간 정하기', () => {
     const picker = await openMake(page);
     await chooseDay(picker, /1일 · 11\.3/);
     // 11.3: 09–10 · 11–12 일정 사이 10:00–11:00
-    await pickTime(picker, '시작 시각', '오전', '10시', '00분');
-    await pickTime(picker, '완료 시각', '오전', '11시', '00분');
+    await pickTime(picker, '시작', '오전', '10시', '00분');
+    await pickTime(picker, '완료', '오전', '11시', '00분');
     const start = picker.getByRole('slider', { name: '시작 시각 끌어서 바꾸기' });
     const end = picker.getByRole('slider', { name: '완료 시각 끌어서 바꾸기' });
     await end.focus();

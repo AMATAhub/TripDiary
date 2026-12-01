@@ -37,7 +37,7 @@ export function TripFrame({ trip, actions, onFindStay }: { trip: Trip; actions: 
         {flights.length === 0 ? <li className={styles.frameHint}>항공편을 넣으면 첫날은 도착 뒤, 마지막 날은 출발 전까지만 일정을 추천해요.</li> : null}
         {stays.length === 0 ? (
           <li className={styles.frameHint}>
-            숙소를 맵 검색에서 고르면 주소와 체크인·체크아웃이 일정에 들어가요.{' '}
+            숙소 이름을 검색창에 적고 지도에서 찾으면 주소와 체크인·체크아웃이 일정에 들어가요.{' '}
             <button type="button" className={styles.inlineLink} onClick={onFindStay}>
               숙소 찾기
             </button>

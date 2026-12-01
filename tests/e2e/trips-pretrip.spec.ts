@@ -75,6 +75,28 @@ test.describe('내 여행: 예정 여행 수정 2단계', () => {
     await expect(page).toHaveURL(/\/trips$/);
   });
 
+  test('2단계 여행 계획에도 이전·다음이 있어요: 단계 줄 오른쪽과 화면 맨 아래 (이전 = 시간 설정, 다음 = 저장하고 마무리)', async ({ page }) => {
+    await open(page, '/plan?trip=soon&flow=edit');
+    await expect(steps(page).getByRole('link', { name: '이전' })).toBeVisible();
+    await expect(steps(page).getByRole('button', { name: '다음', exact: true })).toBeVisible();
+    // 맨 아래에도 같은 버튼이 있어요
+    await expect(page.getByRole('link', { name: '이전' })).toHaveCount(2);
+    await expect(page.getByRole('button', { name: '다음', exact: true })).toHaveCount(2);
+    await page.getByRole('link', { name: '이전' }).last().click();
+    await expect(page).toHaveURL(/\/trips\/soon\/edit$/);
+    await expect(steps(page).locator('[aria-current="step"]')).toContainText('시간 설정');
+    await page.getByRole('button', { name: '다음', exact: true }).click();
+    await expect(page).toHaveURL(/\/plan\?trip=soon&flow=edit/);
+    await steps(page).getByRole('button', { name: '다음', exact: true }).click();
+    await expect(page).toHaveURL(/\/trips$/);
+  });
+
+  test('일정 계획을 그냥 열면(여행 수정 단계 밖) 이전·다음이 없어요', async ({ page }) => {
+    await open(page, '/plan?trip=soon');
+    await expect(steps(page)).toHaveCount(0);
+    await expect(page.getByRole('link', { name: '이전' })).toHaveCount(0);
+  });
+
   test('떠나기 전 준비(D-day·항공편·준비물)는 다이어리에서 열었을 때만, 단계 표시 없이 보여요', async ({ page }) => {
     await open(page, '/diary?trip=soon');
     await expect(page.getByRole('region', { name: '겨울 교토' })).toContainText('출발까지 35일 남았어요');

@@ -12,6 +12,8 @@ const toMin = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slic
 const DAY = 24 * 60;
 /** 손잡이로 옮기는 단위(분): 30분씩 딱딱 맞춰요. 5분 단위 미세 조정은 아래 시작·완료 시각에서 해요. */
 const STEP = 30;
+/** 칸을 통째로 끌 때의 단위(분): 맞추기 쉽게 30분 눈금에 붙어요 (5분 단위는 시작·완료 칸에서) */
+const MOVE_STEP = 30;
 
 /** 일정 만들기에서 정하는 중인 시간(오늘 몫, 분). clash면 이미 일정이 있는 시간과 겹쳐요. */
 export interface BarPick {
@@ -32,6 +34,7 @@ export function DayBar({
   items,
   pick,
   onPickHour,
+  onPickItem,
   onPickChange,
   onPickCommit,
   large,
@@ -41,17 +44,54 @@ export function DayBar({
   items: readonly ScheduleItem[];
   pick?: BarPick | null;
   onPickHour?: (hour: number) => void;
-  /** 고른 칸 양 끝의 좌우 화살표 손잡이를 끌거나(5분 단위) 화살표 키로 옮길 때 */
-  onPickChange?: (from: number, to: number, edge: 'from' | 'to') => void;
+  /** 일정 칸을 누르면 그 일정의 시간을 다시 골라요 (일정 만들기에서만, 고정된 일정도) */
+  onPickItem?: (itemId: string) => void;
+  /**
+   * 고른 칸 양 끝의 좌우 화살표 손잡이를 끌거나 화살표 키로 옮길 때('from'·'to'),
+   * 또는 고른 칸 가운데를 잡고 통째로 끌 때('move', 길이는 그대로·30분 단위)
+   */
+  onPickChange?: (from: number, to: number, edge: 'from' | 'to' | 'move') => void;
   /** 손잡이를 놓았을 때 (겹치는지 확인해요) */
   onPickCommit?: () => void;
   large?: boolean;
 }) {
   const [active, setActive] = useState<string | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const [dragging, setDragging] = useState<'from' | 'to' | null>(null);
+  const [dragging, setDragging] = useState<'from' | 'to' | 'move' | null>(null);
   // 손잡이를 잡은 곳과 칸 끝 사이 거리(px): 끌 때 칸 끝이 튀지 않게 빼 줘요
   const grabOffset = useRef(0);
+  // 칸 통째로 끌기: 잡은 곳의 x(px)와 그때의 시작·길이(분)
+  const moveStart = useRef<{ x: number; from: number; length: number } | null>(null);
+  const moveProps = {
+    onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (!pick || !onPickChange || (event.button !== 0 && event.pointerType === 'mouse')) return;
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      moveStart.current = { x: event.clientX, from: pick.from, length: pick.to - pick.from };
+      setDragging('move');
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => {
+      // 끄는 중인지는 ref로 봐요: 누른 직후 다시 그리기 전에 빠르게 움직여도 놓치지 않게
+      const start = moveStart.current;
+      const rect = trackRef.current?.getBoundingClientRect();
+      if (!start || !rect || rect.width <= 0 || !onPickChange) return;
+      // 포인터가 움직인 만큼(분) 옮기고 30분 눈금에 맞춰요. 길이는 그대로, 0~24시 밖으로는 안 나가요.
+      const shifted = start.from + ((event.clientX - start.x) / rect.width) * DAY;
+      const from = Math.min(DAY - start.length, Math.max(0, Math.round(shifted / MOVE_STEP) * MOVE_STEP));
+      if (from !== pick?.from) onPickChange(from, from + start.length, 'move');
+    },
+    onPointerUp: () => {
+      if (!moveStart.current) return;
+      moveStart.current = null;
+      setDragging(null);
+      onPickCommit?.();
+    },
+    onPointerCancel: () => {
+      moveStart.current = null;
+      setDragging(null);
+    },
+    onClick: (event: ReactMouseEvent) => event.stopPropagation(),
+  };
   /** 포인터 위치 → 분 (5분 단위, 0~24시) */
   const minuteAt = (clientX: number): number | null => {
     const rect = trackRef.current?.getBoundingClientRect();
@@ -139,16 +179,23 @@ export function DayBar({
               aria-pressed={segment.id === active}
               onMouseEnter={() => setActive(segment.id)}
               onFocus={() => setActive(segment.id)}
-              onClick={() => setActive((current) => (current === segment.id ? null : segment.id))}
+              title={onPickItem ? '눌러서 시간 다시 고르기' : undefined}
+              onClick={() => {
+                if (onPickItem) onPickItem(segment.id);
+                else setActive((current) => (current === segment.id ? null : segment.id));
+              }}
             />
           ))}
         </div>
         {pick && pick.to > pick.from ? (
           // 고른 칸은 막대 위에 겹쳐 그려요(막대 밖으로 손잡이가 나오도록 막대와 따로). 양 끝 좌우 화살표 손잡이를 끌어 시각을 바꿔요.
+          // 가운데를 잡고 끌면 길이 그대로 통째로 옮겨요(마우스·터치 지름길. 키보드는 손잡이·시작·완료 칸으로).
           <div
-            className={cx(styles.dayBarPick, pick.clash && styles.dayBarPickClash, dragging && styles.dayBarPickDragging)}
+            className={cx(styles.dayBarPick, onPickChange && styles.dayBarPickMovable, pick.clash && styles.dayBarPickClash, dragging && styles.dayBarPickDragging, dragging === 'move' && styles.dayBarPickMoving)}
             style={{ left: `${(pick.from / DAY) * 100}%`, width: `${((pick.to - pick.from) / DAY) * 100}%` }}
             data-testid="day-bar-pick"
+            title={onPickChange ? '끌어서 시간 옮기기' : undefined}
+            {...(onPickChange ? moveProps : {})}
           >
             {onPickChange
               ? (['from', 'to'] as const).map((edge) => {
