@@ -1,9 +1,11 @@
 import { type PointerEvent as ReactPointerEvent, type KeyboardEvent, useState } from 'react';
 import { ArrowDown, ArrowUp, Clock3, GripVertical, Lock, Pencil, Pin, PinOff, Trash2 } from 'lucide-react';
 import { type LocalDate, eachDate, formatDuration, formatMonthDayWeek, timeToMinutes, formatDayNumber } from '@/domain/date';
+import { fieldPath } from '@/data/hooks';
 import { stayRoleOf } from '@/domain/dayPlan';
 import { type Conflict, displayTravel } from '@/domain/schedule';
 import type { Place, ScheduleItem, Trip } from '@/domain/types';
+import { PresenceCell, usePresenceRow } from '@/features/collab-presence';
 import { Button, Chip, Icon, IconButton, SelectField, cx } from '@/ui';
 import { NumberDraftField, TimeField } from './fields';
 import { RenameField } from './RenameField';
@@ -39,6 +41,8 @@ export function ScheduleRow({ trip, item, place, actions, selected, onSelect, ca
   const reserved = !!place && place.reservedDate === item.date && place.reservedTime === item.start;
   const editId = `item-edit-${item.id}`;
   const dates = eachDate(trip.startDate, trip.endDate);
+  // 같이 쓰는 여행: 다른 멤버가 이 일정의 칸(이름·시각)을 고치는 중이면 칸이 열려 있을 때는 칸에, 닫혀 있으면 줄에 표시해요
+  const presence = usePresenceRow<HTMLLIElement>(fieldPath('schedule', item.id));
 
   const onHandleKey = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'ArrowUp' && canUp) {
@@ -52,11 +56,15 @@ export function ScheduleRow({ trip, item, place, actions, selected, onSelect, ca
 
   return (
     <li
+      ref={presence.ref}
       id={`item-${item.id}`}
       data-item-id={item.id}
-      className={cx(styles.row, item.fixed && styles.rowFixed, selected && styles.rowSelected, dragging && styles.rowDragging, dropMark === 'before' && styles.dropBefore, dropMark === 'after' && styles.dropAfter)}
-      style={dragging ? { transform: `translateY(${dragOffset}px)` } : undefined}
+      className={cx(styles.row, item.fixed && styles.rowFixed, selected && styles.rowSelected, dragging && styles.rowDragging, dropMark === 'before' && styles.dropBefore, dropMark === 'after' && styles.dropAfter, presence.className)}
+      style={dragging || presence.style ? { ...presence.style, ...(dragging ? { transform: `translateY(${dragOffset}px)` } : null) } : undefined}
+      {...presence.props}
     >
+      {presence.overlay}
+      {presence.description}
       {/* 추정할 수 없는 이동(좌표 없음·너무 멂)은 시간을 지어내지 않고 줄도 비워 둬요(PRD AC-ID3-1). 직접 넣으려면 시간·날짜 수정에서 입력해요. */}
       {travel && travel.minutes !== null ? (
         <div className={styles.travel}>
@@ -93,6 +101,7 @@ export function ScheduleRow({ trip, item, place, actions, selected, onSelect, ca
             <RenameField
               value={place.name}
               label={`${name} 이름`}
+              presencePath={fieldPath('schedule', item.id, 'name')}
               onSave={(value) => {
                 actions.renameItem(item.id, value);
                 setRenaming(false);
@@ -135,29 +144,37 @@ export function ScheduleRow({ trip, item, place, actions, selected, onSelect, ca
             여행지 현지 시각이에요. {item.fixed ? '고정한 일정은 추천이 옮기지 않아요.' : '다시 추천하면 바뀔 수 있어요(미리 보여 드려요).'}
           </p>
           <div className={styles.fieldRow3}>
-            <TimeField label="시작" value={item.start} onCommit={(value) => value && actions.setTime(item.id, { start: value })} />
-            <NumberDraftField label="머무는 시간" suffix="분" value={duration} min={5} max={720} step={5} onCommit={(value) => actions.setTime(item.id, { stayMinutes: value })} />
-            <SelectField
-              label="날짜"
-              value={item.date}
-              onChange={(value) => actions.moveToDate(item.id, value as LocalDate)}
-              options={[
-                ...(dates.includes(item.date) ? [] : [{ value: item.date, label: `${item.date} (여행 기간 밖)` }]),
-                ...dates.map((value, index) => ({ value, label: `${formatDayNumber(index + 1)} · ${formatMonthDayWeek(value)}` })),
-              ]}
-            />
+            <PresenceCell path={fieldPath('schedule', item.id, 'time')}>
+              <TimeField label="시작" value={item.start} onCommit={(value) => value && actions.setTime(item.id, { start: value })} />
+            </PresenceCell>
+            <PresenceCell path={fieldPath('schedule', item.id, 'time')}>
+              <NumberDraftField label="머무는 시간" suffix="분" value={duration} min={5} max={720} step={5} onCommit={(value) => actions.setTime(item.id, { stayMinutes: value })} />
+            </PresenceCell>
+            <PresenceCell path={fieldPath('schedule', item.id, 'date')}>
+              <SelectField
+                label="날짜"
+                value={item.date}
+                onChange={(value) => actions.moveToDate(item.id, value as LocalDate)}
+                options={[
+                  ...(dates.includes(item.date) ? [] : [{ value: item.date, label: `${item.date} (여행 기간 밖)` }]),
+                  ...dates.map((value, index) => ({ value, label: `${formatDayNumber(index + 1)} · ${formatMonthDayWeek(value)}` })),
+                ]}
+              />
+            </PresenceCell>
           </div>
           <div className={styles.travelEdit}>
-            <NumberDraftField
-              label="앞 일정에서 이동 시간"
-              suffix="분"
-              value={travel?.minutes ?? item.travelMinutes}
-              min={0}
-              max={600}
-              step={5}
-              hint={item.travelSource === 'user' ? '직접 입력한 값이에요.' : travel?.minutes === null ? '추정할 수 없어요. 직접 입력해 주세요.' : '직선거리 추정이에요. 바꾸면 직접 입력으로 저장해요.'}
-              onCommit={(value) => actions.setTravel(item.id, value)}
-            />
+            <PresenceCell path={fieldPath('schedule', item.id, 'travel')}>
+              <NumberDraftField
+                label="앞 일정에서 이동 시간"
+                suffix="분"
+                value={travel?.minutes ?? item.travelMinutes}
+                min={0}
+                max={600}
+                step={5}
+                hint={item.travelSource === 'user' ? '직접 입력한 값이에요.' : travel?.minutes === null ? '추정할 수 없어요. 직접 입력해 주세요.' : '직선거리 추정이에요. 바꾸면 직접 입력으로 저장해요.'}
+                onCommit={(value) => actions.setTravel(item.id, value)}
+              />
+            </PresenceCell>
             {item.travelSource === 'user' ? (
               <Button size="sm" variant="quiet" onClick={() => actions.setTravel(item.id, null)}>
                 추정으로 되돌리기

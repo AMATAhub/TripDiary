@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { useNow, useStore } from '@/data/hooks';
+import { fieldPath, useNow, useStore } from '@/data/hooks';
 import { eachDate, formatMonthDay, zonedNow } from '@/domain/date';
 import { CURRENCIES, ME, defaultCurrency, travelers } from '@/domain/expenses';
 import { EXPENSE_CATEGORIES, expenseSchema, newId, type Expense, type ExpenseCategory, type Trip } from '@/domain/types';
+import { PresenceCell, usePresenceHold } from '@/features/collab-presence';
 import { getNow } from '@/platform/clock';
 import { Button, Chip, Dialog, SelectField, TextField, useToast } from '@/ui';
 import { CategoryIcon } from './categoryIcon';
@@ -32,6 +33,9 @@ export function ExpenseDialog({ trip, expense, onClose, initialCategory }: { tri
   const snapshot = JSON.stringify([amount, currency, category, title, date, time, payer, split, memo]);
   const [first] = useState(snapshot);
   const unsaved = snapshot !== first;
+  // 같이 쓰는 여행: 이 경비를 고치는 동안 다른 멤버에게 "편집 중"으로 보여요. 새 경비는 아직 없는 항목이라 보내지 않아요.
+  const presencePath = (field?: string) => (expense ? fieldPath('expenses', expense.id, field) : null);
+  usePresenceHold(presencePath());
 
   const toggleSplit = (name: string) => setSplit((current) => (current.includes(name) ? current.filter((item) => item !== name) : [...current, name]));
 
@@ -103,7 +107,9 @@ export function ExpenseDialog({ trip, expense, onClose, initialCategory }: { tri
     >
       <div className={styles.form}>
         <div className={styles.amountRow}>
-          <TextField label="금액" value={amount} onChange={(value) => setAmount(value.replace(/[^\d.,]/g, ''))} inputMode="decimal" placeholder="0" autoFocus onEnter={save} className={styles.amountField} />
+          <PresenceCell path={presencePath('amount')}>
+            <TextField label="금액" value={amount} onChange={(value) => setAmount(value.replace(/[^\d.,]/g, ''))} inputMode="decimal" placeholder="0" autoFocus onEnter={save} className={styles.amountField} />
+          </PresenceCell>
           <SelectField label="통화" value={currency} onChange={setCurrency} options={[...new Set([currency, ...CURRENCIES])].map((code) => ({ value: code, label: code }))} className={styles.currencyField} />
         </div>
 
@@ -119,7 +125,9 @@ export function ExpenseDialog({ trip, expense, onClose, initialCategory }: { tri
           </div>
         </fieldset>
 
-        <TextField label="무엇에 썼나요 (선택)" value={title} onChange={setTitle} maxLength={60} placeholder={`예: ${category === '교통' ? '공항 택시' : category === '식사' ? '점심 해산물' : category === '숙박' ? '리조트 2박' : '메모'}`} onEnter={save} />
+        <PresenceCell path={presencePath('title')}>
+          <TextField label="무엇에 썼나요 (선택)" value={title} onChange={setTitle} maxLength={60} placeholder={`예: ${category === '교통' ? '공항 택시' : category === '식사' ? '점심 해산물' : category === '숙박' ? '리조트 2박' : '메모'}`} onEnter={save} />
+        </PresenceCell>
 
         <div className={styles.twoCols}>
           <SelectField label="날짜" value={date} onChange={setDate} options={[...new Set([date, ...dates])].sort().map((value) => ({ value, label: `${formatMonthDay(value)}${dates.includes(value) ? '' : ' (여행 밖)'}` }))} />
@@ -153,7 +161,9 @@ export function ExpenseDialog({ trip, expense, onClose, initialCategory }: { tri
           <p className={styles.muted}>여행 설정에서 동행을 넣으면 누가 냈는지 적고 정산할 수 있어요.</p>
         )}
 
-        <TextField label="메모 (선택)" value={memo} onChange={setMemo} maxLength={300} />
+        <PresenceCell path={presencePath('memo')}>
+          <TextField label="메모 (선택)" value={memo} onChange={setMemo} maxLength={300} />
+        </PresenceCell>
         {error ? (
           <p className={styles.error} role="alert">
             {error}

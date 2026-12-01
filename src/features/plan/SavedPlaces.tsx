@@ -1,11 +1,13 @@
 import { type MutableRefObject, useLayoutEffect, useRef, useState } from 'react';
 import { CalendarPlus, ChevronDown, CornerUpRight, Repeat2, EyeOff, Lock, MapPin, Trash2, TriangleAlert } from 'lucide-react';
 import { type LocalDate, eachDate, formatMonthDay, parseDate, weekdayKo, formatDayNumber } from '@/domain/date';
+import { fieldPath } from '@/data/hooks';
 import { isFramePlace, stayRoleOf } from '@/domain/dayPlan';
 import { FAR_PLACE_CHIP, placesFarFromDestinations } from '@/domain/destinationFit';
 import { type UnplacedPlace, priorityLabel } from '@/domain/schedule';
 import { sortSchedule } from '@/domain/trip';
 import type { Place, Trip } from '@/domain/types';
+import { PresenceCell, PresenceScope, usePresenceRow } from '@/features/collab-presence';
 import { Button, Chip, EmptyState, IconButton, SelectField, TimePicker, cx } from '@/ui';
 import { CopyButton } from './CopyButton';
 import { DateField, MemoField, NumberDraftField, TextDraftField, TimeField } from './fields';
@@ -25,7 +27,16 @@ interface Props {
 }
 
 /** 내가 담은 장소: 체류·우선순위·예약·영업시간(확인)·메모·지우기·일정에 넣기 */
-export function SavedPlaces({ trip, actions, selectedId, onSelect, defaultDate, unplaced, scrollMemo }: Props) {
+export function SavedPlaces(props: Props) {
+  return (
+    <PresenceScope tripId={props.trip.id}>
+      <SavedPlacesBody {...props} />
+    </PresenceScope>
+  );
+}
+
+/** 같이 쓰는 여행이면 장소 줄·칸에 다른 멤버의 편집 중 표시가 붙어요 (위 PresenceScope 안) */
+function SavedPlacesBody({ trip, actions, selectedId, onSelect, defaultDate, unplaced, scrollMemo }: Props) {
   const listRef = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
     if (listRef.current && scrollMemo) listRef.current.scrollTop = scrollMemo.current;
@@ -74,9 +85,12 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
   };
   const editingItem = editing ? items.find((item) => item.id === editing.id) : undefined;
   const where = first ? `${slot(first)}${items.length > 1 ? ` 외 ${items.length - 1}` : ''}` : '';
+  // 접혀 있으면 이 장소 칸을 고치는 사람을 줄에, 펼쳐 있으면 그 칸에 표시해요
+  const presence = usePresenceRow<HTMLLIElement>(fieldPath('places', place.id));
+  const path = (field: string) => fieldPath('places', place.id, field);
 
   return (
-    <li id={`place-${place.id}`} className={cx(styles.savedCard, selected && styles.savedCardSelected)}>
+    <li ref={presence.ref} id={`place-${place.id}`} className={cx(styles.savedCard, selected && styles.savedCardSelected, presence.className)} style={presence.style} {...presence.props}>
       <div className={styles.savedHead}>
         <button type="button" className={styles.savedName} onClick={() => onSelect(place.id)} aria-pressed={selected} title="지도에서 보기">
           <span className={styles.priorityDot} data-priority={place.priority} aria-hidden="true" />
@@ -170,27 +184,39 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
       {open ? (
         <div id={detailsId} className={styles.savedDetails}>
           <div className={styles.fieldRow}>
-            <NumberDraftField label="머무는 시간" suffix="분" value={place.stayMinutes} min={10} max={720} step={10} onCommit={(value) => actions.updatePlace(place.id, { stayMinutes: value })} />
-            <SelectField
-              label="우선순위"
-              value={String(place.priority)}
-              onChange={(value) => actions.updatePlace(place.id, { priority: Number(value) as 1 | 2 | 3 })}
-              options={[1, 2, 3].map((value) => ({ value: String(value), label: priorityLabel(value as 1 | 2 | 3) }))}
-            />
+            <PresenceCell path={path('stayMinutes')}>
+              <NumberDraftField label="머무는 시간" suffix="분" value={place.stayMinutes} min={10} max={720} step={10} onCommit={(value) => actions.updatePlace(place.id, { stayMinutes: value })} />
+            </PresenceCell>
+            <PresenceCell path={path('priority')}>
+              <SelectField
+                label="우선순위"
+                value={String(place.priority)}
+                onChange={(value) => actions.updatePlace(place.id, { priority: Number(value) as 1 | 2 | 3 })}
+                options={[1, 2, 3].map((value) => ({ value: String(value), label: priorityLabel(value as 1 | 2 | 3) }))}
+              />
+            </PresenceCell>
           </div>
           <fieldset className={styles.fieldset}>
             <legend>예약</legend>
             <div className={styles.fieldRow}>
-              <DateField label="예약 날짜" value={place.reservedDate} min={trip.startDate} max={trip.endDate} onCommit={(value) => actions.updatePlace(place.id, { reservedDate: value })} />
-              <TimeField label="예약 시각" value={place.reservedTime} onCommit={(value) => actions.updatePlace(place.id, { reservedTime: value })} />
+              <PresenceCell path={path('reservedDate')}>
+                <DateField label="예약 날짜" value={place.reservedDate} min={trip.startDate} max={trip.endDate} onCommit={(value) => actions.updatePlace(place.id, { reservedDate: value })} />
+              </PresenceCell>
+              <PresenceCell path={path('reservedTime')}>
+                <TimeField label="예약 시각" value={place.reservedTime} onCommit={(value) => actions.updatePlace(place.id, { reservedTime: value })} />
+              </PresenceCell>
             </div>
             <p className={styles.fineNote}>예약 시각은 추천이 옮기지 않아요.</p>
           </fieldset>
           <fieldset className={styles.fieldset}>
             <legend>영업시간 (여행지 현지 시각)</legend>
             <div className={styles.fieldRow}>
-              <TimeField label="여는 시각" value={place.openTime} onCommit={(value) => actions.updatePlace(place.id, { openTime: value, hoursVerified: false })} />
-              <TimeField label="닫는 시각" value={place.closeTime} onCommit={(value) => actions.updatePlace(place.id, { closeTime: value, hoursVerified: false })} />
+              <PresenceCell path={path('openTime')}>
+                <TimeField label="여는 시각" value={place.openTime} onCommit={(value) => actions.updatePlace(place.id, { openTime: value, hoursVerified: false })} />
+              </PresenceCell>
+              <PresenceCell path={path('closeTime')}>
+                <TimeField label="닫는 시각" value={place.closeTime} onCommit={(value) => actions.updatePlace(place.id, { closeTime: value, hoursVerified: false })} />
+              </PresenceCell>
             </div>
             <div className={styles.verifyRow}>
               <Chip variant={place.hoursVerified ? 'pink' : 'light'} onClick={() => actions.updatePlace(place.id, { hoursVerified: !place.hoursVerified })} pressed={place.hoursVerified} disabled={!hasHours}>
@@ -215,15 +241,19 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
             </div>
           </fieldset>
           <div className={styles.copyRow}>
-            <div className={styles.geoName}>
+            <PresenceCell path={path('address')} className={styles.geoName}>
               <TextDraftField label={place.category === '숙소' ? '숙소 주소' : '주소'} value={place.address} maxLength={200} onCommit={(value) => actions.updatePlace(place.id, { address: value })} />
-            </div>
+            </PresenceCell>
             {place.address ? <CopyButton text={place.address} what={place.category === '숙소' ? '숙소 주소' : '주소'} className={styles.copyInline} /> : null}
           </div>
-          <MemoField label="메모" value={place.note} onCommit={(value) => actions.updatePlace(place.id, { note: value })} />
+          <PresenceCell path={path('note')}>
+            <MemoField label="메모" value={place.note} onCommit={(value) => actions.updatePlace(place.id, { note: value })} />
+          </PresenceCell>
           <PlaceTranslations trip={trip} place={place} actions={actions} />
         </div>
       ) : null}
+      {presence.overlay}
+      {presence.description}
     </li>
   );
 }

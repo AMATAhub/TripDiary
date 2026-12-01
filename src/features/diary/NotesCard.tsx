@@ -1,9 +1,10 @@
 import { type RefObject, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Check, NotebookPen } from 'lucide-react';
-import { useAppState, useStore } from '@/data/hooks';
+import { fieldPath, useAppState, useStore } from '@/data/hooks';
 import { useSaveOnLeave } from '@/data/useSaveOnLeave';
 import { type LocalDate, formatMonthDay } from '@/domain/date';
 import { LIMITS, type Trip } from '@/domain/types';
+import { PresenceCell } from '@/features/collab-presence';
 import { getNow } from '@/platform/clock';
 import { CardHead, Icon } from '@/ui';
 import { upsertNote } from './model';
@@ -139,32 +140,35 @@ export function NotesCard({ trip, date, textareaRef, notStarted }: { trip: Trip;
       <label htmlFor={`${id}-text`} className="sr-only">
         {formatMonthDay(date)}의 감상
       </label>
-      <textarea
-        id={`${id}-text`}
-        ref={textareaRef}
-        className={styles.notesText}
-        value={draft}
-        maxLength={LIMITS.note}
-        placeholder={notStarted ? '기대되는 점을 먼저 적어 둬도 좋아요…' : '잊고 싶지 않은 장면을 적어 보세요…'}
-        onChange={(event) => onChange(event.target.value)}
-        onCompositionStart={() => {
-          composing.current = true;
-        }}
-        onCompositionEnd={() => {
-          composing.current = false;
-          if (pending.current !== null) {
-            flush();
-            setStatus('saved');
-          }
-        }}
-        onBlur={() => {
-          if (pending.current !== null) {
-            flush();
-            setStatus('saved');
-          }
-        }}
-        aria-describedby={`${id}-status`}
-      />
+      {/* 같이 쓰는 여행: 다른 멤버가 이날 감상을 쓰는 중이면 칸에 표시해요 (DayStory의 PresenceScope 안) */}
+      <PresenceCell path={fieldPath('notes', date, 'text')}>
+        <textarea
+          id={`${id}-text`}
+          ref={textareaRef}
+          className={styles.notesText}
+          value={draft}
+          maxLength={LIMITS.note}
+          placeholder={notStarted ? '기대되는 점을 먼저 적어 둬도 좋아요…' : '잊고 싶지 않은 장면을 적어 보세요…'}
+          onChange={(event) => onChange(event.target.value)}
+          onCompositionStart={() => {
+            composing.current = true;
+          }}
+          onCompositionEnd={() => {
+            composing.current = false;
+            if (pending.current !== null) {
+              flush();
+              setStatus('saved');
+            }
+          }}
+          onBlur={() => {
+            if (pending.current !== null) {
+              flush();
+              setStatus('saved');
+            }
+          }}
+          aria-describedby={`${id}-status`}
+        />
+      </PresenceCell>
       <p className={styles.notesStatus} id={`${id}-status`} aria-live="polite">
         {status === 'saved' && save !== 'error' && failedWrites === 0 ? <Icon icon={Check} size={13} /> : null}
         {statusText}

@@ -53,7 +53,7 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
-| 같이 편집(멤버·이메일 초대·편집 링크·실시간 반영·편집 중 칸 표시) | `feat/collab-1` | `supabase/migrations/0005_*`(trip_members·trip_invites·RLS·RPC `push_trip_v2` 등, `push_trip` v1에 멤버 여행 거절 검사), `src/domain/types.ts`(선택 칸 `updatedBy`, 삭제 표식 expenses·packing, 역할), `src/domain/merge.ts`·`tombstones.ts`, `src/data/supabase/{sync,remoteTrips}.ts` + 새 `membersApi.ts`·`collab.ts`·`collabState.ts`·`collabErrors.ts`·`realtime.ts`, `src/data/store.ts`(`setActor` — 고친 항목에 `updatedBy`, 경비·준비물 `updatedAt`), `src/data/hooks.tsx`, `src/app/routes.tsx`(`/join/:token`). 후속(데이터 층, 추가만): `CloudStatus.clashes`·`heldBack`, `SyncConflict.remoteBy`, 기기 메타 `cloud:held:<uid>`·`collab:shared:<uid>`, 닉네임은 `profiles.display_name`(기존 RLS) | 진행 중 (2026-11-30, 웹/앱 플랫폼 구현 세션) |
+| 같이 편집(멤버·이메일 초대·편집 링크·실시간 반영·편집 중 칸 표시) | `feat/collab-1` | `supabase/migrations/0005_*`(trip_members·trip_invites·RLS·RPC `push_trip_v2` 등, `push_trip` v1에 멤버 여행 거절 검사), `src/domain/types.ts`(선택 칸 `updatedBy`, 삭제 표식 expenses·packing, 역할), `src/domain/merge.ts`·`tombstones.ts`, `src/data/supabase/{sync,remoteTrips}.ts` + 새 `membersApi.ts`·`collab.ts`·`collabState.ts`·`collabErrors.ts`·`realtime.ts`, `src/data/store.ts`(`setActor` — 고친 항목에 `updatedBy`, 경비·준비물 `updatedAt`), `src/data/hooks.tsx`, `src/app/routes.tsx`(`/join/:token`), `src/ui/tokens.css`(같이 편집 멤버 색 `--presence-1~6`·`--presence-ink`, 라이트·다크 추가만). 후속(데이터 층, 추가만): `CloudStatus.clashes`·`heldBack`, `SyncConflict.remoteBy`, 기기 메타 `cloud:held:<uid>`·`collab:shared:<uid>`, 닉네임은 `profiles.display_name`(기존 RLS) | 진행 중 (2026-11-30, 웹/앱 플랫폼 구현 세션) |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Backpack, ClipboardPaste, Copy, Download, ListChecks, Plus, Save, Trash2, X } from 'lucide-react';
-import { usePreferences, useStore } from '@/data/hooks';
+import { fieldPath, usePreferences, useStore } from '@/data/hooks';
 import { STARTER_LISTS, addPackingItems, decodePackingText, encodePackingCode, packingProgress, removePackingItem, saveTemplate, togglePackingItem, type SharedPackingList } from '@/domain/packing';
 import { LIMITS, type PackingItem, type Trip } from '@/domain/types';
+import { PresenceScope, usePresenceRow } from '@/features/collab-presence';
 import { copyText } from '@/features/shared/clipboard';
 import { getNow } from '@/platform/clock';
 import { Button, Card, CardHead, Chip, Dialog, EmptyState, IconButton, Note, TextAreaField, TextField, cx, useToast } from '@/ui';
@@ -13,7 +14,16 @@ import styles from './packing.module.css';
  * - "목록 저장": 이름을 붙여 이 기기에 저장(최대 5개)하거나 공유 코드를 복사해요.
  * - "불러오기": 저장한 목록·기본 목록·받은 공유 코드(또는 한 줄에 하나씩 쓴 글)를 이 여행에 더해요.
  */
-export function PackingChecklist({ trip, compact }: { trip: Trip; compact?: boolean }) {
+export function PackingChecklist(props: { trip: Trip; compact?: boolean }) {
+  return (
+    <PresenceScope tripId={props.trip.id}>
+      <PackingChecklistBody {...props} />
+    </PresenceScope>
+  );
+}
+
+/** 같이 쓰는 여행이면 준비물 줄에 다른 멤버의 편집 중 표시가 붙어요 (위 PresenceScope 안) */
+function PackingChecklistBody({ trip, compact }: { trip: Trip; compact?: boolean }) {
   const store = useStore();
   const toast = useToast();
   const preferences = usePreferences();
@@ -75,13 +85,7 @@ export function PackingChecklist({ trip, compact }: { trip: Trip; compact?: bool
       ) : (
         <ul className={styles.list} aria-label="준비물">
           {items.map((item) => (
-            <li key={item.id} className={cx(styles.item, item.done && styles.itemDone)}>
-              <label className={styles.check}>
-                <input type="checkbox" checked={item.done} onChange={() => write((current) => togglePackingItem(current, item.id))} />
-                <span>{item.text}</span>
-              </label>
-              <IconButton icon={X} size="sm" variant="bare" label={`${item.text} 지우기`} onClick={() => write((current) => removePackingItem(current, item.id))} />
-            </li>
+            <PackingRow key={item.id} item={item} onToggle={() => write((current) => togglePackingItem(current, item.id))} onRemove={() => write((current) => removePackingItem(current, item.id))} />
           ))}
         </ul>
       )}
@@ -104,6 +108,24 @@ export function PackingChecklist({ trip, compact }: { trip: Trip; compact?: bool
       <SaveDialog open={dialog === 'save'} onClose={() => setDialog(null)} trip={trip} items={items} templates={templates} />
       <LoadDialog open={dialog === 'load'} onClose={() => setDialog(null)} onAdd={addList} templates={templates} />
     </Card>
+  );
+}
+
+/** 준비물 한 줄. 같이 쓰는 여행이면 이 줄(체크 칸)에 들어간 동안 편집 중으로 보내고, 다른 멤버가 있으면 줄에 표시해요. */
+function PackingRow({ item, onToggle, onRemove }: { item: PackingItem; onToggle: () => void; onRemove: () => void }) {
+  const presence = usePresenceRow<HTMLLIElement>(fieldPath('packing', item.id), { report: true });
+  // 설명("…님이 편집 중이에요")은 포커스가 가는 체크 칸에 붙여요
+  const { 'aria-describedby': describedBy, ...rowProps } = presence.props;
+  return (
+    <li ref={presence.ref} className={cx(styles.item, item.done && styles.itemDone, presence.className)} style={presence.style} {...rowProps}>
+      <label className={styles.check}>
+        <input type="checkbox" checked={item.done} onChange={onToggle} aria-describedby={describedBy} />
+        <span>{item.text}</span>
+      </label>
+      <IconButton icon={X} size="sm" variant="bare" label={`${item.text} 지우기`} onClick={onRemove} />
+      {presence.overlay}
+      {presence.description}
+    </li>
   );
 }
 

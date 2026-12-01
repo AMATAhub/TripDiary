@@ -4,6 +4,7 @@ import { type LocalDate, eachDate, formatRangeShort, parseDate, weekdayKo } from
 import { type Conflict, sortItems } from '@/domain/schedule';
 import { tripDayNumber } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
+import { PresenceScope } from '@/features/collab-presence';
 import { Button, Chip, LinkButton } from '@/ui';
 import { DayTimeline } from './DayTimeline';
 import { TripFrame } from './TripFrame';
@@ -66,7 +67,8 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
         </p>
       ) : null}
       {
-        <>
+        // 같이 쓰는 여행이면 일정 줄·칸에 다른 멤버의 편집 중 표시를 붙여요
+        <PresenceScope tripId={trip.id}>
           {allDates.length > 1 && trip.schedule.length > 0 ? (
             <div className={styles.dayBulk} role="group" aria-label="날짜별 일정 접기">
               <Button size="sm" variant="quiet" icon={ChevronsDownUp} onClick={() => collapse.setAll(allDates, true)}>
@@ -118,7 +120,7 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
               </LinkButton>
             </div>
           ) : null}
-        </>
+        </PresenceScope>
       }
     </div>
   );

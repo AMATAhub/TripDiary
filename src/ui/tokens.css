@@ -136,6 +136,14 @@
   --brand-google-ink: #1f1f1f;
   --brand-apple-bg: #000000;
   --brand-apple-ink: #ffffff;
+  /* 같이 편집: 멤버 색(편집 중 테두리·이름표·사람 점). 사람 구분에만 써요 (docs/design/collab.md 7-7) */
+  --presence-1: #1f5fbf;
+  --presence-2: #0f766e;
+  --presence-3: #6b46c1;
+  --presence-4: #c2410c;
+  --presence-5: #3949ab;
+  --presence-6: #4b5563;
+  --presence-ink: #ffffff;
 }
 
 /* 디스플레이 서체 선택(설정 > 화면·데이터). gamja가 기본이라 위 :root 값을 그대로 써요. */
@@ -221,6 +229,14 @@
   --brand-google-ink: #e3e3e3;
   --brand-apple-bg: #ffffff;
   --brand-apple-ink: #000000;
+  /* 같이 편집 멤버 색(다크) */
+  --presence-1: #7cc7ff;
+  --presence-2: #4fd1c5;
+  --presence-3: #b9a3f5;
+  --presence-4: #ffa36b;
+  --presence-5: #a5b4fc;
+  --presence-6: #c0cad3;
+  --presence-ink: #14262f;
 }
 
 @media (max-width: 1199px) {

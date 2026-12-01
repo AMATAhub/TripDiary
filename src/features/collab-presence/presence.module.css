@@ -1,0 +1,125 @@
+/* 같이 편집 — 편집 중 표시 (docs/design/collab.md 7-1·7-3·7-4·7-5). 색은 --presence-color(멤버 색 토큰)로만 그려요. */
+
+/* 칸 감싸개: 배치에 끼어들지 않아요 (grid·flex 안에서도 칸 하나처럼) */
+.cell {
+  position: relative;
+  min-width: 0;
+}
+
+/* 칸 모드: 입력 칸 바깥 4px에 2px 테두리 (내 포커스 고리는 안쪽 4px까지라 겹치지 않아요) */
+.cell[data-presence-active] :is(input:not([type='checkbox'], [type='radio'], [type='hidden']), textarea, select) {
+  outline: 2px solid var(--presence-color);
+  outline-offset: 4px;
+  animation: presence-outline-in var(--dur-page) var(--ease);
+}
+.cell[data-presence-leaving] :is(input:not([type='checkbox'], [type='radio'], [type='hidden']), textarea, select) {
+  animation: presence-outline-out var(--dur-page) var(--ease) forwards;
+}
+
+/* 줄 모드: 줄 안쪽에 그려서 스크롤 목록에 잘리지 않아요 */
+.row {
+  position: relative;
+}
+.row[data-presence-active] {
+  box-shadow: inset 0 0 0 2px var(--presence-color);
+  animation: presence-row-in var(--dur-page) var(--ease);
+}
+.row[data-presence-leaving] {
+  animation: presence-row-out var(--dur-page) var(--ease) forwards;
+}
+/* 줄 자체가 버튼일 때 내 포커스 고리와 같이 보여요 */
+.row[data-presence-active]:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--presence-color), var(--focus-ring);
+}
+
+/* 이름표: 테두리 오른쪽 위, 세로 가운데가 윗선에 걸쳐요 */
+.tag {
+  position: absolute;
+  right: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  max-width: 120px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--presence-color);
+  color: var(--presence-ink);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  animation: presence-fade-in var(--dur-page) var(--ease);
+}
+.leaving {
+  animation: presence-fade-out var(--dur-page) var(--ease) forwards;
+}
+
+/* 같은 칸을 나도 고칠 때 칸 아래 한 줄 (7-3) */
+.same {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--presence-color);
+}
+
+@keyframes presence-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes presence-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes presence-outline-in {
+  from {
+    outline-color: transparent;
+  }
+}
+@keyframes presence-outline-out {
+  to {
+    outline-color: transparent;
+  }
+}
+@keyframes presence-row-in {
+  from {
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+}
+@keyframes presence-row-out {
+  to {
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+}
+
+@media (max-width: 767px) {
+  .tag {
+    max-width: 96px;
+  }
+}
+
+/* 움직임 줄이기: 애니메이션 없이 바로 나타나고 사라져요 (사라질 때 기다리지도 않아요 — Presence.tsx) */
+@media (prefers-reduced-motion: reduce) {
+  .tag,
+  .leaving,
+  .row[data-presence-active],
+  .row[data-presence-leaving],
+  .cell[data-presence-active] :is(input, textarea, select),
+  .cell[data-presence-leaving] :is(input, textarea, select) {
+    animation: none;
+  }
+}

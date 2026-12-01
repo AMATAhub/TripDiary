@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { BarChart3, Coins, HandCoins, Plus, Receipt, Wallet } from 'lucide-react';
+import { fieldPath } from '@/data/hooks';
 import { formatMonthDay } from '@/domain/date';
 import { expenseDays, expensePace, formatMoney, formatWon, missingRates, toKrw, travelers } from '@/domain/expenses';
 import type { Expense, ExpenseCategory, Trip } from '@/domain/types';
 import { CategoryBars } from '@/features/expenses/CategoryBars';
+import { PresenceScope, usePresenceRow } from '@/features/collab-presence';
 import { CategoryIcon } from '@/features/expenses/categoryIcon';
 import { ExpenseDialog } from '@/features/expenses/ExpenseDialog';
 import { RatesDialog } from '@/features/expenses/RatesDialog';
@@ -22,12 +24,13 @@ const QUICK: Record<'plan' | 'live', ExpenseCategory[]> = {
   live: ['식사', '카페·간식', '교통', '관광', '쇼핑'],
 };
 
-/** 경비 한 줄 (누르면 고치기). 화면 글자가 이름에 그대로 들어가도록 "고치기"는 숨겨 붙여요. */
+/** 경비 한 줄 (누르면 고치기). 화면 글자가 이름에 그대로 들어가도록 "고치기"는 숨겨 붙여요. 같이 쓰는 여행이면 편집 중 표시를 붙여요. */
 function ExpenseRow({ item, trip, lead, onEdit }: { item: Expense; trip: Trip; lead: string; onEdit: () => void }) {
   const krw = toKrw(item.amount, item.currency, trip.expenseRates);
+  const presence = usePresenceRow<HTMLButtonElement>(fieldPath('expenses', item.id));
   return (
     <li>
-      <button type="button" className={styles.moneyItem} onClick={onEdit}>
+      <button ref={presence.ref} type="button" className={cx(styles.moneyItem, presence.className)} style={presence.style} {...presence.props} onClick={onEdit}>
         <span className={styles.moneyItemTime}>{lead}</span>
         <CategoryIcon category={item.category} />
         <span className={styles.moneyItemTitle}>{item.title || item.category}</span>
@@ -36,7 +39,9 @@ function ExpenseRow({ item, trip, lead, onEdit }: { item: Expense; trip: Trip; l
           {item.currency !== 'KRW' && krw !== null ? <span>≈ {formatWon(krw)}</span> : null}
         </span>
         <span className="sr-only"> 고치기</span>
+        {presence.overlay}
       </button>
+      {presence.description}
     </li>
   );
 }
@@ -48,7 +53,16 @@ function ExpenseRow({ item, trip, lead, onEdit }: { item: Expense; trip: Trip; l
  * - recap(다녀온 후): 경비 결산 — 합계·하루 평균·1인 평균과 분류별 비율 막대(경비 사용표)를 카드 안에 바로 보여요.
  * 날짜별 전체 목록은 여행 계획의 경비 탭으로 이어져요.
  */
-export function TripExpensesCard({ trip, today, mode }: { trip: Trip; today: string; mode: Mode }) {
+export function TripExpensesCard(props: { trip: Trip; today: string; mode: Mode }) {
+  return (
+    <PresenceScope tripId={props.trip.id}>
+      <TripExpensesCardBody {...props} />
+    </PresenceScope>
+  );
+}
+
+/** 같이 쓰는 여행이면 경비 줄·대화상자 칸에 다른 멤버의 편집 중 표시가 붙어요 (위 PresenceScope 안) */
+function TripExpensesCardBody({ trip, today, mode }: { trip: Trip; today: string; mode: Mode }) {
   const [open, setOpen] = useState<Open>(null);
   const pace = useMemo(() => expensePace(trip, today), [trip, today]);
   const todayItems = useMemo(() => expenseDays(trip).find((day) => day.date === today)?.items ?? [], [trip, today]);

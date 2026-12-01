@@ -2,6 +2,7 @@ import { type RefObject, useId, useMemo } from 'react';
 import { Camera, Clock3, Images, ImagePlus, PenLine, Plus } from 'lucide-react';
 import { type LocalDate, diffDays } from '@/domain/date';
 import type { PhotoMeta, Trip, Visit } from '@/domain/types';
+import { PresenceScope } from '@/features/collab-presence';
 import { Button, EmptyState, Icon, cx } from '@/ui';
 import { DayTimeline, PendingActions, StatusChip, VisitEntry } from './DayTimeline';
 import { type TimelineRow, buildDayTimeline, photoLinkLabel, photoTime, timelineRowStatus } from './model';
@@ -141,7 +142,16 @@ function StoryTimeline({ rows, date, future, onOpenPhotos, onWriteVisit, onMarkV
  * 하루 보기 = "그날의 이야기": 감상 → 그날의 사진 → 시간순 기록.
  * 계획과 비교는 한 번 누르면 예전 두 칸 비교로 바뀌어요.
  */
-export function DayStory({ trip, date, today, photos, compare, notStarted, notesRef, onOpenPhotos, onWriteVisit, onMarkVisited, onDeleteVisit, onImport, onWriteNote, onShowAlbum }: Props) {
+export function DayStory(props: Props) {
+  return (
+    <PresenceScope tripId={props.trip.id}>
+      <DayStoryBody {...props} />
+    </PresenceScope>
+  );
+}
+
+/** 같이 쓰는 여행이면 감상·방문 기록에 다른 멤버의 편집 중 표시가 붙어요 (위 PresenceScope 안) */
+function DayStoryBody({ trip, date, today, photos, compare, notStarted, notesRef, onOpenPhotos, onWriteVisit, onMarkVisited, onDeleteVisit, onImport, onWriteNote, onShowAlbum }: Props) {
   const timeline = useMemo(() => buildDayTimeline(trip, date, photos), [trip, date, photos]);
   const dayPhotos = useMemo(
     () =>

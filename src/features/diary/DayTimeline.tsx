@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { Camera, Check, CheckCheck, ImagePlus, Pencil, PenLine, Plus, Trash2 } from 'lucide-react';
 import { type LocalDate, diffDays, formatDuration, timeToMinutes } from '@/domain/date';
+import { fieldPath } from '@/data/hooks';
 import type { PhotoMeta, Trip, Visit } from '@/domain/types';
+import { usePresenceRow } from '@/features/collab-presence';
 import { Button, Chip, EmptyState, Icon, IconButton, cx } from '@/ui';
 import { ROW_STATUS_LABEL, type RowStatus, type TimelineRow, buildDayTimeline, photoTime, timelineRowStatus } from './model';
 import { PhotoThumb } from './PhotoThumb';
@@ -63,10 +65,11 @@ export function StatusChip({ status }: { status: RowStatus }) {
   );
 }
 
-/** 방문 기록 한 건 (고치기·지우기) — 비교 보기와 이야기 보기가 같이 써요 */
+/** 방문 기록 한 건 (고치기·지우기) — 비교 보기와 이야기 보기가 같이 써요. 같이 쓰는 여행이면 다른 멤버가 고치는 중일 때 줄에 표시해요. */
 export function VisitEntry({ visit, onWriteVisit, onDeleteVisit }: { visit: Visit; onWriteVisit: (draft: VisitDraft) => void; onDeleteVisit: (visit: Visit) => void }) {
+  const presence = usePresenceRow<HTMLDivElement>(fieldPath('visits', visit.id));
   return (
-    <div className={styles.visit}>
+    <div ref={presence.ref} className={cx(styles.visit, presence.className)} style={presence.style} {...presence.props}>
       <p className={styles.tlMeta}>
         <Icon icon={Check} size={13} />
         <span>다녀옴{visit.time ? ` ${visit.time}` : ''}</span>
@@ -83,6 +86,8 @@ export function VisitEntry({ visit, onWriteVisit, onDeleteVisit }: { visit: Visi
         />
         <IconButton icon={Trash2} size="sm" variant="bare" label={`${visit.title} 기록 지우기`} onClick={() => onDeleteVisit(visit)} />
       </div>
+      {presence.overlay}
+      {presence.description}
     </div>
   );
 }
