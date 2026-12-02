@@ -159,6 +159,10 @@
 }
 
 /* 최근 변경 줄 */
+.ownerName {
+  font-size: 12px;
+  color: var(--muted);
+}
 .lastChange {
   margin: 0;
   display: flex;

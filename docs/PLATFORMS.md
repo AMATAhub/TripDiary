@@ -53,6 +53,7 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
+| 같이 편집 남은 조각("○○님의 여행", 편집자 공개 막기) | feat/collab-2 | `src/data/hooks.tsx`에 `useTripOwnerName` 추가만(서버 호출·스키마 변경 없음). 리뷰 반영: `src/data/supabase/collab.ts`에 `refreshMembersQueued`·`MEMBERS_FETCH_LIMIT`(멤버 목록 동시 2개 대기열) 추가만, `membersApi.ts`가 `MEMBER_NAME_FALLBACK` 내보냄(값 그대로) | 진행 중 |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 

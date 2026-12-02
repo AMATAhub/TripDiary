@@ -8,7 +8,7 @@ import { Card, Chip, Cover, IconButton, IconLink, LinkButton, cx } from '@/ui';
 import { canShare, editHref, shareHref } from './actions';
 import styles from './trips.module.css';
 import { OriginLink } from '@/features/shared/OriginLink';
-import { SharedTripChip } from '@/features/collab/chips';
+import { SharedTripChip, TripOwnerLine } from '@/features/collab/chips';
 import { LeaveTripButton } from '@/features/collab/LeaveTripDialog';
 import { SharedDeleteDialog } from '@/features/collab/SharedDeleteDialog';
 
@@ -76,6 +76,7 @@ export const TripCard = memo(function TripCard({ trip, status, onArchive, onRemo
           <span aria-hidden="true"> · </span>
           <span>{formatNights(trip.startDate, trip.endDate)}</span>
           {upcoming && dday ? <span className={styles.ddayChip}>{dday}</span> : null}
+          {access.role !== 'owner' ? <TripOwnerLine tripId={trip.id} inline /> : null}
         </p>
         {progress ? (
           <p className={styles.progress}>

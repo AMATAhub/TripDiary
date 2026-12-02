@@ -17,7 +17,7 @@ import {
   setEditingField,
   subscribeCollab,
 } from './supabase/collabState';
-import type { CollabResult } from './supabase/membersApi';
+import { type CollabResult, MEMBER_NAME_FALLBACK } from './supabase/membersApi';
 
 export { PROFILE_PHOTO_TRIP_ID } from '@/domain/types';
 
@@ -297,6 +297,31 @@ export function useTripMembers(tripId: string | null | undefined): { status: Loa
 }
 
 const EMPTY_MEMBERS: CollabMember[] = [];
+
+/**
+ * 내가 소유자가 아닌(멤버로 참여한) 여행의 소유자 닉네임 ("○○님의 여행", docs/design/collab.md 2-3).
+ * 내 여행이거나, 멤버 목록을 아직 받지 못했거나, 닉네임이 비어 있으면(목록에는 '멤버'로 와요) null.
+ * 여행을 열지 않아서 실시간 채널·접속 표시가 생기지 않아요. 목록이 없으면 참여한 여행만 한 번 받아요
+ * (같이 쓰지 않는 내 여행에는 멤버를 묻지 않아요).
+ */
+export function useTripOwnerName(tripId: string | null | undefined): string | null {
+  const id = tripId ?? '';
+  // 세션 준비 신호: 세션이 생기기 전에 effect가 돌았으면 생긴 뒤 다시 돌아요 (setCollabMe는 세션을 만든 뒤에 불러요)
+  const me = useCollabSlice((snapshot) => snapshot.me);
+  const joined = useCollabSlice((snapshot) => Boolean(id && snapshot.access[id]));
+  // 화면이 연 여행은 연결부(collab.ts reconcile)가 받아요 → 겹쳐 부르지 않게 열리지 않은 여행만 여기서 받아요
+  const loaded = useCollabSlice((snapshot) => Boolean(id && (snapshot.members[id] || snapshot.open[id])));
+  const name = useCollabSlice((snapshot) => {
+    if (!id || !snapshot.access[id]) return null;
+    const nickname = snapshot.members[id]?.list.find((member) => member.role === 'owner' && !member.isMe)?.nickname.trim() ?? '';
+    return nickname && nickname !== MEMBER_NAME_FALLBACK ? nickname : null;
+  });
+  useEffect(() => {
+    // 목록에 참여한 여행이 많아도 동시에 2개까지만 받아요 (collab.ts refreshMembersQueued)
+    if (me && joined && !loaded) void loadCollab().then((collab) => collab.refreshMembersQueued(id));
+  }, [id, joined, loaded, me]);
+  return joined ? name : null;
+}
 
 /** 내 이메일로 온 같이 편집 초대. 로그인했으면 처음 쓸 때 받아요. */
 export function useMyEmailInvites(): { status: LoadStatus; invites: EmailInvite[]; error: string | null; refresh: () => void } {

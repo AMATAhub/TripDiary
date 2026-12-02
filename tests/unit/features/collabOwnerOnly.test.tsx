@@ -92,7 +92,7 @@ describe('공유 일정 올리기', () => {
 
   it('주소로 편집자 여행을 골라 열어도 공유 미리보기로 가지 않아요', async () => {
     renderUi(<PublishDialog open initialTripId="joined" onClose={vi.fn()} />, { store: await storeWithTrips() });
-    expect(await screen.findByText('그 여행은 공유할 수 없어요. 다른 여행을 골라 주세요.')).toBeTruthy();
+    expect(await screen.findByText('그 여행은 소유자만 공개할 수 있어요. 내 여행을 골라 주세요.')).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: '이 내용을 공유할까요?' })).toBeNull();
   });
 });

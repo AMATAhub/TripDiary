@@ -93,7 +93,9 @@ const iso = (value: unknown): string | null => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 };
-const nickname = (value: unknown): string => str(value, 40).trim() || '멤버';
+/** 닉네임이 비어 있을 때 대신 넣는 글자 (hooks.tsx useTripOwnerName이 이 글자는 이름으로 쓰지 않아요) */
+export const MEMBER_NAME_FALLBACK = '멤버';
+const nickname = (value: unknown): string => str(value, 40).trim() || MEMBER_NAME_FALLBACK;
 
 function reasonOf(value: unknown): CollabFailure {
   return value === 'expired' || value === 'member_limit' || value === 'rate_limited' ? value : 'invalid';

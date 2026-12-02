@@ -23,6 +23,7 @@ type AnyAsync = (...args: never[]) => Promise<unknown>;
 
 export const fakeCollab = {
   refreshMembers: vi.fn<AnyAsync>(() => Promise.resolve()),
+  refreshMembersQueued: vi.fn<AnyAsync>(() => Promise.resolve()),
   refreshEmailInvites: vi.fn<AnyAsync>(() => Promise.resolve()),
   refreshNickname: vi.fn<AnyAsync>(() => Promise.resolve()),
   refreshOwnShared: vi.fn<AnyAsync>(() => Promise.resolve()),
