@@ -260,7 +260,7 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await expect(page).toHaveURL(/\/trips\/new/);
 
   // 나라·도시가 먼저예요(고르면 여행 이름이 저절로 채워져요)
-  const destination = page.getByRole('combobox');
+  const destination = page.getByRole('combobox', { name: /나라·도시/ });
   await tabTo(page, destination, { label: '나라·도시 입력' });
   await page.keyboard.type('교토');
   await expect(page.getByRole('listbox', { name: '도시 추천' })).toBeVisible();

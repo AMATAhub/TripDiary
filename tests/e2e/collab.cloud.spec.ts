@@ -51,6 +51,16 @@ async function openSide(browser: Browser, server: CloudServer, user: MockUser, o
     permissions: ['clipboard-read', 'clipboard-write'],
   });
   owned.push(context);
+  // fixtures.ts의 page처럼 첫 방문 튜토리얼을 이미 본 것으로 둬요(대화상자가 화면을 가리지 않게)
+  await context.addInitScript(() => {
+    try {
+      if (localStorage.getItem('e2e:tutorial-seeded')) return;
+      localStorage.setItem('e2e:tutorial-seeded', '1');
+      localStorage.setItem('ttotteona:tutorial-done', '1');
+    } catch {
+      /* 저장소를 막은 경우 튜토리얼도 뜨지 않아요 */
+    }
+  });
   const cloud = await mockCloud(context, { signedIn: options.signedIn ?? true, server, user, firstRun: options.firstRun, oauthReturn: options.oauthReturn });
   const page = await context.newPage();
   page.on('console', (message) => {
