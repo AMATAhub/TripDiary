@@ -219,7 +219,7 @@ VITE_SUPABASE_ANON_KEY=<anon(public) 키>
   join pg_class p on p.oid = i.inhparent join pg_namespace n on n.oid = p.relnamespace
   where n.nspname = 'realtime' and p.relname = 'messages' order by 1;
   ```
-- 테스트 프로젝트(`zqlhbbtispuskinnaosv`)에는 0001~0005가 적용돼 있고, 0005 SQL 테스트 145개가 실제 Supabase에서 통과했어요(2026-11-30). 2026-12-01 보안 수정(재참여 막기·이메일 비우기·`updated_by` 트리거·초대 총량·묘비 때 초대 끄기)은 테스트 프로젝트에 다시 적용하고 SQL 테스트를 다시 돌려야 해요.
+- 테스트 프로젝트(`zqlhbbtispuskinnaosv`)에는 0001~0005가 적용돼 있고, 0005 SQL 테스트 145개가 실제 Supabase에서 통과했어요(2026-11-30). 2026-12-01 보안 수정도 테스트 프로젝트에 다시 적용했고 SQL 확인 169개가 통과했어요(2026-12-02). 운영(`qseagikryciqrebujcfw`)에는 2026-12-02에 0005를 적용했고, Realtime 파티션은 공개 채널에 한 번 접속해 만들었어요.
 
 ### 8-6. 옛 `push_trip` 거절과 되돌리기
 
