@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { ImagePlus } from 'lucide-react';
+import { systemPhotoAskNote } from '@/platform/photos';
 import { Button, Dialog, Note } from '@/ui';
 import styles from '../diary.module.css';
 
@@ -20,6 +21,8 @@ export function PhotoConsentDialog({ open, onAccept, onDecline, dropped }: { ope
   // 새로 열릴 때만 답을 비워요 (닫히는 중의 close 이벤트는 이미 답한 것으로 봐요)
   if (open && !wasOpen.current) answered.current = false;
   wasOpen.current = open;
+  // iOS 앱은 이 안내 뒤에 시스템 사진 보관함 권한 창이 떠요. 왜 묻는지 먼저 알려요(놓은 사진은 권한 창이 없어요).
+  const systemAsk = dropped ? null : systemPhotoAskNote();
   return (
     <Dialog
       open={open}
@@ -43,6 +46,7 @@ export function PhotoConsentDialog({ open, onAccept, onDecline, dropped }: { ope
           <li>GPS 시각과 기기 이름은 사진의 정확한 촬영 시각을 맞추는 데만 써요.</li>
           <li>촬영 정보가 없으면 직접 고르게 해 드려요. 파일 수정일이나 지금 위치로 추측하지 않아요.</li>
           <li>앱에는 작게 줄인 사본만 저장하고, 기기의 원본은 건드리지 않아요.</li>
+          {systemAsk ? <li>{systemAsk}</li> : null}
         </ul>
         <Note>사진 없이도 방문 기록과 감상은 그대로 남길 수 있어요. 사진 파일을 이 화면에 끌어다 놓아도 돼요.</Note>
       </div>

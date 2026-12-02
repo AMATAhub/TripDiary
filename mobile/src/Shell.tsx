@@ -8,14 +8,15 @@
  * - 제3자 쿠키는 꺼요(Supabase는 fetch 헤더로 로그인해서 쿠키가 필요 없어요).
  * - WebView 저장소는 기본값 그대로(영구) 써요. incognito·캐시 지우기를 쓰지 않아요.
  *   (로그인 PKCE 확인 값도 이 저장소에 있어서, 시스템 인증 창에서 돌아오면 같은 WebView에서 세션을 만들어요.)
- * - WebView↔앱 연결 메시지 v1은 로그인만 있어요(useAuthBridge.ts, 규칙은 authBridge.ts). 앱 host 화면에만 알려요.
+ * - WebView↔앱 연결 메시지 v1: 로그인(useAuthBridge.ts, 규칙은 authBridge.ts)과 iOS 사진 고르기(usePhotoBridge.ts,
+ *   규칙은 photoBridge.ts). 앱 host 화면에만 알려요. 두 연결 모두 자기 메시지 이름만 읽고 나머지는 무시해요.
  */
 import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { WebViewNavigation } from 'react-native-webview';
+import type { WebViewMessageEvent, WebViewNavigation } from 'react-native-webview';
 import type {
   ShouldStartLoadRequest,
   WebViewErrorEvent,
@@ -34,6 +35,7 @@ import { StatusScreen } from './StatusScreen';
 import { Sheet } from './Sheet';
 import { usePalette } from './theme';
 import { useAuthBridge } from './useAuthBridge';
+import { usePhotoBridge } from './usePhotoBridge';
 import { resolveWebUrl } from './webUrl';
 
 /** EXPO_PUBLIC_WEB_URL은 빌드할 때 번들에 들어가요(내부 빌드 전용). 없거나 https가 아니면 운영 주소예요. */
@@ -229,11 +231,25 @@ export function Shell() {
     remount(url);
   };
 
+  const photoBridge = usePhotoBridge({
+    appHost: target.host,
+    inject: (script) => webRef.current?.injectJavaScript(script),
+  });
+
   const authBridge = useAuthBridge({
     appHost: target.host,
     inject: (script) => webRef.current?.injectJavaScript(script),
     openAuthPage,
+    extraCapabilities: photoBridge.capabilities,
   });
+
+  /** 연결 정보(window.TripDiaryApp)를 넣었을 때만 메시지를 받아요 */
+  const onBridgeMessage = authBridge.onMessage
+    ? (event: WebViewMessageEvent) => {
+        authBridge.onMessage?.(event);
+        photoBridge.onMessage(event);
+      }
+    : undefined;
 
   const onShouldStartLoadWithRequest = (request: ShouldStartLoadRequest) =>
     act(decideNavigation({ url: request.url, appHost: target.host, isTopFrame: request.isTopFrame }), request.url);
@@ -322,7 +338,7 @@ export function Shell() {
                   injectedJavaScriptBeforeContentLoaded={authBridge.injectedScript}
                   // Android는 문서 시작 전 코드가 첫 화면에서 늦을 수 있어서 다 열린 뒤 한 번 더 넣어요(이미 있으면 그대로)
                   injectedJavaScript={authBridge.injectedScript}
-                  onMessage={authBridge.onMessage}
+                  onMessage={onBridgeMessage}
                   onRenderProcessGone={onRendererGone}
                   onContentProcessDidTerminate={onRendererGone}
                   contentInsetAdjustmentBehavior="never"

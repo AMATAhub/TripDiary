@@ -248,6 +248,12 @@ export function ImportDialog({ trip, files, trips, allPhotos, currentDate, onClo
       setApplied(index + 1);
       await yieldToUi();
     }
+    // 가져오기가 끝났으니 앱이 고른 사본을 지우게 해요(웹에서 고른 파일은 아무 일 없어요). 못 해도 결과는 그대로예요.
+    try {
+      photoPlatform.release(files);
+    } catch {
+      /* 앱이 다음 고르기·시작 때 지워요 */
+    }
     onApplied({ ids, dates, failed });
   };
 

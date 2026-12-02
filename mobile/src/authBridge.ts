@@ -70,8 +70,11 @@ export type AppInfo = {
   authRedirect: string;
 };
 
-export function appInfoFor(platform: AppPlatform, authRedirect: string): AppInfo {
-  return { bridge: BRIDGE_VERSION, platform, capabilities: capabilitiesFor(platform), authRedirect };
+/** extraCapabilities: 다른 연결(예: 사진 photoBridge.ts)이 알릴 기능 이름. 로그인 기능 뒤에 붙여요. */
+export function appInfoFor(platform: AppPlatform, authRedirect: string, extraCapabilities: readonly string[] = []): AppInfo {
+  const capabilities = capabilitiesFor(platform);
+  for (const name of extraCapabilities) if (!capabilities.includes(name)) capabilities.push(name);
+  return { bridge: BRIDGE_VERSION, platform, capabilities, authRedirect };
 }
 
 /** JS 코드 안에 넣을 JSON. U+2028·U+2029도 이스케이프해요(옛 엔진에서 문자열 안 줄바꿈으로 읽혀요). */
@@ -125,9 +128,10 @@ export function appleReply(id: string, credential: { identityToken: string; give
 
 /**
  * injectJavaScript로 보낼 응답 코드. 지금 화면이 앱 host일 때만 받는 곳(TripDiaryBridge.receive)을 불러요.
- * (응답에 idToken이 들어갈 수 있어서, 그사이 다른 사이트로 옮겨졌으면 건네지 않아요.)
+ * (응답에 idToken·사진 바이트가 들어갈 수 있어서, 그사이 다른 사이트로 옮겨졌으면 건네지 않아요.)
+ * 로그인 응답(AuthReply)과 사진 응답(photoBridge.ts PhotoReply)이 같이 써요.
  */
-export function replyScript(reply: AuthReply, appHost: string): string {
+export function replyScript(reply: { type: string; id: string }, appHost: string): string {
   return `(function () { try { if (${appPageCondition(appHost)} && window.TripDiaryBridge && typeof window.TripDiaryBridge.receive === 'function') window.TripDiaryBridge.receive(${jsonForScript(reply)}); } catch (e) {} })(); true;`;
 }
 

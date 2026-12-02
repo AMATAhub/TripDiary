@@ -68,6 +68,8 @@ type Options = {
   inject: (script: string) => void;
   /** 이 WebView에 로그인 마무리 화면(https://<앱 host>/auth?…)을 열어요 */
   openAuthPage: (url: string) => void;
+  /** 로그인 말고 다른 연결이 웹에 알릴 기능 이름(예: 사진 photos.pick_v1). 바뀌지 않는 배열을 줘요. */
+  extraCapabilities?: readonly string[];
 };
 
 export type AuthBridge = {
@@ -76,7 +78,7 @@ export type AuthBridge = {
   onMessage: ((event: WebViewMessageEvent) => void) | undefined;
 };
 
-export function useAuthBridge({ appHost, inject, openAuthPage }: Options): AuthBridge {
+export function useAuthBridge({ appHost, inject, openAuthPage, extraCapabilities }: Options): AuthBridge {
   const busy = useRef(false);
   /** 이 앱이 연 시스템 인증 창이 열려 있는지, 마지막으로 닫힌 시각(ms) */
   const external = useRef<{ inFlight: boolean; endedAt: number | null }>({ inFlight: false, endedAt: null });
@@ -85,8 +87,8 @@ export function useAuthBridge({ appHost, inject, openAuthPage }: Options): AuthB
   latest.current = { appHost, inject, openAuthPage };
 
   const injectedScript = useMemo(
-    () => (platform && authRedirect ? appInfoScript(appInfoFor(platform, authRedirect), appHost) : undefined),
-    [appHost],
+    () => (platform && authRedirect ? appInfoScript(appInfoFor(platform, authRedirect, extraCapabilities), appHost) : undefined),
+    [appHost, extraCapabilities],
   );
 
   const reply = useCallback((message: AuthReply) => {
