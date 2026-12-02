@@ -187,6 +187,15 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     element?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
 
+  // 여행 계획의 날짜 칩에서 왔을 때(?focus=dates): 날짜 달력으로 바로 내려가 지금 고른 날에 포커스를 둬요
+  const focusDates = params.get('focus') === 'dates' && Boolean(trip);
+  useEffect(() => {
+    if (!focusDates) return;
+    const frame = requestAnimationFrame(() => focusField('dates'));
+    return () => cancelAnimationFrame(frame);
+    // 처음 열 때 한 번만 (focusField는 매번 새로 만들어져서 의존성에 넣지 않아요)
+  }, [focusDates]);
+
   const onRange = (selection: RangeSelection) => {
     setForm((current) => ({ ...current, startDate: selection.start, endDate: selection.end }));
     setPicking(selection.picking);
@@ -296,7 +305,9 @@ function EditorForm({ trip }: { trip: Trip | null }) {
             </Note>
           ) : null}
 
+          {/* 나라·도시를 먼저 골라요: 고르면 여행 이름이 저절로 채워져요(이름을 직접 고치기 전까지) */}
           <div className={styles.twoCol}>
+            <DestinationField id={FIELD_ID.destinations} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} error={errors.destinations} />
             <PresenceCell path={trip ? fieldPath('trip', 'name') : null}>
             <TextField
               id={FIELD_ID.name}
@@ -310,7 +321,6 @@ function EditorForm({ trip }: { trip: Trip | null }) {
               required
             />
             </PresenceCell>
-            <DestinationField id={FIELD_ID.destinations} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} error={errors.destinations} />
           </div>
 
           <fieldset className={styles.fieldset}>

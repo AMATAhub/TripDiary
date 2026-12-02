@@ -178,9 +178,10 @@ describe('폼 ↔ Trip', () => {
     expect(validateForm({ ...form, timezone: 'Mars/Base' }).timezone).toBeTruthy();
   });
 
-  it('첫 번째 잘못된 필드를 알려 줘요', () => {
+  it('첫 번째 잘못된 필드를 알려 줘요 (화면 순서: 나라·도시 → 여행 이름)', () => {
     const errors = validateForm({ ...filled(), name: '', destinations: [] });
-    expect(firstInvalid(errors)).toBe('name');
+    expect(firstInvalid(errors)).toBe('destinations');
+    expect(firstInvalid(validateForm({ ...filled(), name: '' }))).toBe('name');
     expect(firstInvalid({})).toBeNull();
   });
 

@@ -222,7 +222,7 @@ export type FormField = 'name' | 'destinations' | 'dates' | 'timezone' | 'budget
 /** 세부 설정(접힌 영역)에 있는 필드 */
 export const DETAIL_FIELDS: readonly FormField[] = ['timezone', 'budget', 'lodging', 'dayTime', 'companions'];
 
-export const FIELD_ORDER: readonly FormField[] = ['name', 'destinations', 'dates', 'timezone', 'dayTime', 'budget', 'lodging', 'companions', 'form'];
+export const FIELD_ORDER: readonly FormField[] = ['destinations', 'name', 'dates', 'timezone', 'dayTime', 'budget', 'lodging', 'companions', 'form'];
 
 export function defaultDates(today: LocalDate): DateRange {
   return { start: addDays(today, 8), end: addDays(today, 10) };
