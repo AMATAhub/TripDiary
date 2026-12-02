@@ -2,7 +2,7 @@
  * Android 사진 권한 안내. 웹 첫 화면이 처음 열린 뒤 한 번만 보여요(이미 권한이 있으면 건너뛰어요).
  * 사진 실험 빌드(Galaxy S24)에서, 이 권한(READ_MEDIA_IMAGES + ACCESS_MEDIA_LOCATION)이 있어야
  * WebView 파일 고르기로 올린 사진에 GPS가 남았어요. 권한이 없어도 사진은 그대로 올라가고 위치만 빠져요.
- * iOS는 v1에서 묻지 않아요.
+ * iOS는 이 안내를 띄우지 않아요. 앱 안 사진 고르기(usePhotoBridge.ts)를 처음 열 때 시스템 권한 창으로 한 번 물어요.
  */
 import { getPermissionsAsync, requestPermissionsAsync, type GranularPermission } from 'expo-media-library';
 import { useEffect, useRef, useState } from 'react';

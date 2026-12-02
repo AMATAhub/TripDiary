@@ -1,15 +1,18 @@
 /**
  * 사진 가져오기 어댑터.
  *
- * 화면은 `PhotoPlatform` 인터페이스만 알아요. 지금은 웹 구현(파일 선택·끌어놓기)만 있고,
- * 나중에 Capacitor(시스템 사진 선택기) 구현을 같은 인터페이스로 끼워 넣을 수 있어요.
+ * 화면은 `PhotoPlatform` 인터페이스만 알아요. 웹 구현(파일 선택·끌어놓기)이 기본이고,
+ * iOS 앱이 사진 연결(`photos.pick_v1`, ./native/photos.ts)을 알리면 고르기만 시스템 사진 선택기로 바꿔요.
+ * 그때 고른 사진은 빈 자리표 File로 돌려주고, 분석·저장 사본을 만들 때 앱에서 원본 바이트를 받아 와요
+ * (500장을 한꺼번에 메모리에 들고 있지 않게). 화면 코드는 갈래 없이 같은 함수를 불러요.
  *
  * 사진은 전부 기기 안에서 분석해요. 어떤 바이트도 서버로 보내지 않아요.
  */
 import type { PhotoFacts } from '@/domain/photoMatch';
 import { readPhotoFacts } from './exif';
-import { type PhotoFormat, type PhotoProblem, checkPhotoFile } from './photoFormat';
+import { type PhotoFormat, type PhotoProblem, MAX_PHOTO_BYTES, checkPhotoFile } from './photoFormat';
 import { type Rendition, renderPhoto, renderThumb } from './imageResize';
+import { type NativePickedPhoto, nativePhotosAvailable, pickNativePhotos, readNativePhoto, withNativeLocation } from './native/photos';
 
 export type { PhotoFormat, PhotoProblem } from './photoFormat';
 
@@ -132,8 +135,72 @@ export const webPhotoPlatform: PhotoPlatform = {
   render: renderPhoto,
 };
 
-/** 지금 환경의 구현. Capacitor 구현이 생기면 여기서 고르면 돼요. */
-export const photoPlatform: PhotoPlatform = webPhotoPlatform;
+// ───────────────────────── 앱 사진 선택기 (iOS 앱) ─────────────────────────
+
+/** 앱에서 고른 사진의 자리표 File → 앱의 사진 정보 */
+const nativePicks = new WeakMap<Blob, NativePickedPhoto>();
+
+const NATIVE_UNREADABLE = '앱에서 사진을 받아 오지 못했어요. 사진을 다시 골라 주세요.';
+
+function placeholderFor(photo: NativePickedPhoto): File {
+  const file = new File([], photo.name, { type: photo.mime, lastModified: 0 });
+  nativePicks.set(file, photo);
+  return file;
+}
+
+/** 앱이 고른 사진이면 그 정보 (테스트·화면은 몰라도 돼요) */
+export function nativePickOf(file: Blob): NativePickedPhoto | undefined {
+  return nativePicks.get(file);
+}
+
+async function pickPhotos(): Promise<File[]> {
+  if (!nativePhotosAvailable()) return pickWithInput();
+  const result = await pickNativePhotos(webPhotoPlatform.maxBatch);
+  if (result.ok) return result.photos.map(placeholderFor);
+  if (result.reason === 'cancel') return [];
+  // 앱 기능이 사라졌으면(거의 없어요) 웹 고르기로
+  if (result.reason === 'unavailable') return pickWithInput();
+  // 화면이 고르기 실패 안내를 보여 줘요(취소와 구분)
+  throw new Error(`native-pick-${result.reason}`);
+}
+
+async function analysePhoto(file: File): Promise<AnalyseResult> {
+  const native = nativePicks.get(file);
+  if (!native) return analyseFile(file);
+  // 크기는 앱이 알려 줬어요. 빈 파일·너무 큰 파일은 받아 오지 않고 같은 안내로 끝내요.
+  if (native.size <= 0 || native.size > MAX_PHOTO_BYTES) {
+    const check = checkPhotoFile(native.name, native.size, new Uint8Array(0));
+    return { ok: false, failure: { fileName: native.name, problem: check.problem ?? 'unreadable', message: check.message ?? NATIVE_UNREADABLE } };
+  }
+  const read = await readNativePhoto(native);
+  if (!read.ok) return { ok: false, failure: { fileName: native.name, problem: 'unreadable', message: NATIVE_UNREADABLE } };
+  const result = await analyseFile(read.file);
+  if (!result.ok) return result;
+  // 저장 사본은 render에서 다시 받아 와요. 여기서는 자리표를 남겨 원본 바이트를 놓아줘요.
+  return { ok: true, photo: { ...result.photo, file, facts: withNativeLocation(result.photo.facts, native.location) } };
+}
+
+async function renderAny(blob: Blob): Promise<Rendition> {
+  const native = nativePicks.get(blob);
+  if (!native) return renderPhoto(blob);
+  const read = await readNativePhoto(native);
+  if (!read.ok) throw new Error(`native-read-${read.reason}`);
+  return renderPhoto(read.file);
+}
+
+/**
+ * 지금 환경의 구현. 고르기는 부를 때마다 앱 사진 연결이 있는지 봐요(없으면 웹 파일 고르기).
+ * 분석·저장 사본은 앱에서 고른 자리표 File이면 앱에서 바이트를 받아 오고, 아니면 웹 구현 그대로예요.
+ */
+export const photoPlatform: PhotoPlatform = {
+  get kind() {
+    return nativePhotosAvailable() ? 'native' : 'web';
+  },
+  maxBatch: webPhotoPlatform.maxBatch,
+  pick: pickPhotos,
+  analyse: analysePhoto,
+  render: renderAny,
+};
 
 /** 끌어놓기(DataTransfer)에서 파일만 꺼내요 */
 export function filesFromDataTransfer(transfer: DataTransfer | null): File[] {
