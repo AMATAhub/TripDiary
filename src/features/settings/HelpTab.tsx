@@ -75,7 +75,7 @@ export function HelpTab() {
             <p className={styles.desc}>TripDiary 버전 {pkg.version}</p>
             <p className={styles.desc}>© 2026 AMATAcop. All rights reserved.</p>
             <p className={styles.desc}>
-              <Link to="/terms">이용약관</Link> · <Link to="/privacy">개인정보 처리방침</Link> (둘 다 초안이에요)
+              <Link to="/terms">이용약관</Link> · <Link to="/privacy">개인정보 처리방침</Link>
             </p>
           </div>
         </Card>

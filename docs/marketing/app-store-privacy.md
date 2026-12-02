@@ -34,4 +34,4 @@
 ## 4. 함께 확인할 것
 
 - 계정 삭제: 앱 안 설정 › 계정·보안 › 회원탈퇴(심사 지침 5.1.1(v) 충족). 심사 메모에 경로를 적어요.
-- 개인정보 처리방침 URL: https://tripdiary-ashy.vercel.app/privacy — 수정판이 운영에 반영된 뒤에 제출해요(지금 수정판은 브랜치 `docs/play-store-2026-11-29`).
+- 개인정보 처리방침 URL: https://tripdiary-ashy.vercel.app/privacy — 2026-12-02 시행본(브랜치 `feat/legal-final`)이 운영에 반영된 뒤에 제출해요. 처리방침의 절 번호는 표준 순서로 바뀌었지만 수집 항목은 여전히 §2, 외부 서비스는 §8이에요.

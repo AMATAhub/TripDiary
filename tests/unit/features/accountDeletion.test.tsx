@@ -45,6 +45,13 @@ describe('계정 삭제 안내 (/account-deletion)', () => {
     expect(JSON.parse(localStorage.getItem(LOGIN_RETURN_KEY) ?? '{}').path).toBe('/account-deletion');
   });
 
+  it('직접 요청의 처리 기간과 백업 안내가 채워져 있어요(빈 자리 없음)', () => {
+    open('/account-deletion');
+    expect(screen.getByText(/요청을 받은 날부터 10일 안에 지우고/)).toBeTruthy();
+    expect(screen.getByText(/서버 백업: 운영 중인 데이터베이스에서는 바로 지워요/)).toBeTruthy();
+    expect(screen.queryByText('확인 필요')).toBeNull();
+  });
+
   it('개인정보 처리방침에서 삭제 안내로 갈 수 있어요', () => {
     open('/privacy');
     expect(hrefOf('계정 삭제 안내')).toBe('/account-deletion');

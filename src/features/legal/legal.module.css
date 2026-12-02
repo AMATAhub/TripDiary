@@ -47,16 +47,6 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.todo {
-  display: inline-block;
-  padding: 0 8px;
-  border-radius: var(--radius-pill, 999px);
-  background: var(--glass-chip);
-  border: 1px solid var(--hairline-strong);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink);
-}
 .links {
   display: flex;
   flex-wrap: wrap;
