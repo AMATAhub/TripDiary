@@ -1,5 +1,6 @@
 /**
  * 회원탈퇴 때 Apple 연결 끊기 서버 함수 (Vercel Edge): POST /api/apple-revoke
+ * GET /api/apple-revoke 는 설정이 다 있는지만 { configured } 로 알려 줘요(화면이 Apple 확인 단계를 보여 줄지 정해요).
  * Authorization: Bearer <Supabase 사용자 JWT>, 본문 { authorizationCode } (아이폰 앱) 또는 { refreshToken } (웹).
  * 규칙은 api/_lib/appleRevoke.ts, 설정은 docs/setup/apple-revoke.md.
  * Edge 런타임의 Web Crypto로 ES256을 서명할 수 있어서 Node 런타임이나 JWT 라이브러리가 필요 없어요.

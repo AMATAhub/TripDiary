@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { House, LogOut } from 'lucide-react';
-import { availableProviders, consumeReturnPath, deferLogin, signInWithProvider, signOut, useAuth } from '@/data/supabase/auth';
+import { availableProviders, consumeReturnPath, deferLogin, isAppleConfirmPending, signInWithProvider, signOut, useAuth } from '@/data/supabase/auth';
 import { AUTH_CANCELLED_MESSAGE } from '@/data/supabase/authErrors';
 import type { AuthProvider } from '@/data/supabase/authState';
 import { isCloudConfigured } from '@/data/supabase/config';
@@ -103,7 +103,8 @@ export default function AuthPage() {
     if (status !== 'signed-in' || left.current || !(returning || started.current)) return;
     left.current = true;
     // 토스트는 옮긴 화면이 띄워요(LoginToast). 여기서 띄우면 화면을 옮길 때 걷혀요.
-    const state: LoginToastState = { loginToast: signedInMessage(provider) };
+    // 회원탈퇴 전 Apple 확인에서 돌아온 것이면 "로그인했어요"를 띄우지 않아요(탈퇴 창이 이어서 열려요).
+    const state: LoginToastState | undefined = isAppleConfirmPending() ? undefined : { loginToast: signedInMessage(provider) };
     void navigate(consumeReturnPath() ?? '/', { replace: true, state });
   }, [status, provider, returning, navigate]);
 

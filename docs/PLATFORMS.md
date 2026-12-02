@@ -53,7 +53,7 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
-| 회원탈퇴 때 Apple 토큰 철회 (심사 5.1.1(v)) | `feat/apple-revoke` | `src/data/supabase/auth.ts`(탈퇴 함수에 선택 인자·Apple 확인 함수 추가만)·`authState.ts`(`AuthUser.providers?` 선택 칸)·새 `appleRevoke.ts`, 연결 메시지 추가만: 기능 이름 `auth.appleCode_v1`(iOS), `auth.appleNative_v1` 요청에 선택 칸 `withCode`·응답에 선택 칸 `authorizationCode`. 새 서버 함수 `api/apple-revoke.ts`(본문 8KB 넘으면 413 `too_large` 추가). 확인이 끝나면 `refreshSession()`으로 세션의 provider 토큰을 지워요 | 진행 중 |
+| 회원탈퇴 때 Apple 토큰 철회 (심사 5.1.1(v)) | `feat/apple-revoke` | `src/data/supabase/auth.ts`(탈퇴 함수에 선택 인자·Apple 확인 함수 추가만)·`authState.ts`(`AuthUser.providers?` 선택 칸)·새 `appleRevoke.ts`, 연결 메시지 추가만: 기능 이름 `auth.appleCode_v1`(iOS), `auth.appleNative_v1` 요청에 선택 칸 `withCode`·응답에 선택 칸 `authorizationCode`. 새 서버 함수 `api/apple-revoke.ts`(본문 8KB 넘으면 413 `too_large` 추가). 확인이 끝나면 `refreshSession()`으로 세션의 provider 토큰을 지워요. `GET /api/apple-revoke` → `{ configured }` 추가, 확인 표시(`ttotteona:apple-confirm`)에 세션 표지 `session` 칸 추가(옛 표시는 확인 안 한 것으로 봐요) | 진행 중 |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 

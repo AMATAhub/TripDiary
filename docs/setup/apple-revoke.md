@@ -19,7 +19,9 @@
 1. 설정 › 계정·보안 › 회원탈퇴 → Apple로 가입한 계정이면 "Apple로 확인하고 탈퇴".
 2. 서버 함수 `POST /api/apple-revoke`(Vercel Edge, `api/apple-revoke.ts`)가 사용자 JWT로 Supabase `/auth/v1/user`를 불러 이 사람이 로그인한 사용자이고 Apple과 연결돼 있는지 봐요.
 3. 서버가 .p8 키로 client_secret(ES256 JWT, 5분)을 만들어 Apple `/auth/token`으로 값을 확인하고, Apple이 돌려준 id_token의 `sub`가 이 사용자의 Apple 계정과 같을 때만 `/auth/revoke`로 철회해요.
-4. 그다음 기존 순서대로 사진 → `delete_my_account`로 지워요. **철회가 실패해도 탈퇴는 이어가고**, 화면에 "Apple 연결은 끊지 못했어요"와 직접 끊는 방법(아이폰 설정 › 내 이름 › 로그인 및 보안 › Apple로 로그인)을 보여 줘요. "Apple 확인 없이 탈퇴"도 고를 수 있어요.
+4. 그다음 기존 순서대로 사진 → `delete_my_account`로 지워요. **철회가 실패해도 탈퇴는 이어가고**, 화면에 "Apple 연결은 끊지 못했어요"와 직접 끊는 방법(아이폰 설정 › 내 이름 › 로그인 및 보안 › Apple로 로그인, 또는 appleid.apple.com › 로그인 및 보안 › Apple로 로그인)을 보여 줘요. "Apple 확인 없이 탈퇴"도 고를 수 있어요. 값을 받지 못했거나 철회가 실패하면 "Apple로 다시 확인"으로 한 번 더 할 수 있어요.
+5. 서버 설정이 없으면(아래 2번 전) 설정 화면이 `GET /api/apple-revoke`로 `{ configured: false }`를 받아 Apple 확인 단계를 숨기고, 바로 탈퇴 + 직접 끊는 안내만 보여 줘요(헛걸음 막기). 확인 요청이 실패하면(네트워크 등) 단계를 그대로 보여요.
+6. 웹 확인은 시작할 때의 세션 표지(access token 해시 앞 16자리)를 남겨, Apple 로그인으로 **새로 받은 세션**일 때만 확인한 것으로 봐요. Apple 화면에서 취소하고 `/auth?error=…`로 돌아오면 확인 표시와 돌아갈 경로를 지워요.
 
 ## 1. Apple Developer에서 확인할 값 (새로 만들 것은 없어요)
 
@@ -35,6 +37,8 @@ Supabase › Authentication › Providers › Apple의 **Client IDs 첫 번째 �
 
 ## 2. Vercel 환경 변수 (Project › Settings › Environment Variables)
 
+> **순서: 환경 변수를 먼저 넣고 → 다시 배포해요.** 값이 없는 동안에는 서버 함수가 `{ configured: false }`라고 답해서 화면이 Apple 확인 단계를 숨겨요. 값을 넣은 뒤 배포해야 단계가 나타나요.
+
 서버 함수만 읽어요. 브라우저 번들에는 들어가지 않아요(`VITE_`로 시작하지 않아요). **Production**에만 넣어요.
 
 | 이름 | 값 | Sensitive |
@@ -49,7 +53,8 @@ Supabase › Authentication › Providers › Apple의 **Client IDs 첫 번째 �
 
 - Sensitive로 저장하면 대시보드에서 다시 볼 수 없어요. 바꿀 때는 새 값으로 덮어써요.
 - 값을 넣거나 바꾼 뒤에는 **다시 배포**해야 서버 함수가 새 값을 읽어요.
-- 값이 하나라도 없으면 서버 함수는 `503 not_configured`로 답하고, 화면은 "Apple 연결은 끊지 못했어요"를 보여 준 채 탈퇴를 마쳐요.
+- 값이 하나라도 없으면 `GET /api/apple-revoke`가 `{ configured: false }`(어떤 값이 빠졌는지는 말하지 않아요)라서 화면은 Apple 확인 단계를 숨기고 바로 탈퇴 + 직접 끊는 안내를 보여요. POST는 `503 not_configured`로 답해요.
+- 배포 뒤 확인: 브라우저에서 `https://tripdiary-ashy.vercel.app/api/apple-revoke`를 열면 `{"configured":true}`가 보여야 해요.
 - Supabase secrets에는 넣을 것이 없어요(Supabase Edge Function을 쓰지 않아요).
 
 ## 3. Vercel Firewall rate limit

@@ -16,6 +16,7 @@ const fake = vi.hoisted(() => ({
   deleteAccount: vi.fn(),
   appleConfirmState: vi.fn(),
   cancelAppleConfirm: vi.fn(),
+  appleRevokeAvailable: vi.fn(),
 }));
 vi.mock('@/data/supabase/config', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/data/supabase/config')>();
@@ -62,6 +63,7 @@ beforeEach(() => {
   localStorage.clear();
   for (const fn of Object.values(fake)) fn.mockReset();
   fake.appleConfirmState.mockResolvedValue('none');
+  fake.appleRevokeAvailable.mockResolvedValue(true);
   fake.deleteAccount.mockResolvedValue({ ok: true, message: DELETED });
   setAuthState({ status: 'signed-out', user: null, linkError: null, recovery: false });
 });
@@ -147,6 +149,7 @@ describe('Apple로 가입한 계정', () => {
     await waitFor(() => expect(screen.getByText(DELETED)).toBeTruthy());
     expect(fake.deleteAccount).toHaveBeenCalledWith({});
     expect(fake.confirmAppleForDeletion).not.toHaveBeenCalled();
+    expect(screen.getByText(/Apple 연결은 그대로예요\..*appleid\.apple\.com › 로그인 및 보안 › Apple로 로그인/)).toBeTruthy();
   });
 
   it('Apple 확인 화면에서 돌아오면(ready) 창이 다시 열리고, 탈퇴하면 Apple 연결도 끊어요', async () => {
@@ -166,6 +169,7 @@ describe('Apple로 가입한 계정', () => {
     await waitFor(() => expect(within(dialog()).getByRole('button', { name: '탈퇴하고 클라우드 기록 지우기' })).toBeTruthy());
     fireEvent.click(within(dialog()).getByRole('button', { name: '탈퇴하고 클라우드 기록 지우기' }));
     await waitFor(() => expect(screen.getByText(/Apple 연결은 끊지 못했어요/)).toBeTruthy());
+    expect(screen.getByText(/아이폰 설정 › 내 이름 › 로그인 및 보안 › Apple로 로그인.*또는 appleid\.apple\.com › 로그인 및 보안 › Apple로 로그인/)).toBeTruthy();
     expect(screen.getByText(DELETED)).toBeTruthy();
   });
 
@@ -174,8 +178,77 @@ describe('Apple로 가입한 계정', () => {
     signIn(APPLE_USER);
     open();
     await waitFor(() => expect(within(dialog()).getByText(/연결을 끊는 데 필요한 값을 받지 못했어요/)).toBeTruthy());
+    expect(within(dialog()).getByText(/appleid\.apple\.com › 로그인 및 보안 › Apple로 로그인/)).toBeTruthy();
     fireEvent.click(within(dialog()).getByRole('button', { name: '탈퇴하고 클라우드 기록 지우기' }));
     await waitFor(() => expect(fake.deleteAccount).toHaveBeenCalledWith({}));
+  });
+
+  it('missing이면 "Apple로 다시 확인"으로 한 번 더 확인할 수 있어요', async () => {
+    fake.appleConfirmState.mockResolvedValue('missing');
+    fake.confirmAppleForDeletion.mockResolvedValue({ ok: true, message: 'Apple로 확인했어요.' });
+    fake.deleteAccount.mockResolvedValue({ ok: true, message: '탈퇴했어요. 클라우드의 계정과 기록을 모두 지우고 Apple 연결도 끊었어요. 이 기기의 기록은 그대로예요.', appleRevoke: 'revoked' });
+    signIn(APPLE_USER);
+    open();
+    await waitFor(() => expect(within(dialog()).getByRole('button', { name: 'Apple로 다시 확인' })).toBeTruthy());
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Apple로 다시 확인' }));
+    await waitFor(() => expect(fake.deleteAccount).toHaveBeenCalledWith({ revokeApple: true }));
+    expect(fake.confirmAppleForDeletion).toHaveBeenCalledTimes(1);
+  });
+
+  it('철회는 했지만 삭제가 실패하면, 다시 누를 때 Apple 확인 없이 revokeApple로 이어가요', async () => {
+    fake.appleConfirmState.mockResolvedValue('ready');
+    fake.deleteAccount.mockResolvedValueOnce({ ok: false, error: '계정을 지우지 못했어요.', appleRevoke: 'revoked' });
+    signIn(APPLE_USER);
+    open();
+    await waitFor(() => expect(within(dialog()).getByRole('button', { name: '탈퇴하고 클라우드 기록 지우기' })).toBeTruthy());
+    fireEvent.click(within(dialog()).getByRole('button', { name: '탈퇴하고 클라우드 기록 지우기' }));
+    await waitFor(() => expect(within(dialog()).getByText('계정을 지우지 못했어요.')).toBeTruthy());
+    expect(within(dialog()).queryByRole('button', { name: 'Apple로 확인하고 탈퇴' })).toBeNull();
+    expect(within(dialog()).getByText(/Apple 연결은 이미 끊었어요/)).toBeTruthy();
+    fireEvent.click(within(dialog()).getByRole('button', { name: '탈퇴하고 클라우드 기록 지우기' }));
+    await waitFor(() => expect(fake.deleteAccount).toHaveBeenCalledTimes(2));
+    expect(fake.deleteAccount).toHaveBeenLastCalledWith({ revokeApple: true });
+    expect(fake.confirmAppleForDeletion).not.toHaveBeenCalled();
+  });
+
+  it('철회도 삭제도 실패하면 "Apple로 다시 확인"을 보여 줘요', async () => {
+    fake.appleConfirmState.mockResolvedValue('ready');
+    fake.deleteAccount.mockResolvedValueOnce({ ok: false, error: '계정을 지우지 못했어요.', appleRevoke: 'failed' });
+    signIn(APPLE_USER);
+    open();
+    await waitFor(() => expect(within(dialog()).getByRole('button', { name: '탈퇴하고 클라우드 기록 지우기' })).toBeTruthy());
+    fireEvent.click(within(dialog()).getByRole('button', { name: '탈퇴하고 클라우드 기록 지우기' }));
+    await waitFor(() => expect(within(dialog()).getByRole('button', { name: 'Apple로 다시 확인' })).toBeTruthy());
+  });
+
+  it('서버에 Apple 철회 설정이 없으면(configured: false) Apple 단계를 숨기고 바로 탈퇴 + 직접 끊는 안내', async () => {
+    fake.appleRevokeAvailable.mockResolvedValue(false);
+    signIn(APPLE_USER);
+    open();
+    await waitFor(() => expect(fake.appleRevokeAvailable).toHaveBeenCalled());
+    startDelete();
+    await waitFor(() => expect(within(dialog()).queryByRole('button', { name: 'Apple로 확인하고 탈퇴' })).toBeNull());
+    expect(within(dialog()).getByText(/appleid\.apple\.com › 로그인 및 보안 › Apple로 로그인/)).toBeTruthy();
+    fireEvent.click(within(dialog()).getByRole('button', { name: '탈퇴하고 클라우드 기록 지우기' }));
+    await waitFor(() => expect(fake.deleteAccount).toHaveBeenCalledWith({}));
+    expect(fake.confirmAppleForDeletion).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByText(/Apple 연결은 그대로예요/)).toBeTruthy());
+  });
+
+  it('설정 확인을 읽지 못하면(null) 지금처럼 Apple 단계를 보여요', async () => {
+    fake.appleRevokeAvailable.mockResolvedValue(null);
+    signIn(APPLE_USER);
+    open();
+    await waitFor(() => expect(fake.appleRevokeAvailable).toHaveBeenCalled());
+    startDelete();
+    expect(within(dialog()).getByRole('button', { name: 'Apple로 확인하고 탈퇴' })).toBeTruthy();
+  });
+
+  it('Apple 아닌 계정은 서버 설정을 묻지 않아요', async () => {
+    signIn({ id: 'u', email: 'a@example.com', provider: 'google', providers: ['google'] });
+    open();
+    startDelete();
+    expect(fake.appleRevokeAvailable).not.toHaveBeenCalled();
   });
 
   it('다른 Apple 계정으로 돌아오면(mismatch) 창을 열지 않고 알려요', async () => {

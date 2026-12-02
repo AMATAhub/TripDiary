@@ -12,6 +12,7 @@ import type { AuthResult } from '@/data/supabase/auth';
 import { AUTH_CANCELLED_MESSAGE } from '@/data/supabase/authErrors';
 import { setAuthState } from '@/data/supabase/authState';
 import { LOGIN_LATER_KEY, LOGIN_RETURN_KEY, isLoginDeferred, saveReturnPath } from '@/data/supabase/loginFlow';
+import { APPLE_CONFIRM_KEY, markAppleConfirm } from '@/data/supabase/appleRevoke';
 import { StoreProvider } from '@/data/hooks';
 import { MemoryRepository } from '@/data/memoryRepository';
 import { AppStore } from '@/data/store';
@@ -290,6 +291,18 @@ describe('로그인 끝', () => {
     await flush();
     expect(where()).toBe('/diary?trip=t2');
     expect(screen.getByRole('status').textContent).toContain('카카오로 로그인했어요.');
+  });
+
+  it('회원탈퇴 전 Apple 확인에서 돌아오면 탈퇴 화면으로 가고 "로그인했어요" 토스트는 띄우지 않아요', async () => {
+    setAuthState({ status: 'loading' });
+    saveReturnPath('/settings?tab=security');
+    markAppleConfirm('u1', 'tag-before');
+    open('/auth?code=abc');
+    act(() => setAuthState({ status: 'signed-in', user: { id: 'u1', email: 'x@privaterelay.appleid.com', provider: 'apple' } }));
+    await flush();
+    expect(where()).toBe('/settings?tab=security');
+    expect(screen.queryByText(/로그인했어요/)).toBeNull();
+    localStorage.removeItem(APPLE_CONFIRM_KEY);
   });
 
   it('돌아갈 경로가 없으면 홈으로 가요', async () => {

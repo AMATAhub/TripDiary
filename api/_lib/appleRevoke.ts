@@ -65,8 +65,8 @@ export type AppleRevokeError =
   | 'apple_failed'
   | 'upstream';
 
-/** 응답 본문: { ok: true } 또는 { ok: false, error } */
-export type AppleRevokeBody = { ok: true } | { ok: false; error: AppleRevokeError };
+/** 응답 본문: { ok: true } 또는 { ok: false, error }. GET(설정 확인)은 { configured } 하나만이에요. */
+export type AppleRevokeBody = { ok: true } | { ok: false; error: AppleRevokeError } | { configured: boolean };
 
 type Proof = { kind: 'code'; value: string } | { kind: 'refresh_token'; value: string };
 
@@ -244,7 +244,7 @@ function audienceMatches(aud: unknown, clientId: string): boolean {
 
 // ───────────── 처리 ─────────────
 
-/** POST /api/apple-revoke — Authorization: Bearer <Supabase 사용자 JWT>, 본문 { authorizationCode } 또는 { refreshToken } */
+/** GET /api/apple-revoke — { configured }만. POST /api/apple-revoke — Authorization: Bearer <Supabase 사용자 JWT>, 본문 { authorizationCode } 또는 { refreshToken } */
 export async function handleAppleRevoke(request: Request, deps: AppleRevokeDeps): Promise<Response> {
   const origin = allowedOrigin(request);
   const sentOrigin = request.headers.get('Origin');
@@ -253,10 +253,15 @@ export async function handleAppleRevoke(request: Request, deps: AppleRevokeDeps)
   if (request.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
-      headers: { ...baseHeaders(origin), 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '600' },
+      headers: { ...baseHeaders(origin), 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '600' },
     });
   }
-  if (request.method !== 'POST') return fail(405, 'method', origin, { Allow: 'POST, OPTIONS' });
+  // 설정 확인: 화면이 Apple 확인 단계를 보여 줄지 정해요. 값이 다 있는지만 알려 주고, 어떤 값이 빠졌는지는 말하지 않아요.
+  if (request.method === 'GET') {
+    const ready = readConfig(deps.env);
+    return respond(200, { configured: ready !== null && pemToPkcs8(ready.privateKeyPem) !== null }, origin);
+  }
+  if (request.method !== 'POST') return fail(405, 'method', origin, { Allow: 'GET, POST, OPTIONS' });
 
   const config = readConfig(deps.env);
   if (!config) return fail(503, 'not_configured', origin);

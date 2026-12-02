@@ -398,7 +398,7 @@ function AccountDeletion() {
               <li>설정 › 계정·보안을 열어요.</li>
               <li>‘회원탈퇴’를 눌러요.</li>
               <li>확인창에서 ‘탈퇴하고 클라우드 기록 지우기’를 눌러요. 바로 지워지고 되돌릴 수 없어요.</li>
-              <li>Apple로 가입했다면 Apple로 한 번 더 확인해요. 그러면 Apple 쪽 연결도 끊어요. 확인하지 못했다면 아이폰 설정 › 내 이름 › 로그인 및 보안 › Apple로 로그인에서 TripDiary를 골라 직접 끊을 수 있어요.</li>
+              <li>Apple로 가입했다면 Apple로 한 번 더 확인해요. 그러면 Apple 쪽 연결도 끊어요. 확인하지 못했다면 아이폰 설정 › 내 이름 › 로그인 및 보안 › Apple로 로그인, 또는 appleid.apple.com › 로그인 및 보안 › Apple로 로그인에서 TripDiary를 골라 직접 끊을 수 있어요.</li>
             </ol>
             <div className={styles.links}>
               <LoginLinkButton returnTo="/account-deletion" />

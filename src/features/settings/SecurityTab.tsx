@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Cloud, HardDrive, RefreshCw, Trash2, Users } from 'lucide-react';
 import { useAppState, useStore, usePreferences, useSharedTripCounts, useSharedTripIds, useTripAccess, useTripMembers } from '@/data/hooks';
 import { getNow } from '@/platform/clock';
-import { appleConfirmState, cancelAppleConfirm, confirmAppleForDeletion, deleteAccount, hasAppleLogin, signOut, useAuth } from '@/data/supabase/auth';
+import { appleConfirmState, appleRevokeAvailable, cancelAppleConfirm, confirmAppleForDeletion, deleteAccount, hasAppleLogin, signOut, useAuth } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { useSharedApi } from '@/data/supabase/sharedApi';
 import { type CloudStatus, type SyncConflict, dismissConflicts, resolveAccountSwitch, resolveConflict, syncNow, useCloudStatus } from '@/data/supabase/sync';
@@ -141,10 +141,16 @@ function SyncStatusLine({ status }: { status: CloudStatus }) {
   return <>{synced ? `동기화됨 · ${synced}` : '아직 동기화한 적이 없어요.'}</>;
 }
 
-/** ask: 아직 Apple로 확인 전 · ready: 확인함(탈퇴하면 Apple 연결도 끊어요) · missing: 확인했지만 끊을 값을 못 받음 */
-type AppleStep = 'ask' | 'ready' | 'missing';
+/**
+ * ask: 아직 Apple로 확인 전 · ready: 확인함(탈퇴하면 Apple 연결도 끊어요) · missing: 확인했지만 끊을 값을 못 받음(다시 확인할 수 있어요)
+ * revoked: Apple 연결은 이미 끊었고 삭제만 다시 하면 돼요
+ */
+type AppleStep = 'ask' | 'ready' | 'missing' | 'revoked';
 
-const APPLE_MANUAL_NOTICE = 'Apple 연결은 끊지 못했어요. 아이폰 설정 › 내 이름 › 로그인 및 보안 › Apple로 로그인에서 TripDiary를 골라 직접 끊을 수 있어요.';
+/** Apple 연결을 직접 끊는 곳 */
+const APPLE_MANUAL_STEPS = '아이폰 설정 › 내 이름 › 로그인 및 보안 › Apple로 로그인, 또는 appleid.apple.com › 로그인 및 보안 › Apple로 로그인에서 TripDiary를 골라 직접 끊을 수 있어요.';
+const APPLE_MANUAL_NOTICE = `Apple 연결은 끊지 못했어요. ${APPLE_MANUAL_STEPS}`;
+const APPLE_KEPT_NOTICE = `Apple 연결은 그대로예요. ${APPLE_MANUAL_STEPS}`;
 
 function AccountCard() {
   const auth = useAuth();
@@ -164,6 +170,9 @@ function AccountCard() {
   const appleAccount = hasAppleLogin(auth.user);
   const [appleStep, setAppleStep] = useState<AppleStep>('ask');
   const [appleNotice, setAppleNotice] = useState('');
+  /** 서버에 Apple 철회 설정이 있는지. false면 Apple 확인 단계를 숨겨요(헛걸음 막기). null(모름)이면 단계를 보여요. */
+  const [revokeReady, setRevokeReady] = useState<boolean | null>(null);
+  const appleFlow = appleAccount && revokeReady !== false;
   const sharedCounts = useSharedTripCounts();
   const warning = deleteWarningLines(sharedCounts.owned, sharedCounts.joined, sharedCounts.status === 'ready');
 
@@ -188,6 +197,17 @@ function AccountCard() {
       setSyncing(false);
     }
   };
+
+  useEffect(() => {
+    if (!signedIn || !appleAccount) return undefined;
+    let live = true;
+    void appleRevokeAvailable().then((value) => {
+      if (live) setRevokeReady(value);
+    });
+    return () => {
+      live = false;
+    };
+  }, [signedIn, appleAccount]);
 
   // Apple 확인 화면에서 돌아왔으면 탈퇴 창을 다시 열어 마무리하게 해요
   const userId = auth.user?.id ?? null;
@@ -224,19 +244,22 @@ function AccountCard() {
     setAppleNotice('');
     const result = await deleteAccount(revokeApple ? { revokeApple: true } : {});
     setDeleting(false);
-    setAppleStep('ask');
     if (result.ok) {
+      setAppleStep('ask');
       setConfirmOpen(false);
       setDeletedMessage(result.message);
       if (result.appleRevoke === 'failed') setAppleNotice(APPLE_MANUAL_NOTICE);
+      else if (appleAccount && !revokeApple) setAppleNotice(APPLE_KEPT_NOTICE);
     } else {
       setDeleteError(result.error);
+      // 철회를 마쳤으면 다시 누를 때 Apple 확인 없이 이어가고, 철회도 못 했으면 Apple로 다시 확인할 수 있게 해요
+      setAppleStep(result.appleRevoke === 'revoked' ? 'revoked' : result.appleRevoke === 'failed' ? 'missing' : 'ask');
     }
   };
 
   const startDelete = () => {
     if (deleting) return;
-    void doDelete(appleStep === 'ready');
+    void doDelete(appleStep === 'ready' || appleStep === 'revoked');
   };
 
   /** Apple로 한 번 더 확인 → 아이폰 앱은 곧바로 탈퇴, 브라우저는 Apple 화면으로 이동했다가 돌아와요 */
@@ -344,7 +367,7 @@ function AccountCard() {
             <Button onClick={closeConfirm} disabled={deleting}>
               취소
             </Button>
-            {appleAccount && appleStep === 'ask' ? (
+            {appleFlow && appleStep === 'ask' ? (
               <>
                 <Button variant="quiet" onClick={startDelete} disabled={deleting}>
                   Apple 확인 없이 탈퇴
@@ -354,9 +377,16 @@ function AccountCard() {
                 </Button>
               </>
             ) : (
-              <Button variant="danger" onClick={startDelete} disabled={deleting}>
-                {deleting ? '지우는 중…' : '탈퇴하고 클라우드 기록 지우기'}
-              </Button>
+              <>
+                {appleFlow && appleStep === 'missing' ? (
+                  <Button variant="quiet" onClick={() => void confirmApple()} disabled={deleting}>
+                    Apple로 다시 확인
+                  </Button>
+                ) : null}
+                <Button variant="danger" onClick={startDelete} disabled={deleting}>
+                  {deleting ? '지우는 중…' : '탈퇴하고 클라우드 기록 지우기'}
+                </Button>
+              </>
             )}
           </>
         }
@@ -381,9 +411,11 @@ function AccountCard() {
           </ul>
           <p className={styles.desc}>이 기기에 저장된 여행 기록과 사진은 지워지지 않아요. 계속 이 기기에서 쓸 수 있어요.</p>
           <p className={styles.desc}>카카오·구글·Apple 계정 자체는 지워지지 않아요.</p>
-          {appleAccount && appleStep === 'ask' ? <Note>Apple로 가입한 계정이에요. Apple 연결도 끊으려면 Apple로 한 번 더 확인해요.</Note> : null}
+          {appleFlow && appleStep === 'ask' ? <Note>Apple로 가입한 계정이에요. Apple 연결도 끊으려면 Apple로 한 번 더 확인해요.</Note> : null}
+          {appleAccount && !appleFlow ? <Note>Apple로 가입한 계정이에요. 탈퇴한 뒤 Apple 연결은 {APPLE_MANUAL_STEPS}</Note> : null}
           {appleStep === 'ready' ? <Note>Apple로 확인했어요. 탈퇴하면 Apple 연결도 함께 끊어요.</Note> : null}
-          {appleStep === 'missing' ? <Note tone="warn">Apple에서 연결을 끊는 데 필요한 값을 받지 못했어요. 탈퇴는 그대로 할 수 있고, Apple 연결은 아이폰 설정 › 내 이름 › 로그인 및 보안 › Apple로 로그인에서 직접 끊을 수 있어요.</Note> : null}
+          {appleStep === 'revoked' ? <Note>Apple 연결은 이미 끊었어요. 탈퇴를 다시 시도해 주세요.</Note> : null}
+          {appleStep === 'missing' ? <Note tone="warn">Apple에서 연결을 끊는 데 필요한 값을 받지 못했어요. Apple로 다시 확인하거나 그대로 탈퇴할 수 있어요. Apple 연결은 {APPLE_MANUAL_STEPS}</Note> : null}
           {deleteError ? <Note tone="error">{deleteError}</Note> : null}
         </div>
       </Dialog>

@@ -17,8 +17,8 @@ import { getSupabase, isSupabaseLoaded } from './client';
 import { AUTH_PROVIDERS, type AuthProvider, type AuthState, type SessionUserLike, getAuthState, setAuthState, subscribeAuth, toAuthUser } from './authState';
 import { type AuthErrorInput, authErrorMessage, isCancelError } from './authErrors';
 import { authRedirectUrl, getCloudConfig, isCloudConfigured } from './config';
-import { saveReturnPath } from './loginFlow';
-import { type AppleRevokeOutcome, type AppleRevokeProof, clearAppleConfirm, markAppleConfirm, readAppleConfirm, requestAppleRevoke } from './appleRevoke';
+import { consumeReturnPath, saveReturnPath } from './loginFlow';
+import { type AppleRevokeOutcome, type AppleRevokeProof, appleSessionTag, clearAppleConfirm, fetchAppleRevokeConfigured, markAppleConfirm, readAppleConfirm, requestAppleRevoke } from './appleRevoke';
 
 export type { AccountProvider, AuthProvider, AuthState, AuthStatus, AuthUser } from './authState';
 export { AUTH_PROVIDERS, PROVIDER_LABELS, getAuthState, hasAppleLogin, subscribeAuth } from './authState';
@@ -90,6 +90,12 @@ export function initAuth(): Promise<void> {
   }
   initPromise = (async () => {
     const linkError = readLinkError();
+    // Apple 확인(회원탈퇴 전)을 취소하고 /auth?error= 로 돌아왔어요: 확인 표시와 탈퇴 화면으로 돌아갈 경로를 지워요
+    // (남겨 두면 설정을 열 때 탈퇴 창이 저절로 열려요)
+    if (linkError && readAppleConfirm()) {
+      clearAppleConfirm();
+      consumeReturnPath();
+    }
     const client = await getSupabase();
     if (!client) {
       // SDK 청크를 못 불러왔어요 (오프라인 등). 로컬 기록은 그대로 쓸 수 있어요.
@@ -245,6 +251,9 @@ async function listOwnObjects(client: SupabaseClient, prefix: string, depth = 0)
 /** 아이폰 앱 Apple 로그인 창에서 받은 authorizationCode (5분, 한 번만). 메모리에만 두고 탈퇴 때 서버에 넘긴 뒤 지워요. */
 let nativeAppleCode: { uid: string; code: string } | null = null;
 
+/** 이 사용자의 Apple 연결을 이미 끊었어요(그 뒤 삭제가 실패해 다시 시도할 때 Apple 확인을 또 하지 않게). 메모리에만 두고 창을 닫으면 잊어요. */
+let appleRevokedFor: string | null = null;
+
 /** 탈퇴 화면으로 돌아올 경로 */
 export const APPLE_CONFIRM_RETURN = '/settings?tab=security';
 
@@ -272,7 +281,12 @@ export function confirmAppleForDeletion(): Promise<AuthResult> {
       return { ok: true, message: 'Apple로 확인했어요.' };
     }
 
-    markAppleConfirm(uid);
+    // 지금 세션의 표지를 남겨요. 돌아온 세션이 이것과 같으면 Apple 로그인을 마치지 않은 것이에요.
+    const { data: current } = await client.auth.getSession();
+    const accessToken = current.session?.access_token;
+    if (!accessToken || !markAppleConfirm(uid, await appleSessionTag(accessToken))) {
+      return { ok: false, error: 'Apple 확인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
+    }
     saveReturnPath(APPLE_CONFIRM_RETURN);
     const started = await startOAuth(client, 'apple', route, app);
     if (!started.ok) clearAppleConfirm();
@@ -312,10 +326,43 @@ export async function appleConfirmState(): Promise<AppleConfirmState> {
       await dropProviderTokens(client);
       return 'mismatch';
     }
+    if (!(await isNewSession(marker, session.access_token))) {
+      // 확인을 시작할 때의 세션 그대로예요(Apple 화면에서 돌아오지 않음). 남은 Apple 토큰으로 확인 없이 ready가 되지 않게 해요.
+      clearAppleConfirm();
+      await dropProviderTokens(client);
+      return 'none';
+    }
     return session.provider_refresh_token ? 'ready' : 'missing';
   } catch {
     return 'none';
   }
+}
+
+/** 확인을 시작한 뒤 새로 받은 세션인지(표시의 세션 표지와 다른지). 옛 모양 표시(표지 없음)는 아니라고 봐요. */
+async function isNewSession(marker: { session: string | null }, accessToken: string | undefined): Promise<boolean> {
+  if (!marker.session || !accessToken) return false;
+  return (await appleSessionTag(accessToken)) !== marker.session;
+}
+
+/** Apple 확인(웹)을 시작해서 아직 돌아오지 않았는지. 로그인 화면이 복귀 토스트를 띄울지 정할 때 봐요. */
+export function isAppleConfirmPending(): boolean {
+  return readAppleConfirm() !== null;
+}
+
+let revokeConfigured: Promise<boolean | null> | null = null;
+
+/**
+ * 서버에 Apple 철회 설정이 있는지. true·false는 기억하고, 읽지 못하면(null) 다음에 다시 물어요.
+ * false면 화면이 Apple 확인 단계를 숨기고 바로 탈퇴 + 직접 끊는 안내만 보여 줘요.
+ */
+export function appleRevokeAvailable(): Promise<boolean | null> {
+  if (revokeConfigured) return revokeConfigured;
+  const pending = fetchAppleRevokeConfigured().then((value) => {
+    if (value === null) revokeConfigured = null;
+    return value;
+  });
+  revokeConfigured = pending;
+  return pending;
 }
 
 /**
@@ -338,6 +385,7 @@ async function dropProviderTokens(client: SupabaseClient | null): Promise<void> 
 export function cancelAppleConfirm(): void {
   const wasConfirming = readAppleConfirm() !== null;
   nativeAppleCode = null;
+  appleRevokedFor = null;
   clearAppleConfirm();
   if (wasConfirming && isCloudConfigured()) {
     void getSupabase()
@@ -358,7 +406,9 @@ async function revokeAppleLink(client: SupabaseClient, uid: string): Promise<App
     if (!session?.access_token || session.user?.id !== uid) return 'failed';
     let proof: AppleRevokeProof | null = null;
     if (native && native.uid === uid) proof = { authorizationCode: native.code };
-    else if (marker && marker.uid === uid && session.provider_refresh_token) proof = { refreshToken: session.provider_refresh_token };
+    else if (marker && marker.uid === uid && session.provider_refresh_token && (await isNewSession(marker, session.access_token))) {
+      proof = { refreshToken: session.provider_refresh_token };
+    }
     if (!proof) return 'failed';
     return await requestAppleRevoke(session.access_token, proof);
   } catch {
@@ -390,7 +440,10 @@ export async function deleteAccount(options: DeleteAccountOptions = {}): Promise
     const uid = data.user?.id;
     if (!uid) return { ok: false, error: '로그인한 뒤에 탈퇴할 수 있어요.' };
 
-    if (options.revokeApple) appleRevoke = await revokeAppleLink(client, uid);
+    if (options.revokeApple) {
+      appleRevoke = appleRevokedFor === uid ? 'revoked' : await revokeAppleLink(client, uid);
+      if (appleRevoke === 'revoked') appleRevokedFor = uid;
+    }
 
     const paths = await listOwnObjects(client, uid);
     for (let index = 0; index < paths.length; index += 100) {
@@ -404,6 +457,7 @@ export async function deleteAccount(options: DeleteAccountOptions = {}): Promise
     const deleted = await client.rpc('delete_my_account');
     if (deleted.error) return { ok: false, error: '계정을 지우지 못했어요. 클라우드 기록은 그대로예요. 잠시 뒤 다시 시도해 주세요.' };
 
+    appleRevokedFor = null;
     await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
     setState({ status: 'signed-out', user: null, recovery: false });
     return {

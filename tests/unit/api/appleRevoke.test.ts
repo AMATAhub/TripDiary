@@ -156,14 +156,51 @@ describe('요청 검사 (Apple을 부르기 전)', () => {
     const { response } = await run(request(null, { method: 'OPTIONS' }));
     expect(response.status).toBe(204);
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe(ORIGIN);
-    expect(response.headers.get('Access-Control-Allow-Methods')).toBe('POST');
+    expect(response.headers.get('Access-Control-Allow-Methods')).toBe('GET, POST');
   });
 
-  it('GET은 405', async () => {
-    const { response, body } = await run(request(null, { method: 'GET' }));
+  it('PUT은 405', async () => {
+    const { response, body } = await run(request(null, { method: 'PUT' }));
     expect(response.status).toBe(405);
     expect(body).toEqual({ ok: false, error: 'method' });
+    expect(response.headers.get('Allow')).toBe('GET, POST, OPTIONS');
   });
+});
+
+describe('설정 확인 (GET)', () => {
+  it('값이 모두 있으면 { configured: true }만 돌려주고 아무 곳도 부르지 않아요(로그인 없이도)', async () => {
+    const { response, body, calls } = await run(request(null, { method: 'GET', auth: null }));
+    expect(response.status).toBe(200);
+    expect(body).toEqual({ configured: true });
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(calls).toHaveLength(0);
+  });
+
+  it('같은 출처 GET은 Origin 머리 없이도 받아요', async () => {
+    const { body } = await run(request(null, { method: 'GET', origin: null, auth: null }));
+    expect(body).toEqual({ configured: true });
+  });
+
+  it.each(['APPLE_TEAM_ID', 'APPLE_KEY_ID', 'APPLE_PRIVATE_KEY', 'APPLE_SERVICES_ID', 'APPLE_BUNDLE_ID', 'SUPABASE_URL', 'SUPABASE_ANON_KEY'] as const)('%s가 없으면 { configured: false }이고 어떤 값이 빠졌는지는 말하지 않아요', async (name) => {
+    const { response, body, calls } = await run(request(null, { method: 'GET' }), {}, { [name]: '' });
+    expect(response.status).toBe(200);
+    expect(body).toEqual({ configured: false });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('비밀 키가 PEM으로 읽히지 않으면 { configured: false }', async () => {
+    const { body } = await run(request(null, { method: 'GET' }), {}, { APPLE_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\n***\n-----END PRIVATE KEY-----' });
+    expect(body).toEqual({ configured: false });
+  });
+
+  it('다른 출처의 GET은 403', async () => {
+    const { response, body } = await run(request(null, { method: 'GET', origin: 'https://evil.example' }));
+    expect(response.status).toBe(403);
+    expect(body).toEqual({ ok: false, error: 'origin' });
+  });
+});
+
+describe('요청 검사 (계속)', () => {
 
   it.each(['APPLE_TEAM_ID', 'APPLE_KEY_ID', 'APPLE_PRIVATE_KEY', 'APPLE_SERVICES_ID', 'APPLE_BUNDLE_ID', 'SUPABASE_URL', 'SUPABASE_ANON_KEY'] as const)('%s가 없으면 503 not_configured', async (name) => {
     const { response, body, calls } = await run(request({ refreshToken: 'r.efresh-token-1' }), {}, { [name]: '' });
