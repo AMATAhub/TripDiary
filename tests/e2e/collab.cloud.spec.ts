@@ -476,6 +476,37 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
     await expect(collabButton(owner.page)).not.toContainText('2명');
   });
 
+  test('편집자 화면: 계획 머리·여행 카드에 "여행자님의 여행"이 보이고, 공유 일정으로 올리는 진입점이 없어요', async ({ browser, page, context }) => {
+    const { owner, member } = await joined(browser, page, context);
+    const ownerLine = `${OWNER_NAME}님의 여행`;
+    // 계획 머리: 편집자에게만
+    await expect(member.page.getByRole('main').getByText(ownerLine)).toBeVisible();
+    await expect(owner.page.getByRole('main').getByText(/님의 여행$/)).toHaveCount(0);
+
+    // 내 여행 카드: 메타 줄 끝 "· 여행자님의 여행", 공유 일정 아이콘 없음 (소유자 카드에는 아이콘이 있고 이름 줄은 없어요)
+    for (const side of [owner, member]) await side.page.getByRole('link', { name: '내 여행', exact: true }).first().click();
+    const memberCard = member.page.getByRole('article', { name: TRIP_NAME });
+    await expect(memberCard.getByText(ownerLine)).toBeVisible();
+    await expect(memberCard.getByRole('link', { name: `${TRIP_NAME} 공유 일정으로 올리기` })).toHaveCount(0);
+    const ownerCard = owner.page.getByRole('article', { name: TRIP_NAME });
+    await expect(ownerCard.getByRole('link', { name: `${TRIP_NAME} 공유 일정으로 올리기` })).toBeVisible();
+    await expect(ownerCard.getByText(/님의 여행$/)).toHaveCount(0);
+
+    // 공유 미리보기: 소유자는 "이 일정 공유하기", 편집자는 안내만
+    await gotoInApp(owner, `/shared/preview:${TRIP_ID}`);
+    await expect(owner.page.getByRole('link', { name: '이 일정 공유하기' })).toBeVisible();
+    await gotoInApp(member, `/shared/preview:${TRIP_ID}`);
+    await expect(member.page.getByText('소유자만 공개할 수 있어요.')).toBeVisible();
+    await expect(member.page.getByRole('link', { name: '이 일정 공유하기' })).toHaveCount(0);
+
+    // 탐색 › 공유 일정 ?share=: 편집자 여행은 고를 수 없고 안내를 보여요
+    await gotoInApp(member, `/explore?tab=shared&share=${TRIP_ID}`);
+    await expect(member.page.getByText('그 여행은 소유자만 공개할 수 있어요. 내 여행을 골라 주세요.')).toBeVisible();
+    await expect(member.page.getByRole('dialog', { name: '이 내용을 공유할까요?' })).toHaveCount(0);
+    await expect(member.page.getByRole('list', { name: '내 여행' }).getByText(TRIP_NAME)).toHaveCount(0);
+    expect(member.cloud.find('/rest/v1/rpc/publish_shared')).toHaveLength(0);
+  });
+
   // ───────────── 6. 소유자가 빼면 ─────────────
   test('소유자가 멤버를 빼면 편집자 기기에는 "(내 사본)"과 안내가 남아요', async ({ browser, page, context }) => {
     allowMemberConsole(/list_trip_members/); // 빠진 뒤 멤버 목록 요청은 서버가 접근 없음(400)으로 답해요

@@ -6,7 +6,7 @@ import { Card, Chip, Cover, Icon, LinkButton } from '@/ui';
 import styles from './plan.module.css';
 import { OriginLink } from '@/features/shared/OriginLink';
 import { CollabButton } from '@/features/collab/CollabButton';
-import { LastChangeLine, RealtimeChip } from '@/features/collab/chips';
+import { LastChangeLine, RealtimeChip, TripOwnerLine } from '@/features/collab/chips';
 import { TripConflictNote } from '@/features/collab/TripConflictNote';
 import { DeleteTripButton } from './DeleteTripButton';
 import { SaveTripButton } from './SaveTripButton';
@@ -60,6 +60,7 @@ export function TripSummary({ trip, now }: { trip: Trip; now: Date }) {
             </Chip>
           </li>
         </ul>
+        <TripOwnerLine tripId={trip.id} />
         <LastChangeLine trip={trip} />
         <TripConflictNote tripId={trip.id} />
         {trip.origin ? (

@@ -3,7 +3,7 @@
  */
 import { useEffect, useState } from 'react';
 import { CloudOff, Users } from 'lucide-react';
-import { type RealtimeStatus, recentChange, useNow, useTripAccess, useTripMembers, useTripPresence } from '@/data/hooks';
+import { type RealtimeStatus, recentChange, useNow, useTripAccess, useTripMembers, useTripOwnerName, useTripPresence } from '@/data/hooks';
 import type { Trip } from '@/domain/types';
 import { Chip, Note, cx } from '@/ui';
 import { COLLAB_COPY } from './model';
@@ -22,6 +22,28 @@ export function SharedTripChip({ shared, variant = 'light' }: { shared: boolean;
 /** 여행 id로 판단하는 "함께 편집" 칩 (카드·패널에 한 줄로 넣을 때) */
 export function SharedTripChipFor({ tripId, variant = 'light' }: { tripId: string; variant?: 'light' | 'photo' }) {
   return <SharedTripChip shared={useTripAccess(tripId).shared} variant={variant} />;
+}
+
+/**
+ * "○○님의 여행" (2-3): 편집자로 참여한 여행에만, 소유자 닉네임을 받은 뒤에만. 내 여행·닉네임 없음이면 그리지 않아요.
+ * inline이면 카드 메타 줄 끝에 " · ○○님의 여행"으로, 아니면 12px 보조 줄로 그려요.
+ */
+export function TripOwnerLine({ tripId, inline = false, className }: { tripId: string; inline?: boolean; className?: string }) {
+  const name = useTripOwnerName(tripId);
+  if (!name) return null;
+  if (inline) {
+    return (
+      <span className={cx(styles.ownerName, className)}>
+        <span aria-hidden="true"> · </span>
+        <span>{name}님의 여행</span>
+      </span>
+    );
+  }
+  return (
+    <p className={cx(styles.lastChange, className)}>
+      <span>{name}님의 여행</span>
+    </p>
+  );
 }
 
 /** 끊김이 이만큼 이어질 때만 칩을 보여요(잠깐 끊김에 깜빡이지 않게) */

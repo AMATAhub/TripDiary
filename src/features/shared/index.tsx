@@ -1,7 +1,7 @@
 import { type ReactNode, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, Ban, Bookmark, BookmarkCheck, CalendarPlus, Flag, Link2, Share2, Undo2 } from 'lucide-react';
-import { useNow, useTrip } from '@/data/hooks';
+import { useNow, useTrip, useTripAccess } from '@/data/hooks';
 import { addDays, formatRange, isValidDate } from '@/domain/date';
 import { parseShareToken, sharedPlace, tripToShared } from '@/domain/share';
 import type { SharedItinerary } from '@/domain/types';
@@ -183,6 +183,7 @@ function Detail({ shared, mode, saved, actions, previewTripId }: { shared: Share
   const mine = useIsMine()(shared);
   const live = mode === 'live';
   const canModerate = live && !mine && !shared.isSample;
+  const ownerOnly = useTripAccess(previewTripId).role !== 'owner';
 
   const copyLink = async () => {
     const ok = await copyText(actions.linkFor(shared.token));
@@ -246,6 +247,9 @@ function Detail({ shared, mode, saved, actions, previewTripId }: { shared: Share
                   </>
                 ) : null}
               </>
+            ) : ownerOnly ? (
+              // 같이 쓰는 남의 여행은 소유자만 공유 일정으로 올려요 (docs/design/collab.md 2-6, 소유자 결정 9)
+              <p className={styles.fine}>소유자만 공개할 수 있어요.</p>
             ) : (
               <LinkButton to={`/explore?tab=shared&share=${encodeURIComponent(previewTripId ?? '')}`} variant="primary" icon={Share2}>
                 이 일정 공유하기
