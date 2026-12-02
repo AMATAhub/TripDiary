@@ -3,6 +3,17 @@ import { LoginLinkButton } from '@/features/auth/LoginLink';
 import { Card, LinkButton, Note, PageHeader } from '@/ui';
 import styles from './legal.module.css';
 
+/** 문의 이메일 (스토어 등록정보·심사 정보와 같은 주소) */
+export const SUPPORT_EMAIL = 'amatacop@gmail.com';
+
+function MailLink() {
+  return (
+    <a href={`mailto:${SUPPORT_EMAIL}`} className={styles.inline}>
+      {SUPPORT_EMAIL}
+    </a>
+  );
+}
+
 /** 아직 정해지지 않은 내용의 표시 */
 function Todo({ children = '확인 필요' }: { children?: string }) {
   return <span className={styles.todo}>{children}</span>;
@@ -50,7 +61,7 @@ function Terms() {
           </section>
           <section className={styles.section} aria-labelledby="t-contact">
             <h2 id="t-contact">5. 문의</h2>
-            <p>문의 경로: <Todo /></p>
+            <p>문의: <MailLink /> (<Link to="/support" className={styles.inline}>고객 지원</Link>)</p>
           </section>
         </div>
       </Card>
@@ -173,7 +184,7 @@ function Privacy() {
               <li>설정 › 계정·보안에서 클라우드 동기화를 끄거나 기록을 내려받을 수 있어요. 동기화를 꺼도 이미 올린 기록은 남아요.</li>
               <li>설정 › 화면·데이터에서 이 기기의 여행·사진·설정을 지울 수 있어요. 지우기 전에 5번을 확인해 주세요.</li>
               <li>공유는 언제든 멈출 수 있어요.</li>
-              <li>개인정보의 열람·정정·삭제를 요청하는 방법: <Todo /></li>
+              <li>개인정보의 열람·정정·삭제: 앱의 설정에서 직접 하거나 <MailLink />로 요청해요.</li>
               <li>만 14세 미만 이용자의 개인정보 처리: <Todo /></li>
             </ul>
           </section>
@@ -181,7 +192,7 @@ function Privacy() {
             <h2 id="p-contact">7. 문의</h2>
             <ul>
               <li>운영자(개발자) 이름: <Todo /></li>
-              <li>개인정보 관련 문의 경로: <Todo /></li>
+              <li>개인정보 관련 문의: <MailLink /></li>
               <li>시행일: <Todo /></li>
             </ul>
           </section>
@@ -223,7 +234,7 @@ function AccountDeletion() {
             <h2 id="d-help">2. 로그인할 수 없을 때</h2>
             <p>카카오·구글·Apple 계정에 로그인할 수 없다면 그 계정을 먼저 되찾은 뒤 위 순서로 삭제해요. TripDiary는 따로 비밀번호를 두지 않아요.</p>
             <ul>
-              <li>그래도 로그인할 수 없으면 가입한 이메일 주소를 알려 주고 삭제를 요청해요. 요청할 곳: <Todo /></li>
+              <li>그래도 로그인할 수 없으면 가입한 이메일 주소를 알려 주고 삭제를 요청해요. 요청할 곳: <MailLink /></li>
               <li>요청을 처리하는 기간: <Todo /></li>
             </ul>
           </section>
@@ -264,9 +275,52 @@ function AccountDeletion() {
   );
 }
 
-/** /terms · /privacy(법률 검토 전 초안) · /account-deletion */
+/** 고객 지원. 스토어의 "지원 URL"로 쓰는 공개 화면이라 로그인 없이 읽을 수 있어야 해요. */
+function Support() {
+  return (
+    <div className={styles.page}>
+      <PageHeader title="고객 지원" sub="TripDiary 문의와 도움말" />
+      <Card label="TripDiary 고객 지원">
+        <div className={styles.sections}>
+          <section className={styles.section} aria-labelledby="s-contact">
+            <h2 id="s-contact">문의하기</h2>
+            <p>
+              궁금한 점, 오류, 제안은 <MailLink />로 보내 주세요. 오류라면 쓰고 있는 기기(예: 갤럭시, 아이폰, PC 브라우저)와 어떤 화면에서 생겼는지 함께 적어 주시면 빨리 확인할 수 있어요.
+            </p>
+            <div className={styles.links}>
+              <LinkButton to={`mailto:${SUPPORT_EMAIL}`} size="sm">
+                이메일 보내기
+              </LinkButton>
+            </div>
+          </section>
+          <section className={styles.section} aria-labelledby="s-help">
+            <h2 id="s-help">자주 찾는 안내</h2>
+            <ul>
+              <li>로그인은 카카오·구글·Apple 계정으로 해요. 로그인하지 않아도 이 기기에서 여행을 기록할 수 있어요.</li>
+              <li>사진은 기기에만 저장되고 서버로 올라가지 않아요. 다른 기기에서 보려면 각 기기에 사진을 넣어 주세요.</li>
+              <li>함께 편집은 여행 계획 화면의 ‘함께 편집’에서 편집 링크를 보내거나 이메일로 초대해요.</li>
+              <li>
+                계정과 클라우드 기록을 지우려면 <Link to="/account-deletion" className={styles.inline}>계정 삭제 안내</Link>를 봐 주세요.
+              </li>
+              <li>
+                다른 사람이 공개한 일정에 문제가 있으면 그 일정의 ‘신고’를 눌러 주세요. 급하면 <MailLink />로도 알려 주세요.
+              </li>
+            </ul>
+          </section>
+        </div>
+      </Card>
+      <div className={styles.links}>
+        <LinkButton to="/privacy" size="sm">개인정보 처리방침</LinkButton>
+        <LinkButton to="/terms" size="sm">이용약관</LinkButton>
+      </div>
+    </div>
+  );
+}
+
+/** /terms · /privacy(법률 검토 전 초안) · /account-deletion · /support */
 export default function LegalPage() {
   const path = useLocation().pathname.replace(/\/+$/, '');
   if (path === '/account-deletion') return <AccountDeletion />;
+  if (path === '/support') return <Support />;
   return path === '/privacy' ? <Privacy /> : <Terms />;
 }

@@ -171,7 +171,7 @@ describe('FirstRunGate — 첫 실행 로그인 화면은 한 번만', () => {
     expect(where()).toBe('/');
   });
 
-  it.each(['/shared/abc123', '/join/tok123', '/terms', '/privacy', '/account-deletion', '/trips', '/plan?trip=t1'])('%s 로 들어오면 보내지 않아요', (path) => {
+  it.each(['/shared/abc123', '/join/tok123', '/terms', '/privacy', '/account-deletion', '/support', '/trips', '/plan?trip=t1'])('%s 로 들어오면 보내지 않아요', (path) => {
     open(path, <FirstRunGate />);
     expect(where()).toBe(path);
     expect(isLoginDeferred()).toBe(false);

@@ -61,7 +61,7 @@ test.describe('첫 실행 로그인 화면', () => {
     await expect(page.getByRole('heading', { level: 1, name: '어느 기기에서든 여행을 이어 써요' })).toHaveCount(0);
   });
 
-  for (const path of ['/shared/abcdefghijklmnop', '/join/abcdefghijklmnop', '/terms', '/privacy', '/account-deletion', '/trips']) {
+  for (const path of ['/shared/abcdefghijklmnop', '/join/abcdefghijklmnop', '/terms', '/privacy', '/account-deletion', '/support', '/trips']) {
     test(`${path}로 들어오면 첫 실행 로그인 화면으로 바꾸지 않고, 본 것으로도 치지 않아요`, async ({ page, context }) => {
       await mockCloud(context, { firstRun: true });
       await page.goto(path);

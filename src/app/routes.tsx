@@ -195,6 +195,7 @@ export function AppRoutes() {
             <Route path="/terms" element={<LegalPage />} />
             <Route path="/privacy" element={<LegalPage />} />
             <Route path="/account-deletion" element={<LegalPage />} />
+            <Route path="/support" element={<LegalPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

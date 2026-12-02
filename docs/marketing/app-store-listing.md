@@ -6,7 +6,7 @@
 ## 0. 먼저 알아 둘 것
 
 - 글자 수는 공백과 줄바꿈을 포함해 손으로 센 값이에요(이 환경에는 셸이 없어서 프로그램으로 세지 못했어요). App Store Connect 입력란의 글자 수 표시로 한 번 더 확인해 주세요. 한도에 한참 여유를 뒀어요.
-- iPhone 앱은 https://tripdiary-ashy.vercel.app 을 보여 주는 WebView 셸이에요(`mobile/`). 이메일 로그인과 동기화는 돼요.
+- iPhone 앱은 https://tripdiary-ashy.vercel.app 을 보여 주는 WebView 셸이에요(`mobile/`). 외부 계정(Apple·구글·카카오) 로그인과 동기화는 돼요.
 - 구글 로그인은 앱에서 막혀 있고(`mobile/src/navigation.ts`의 `isGoogleSignIn`, `mobile/src/copy.ts`의 `google`), 스토어 문구에는 넣지 않았어요.
 - iOS는 아직 사진 위치 권한을 요청하지 않아요(`mobile/src/photoPermission.tsx`는 `Platform.OS !== 'android'`면 멈춰요). 그래서 "사진 위치로 장소를 자동으로 찾아 준다"는 말은 쓰지 않았어요. 위치는 "사진에 위치가 남아 있으면"으로만 적었어요.
 - 동기화가 사진 파일을 올리지 않는다는 점은 `src/data/supabase/sync.ts`에 사진 관련 코드가 없는 것으로 확인했어요(검색 결과 0건). 문구는 "동기화로 사진 파일을 서버에 올리지는 않아요"로만 썼어요.
@@ -26,7 +26,7 @@
 ## 2. 프로모션 텍스트 (170자 이내)
 
 ```
-여행 사진이 폴더에 쌓여만 있다면, 찍은 시각과 고른 장소로 여행 흐름을 정리해 보세요. 일정 계획, 준비물, 경비 기록까지 한곳에서 해요. 이메일로 로그인하면 기록을 동기화해요.
+여행 사진이 폴더에 쌓여만 있다면, 찍은 시각과 고른 장소로 여행 흐름을 정리해 보세요. 일정 계획, 준비물, 경비 기록까지 한곳에서 해요. Apple·구글·카카오 계정으로 로그인하면 기록을 동기화해요.
 ```
 
 100자예요. 프로모션 텍스트는 심사 없이 바꿀 수 있어서, 나중에 기능이 늘면 여기만 고치면 돼요.
@@ -60,7 +60,7 @@
 
 [내 기록은 내가 가져가요]
 - 기록은 이 기기에 먼저 저장돼요.
-- 이메일로 로그인하면 클라우드 동기화를 켜서 다른 기기에서 이어 볼 수 있어요. 설정에서 언제든 끌 수 있어요.
+- Apple·구글·카카오 계정으로 로그인하면 클라우드 동기화를 켜서 다른 기기에서 이어 볼 수 있어요. 설정에서 언제든 끌 수 있어요.
 - 동기화로 사진 파일을 서버에 올리지는 않아요.
 
 [다른 여행자의 일정 둘러보기]
@@ -96,7 +96,7 @@ TripDiary 첫 버전이에요.
 - 사진을 고르면 찍은 시각과 고른 장소로 여행 흐름을 정리해요
 - 일정 계획, 추천 일정 초안, 항공편, 준비물, 경비와 정산을 한곳에서 기록해요
 - 탐색에서 월별 추천 여행지와 공유 일정을 볼 수 있어요
-- 이메일로 로그인하면 기록을 동기화해요
+- Apple·구글·카카오 계정으로 로그인하면 기록을 동기화해요
 ```
 
 158자예요(수기 계산). 첫 출시는 Apple이 이 칸을 보여 주지 않을 수 있어요(추정).
@@ -123,7 +123,7 @@ TripDiary 첫 버전이에요.
 | 사용자 생성 콘텐츠 | **예** | 탐색의 "공유 일정" 탭에 다른 사용자가 공개한 일정이 모두에게 보여요(`src/features/explore/SharedTab.tsx`). 사용자가 쓴 제목과 장소가 포함돼요. "아니요"로 쓰면 심사에서 걸릴 수 있어요 |
 | 메시지·채팅(사용자 간) | 아니요 | 사용자끼리 대화하는 기능은 코드에서 찾지 못했어요(추정이 아니라 검색 기준) |
 | 광고 | 아니요 | 광고 코드를 확인하지 못했어요. 확정은 총괄 확인 필요 |
-| 로그인·계정 | 있음(이메일) | 회원탈퇴: 설정 › 계정·보안 › 회원탈퇴(`SecurityTab.tsx`) |
+| 로그인·계정 | 있음(Apple·구글·카카오) | 회원탈퇴: 설정 › 계정·보안 › 회원탈퇴(`SecurityTab.tsx`) |
 
 UGC 대응 근거(심사 가이드라인 1.2 대비): 신고(`src/features/shared/index.tsx`의 `ReportDialog`, 사유 5가지), 작성자 차단과 차단 해제(`SharedTab.tsx`, `SecurityTab.tsx`), 샘플 일정은 "샘플" 표시(AC-ID3-3). 샘플 일정은 공유할 수 없어요. 등급 결과는 Apple이 계산해요. UGC가 "예"라서 4+는 안 나올 가능성이 커요(추정).
 
@@ -134,16 +134,11 @@ UGC 대응 근거(심사 가이드라인 1.2 대비): 신고(`src/features/share
 ```
 TripDiary is a travel planning and photo diary app for iPhone. Users plan trips (itinerary, packing list, expenses, flights), and can build a trip diary from photos using the photo capture time and places they pick. If a photo still contains location metadata, it is used as a hint.
 
-Most features work without an account. Sign-in is optional and uses email and password; it only enables cloud sync across devices. Google sign-in is intentionally hidden in the app: tapping it shows a notice that it is not available yet, and email sign-in is the supported path. Sync does not upload photo files.
-
-To try sync, please use this demo account:
-  Email: [DEMO_EMAIL - to be provided]
-  Password: [DEMO_PASSWORD - to be provided]
-(If you prefer another way to review sync, tell us and we will provide it.)
+Most features work without an account. Sign-in is optional and is only used for cloud sync and trip co-editing across devices. Sign-in uses external accounts only: Sign in with Apple, Google, or Kakao (no email/password accounts). Reviewers can use Sign in with Apple with their own Apple ID, so no demo account is needed. Sync does not upload photo files.
 
 Account deletion: Settings > Account & Security (설정 > 계정·보안) > Delete account (회원탈퇴). 
 
-User-generated content: Explore > Shared itineraries shows trips that other users chose to publish. Each shared trip has a Report action and an "author block" action; blocked authors are hidden, and unblocking is in Settings. Sample trips are labeled "샘플" (Sample). Contact for reports: [SUPPORT_EMAIL - to be provided].
+User-generated content: Explore > Shared itineraries shows trips that other users chose to publish. Each shared trip has a Report action and an "author block" action; blocked authors are hidden, and unblocking is in Settings. Sample trips are labeled "샘플" (Sample). Contact for reports: amatacop@gmail.com (support page: https://tripdiary-ashy.vercel.app/support).
 
 About the app shell: the app loads our web app (https://tripdiary-ashy.vercel.app) in a native container. On iOS version 1.0, the native parts are limited and we want to be transparent about it:
 - Safe-area aware native shell (notch / home indicator, light and dark background)
@@ -158,10 +153,9 @@ The app needs an internet connection on first launch.
 한국어 뜻:
 
 - TripDiary는 iPhone용 여행 계획·사진 다이어리 앱이에요. 일정, 준비물, 경비, 항공편을 계획하고, 사진의 촬영 시각과 사용자가 고른 장소로 여행 기록을 만들어요. 사진에 위치 정보가 남아 있으면 참고로 써요.
-- 대부분의 기능은 계정 없이 돼요. 로그인은 선택이고 이메일·비밀번호만 쓰며, 기기 간 클라우드 동기화를 켜 주는 용도예요. 구글 로그인은 앱에서 일부러 숨겼어요. 누르면 "아직 쓸 수 없다"는 안내가 나오고, 이메일 로그인이 지원 경로예요. 동기화는 사진 파일을 올리지 않아요.
-- 동기화 체험용 데모 계정은 위 자리표시자에 채워 주세요. 다른 방법을 원하면 알려 달라고 적었어요.
+- 대부분의 기능은 계정 없이 돼요. 로그인은 선택이고 기기 간 동기화와 같이 편집에만 써요. 로그인은 외부 계정(Apple·구글·카카오)만 써요(이메일·비밀번호 계정 없음). 심사자는 자기 Apple ID로 'Apple로 로그인'을 쓰면 돼서 데모 계정이 필요 없어요. 동기화는 사진 파일을 올리지 않아요.
 - 계정 삭제: 설정 › 계정·보안 › 회원탈퇴.
-- 사용자 생성 콘텐츠: 탐색의 공유 일정은 다른 사용자가 공개한 여행이에요. 신고와 작성자 차단이 있고, 차단 해제는 설정에 있어요. 샘플 여행에는 "샘플" 표시가 붙어요. 신고 문의 연락처는 자리표시자예요.
+- 사용자 생성 콘텐츠: 탐색의 공유 일정은 다른 사용자가 공개한 여행이에요. 신고와 작성자 차단이 있고, 차단 해제는 설정에 있어요. 샘플 여행에는 "샘플" 표시가 붙어요. 신고 문의 연락처는 amatacop@gmail.com(지원 페이지 https://tripdiary-ashy.vercel.app/support)예요.
 - 앱 셸: 네이티브 컨테이너로 웹 앱을 열어요. iOS 1.0에서 네이티브 부분은 한정적이라고 솔직하게 밝혔어요. 안전 영역 셸, 오프라인·로드 오류 화면과 다시 시도, 시작 오류 화면과 다시 시작, 외부 링크 처리(다른 사이트와 mailto·tel은 앱 밖으로, 웹뷰는 우리 사이트만), VoiceOver 상태 안내예요.
 - iOS는 아직 사진 위치 권한을 요청하지 않아요. 사진은 웹뷰의 시스템 선택창으로 골라요. iOS용 사진 권한 처리는 다음 버전에서 넣을 계획이라고 적었어요(계획은 총괄 확인 필요). Android에는 이미 있어요.
 - 처음 실행할 때는 인터넷이 필요해요.
@@ -174,7 +168,7 @@ The app needs an internet connection on first launch.
 | --- | --- | --- |
 | 개인정보 처리방침 URL | https://tripdiary-ashy.vercel.app/privacy | 주소는 사용자 제공. 내용은 아래 불확실 항목 1 확인 필요 |
 | 마케팅 URL | https://tripdiary-ashy.vercel.app | 앱 웹 주소를 그대로 쓰면 돼요. 소개용 랜딩 페이지는 따로 없어요(추정) |
-| 지원 URL | [SUPPORT_URL - 자리표시자] | 필수 항목이에요. 문의 안내 페이지나 `mailto:` 대신 쓸 수 있는 웹 주소가 필요해요. 이메일만 있으면 간단한 지원 페이지를 하나 만들어야 해요 |
+| 지원 URL | https://tripdiary-ashy.vercel.app/support | 고객 지원 화면(문의 이메일 amatacop@gmail.com, 자주 찾는 안내, 계정 삭제 안내 링크). 로그인 없이 열려요 |
 
 ## 10. 불확실한 주장·확인 필요 (총괄 확인 요청)
 
@@ -183,7 +177,7 @@ The app needs an internet connection on first launch.
 3. **iOS 사진 위치 문구**: "사진에 위치가 남아 있을 때만", "고르는 방식에 따라 위치가 빠질 수 있어요"는 iOS WebView가 사진의 GPS를 지울 수 있다는 전달받은 사실에 근거해요. 실제 iPhone에서 시험하지 못했어요.
 4. **설명 문단 "사진을 고르면 찍은 시각을 기준으로 하루의 흐름을 만든다", "머문 곳은 직접 골라서 붙인다"**: Play 초안과 `PhotoFlowScreen.tsx` 단계 설명에 근거했고, iPhone에서 위치 없는 사진으로 끝까지 가는 흐름을 실행해 보지 못했어요. 장소 직접 고르기가 이 흐름에 있는지 코드를 한 번 더 봐 주세요.
 5. **"내 일정은 공유하기를 누르기 전에는 공개되지 않아요"**: `SharedTab.tsx`의 "내 일정 공유하기"와 "공유 멈추기" 버튼으로 추정했어요. 게시 기능이 서버 연결에서 실제로 동작하는지는 확인하지 못했어요.
-6. **사용자 생성 콘텐츠 심사(1.2)**: 신고와 차단은 있지만, 부적절한 글을 걸러내는 기능과 신고에 대한 응답 약속(24시간 안 처리 등), 공개 연락처가 있는지는 확인하지 못했어요. 지원 URL과 이메일 자리표시자를 채워야 해요.
+6. **사용자 생성 콘텐츠 심사(1.2)**: 신고와 차단은 있지만, 부적절한 글을 걸러내는 기능과 신고에 대한 응답 약속(24시간 안 처리 등), 공개 연락처는 2026-12-02에 채웠어요(지원 페이지 https://tripdiary-ashy.vercel.app/support, amatacop@gmail.com).
 7. **광고 없음, 메시지 기능 없음**: 코드 검색 기준이에요. 설명에는 쓰지 않았어요.
 8. **연령 등급 결과**: 항목명은 기억 기준이라 실제 설문과 다를 수 있어요.
 9. **월별 추천 여행지 "예상 1인 경비는 추정치"**: 값의 정확성은 보증하지 않아요(`docs/research/monthly-picks.md`).

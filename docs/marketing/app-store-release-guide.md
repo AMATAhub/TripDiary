@@ -51,5 +51,6 @@ eas submit --platform ios --profile production --latest
 
 ## 5. 소유자만 할 수 있는 것
 
-- App Store Connect API 키 등록(위 2번), 심사 연락처, 데모 계정(필요하면 이메일 계정 하나 만들어 심사 메모에), 지원 URL(문의 페이지나 이메일), 문의 이메일(처리방침 §5와 같게), 출시 태그.
+- 정해진 값: 지원 URL https://tripdiary-ashy.vercel.app/support, 문의 이메일 amatacop@gmail.com. 데모 계정은 필요 없어요(심사자가 Apple로 로그인).
+- App Store Connect API 키 등록(위 2번), 심사 연락처, 문의 이메일(처리방침 §5와 같게), 출시 태그.
 - 개인정보 처리방침 수정판 운영 반영 허락("main 반영").
