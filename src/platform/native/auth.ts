@@ -7,9 +7,11 @@
  *     앱은 https·Supabase host·/auth/v1/authorize·redirect_to=authRedirect를 확인하고 한 번에 1건만 열어요.
  *     성공하면 앱이 WebView를 https://<웹>/auth?code=…&from=app 으로 옮기고(웹 SDK가 PKCE로 세션 교환),
  *     그 전에 { ok: true }를 보낼 수도 있어요. 실패는 { ok: false, reason: 'cancel'|'error'|'busy'|'invalid' }.
- * - 웹→앱 'auth.appleNative_v1' { id, hashedNonce }  (iOS만)
- *     앱이 Apple 로그인 창을 띄우고 { ok: true, kind: 'apple', idToken, givenName?, familyName? }로 답해요.
+ * - 웹→앱 'auth.appleNative_v1' { id, hashedNonce, withCode? }  (iOS만)
+ *     앱이 Apple 로그인 창을 띄우고 { ok: true, kind: 'apple', idToken, givenName?, familyName?, authorizationCode? }로 답해요.
  *     웹이 원래 nonce로 signInWithIdToken을 불러요.
+ *     withCode: true(선택 칸, 2026-12-02 추가)면 앱이 Apple authorizationCode도 담아요. 회원탈퇴 때 서버가 Apple 연결을 끊는 데 써요.
+ *     이 칸을 아는 앱은 기능 목록에 'auth.appleCode_v1'을 알려요(모르는 옛 앱은 code 없이 답해요).
  * - 앱→웹 'auth.result_v1' { id, ok, ... }  (window.TripDiaryBridge.receive)
  */
 import type { AuthProvider } from '@/data/supabase/authState';
@@ -18,6 +20,8 @@ import { type BridgeFailureReason, type NativeAppInfo, sendBridgeRequest } from 
 export const OPEN_EXTERNAL = 'auth.openExternal_v1';
 export const APPLE_NATIVE = 'auth.appleNative_v1';
 export const AUTH_RESULT = 'auth.result_v1';
+/** 기능 이름만 있는 표시: 앱이 auth.appleNative_v1 요청의 withCode를 알아요 (메시지 이름은 아니에요) */
+export const APPLE_CODE = 'auth.appleCode_v1';
 
 /** 시스템 인증 창은 사용자가 계정을 고르고 동의하는 동안 열려 있어요. 앱이 닫힘을 알려 주니 넉넉히 둬요. */
 const EXTERNAL_TIMEOUT_MS = 10 * 60 * 1000;
@@ -42,6 +46,20 @@ export type SignInRoute = 'web-redirect' | 'app-external' | 'app-apple-native';
 export function signInRoute(provider: AuthProvider, app: NativeAppInfo | null): SignInRoute {
   if (!app) return 'web-redirect';
   if (provider === 'apple' && app.platform === 'ios' && app.capabilities.includes(APPLE_NATIVE)) return 'app-apple-native';
+  if (app.capabilities.includes(OPEN_EXTERNAL)) return 'app-external';
+  return 'web-redirect';
+}
+
+/**
+ * 회원탈퇴 전에 Apple로 한 번 더 확인하는 경로 (Apple 연결 끊기용 값 받기):
+ * - app-apple-native: iOS 앱이 Apple 로그인 창에서 authorizationCode를 돌려줘요(기능 auth.appleCode_v1이 있을 때만)
+ * - app-external: 앱이 시스템 인증 창으로 Supabase Apple 로그인을 열어요(옛 iOS 앱·안드로이드 앱)
+ * - web-redirect: 브라우저에서 Supabase Apple 로그인으로 페이지 이동
+ * 뒤의 둘은 다시 로그인한 세션의 provider_refresh_token을 써요.
+ */
+export function appleConfirmRoute(app: NativeAppInfo | null): SignInRoute {
+  if (!app) return 'web-redirect';
+  if (app.platform === 'ios' && app.capabilities.includes(APPLE_NATIVE) && app.capabilities.includes(APPLE_CODE)) return 'app-apple-native';
   if (app.capabilities.includes(OPEN_EXTERNAL)) return 'app-external';
   return 'web-redirect';
 }
@@ -120,12 +138,16 @@ export interface AppleCredential {
   /** Apple은 처음 로그인할 때만 이름을 줘요 */
   givenName?: string;
   familyName?: string;
+  /** withCode로 요청했고 앱이 알 때만 와요. 5분 동안 한 번만 쓸 수 있어요. 서버(/api/apple-revoke)에만 넘겨요. */
+  authorizationCode?: string;
 }
 
 export type AppleSignInResult = { ok: true; credential: AppleCredential } | { ok: false; reason: BridgeFailureReason };
 
 const JWT_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const MAX_TOKEN_CHARS = 16 * 1024;
+/** Apple authorizationCode: 공백 없는 출력 가능한 ASCII (서버 parseProof와 같은 규칙) */
+const AUTH_CODE_RE = /^[\x21-\x7e]{8,4096}$/;
 
 function cleanName(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
@@ -143,15 +165,17 @@ function parseAppleCredential(message: Record<string, unknown>): AppleCredential
   const familyName = cleanName(message.familyName);
   if (givenName) credential.givenName = givenName;
   if (familyName) credential.familyName = familyName;
+  const { authorizationCode } = message;
+  if (typeof authorizationCode === 'string' && AUTH_CODE_RE.test(authorizationCode)) credential.authorizationCode = authorizationCode;
   return credential;
 }
 
-/** iOS 앱의 Apple 로그인 창. hashedNonce는 sha256Hex(createNonce())예요. */
-export async function appleNativeSignIn(hashedNonce: string): Promise<AppleSignInResult> {
+/** iOS 앱의 Apple 로그인 창. hashedNonce는 sha256Hex(createNonce())예요. withCode면 authorizationCode도 달라고 해요. */
+export async function appleNativeSignIn(hashedNonce: string, options: { withCode?: boolean } = {}): Promise<AppleSignInResult> {
   if (!/^[0-9a-f]{64}$/.test(hashedNonce)) return { ok: false, reason: 'invalid' };
   const result = await sendBridgeRequest({
     type: APPLE_NATIVE,
-    payload: { hashedNonce },
+    payload: options.withCode ? { hashedNonce, withCode: true } : { hashedNonce },
     responseType: AUTH_RESULT,
     parse: parseAppleCredential,
     timeoutMs: APPLE_TIMEOUT_MS,

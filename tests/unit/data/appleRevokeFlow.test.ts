@@ -1,0 +1,227 @@
+/**
+ * 회원탈퇴 때 Apple 연결 끊기 (src/data/supabase/auth.ts·appleRevoke.ts).
+ * - confirmAppleForDeletion: 아이폰 앱은 Apple 로그인 창의 authorizationCode, 브라우저는 Supabase Apple 로그인으로 이동(시작 기록만 남겨요)
+ * - appleConfirmState: 돌아온 세션이 같은 사용자이고 provider_refresh_token이 있으면 ready, 다른 사용자면 mismatch
+ * - deleteAccount({ revokeApple }): 철회 시도 → delete_my_account 순서. 철회가 실패해도 탈퇴는 이어가요.
+ * 서버(/api/apple-revoke)는 가짜 fetch예요.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { receiveBridgeMessage, resetBridgeForTests } from '@/platform/native/bridge';
+import { APPLE_CODE, APPLE_NATIVE, AUTH_RESULT, OPEN_EXTERNAL } from '@/platform/native/auth';
+import { LOGIN_RETURN_KEY } from '@/data/supabase/loginFlow';
+import { APPLE_CONFIRM_KEY, APPLE_REVOKE_ENDPOINT, markAppleConfirm, readAppleConfirm, requestAppleRevoke } from '@/data/supabase/appleRevoke';
+
+const SUPABASE = 'https://abc.supabase.co';
+const order: string[] = [];
+let session: Record<string, unknown> | null = null;
+
+const signInWithOAuth = vi.fn();
+const client = {
+  auth: {
+    getUser: vi.fn(async () => ({ data: { user: session ? (session.user as Record<string, unknown>) : null } })),
+    getSession: vi.fn(async () => ({ data: { session } })),
+    onAuthStateChange: vi.fn(),
+    signInWithOAuth,
+    signOut: vi.fn(async () => ({ error: null })),
+  },
+  storage: { from: () => ({ list: vi.fn(async () => ({ data: [], error: null })), remove: vi.fn(async () => ({ error: null })) }) },
+  rpc: vi.fn(async (name: string) => {
+    order.push(`rpc:${name}`);
+    return name === 'remaining_photo_objects' ? { data: 0, error: null } : { data: null, error: null };
+  }),
+};
+
+vi.mock('@/data/supabase/config', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/data/supabase/config')>();
+  return { ...actual, isCloudConfigured: () => true, getCloudConfig: () => ({ url: SUPABASE, anonKey: 'anon' }) };
+});
+vi.mock('@/data/supabase/client', () => ({ getSupabase: () => Promise.resolve(client), isSupabaseLoaded: () => true }));
+
+const auth = await import('@/data/supabase/auth');
+
+type AnyWindow = Window & Record<string, unknown>;
+const win = window as unknown as AnyWindow;
+let posted: Record<string, unknown>[] = [];
+let revokeReply: { status: number; body?: unknown } | 'throw' = { status: 200, body: { ok: true } };
+const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+  order.push(`fetch:${url}`);
+  if (revokeReply === 'throw') throw new Error('offline');
+  void init;
+  return new Response(JSON.stringify(revokeReply.body ?? {}), { status: revokeReply.status });
+});
+
+const signedIn = (uid: string, extra: Record<string, unknown> = {}) => {
+  session = { access_token: `access-${uid}`, user: { id: uid }, ...extra };
+};
+
+beforeEach(() => {
+  order.length = 0;
+  posted = [];
+  session = null;
+  revokeReply = { status: 200, body: { ok: true } };
+  signInWithOAuth.mockReset();
+  fetchMock.mockClear();
+  vi.stubGlobal('fetch', fetchMock);
+  localStorage.clear();
+  resetBridgeForTests();
+  auth.cancelAppleConfirm();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  delete win.TripDiaryApp;
+  delete win.ReactNativeWebView;
+  delete win.TripDiaryBridge;
+  resetBridgeForTests();
+});
+
+function installIos(capabilities = [OPEN_EXTERNAL, APPLE_NATIVE, APPLE_CODE]) {
+  win.TripDiaryApp = { bridge: 1, platform: 'ios', capabilities, authRedirect: 'tripdiary://auth' };
+  win.ReactNativeWebView = { postMessage: (text: string) => posted.push(JSON.parse(text) as Record<string, unknown>) };
+}
+
+const lastBody = () => JSON.parse(String(fetchMock.mock.calls.at(-1)![1].body)) as Record<string, unknown>;
+const lastHeaders = () => new Headers(fetchMock.mock.calls.at(-1)![1].headers);
+
+describe('시작 기록 (appleRevoke.ts)', () => {
+  it('30분 안에만 읽고, 지나면 지워요. 토큰은 남기지 않아요', () => {
+    const start = new Date('2026-12-02T10:00:00Z');
+    markAppleConfirm('u1', start);
+    expect(JSON.parse(localStorage.getItem(APPLE_CONFIRM_KEY)!)).toEqual({ uid: 'u1', at: start.getTime() });
+    expect(readAppleConfirm(new Date('2026-12-02T10:29:00Z'))).toEqual({ uid: 'u1' });
+    expect(readAppleConfirm(new Date('2026-12-02T10:31:00Z'))).toBeNull();
+    expect(localStorage.getItem(APPLE_CONFIRM_KEY)).toBeNull();
+  });
+
+  it('requestAppleRevoke: 사용자 JWT와 값을 서버 함수에 보내고, ok일 때만 revoked', async () => {
+    await expect(requestAppleRevoke('jwt', { refreshToken: 'r-token-1234' })).resolves.toBe('revoked');
+    expect(fetchMock.mock.calls[0]![0]).toBe(APPLE_REVOKE_ENDPOINT);
+    expect(lastHeaders().get('Authorization')).toBe('Bearer jwt');
+    expect(lastBody()).toEqual({ refreshToken: 'r-token-1234' });
+    revokeReply = { status: 502, body: { ok: false, error: 'apple_failed' } };
+    await expect(requestAppleRevoke('jwt', { refreshToken: 'r-token-1234' })).resolves.toBe('failed');
+    revokeReply = { status: 200, body: { ok: false } };
+    await expect(requestAppleRevoke('jwt', { refreshToken: 'r-token-1234' })).resolves.toBe('failed');
+    revokeReply = 'throw';
+    await expect(requestAppleRevoke('jwt', { refreshToken: 'r-token-1234' })).resolves.toBe('failed');
+  });
+});
+
+describe('브라우저: Supabase Apple 로그인으로 한 번 더 확인', () => {
+  it('시작 기록·돌아올 경로를 남기고 Apple 로그인으로 이동해요', async () => {
+    signedIn('u1');
+    signInWithOAuth.mockResolvedValue({ data: { url: 'https://abc.supabase.co/auth/v1/authorize?provider=apple' }, error: null });
+    const result = await auth.confirmAppleForDeletion();
+    expect(result).toMatchObject({ ok: true, redirecting: true });
+    expect(signInWithOAuth).toHaveBeenCalledWith({ provider: 'apple', options: { redirectTo: `${window.location.origin}/auth` } });
+    expect(readAppleConfirm()).toEqual({ uid: 'u1' });
+    expect(JSON.parse(localStorage.getItem(LOGIN_RETURN_KEY)!).path).toBe('/settings?tab=security');
+  });
+
+  it('이동하지 못하면 시작 기록을 지워요', async () => {
+    signedIn('u1');
+    signInWithOAuth.mockResolvedValue({ data: { url: null }, error: Object.assign(new Error('x'), { status: 500 }) });
+    expect((await auth.confirmAppleForDeletion()).ok).toBe(false);
+    expect(readAppleConfirm()).toBeNull();
+  });
+
+  it('돌아온 세션이 같은 사용자이고 provider_refresh_token이 있으면 ready, 없으면 missing', async () => {
+    markAppleConfirm('u1');
+    signedIn('u1', { provider_refresh_token: 'apple-refresh-1' });
+    await expect(auth.appleConfirmState()).resolves.toBe('ready');
+    signedIn('u1');
+    await expect(auth.appleConfirmState()).resolves.toBe('missing');
+  });
+
+  it('다른 계정으로 돌아오면 mismatch이고 기록을 지워요(탈퇴를 이어가지 않아요)', async () => {
+    markAppleConfirm('u1');
+    signedIn('u2', { provider_refresh_token: 'apple-refresh-2' });
+    await expect(auth.appleConfirmState()).resolves.toBe('mismatch');
+    expect(readAppleConfirm()).toBeNull();
+    await expect(auth.appleConfirmState()).resolves.toBe('none');
+  });
+
+  it('확인 중이 아니면 none', async () => {
+    signedIn('u1', { provider_refresh_token: 'apple-refresh-1' });
+    await expect(auth.appleConfirmState()).resolves.toBe('none');
+  });
+
+  it('탈퇴: 철회(refreshToken)를 먼저 부르고 delete_my_account, 성공 문구에 Apple 연결 끊김', async () => {
+    markAppleConfirm('u1');
+    signedIn('u1', { provider_refresh_token: 'apple-refresh-1' });
+    const result = await auth.deleteAccount({ revokeApple: true });
+    expect(result).toMatchObject({ ok: true, appleRevoke: 'revoked' });
+    expect(result.ok && result.message).toContain('Apple 연결도 끊었어요');
+    expect(lastBody()).toEqual({ refreshToken: 'apple-refresh-1' });
+    expect(lastHeaders().get('Authorization')).toBe('Bearer access-u1');
+    expect(order).toEqual([`fetch:${APPLE_REVOKE_ENDPOINT}`, 'rpc:remaining_photo_objects', 'rpc:delete_my_account']);
+    expect(readAppleConfirm()).toBeNull();
+  });
+
+  it('철회가 실패해도 탈퇴는 이어가고 appleRevoke: failed', async () => {
+    markAppleConfirm('u1');
+    signedIn('u1', { provider_refresh_token: 'apple-refresh-1' });
+    revokeReply = { status: 502, body: { ok: false, error: 'apple_failed' } };
+    const result = await auth.deleteAccount({ revokeApple: true });
+    expect(result).toMatchObject({ ok: true, appleRevoke: 'failed' });
+    expect(result.ok && result.message).not.toContain('Apple');
+    expect(order).toContain('rpc:delete_my_account');
+  });
+
+  it('확인 값이 없으면 서버를 부르지 않고 failed, 탈퇴는 이어가요', async () => {
+    signedIn('u1', { provider_refresh_token: 'apple-refresh-1' });
+    const result = await auth.deleteAccount({ revokeApple: true });
+    expect(result).toMatchObject({ ok: true, appleRevoke: 'failed' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('Apple 아닌 탈퇴(revokeApple 없음)는 예전 그대로: 서버를 부르지 않고 appleRevoke 칸도 없어요', async () => {
+    signedIn('u1');
+    const result = await auth.deleteAccount();
+    expect(result).toEqual({ ok: true, message: '탈퇴했어요. 클라우드의 계정과 기록을 모두 지웠어요. 이 기기의 기록은 그대로예요.' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(order).toEqual(['rpc:remaining_photo_objects', 'rpc:delete_my_account']);
+  });
+});
+
+describe('아이폰 앱: Apple 로그인 창의 authorizationCode', () => {
+  it('withCode로 요청하고, 받은 code로 철회 → 탈퇴', async () => {
+    installIos();
+    signedIn('u1');
+    const pending = auth.confirmAppleForDeletion();
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ type: APPLE_NATIVE, withCode: true });
+    receiveBridgeMessage({ type: AUTH_RESULT, id: posted[0]!.id, ok: true, kind: 'apple', idToken: 'a.b.c', authorizationCode: 'c0de-value-1234' });
+    const confirmed = await pending;
+    expect(confirmed).toMatchObject({ ok: true });
+    expect(confirmed.ok && confirmed.redirecting).toBeFalsy();
+    expect(signInWithOAuth).not.toHaveBeenCalled();
+    await expect(auth.appleConfirmState()).resolves.toBe('ready');
+    const result = await auth.deleteAccount({ revokeApple: true });
+    expect(result).toMatchObject({ ok: true, appleRevoke: 'revoked' });
+    expect(lastBody()).toEqual({ authorizationCode: 'c0de-value-1234' });
+  });
+
+  it('사용자가 Apple 창을 닫으면 cancelled, 서버를 부르지 않아요', async () => {
+    installIos();
+    signedIn('u1');
+    const pending = auth.confirmAppleForDeletion();
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    receiveBridgeMessage({ type: AUTH_RESULT, id: posted[0]!.id, ok: false, reason: 'cancel' });
+    expect(await pending).toMatchObject({ ok: false, cancelled: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('code를 모르는 옛 아이폰 앱은 시스템 인증 창으로 Supabase Apple 로그인을 열어요', async () => {
+    installIos([OPEN_EXTERNAL, APPLE_NATIVE]);
+    signedIn('u1');
+    signInWithOAuth.mockResolvedValue({ data: { url: `${SUPABASE}/auth/v1/authorize?provider=apple&redirect_to=${encodeURIComponent('tripdiary://auth')}&code_challenge=c&code_challenge_method=s256` }, error: null });
+    const pending = auth.confirmAppleForDeletion();
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ type: OPEN_EXTERNAL });
+    expect(signInWithOAuth).toHaveBeenCalledWith({ provider: 'apple', options: { redirectTo: 'tripdiary://auth', skipBrowserRedirect: true } });
+    receiveBridgeMessage({ type: AUTH_RESULT, id: posted[0]!.id, ok: true });
+    expect(await pending).toMatchObject({ ok: true, redirecting: true });
+    expect(readAppleConfirm()).toEqual({ uid: 'u1' });
+  });
+});

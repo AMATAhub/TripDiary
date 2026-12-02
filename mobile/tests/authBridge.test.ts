@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  APPLE_CODE,
   APPLE_NATIVE,
   AUTH_FLIGHT_TTL_MS,
   AUTH_LATE_EVENT_MS,
@@ -61,8 +62,9 @@ for (const [name, schemes, expected] of schemeRows) {
   test(`복귀 주소 고르기: ${name}`, () => assert.equal(authRedirectForSchemes(schemes), expected));
 }
 
-test('기능 목록: iOS는 Apple 포함, 안드로이드는 시스템 인증 창만', () => {
-  assert.deepEqual(capabilitiesFor('ios'), ['auth.openExternal_v1', 'auth.appleNative_v1']);
+test('기능 목록: iOS는 Apple(+회원탈퇴용 code) 포함, 안드로이드는 시스템 인증 창만', () => {
+  assert.equal(APPLE_CODE, 'auth.appleCode_v1');
+  assert.deepEqual(capabilitiesFor('ios'), ['auth.openExternal_v1', 'auth.appleNative_v1', 'auth.appleCode_v1']);
   assert.deepEqual(capabilitiesFor('android'), ['auth.openExternal_v1']);
   assert.deepEqual(appInfoFor('android', TEST), { bridge: 1, platform: 'android', capabilities: ['auth.openExternal_v1'], authRedirect: TEST });
 });
@@ -81,7 +83,7 @@ test('앱 정보 코드: 앱 host https 화면에 고정 값을 넣어요', () =
   const win: FakeWindow = {};
   run(appInfoScript(appInfoFor('ios', PROD), APP), win, 'https://tripdiary-ashy.vercel.app/auth?x=1');
   const info = win.TripDiaryApp as { bridge: number; platform: string; capabilities: string[]; authRedirect: string };
-  assert.deepEqual(JSON.parse(JSON.stringify(info)), { bridge: 1, platform: 'ios', capabilities: ['auth.openExternal_v1', 'auth.appleNative_v1'], authRedirect: PROD });
+  assert.deepEqual(JSON.parse(JSON.stringify(info)), { bridge: 1, platform: 'ios', capabilities: ['auth.openExternal_v1', 'auth.appleNative_v1', 'auth.appleCode_v1'], authRedirect: PROD });
   assert.equal(Object.isFrozen(info), true);
   assert.equal(Object.isFrozen(info.capabilities), true);
   assert.equal(Array.isArray(info.capabilities), true);
@@ -133,6 +135,14 @@ test('JSON 인코딩: U+2028·U+2029를 이스케이프해요', () => {
   assert.deepEqual(JSON.parse(text), { a: 'x\u2028y\u2029z' });
 });
 
+test('Apple 응답: authorizationCode는 withCode일 때만, 모양이 맞을 때만 담아요', () => {
+  const credential = { identityToken: 't.o.k', authorizationCode: 'c1234567890.0.abcd' };
+  assert.deepEqual(appleReply('i', credential), { type: 'auth.result_v1', id: 'i', ok: true, kind: 'apple', idToken: 't.o.k' });
+  assert.deepEqual(appleReply('i', credential, { withCode: true }), { type: 'auth.result_v1', id: 'i', ok: true, kind: 'apple', idToken: 't.o.k', authorizationCode: 'c1234567890.0.abcd' });
+  assert.deepEqual(appleReply('i', { identityToken: 't.o.k', authorizationCode: 'has space' }, { withCode: true }), { type: 'auth.result_v1', id: 'i', ok: true, kind: 'apple', idToken: 't.o.k' });
+  assert.deepEqual(appleReply('i', { identityToken: 't.o.k', authorizationCode: null }, { withCode: true }), { type: 'auth.result_v1', id: 'i', ok: true, kind: 'apple', idToken: 't.o.k' });
+});
+
 test('Apple 응답: 빈 이름은 빼요', () => {
   assert.deepEqual(appleReply('i', { identityToken: 't.o.k', givenName: null, familyName: '  ' }), { type: 'auth.result_v1', id: 'i', ok: true, kind: 'apple', idToken: 't.o.k' });
   assert.deepEqual(failReply('i', 'busy'), { type: 'auth.result_v1', id: 'i', ok: false, reason: 'busy' });
@@ -166,6 +176,8 @@ const msg = (value: unknown) => JSON.stringify(value);
 const messageRows: [name: string, raw: unknown, platform: AppPlatform, expected: BridgeMessage | null][] = [
   ['시스템 인증 창', msg({ type: OPEN_EXTERNAL, id: 'f00d', url: 'https://x' }), 'android', { type: OPEN_EXTERNAL, id: 'f00d', url: 'https://x' }],
   ['Apple (iOS)', msg({ type: APPLE_NATIVE, id: 'f00d', hashedNonce: NONCE }), 'ios', { type: APPLE_NATIVE, id: 'f00d', hashedNonce: NONCE }],
+  ['Apple + withCode (회원탈퇴)', msg({ type: APPLE_NATIVE, id: 'f00d', hashedNonce: NONCE, withCode: true }), 'ios', { type: APPLE_NATIVE, id: 'f00d', hashedNonce: NONCE, withCode: true }],
+  ['Apple withCode가 true가 아니면 빼요', msg({ type: APPLE_NATIVE, id: 'f00d', hashedNonce: NONCE, withCode: 'yes' }), 'ios', { type: APPLE_NATIVE, id: 'f00d', hashedNonce: NONCE }],
   ['Apple을 안드로이드에 → invalid', msg({ type: APPLE_NATIVE, id: 'f00d', hashedNonce: NONCE }), 'android', { type: 'invalid', id: 'f00d' }],
   ['Apple nonce 대문자 → invalid', msg({ type: APPLE_NATIVE, id: 'f00d', hashedNonce: 'A'.repeat(64) }), 'ios', { type: 'invalid', id: 'f00d' }],
   ['Apple nonce 짧음 → invalid', msg({ type: APPLE_NATIVE, id: 'f00d', hashedNonce: 'abc' }), 'ios', { type: 'invalid', id: 'f00d' }],

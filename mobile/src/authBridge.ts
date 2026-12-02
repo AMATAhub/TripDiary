@@ -5,7 +5,9 @@
  *
  * 웹 쪽 계약은 ../src/platform/native/{bridge,auth}.ts 예요. 이름·모양은 추가만 해요(docs/PLATFORMS.md §3).
  * - 앱이 알려 줌: window.TripDiaryApp = { bridge: 1, platform, capabilities, authRedirect } (앱 host 화면만)
- * - 웹→앱: { type: 'auth.openExternal_v1', id, url } · { type: 'auth.appleNative_v1', id, hashedNonce }
+ * - 웹→앱: { type: 'auth.openExternal_v1', id, url } · { type: 'auth.appleNative_v1', id, hashedNonce, withCode? }
+ *   withCode: true(선택 칸, 2026-12-02)면 Apple authorizationCode도 답에 담아요(회원탈퇴 때 서버가 Apple 연결을 끊어요).
+ *   이 칸을 안다는 표시로 iOS 기능 목록에 'auth.appleCode_v1'을 알려요.
  * - 앱→웹: window.TripDiaryBridge.receive({ type: 'auth.result_v1', id, ok, ... })
  *
  * 이 파일의 URL 확인은 WHATWG URL에 기대지 않아요. React Native의 URL은 정규식 흉내라서(검증·정규화를 하지 않아요)
@@ -19,6 +21,8 @@ export const BRIDGE_VERSION = 1;
 export const OPEN_EXTERNAL = 'auth.openExternal_v1';
 export const APPLE_NATIVE = 'auth.appleNative_v1';
 export const AUTH_RESULT = 'auth.result_v1';
+/** 기능 이름만 있는 표시: auth.appleNative_v1의 withCode를 알아요(iOS만). 웹 src/platform/native/auth.ts APPLE_CODE와 같아요. */
+export const APPLE_CODE = 'auth.appleCode_v1';
 
 /**
  * 로그인 주소를 받을 Supabase 프로젝트 host (ref qseagikryciqrebujcfw, 서울). 공개 값이에요(docs/setup/login-providers.md).
@@ -40,6 +44,8 @@ const MAX_MESSAGE_CHARS = 64 * 1024;
 const MAX_URL_CHARS = 8 * 1024;
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const HASHED_NONCE_RE = /^[0-9a-f]{64}$/;
+/** Apple authorizationCode: 공백 없는 출력 가능한 ASCII (웹·서버와 같은 규칙) */
+const AUTH_CODE_RE = /^[\x21-\x7e]{8,4096}$/;
 /** 출력 가능한 ASCII만(공백·제어 문자·유니코드 없음) */
 const PRINTABLE_ASCII = /^[\x21-\x7e]+$/;
 /** https://<host>/auth/v1/authorize?… (조각 없음). host는 SUPABASE_PROJECT_HOST와 같아야 해요(사용자 정보·포트가 붙으면 달라져 거절돼요). */
@@ -60,7 +66,7 @@ export function authRedirectForSchemes(schemes: readonly string[]): string | nul
 
 /** 앱이 웹에 알리는 기능. Apple 네이티브 로그인은 iOS만이에요(안드로이드는 Apple 버튼을 숨겨요, 소유자 결정 2026-11-30). */
 export function capabilitiesFor(platform: AppPlatform): string[] {
-  return platform === 'ios' ? [OPEN_EXTERNAL, APPLE_NATIVE] : [OPEN_EXTERNAL];
+  return platform === 'ios' ? [OPEN_EXTERNAL, APPLE_NATIVE, APPLE_CODE] : [OPEN_EXTERNAL];
 }
 
 export type AppInfo = {
@@ -107,7 +113,7 @@ export function appInfoScript(info: AppInfo, appHost: string): string {
 
 /** 웹에 보내는 응답 */
 export type AuthReply =
-  | { type: typeof AUTH_RESULT; id: string; ok: true; kind?: 'apple'; idToken?: string; givenName?: string; familyName?: string }
+  | { type: typeof AUTH_RESULT; id: string; ok: true; kind?: 'apple'; idToken?: string; givenName?: string; familyName?: string; authorizationCode?: string }
   | { type: typeof AUTH_RESULT; id: string; ok: false; reason: 'cancel' | 'error' | 'busy' | 'invalid' };
 
 export function okReply(id: string): AuthReply {
@@ -118,11 +124,19 @@ export function failReply(id: string, reason: 'cancel' | 'error' | 'busy' | 'inv
   return { type: AUTH_RESULT, id, ok: false, reason };
 }
 
-/** Apple 응답. 이름은 처음 로그인할 때만 와요. 빈 값은 빼요. */
-export function appleReply(id: string, credential: { identityToken: string; givenName?: string | null; familyName?: string | null }): AuthReply {
+/**
+ * Apple 응답. 이름은 처음 로그인할 때만 와요. 빈 값은 빼요.
+ * authorizationCode는 웹이 withCode로 달라고 했을 때만(withCode: true) 모양이 맞으면 담아요.
+ */
+export function appleReply(
+  id: string,
+  credential: { identityToken: string; givenName?: string | null; familyName?: string | null; authorizationCode?: string | null },
+  options: { withCode?: boolean } = {},
+): AuthReply {
   const reply: AuthReply = { type: AUTH_RESULT, id, ok: true, kind: 'apple', idToken: credential.identityToken };
   if (typeof credential.givenName === 'string' && credential.givenName.trim()) reply.givenName = credential.givenName;
   if (typeof credential.familyName === 'string' && credential.familyName.trim()) reply.familyName = credential.familyName;
+  if (options.withCode && typeof credential.authorizationCode === 'string' && AUTH_CODE_RE.test(credential.authorizationCode)) reply.authorizationCode = credential.authorizationCode;
   return reply;
 }
 
@@ -152,7 +166,8 @@ export function isAppPageUrl(url: unknown, appHost: string): boolean {
 
 export type BridgeMessage =
   | { type: typeof OPEN_EXTERNAL; id: string; url: string }
-  | { type: typeof APPLE_NATIVE; id: string; hashedNonce: string }
+  /** withCode는 웹이 true로 보냈을 때만 있어요(예전 모양 그대로 두려고) */
+  | { type: typeof APPLE_NATIVE; id: string; hashedNonce: string; withCode?: true }
   /** 아는 이름이지만 값이 틀렸어요 → invalid로 답해요 */
   | { type: 'invalid'; id: string };
 
@@ -183,7 +198,7 @@ export function parseBridgeMessage(raw: unknown, platform: AppPlatform): BridgeM
   if (type === APPLE_NATIVE) {
     const { hashedNonce } = message;
     if (platform !== 'ios' || typeof hashedNonce !== 'string' || !HASHED_NONCE_RE.test(hashedNonce)) return { type: 'invalid', id };
-    return { type: APPLE_NATIVE, id, hashedNonce };
+    return message.withCode === true ? { type: APPLE_NATIVE, id, hashedNonce, withCode: true } : { type: APPLE_NATIVE, id, hashedNonce };
   }
   return null;
 }

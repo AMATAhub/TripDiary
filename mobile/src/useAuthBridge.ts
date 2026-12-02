@@ -3,6 +3,7 @@
  * - auth.openExternal_v1: 시스템 인증 창(expo-web-browser openAuthSessionAsync)으로 Supabase 로그인 주소를 열고,
  *   <authRedirect>?code= 로 돌아오면 이 WebView에 https://<앱 host>/auth?code=…&from=app 을 열어요(웹 SDK가 PKCE로 세션 교환).
  * - auth.appleNative_v1 (iOS만): Apple 로그인 창 → idToken을 웹에 돌려줘요(웹이 nonce와 함께 signInWithIdToken).
+ *   withCode면 authorizationCode도 돌려줘요(회원탈퇴 때 웹이 서버 /api/apple-revoke에 넘겨 Apple 연결을 끊어요).
  * - Android가 인증 중 앱 프로세스를 정리해 복귀 주소로 다시 열린 경우(콜드 스타트)도 Linking.getInitialURL로 같은 화면을 열어요.
  * - 복귀 주소는 이 앱이 시작한 로그인일 때만 받아요(authBridge.ts shouldAcceptAuthRedirect): 인증 창이 열려 있거나 막 닫혔을 때,
  *   또는 콜드 스타트면 기기에 남긴 시작 시각(flags.ts authStartedAt)이 10분 안일 때. 다른 앱·웹이 보낸 링크는 무시해요.
@@ -168,7 +169,7 @@ export function useAuthBridge({ appHost, inject, openAuthPage, extraCapabilities
   );
 
   const appleNative = useCallback(
-    async (id: string, hashedNonce: string) => {
+    async (id: string, hashedNonce: string, withCode: boolean) => {
       if (platform !== 'ios') return reply(failReply(id, 'invalid'));
       if (busy.current) return reply(failReply(id, 'busy'));
       busy.current = true;
@@ -182,11 +183,16 @@ export function useAuthBridge({ appHost, inject, openAuthPage, extraCapabilities
           return;
         }
         reply(
-          appleReply(id, {
-            identityToken: credential.identityToken,
-            givenName: credential.fullName?.givenName,
-            familyName: credential.fullName?.familyName,
-          }),
+          appleReply(
+            id,
+            {
+              identityToken: credential.identityToken,
+              givenName: credential.fullName?.givenName,
+              familyName: credential.fullName?.familyName,
+              authorizationCode: credential.authorizationCode,
+            },
+            { withCode },
+          ),
         );
       } catch (error) {
         const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
@@ -210,7 +216,7 @@ export function useAuthBridge({ appHost, inject, openAuthPage, extraCapabilities
           void openExternal(message.id, message.url);
           return;
         case APPLE_NATIVE:
-          void appleNative(message.id, message.hashedNonce);
+          void appleNative(message.id, message.hashedNonce, message.withCode === true);
           return;
         case 'invalid':
           reply(failReply(message.id, 'invalid'));

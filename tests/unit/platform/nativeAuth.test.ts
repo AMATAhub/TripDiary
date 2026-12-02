@@ -5,9 +5,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type NativeAppInfo, receiveBridgeMessage, resetBridgeForTests } from '@/platform/native/bridge';
 import {
+  APPLE_CODE,
   APPLE_NATIVE,
   AUTH_RESULT,
   OPEN_EXTERNAL,
+  appleConfirmRoute,
   appleNativeSignIn,
   createNonce,
   isAuthorizeUrl,
@@ -205,5 +207,49 @@ describe('appleNativeSignIn', () => {
     const pending = appleNativeSignIn(hashed);
     reply({ ok: false, reason: 'cancel' });
     await expect(pending).resolves.toEqual({ ok: false, reason: 'cancel' });
+  });
+});
+
+describe('회원탈퇴 전 Apple 확인 (Apple 연결 끊기, 2026-12-02 추가만)', () => {
+  const hashed = 'b'.repeat(64);
+  const idToken = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl';
+  const iosWithCode: NativeAppInfo = { ...ios, capabilities: [OPEN_EXTERNAL, APPLE_NATIVE, APPLE_CODE] };
+
+  it('기능 이름은 auth.appleCode_v1', () => {
+    expect(APPLE_CODE).toBe('auth.appleCode_v1');
+  });
+
+  it('appleConfirmRoute: code를 아는 아이폰 앱만 네이티브, 옛 아이폰 앱·안드로이드는 시스템 인증 창, 브라우저·옛 껍데기는 페이지 이동', () => {
+    expect(appleConfirmRoute(iosWithCode)).toBe('app-apple-native');
+    expect(appleConfirmRoute(ios)).toBe('app-external');
+    expect(appleConfirmRoute(android)).toBe('app-external');
+    expect(appleConfirmRoute({ ...android, capabilities: [OPEN_EXTERNAL, APPLE_NATIVE, APPLE_CODE] })).toBe('app-external');
+    expect(appleConfirmRoute(null)).toBe('web-redirect');
+    expect(appleConfirmRoute(oldShell)).toBe('web-redirect');
+  });
+
+  it('withCode면 요청에 withCode: true를 담고, 응답의 authorizationCode를 받아요', async () => {
+    installApp(iosWithCode);
+    const pending = appleNativeSignIn(hashed, { withCode: true });
+    expect(posted[0]).toMatchObject({ type: APPLE_NATIVE, hashedNonce: hashed, withCode: true });
+    reply({ ok: true, kind: 'apple', idToken, authorizationCode: 'c1234567890.0.abcd.EFGH' });
+    await expect(pending).resolves.toEqual({ ok: true, credential: { idToken, authorizationCode: 'c1234567890.0.abcd.EFGH' } });
+  });
+
+  it('로그인(withCode 없음)은 예전 모양 그대로예요', async () => {
+    installApp(iosWithCode);
+    void appleNativeSignIn(hashed);
+    expect(Object.keys(posted[0]!).sort()).toEqual(['hashedNonce', 'id', 'type']);
+  });
+
+  it.each([
+    ['공백', 'has space code'],
+    ['너무 짧음', 'abc'],
+    ['문자열 아님', 12345678],
+  ])('authorizationCode 모양이 틀리면(%s) 빼요', async (_label, authorizationCode) => {
+    installApp(iosWithCode);
+    const pending = appleNativeSignIn(hashed, { withCode: true });
+    reply({ ok: true, kind: 'apple', idToken, authorizationCode });
+    await expect(pending).resolves.toEqual({ ok: true, credential: { idToken } });
   });
 });

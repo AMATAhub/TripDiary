@@ -36,6 +36,7 @@ test('사진 기능은 iOS만 알리고, 로그인 기능 뒤에 붙어요', () 
   assert.deepEqual(appInfoFor('ios', 'tripdiary://auth', photoCapabilitiesFor('ios')).capabilities, [
     'auth.openExternal_v1',
     'auth.appleNative_v1',
+    'auth.appleCode_v1',
     'photos.pick_v1',
     'photos.read_v1',
     'photos.release_v1',

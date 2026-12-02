@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { authErrorMessage, isCancelError } from '@/data/supabase/authErrors';
-import { accountProvider, toAuthUser } from '@/data/supabase/authState';
+import { accountProvider, hasAppleLogin, toAuthUser } from '@/data/supabase/authState';
 
 const SERVER = '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요. 기기에 저장된 기록은 그대로예요.';
 
@@ -97,7 +97,16 @@ describe('accountProvider · toAuthUser', () => {
       ],
     };
     expect(accountProvider(user)).toBe('apple');
-    expect(toAuthUser(user)).toEqual({ id: 'u', email: 'abc@privaterelay.appleid.com', provider: 'apple' });
+    expect(toAuthUser(user)).toEqual({ id: 'u', email: 'abc@privaterelay.appleid.com', provider: 'apple', providers: ['google', 'apple'] });
+  });
+
+  it('toAuthUser.providers: 연결된 아는 방법을 모두 담고(회원탈퇴 Apple 연결 끊기용), hasAppleLogin이 그걸 봐요', () => {
+    const linked = toAuthUser({ id: 'u', app_metadata: { provider: 'google', providers: ['google', 'github', 'apple'] }, identities: [{ provider: 'google' }] });
+    expect(linked?.providers).toEqual(['google', 'apple']);
+    expect(hasAppleLogin(linked)).toBe(true);
+    expect(hasAppleLogin(toAuthUser({ id: 'u', identities: [{ provider: 'kakao' }] }))).toBe(false);
+    expect(hasAppleLogin({ id: 'u', email: null, provider: 'apple' })).toBe(true);
+    expect(hasAppleLogin(null)).toBe(false);
   });
 
   it('다시 구글로 로그인하면 구글, 모르는 방법이나 시각이 틀린 줄은 건너뛰어요', () => {

@@ -22,6 +22,11 @@ export interface AuthUser {
   email: string | null;
   /** 로그인한 방법. 모르는 제공자면 null. (추가만 한 칸이라 선택이에요) */
   provider?: AccountProvider | null;
+  /**
+   * 이 계정에 연결된 로그인 방법 모두 (예: 구글로 만들고 Apple을 연결한 계정은 ['google', 'apple']).
+   * 회원탈퇴 때 Apple 연결도 끊을지 정하는 데 써요. 추가만 한 선택 칸이라 없으면 provider만 봐요(2026-12-02).
+   */
+  providers?: AccountProvider[];
 }
 
 export interface AuthState {
@@ -95,13 +100,35 @@ function latestIdentity(user: SessionUserLike | null | undefined): { provider: A
   return best ? { provider: best.provider, email: best.email } : null;
 }
 
+/** 연결된 아는 로그인 방법 (identities → app_metadata.providers 순, 겹치면 한 번) */
+function linkedProviders(user: SessionUserLike): AccountProvider[] {
+  const found: AccountProvider[] = [];
+  const add = (value: unknown) => {
+    const provider = asAccountProvider(value);
+    if (provider && !found.includes(provider)) found.push(provider);
+  };
+  for (const identity of user.identities ?? []) add(identity?.provider);
+  const fromMeta = user.app_metadata?.providers;
+  if (Array.isArray(fromMeta)) fromMeta.forEach(add);
+  return found;
+}
+
+/** 이 계정에 Apple 로그인이 연결돼 있는지 (회원탈퇴 때 Apple 연결도 끊어요) */
+export function hasAppleLogin(user: AuthUser | null | undefined): boolean {
+  if (!user) return false;
+  return user.provider === 'apple' || (user.providers ?? []).includes('apple');
+}
+
 /** 세션 사용자 → 화면에 쓰는 사용자. 이메일은 비어 있으면 null이에요. */
 export function toAuthUser(user: SessionUserLike | null | undefined): AuthUser | null {
   if (!user || typeof user.id !== 'string' || !user.id) return null;
   const latest = latestIdentity(user);
   // 계정 줄에는 지금 로그인한 방법의 이메일을 보여요(Apple '이메일 가리기'면 전달용 주소). 없으면 계정 이메일
   const accountEmail = typeof user.email === 'string' && user.email.trim() ? user.email.trim() : null;
-  return { id: user.id, email: latest?.email ?? accountEmail, provider: latest?.provider ?? fallbackProvider(user) };
+  const result: AuthUser = { id: user.id, email: latest?.email ?? accountEmail, provider: latest?.provider ?? fallbackProvider(user) };
+  const providers = linkedProviders(user);
+  if (providers.length > 0) result.providers = providers;
+  return result;
 }
 
 let state: AuthState = {

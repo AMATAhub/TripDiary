@@ -11,15 +11,18 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getNativeApp } from '@/platform/native/bridge';
-import { appleNativeSignIn, createNonce, isAuthorizeUrl, openExternalAuth, providersFor, sha256Hex, signInRoute } from '@/platform/native/auth';
+import { type SignInRoute, appleConfirmRoute, appleNativeSignIn, createNonce, isAuthorizeUrl, openExternalAuth, providersFor, sha256Hex, signInRoute } from '@/platform/native/auth';
+import type { NativeAppInfo } from '@/platform/native/bridge';
 import { getSupabase } from './client';
 import { AUTH_PROVIDERS, type AuthProvider, type AuthState, type SessionUserLike, getAuthState, setAuthState, subscribeAuth, toAuthUser } from './authState';
 import { type AuthErrorInput, authErrorMessage, isCancelError } from './authErrors';
 import { authRedirectUrl, getCloudConfig, isCloudConfigured } from './config';
 import { saveReturnPath } from './loginFlow';
+import { type AppleRevokeOutcome, type AppleRevokeProof, clearAppleConfirm, markAppleConfirm, readAppleConfirm, requestAppleRevoke } from './appleRevoke';
 
 export type { AccountProvider, AuthProvider, AuthState, AuthStatus, AuthUser } from './authState';
-export { AUTH_PROVIDERS, PROVIDER_LABELS, getAuthState, subscribeAuth } from './authState';
+export { AUTH_PROVIDERS, PROVIDER_LABELS, getAuthState, hasAppleLogin, subscribeAuth } from './authState';
+export type { AppleRevokeOutcome } from './appleRevoke';
 export { consumeReturnPath, deferLogin, isLoginDeferred, sanitizeReturnPath, saveReturnPath, shouldOfferLogin } from './loginFlow';
 
 /**
@@ -186,20 +189,25 @@ export function signInWithProvider(provider: AuthProvider, options: SignInOption
       return { ok: true, message: '반가워요. 여행을 이어가 볼까요?' };
     }
 
-    if (route === 'app-external' && app) {
-      const { data, error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo: app.authRedirect, skipBrowserRedirect: true } });
-      if (error) return failure(errorInput(error), provider);
-      const base = getCloudConfig()?.url;
-      if (!data?.url || !base || !isAuthorizeUrl(data.url, base, app.authRedirect)) return failure({ reason: 'invalid' }, provider);
-      const opened = await openExternalAuth(data.url);
-      if (!opened.ok) return failure({ reason: opened.reason }, provider);
-      return { ok: true, message: '로그인을 마무리하고 있어요.', redirecting: true };
-    }
-
-    const { error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo: authRedirectUrl() } });
-    if (error) return failure(errorInput(error), provider);
-    return { ok: true, message: '로그인 화면으로 이동해요.', redirecting: true };
+    return startOAuth(client, provider, route, app);
   });
+}
+
+/** 제공자 화면으로 보내요: 앱이면 시스템 인증 창(app-external), 아니면 페이지 이동. */
+async function startOAuth(client: SupabaseClient, provider: AuthProvider, route: SignInRoute, app: NativeAppInfo | null): Promise<AuthResult> {
+  if (route === 'app-external' && app) {
+    const { data, error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo: app.authRedirect, skipBrowserRedirect: true } });
+    if (error) return failure(errorInput(error), provider);
+    const base = getCloudConfig()?.url;
+    if (!data?.url || !base || !isAuthorizeUrl(data.url, base, app.authRedirect)) return failure({ reason: 'invalid' }, provider);
+    const opened = await openExternalAuth(data.url);
+    if (!opened.ok) return failure({ reason: opened.reason }, provider);
+    return { ok: true, message: '로그인을 마무리하고 있어요.', redirecting: true };
+  }
+
+  const { error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo: authRedirectUrl() } });
+  if (error) return failure(errorInput(error), provider);
+  return { ok: true, message: '로그인 화면으로 이동해요.', redirecting: true };
 }
 
 /** 이 기기에서만 로그아웃해요. 기기에 저장된 여행 기록은 지우지 않아요. */
@@ -232,16 +240,128 @@ async function listOwnObjects(client: SupabaseClient, prefix: string, depth = 0)
   return paths;
 }
 
+// ───────────── 회원탈퇴 전 Apple 확인 (심사 지침 5.1.1(v)) ─────────────
+
+/** 아이폰 앱 Apple 로그인 창에서 받은 authorizationCode (5분, 한 번만). 메모리에만 두고 탈퇴 때 서버에 넘긴 뒤 지워요. */
+let nativeAppleCode: { uid: string; code: string } | null = null;
+
+/** 탈퇴 화면으로 돌아올 경로 */
+export const APPLE_CONFIRM_RETURN = '/settings?tab=security';
+
 /**
- * 회원탈퇴: 클라우드의 사진 파일 → 여행·공유·차단·신고·프로필 행 → 계정 순서로 지워요.
- * 이 기기의 기록은 지우지 않아요 (기기 기록 지우기는 설정의 "빈 여행장으로 시작"으로 따로 해요).
- * 부르는 쪽에서 되돌릴 수 없다는 확인창을 먼저 띄워요.
+ * 회원탈퇴 전에 Apple로 한 번 더 확인해요(Apple 연결을 끊는 데 필요한 값을 받아요).
+ * - 아이폰 앱(기능 auth.appleCode_v1): Apple 로그인 창 → 성공하면 { ok: true }(redirecting 없음) → 곧바로 deleteAccount({ revokeApple: true })
+ * - 그 밖(브라우저, 안드로이드 앱, 옛 iOS 앱): Supabase Apple 로그인으로 이동 → { ok: true, redirecting: true }.
+ *   돌아오면 appleConfirmState()가 'ready'예요.
  */
-export function deleteAccount(): Promise<AuthResult> {
+export function confirmAppleForDeletion(): Promise<AuthResult> {
   return withClient(async (client) => {
     const { data } = await client.auth.getUser();
     const uid = data.user?.id;
     if (!uid) return { ok: false, error: '로그인한 뒤에 탈퇴할 수 있어요.' };
+    nativeAppleCode = null;
+    const app = getNativeApp();
+    const route = appleConfirmRoute(app);
+
+    if (route === 'app-apple-native') {
+      const apple = await appleNativeSignIn(await sha256Hex(createNonce()), { withCode: true });
+      if (!apple.ok) return failure({ reason: apple.reason }, 'apple');
+      const code = apple.credential.authorizationCode;
+      if (!code) return { ok: false, error: 'Apple 확인을 마치지 못했어요. 잠시 뒤 다시 시도해 주세요.' };
+      nativeAppleCode = { uid, code };
+      return { ok: true, message: 'Apple로 확인했어요.' };
+    }
+
+    markAppleConfirm(uid);
+    saveReturnPath(APPLE_CONFIRM_RETURN);
+    const started = await startOAuth(client, 'apple', route, app);
+    if (!started.ok) clearAppleConfirm();
+    return started;
+  });
+}
+
+/**
+ * Apple 확인 상태 (설정 화면을 열 때 봐요).
+ * - none: 확인 중이 아님
+ * - ready: 확인을 마쳐서 탈퇴하면 Apple 연결도 끊을 수 있어요
+ * - missing: 확인하고 돌아왔지만 Apple이 끊는 데 쓸 값을 주지 않았어요(탈퇴는 할 수 있어요)
+ * - mismatch: 다른 계정으로 돌아왔어요 → 탈퇴를 이어가지 않아요(기록은 지워요)
+ */
+export type AppleConfirmState = 'none' | 'ready' | 'missing' | 'mismatch';
+
+export async function appleConfirmState(): Promise<AppleConfirmState> {
+  if (!isCloudConfigured()) return 'none';
+  const marker = readAppleConfirm();
+  if (!marker && !nativeAppleCode) return 'none';
+  await initAuth();
+  const client = await getSupabase();
+  if (!client) return 'none';
+  try {
+    const { data } = await client.auth.getSession();
+    const session = data.session;
+    const uid = session?.user?.id;
+    if (!uid) return 'none';
+    if (nativeAppleCode) return nativeAppleCode.uid === uid ? 'ready' : 'none';
+    if (!marker) return 'none';
+    if (marker.uid !== uid) {
+      clearAppleConfirm();
+      return 'mismatch';
+    }
+    return session.provider_refresh_token ? 'ready' : 'missing';
+  } catch {
+    return 'none';
+  }
+}
+
+/** Apple 확인을 그만둬요(탈퇴 창을 닫았을 때) */
+export function cancelAppleConfirm(): void {
+  nativeAppleCode = null;
+  clearAppleConfirm();
+}
+
+/** 확인해 둔 값으로 서버에 Apple 연결 끊기를 부탁해요. 값이 없거나 실패하면 'failed'. 값은 한 번 쓰고 지워요. */
+async function revokeAppleLink(client: SupabaseClient, uid: string): Promise<AppleRevokeOutcome> {
+  const native = nativeAppleCode;
+  const marker = readAppleConfirm();
+  nativeAppleCode = null;
+  clearAppleConfirm();
+  try {
+    const { data } = await client.auth.getSession();
+    const session = data.session;
+    if (!session?.access_token || session.user?.id !== uid) return 'failed';
+    let proof: AppleRevokeProof | null = null;
+    if (native && native.uid === uid) proof = { authorizationCode: native.code };
+    else if (marker && marker.uid === uid && session.provider_refresh_token) proof = { refreshToken: session.provider_refresh_token };
+    if (!proof) return 'failed';
+    return await requestAppleRevoke(session.access_token, proof);
+  } catch {
+    return 'failed';
+  }
+}
+
+export interface DeleteAccountOptions {
+  /** Apple 연결도 끊어요(confirmAppleForDeletion으로 확인한 뒤). 실패해도 탈퇴는 이어가요. */
+  revokeApple?: boolean;
+}
+
+/** appleRevoke: revokeApple을 요청했을 때만 있어요 */
+export type DeleteAccountResult = AuthResult & { appleRevoke?: AppleRevokeOutcome };
+
+/**
+ * 회원탈퇴: (Apple 연결 끊기 시도 →) 클라우드의 사진 파일 → 여행·공유·차단·신고·프로필 행 → 계정 순서로 지워요.
+ * Apple 연결 끊기는 계정을 지우기 전에 해요(서버가 이 사용자의 JWT로 Apple 연결을 확인해요). 실패해도 사용자가 막히지 않게 탈퇴를 이어가고,
+ * 결과(appleRevoke)를 화면에 알려요.
+ * 이 기기의 기록은 지우지 않아요 (기기 기록 지우기는 설정의 "빈 여행장으로 시작"으로 따로 해요).
+ * 부르는 쪽에서 되돌릴 수 없다는 확인창을 먼저 띄워요.
+ */
+export async function deleteAccount(options: DeleteAccountOptions = {}): Promise<DeleteAccountResult> {
+  let appleRevoke: AppleRevokeOutcome | undefined;
+  const result = await withClient(async (client) => {
+    const { data } = await client.auth.getUser();
+    const uid = data.user?.id;
+    if (!uid) return { ok: false, error: '로그인한 뒤에 탈퇴할 수 있어요.' };
+
+    if (options.revokeApple) appleRevoke = await revokeAppleLink(client, uid);
 
     const paths = await listOwnObjects(client, uid);
     for (let index = 0; index < paths.length; index += 100) {
@@ -257,6 +377,13 @@ export function deleteAccount(): Promise<AuthResult> {
 
     await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
     setState({ status: 'signed-out', user: null, recovery: false });
-    return { ok: true, message: '탈퇴했어요. 클라우드의 계정과 기록을 모두 지웠어요. 이 기기의 기록은 그대로예요.' };
+    return {
+      ok: true,
+      message:
+        appleRevoke === 'revoked'
+          ? '탈퇴했어요. 클라우드의 계정과 기록을 모두 지우고 Apple 연결도 끊었어요. 이 기기의 기록은 그대로예요.'
+          : '탈퇴했어요. 클라우드의 계정과 기록을 모두 지웠어요. 이 기기의 기록은 그대로예요.',
+    };
   });
+  return appleRevoke ? { ...result, appleRevoke } : result;
 }
