@@ -224,6 +224,24 @@ export function usePlanActions(tripId: string) {
         update((current) => ({ ...current, schedule: [...current.schedule, ...items] }));
         toast.undo(`${josa(place.name, '을/를')} ${formatMonthDay(date)} ${start}–${end <= start ? '다음 날 ' : ''}${end}에 넣었어요.`, () => restoreItems([], items.map((item) => item.id)));
       },
+      /**
+       * 이미 넣은 일정의 할 일을 바꿔요(시각·고정·날짜는 그대로). 담은 장소로 바꾸거나(placeId),
+       * 공용 일정·새 일정 이름(block·title)으로 바꿔요. 되돌리기 토스트를 띄워요.
+       */
+      swapItemPlace(itemId: string, next: { placeId: string } | { block: BlockKind; title?: string }, label: string) {
+        const trip = store.getTrip(tripId);
+        const before = trip?.schedule.find((item) => item.id === itemId);
+        if (!trip || !before) return;
+        const at = stamp();
+        const place = 'placeId' in next ? trip.places.find((entry) => entry.id === next.placeId) : blockPlace(trip.places, next.block, at, next.title);
+        if (!place || place.id === before.placeId) return;
+        update((current) => ({
+          ...current,
+          places: current.places.some((entry) => entry.id === place.id) ? current.places : [...current.places, place],
+          schedule: current.schedule.map((item) => (item.id === itemId ? { ...item, placeId: place.id, updatedAt: at } : item)),
+        }));
+        toast.undo(`${josa(label, '으로/로')} 바꿨어요.`, () => restoreItems([before]));
+      },
       /** 추천을 그 시각에 넣어요(장소가 없으면 담고). 시각은 직접 정한 것으로 봐서 추천 일정이 옮기지 않아요. */
       addAt(candidate: PlaceCandidate, date: LocalDate, start: string, end: string) {
         const trip = store.getTrip(tripId);

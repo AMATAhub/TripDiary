@@ -3,7 +3,7 @@ import { Clock3, ExternalLink, MapPin, Search, Users, UtensilsCrossed } from 'lu
 import { type StayDates, defaultStayDates } from '@/domain/dayPlan';
 import type { LatLng } from '@/domain/geo';
 import { PLACE_CATEGORIES, type PlaceCategory, type Trip } from '@/domain/types';
-import { type GeocodeResult, type PlaceInfo, getGeocoder, googleMapsSearchUrl, hasHangul } from '@/platform/geocode';
+import { type GeocodeResult, type PlaceInfo, getGeocoder, googleMapsPlaceUrl, googleMapsSearchUrl, hasHangul } from '@/platform/geocode';
 import { type PlaceCandidate, manualCandidate } from '@/platform/places';
 import { Button, Note, SelectField, TextField } from '@/ui';
 import { CopyButton } from './CopyButton';
@@ -63,16 +63,19 @@ const panelOf = (category: PlaceCategory): Panel =>
   category === '숙소' ? 'stay' : category === '맛집' || category === '카페' ? 'food' : category === '기타' ? 'none' : 'visit';
 
 /**
- * "맵 검색": 이름으로 지도에서 찾아 고르면 좌표·주소가 채워지고 지도에 바로 보여요.
- * 찾지 않아도 이름만으로 담을 수 있어요(그때는 지도에 안 보이고 이동 시간은 추정값을 써요).
+ * 지도 검색 칸: 검색창에 적은 이름(initialName)으로 열리자마자 지도에서 찾아요. 고르면 좌표·주소가 채워지고 지도에 바로 보여요.
+ * 이름을 고쳐 다시 찾을 수 있고, 찾지 않아도 이름만으로 담을 수 있어요(그때는 지도에 안 보이고 이동 시간은 추정값을 써요).
  */
 export function ManualPlaceForm({
   trip,
+  initialName = '',
   onSubmit,
   onCancel,
   onPreview,
 }: {
   trip: Trip;
+  /** 검색창에 적은 이름. 있으면 열리자마자 지도에서 찾아요. */
+  initialName?: string;
   /** 숙소면 체크인·체크아웃 날짜·시각도 함께 와요 (그날 고정 일정으로 넣어요) */
   onSubmit: (candidate: PlaceCandidate, stay?: StayDates) => void;
   onCancel: () => void;
@@ -82,7 +85,7 @@ export function ManualPlaceForm({
   const destination = trip.destinations[0];
   const city = destination?.city ?? '';
   const near: LatLng | undefined = destination?.lat !== undefined && destination.lng !== undefined ? { lat: destination.lat, lng: destination.lng } : undefined;
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName);
   const [category, setCategory] = useState<PlaceCategory>('기타');
   const [address, setAddress] = useState('');
   // 숙소: 머무는 날짜는 다른 숙소의 마지막 체크아웃 날(없으면 첫날)부터 1박, 시각은 보통 15시 체크인 · 11시 체크아웃 (예약 확인서대로 바꿔요)
@@ -111,8 +114,8 @@ export function ManualPlaceForm({
   const draft = (place: GeocodeResult | null, label = name): PlaceCandidate =>
     manualCandidate({ name: label.trim() || place?.name || '', city, category, lat: place?.lat, lng: place?.lng, stayMinutes: 60, address: address || place?.address });
 
-  const search = async () => {
-    const query = name.trim();
+  const search = async (text = name) => {
+    const query = text.trim();
     if (!query) {
       setErrors({ name: '찾을 장소 이름을 입력해 주세요.' });
       return;
@@ -126,17 +129,26 @@ export function ManualPlaceForm({
       const results = await getGeocoder().search(query, { near, signal: controller.signal });
       if (controller.signal.aborted) return;
       setLookup({ state: 'done', results, query });
-      if (results.length === 1 && results[0]) pick(results[0]);
+      if (results.length === 1 && results[0]) pick(results[0], query);
     } catch (error) {
       if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) return;
       setLookup({ state: 'error' });
     }
   };
 
-  const pick = (result: GeocodeResult) => {
+  // 검색창에서 이름을 받아 열렸으면 바로 한 번 찾아요(검색창 → 지도 검색을 한 번에).
+  const searchRef = useRef(search);
+  useEffect(() => {
+    searchRef.current = search;
+  });
+  useEffect(() => {
+    if (initialName.trim()) void searchRef.current(initialName);
+  }, [initialName]);
+
+  const pick = (result: GeocodeResult, label = name) => {
     setPicked(result);
     setAddress(result.address);
-    onPreview?.(manualCandidate({ name: name.trim() || result.name, city, category, lat: result.lat, lng: result.lng, address: result.address }));
+    onPreview?.(manualCandidate({ name: label.trim() || result.name, city, category, lat: result.lat, lng: result.lng, address: result.address }));
     pickIdRef.current = result.id;
     const source = getGeocoder();
     if (!source.details) {
@@ -174,9 +186,11 @@ export function ManualPlaceForm({
 
   const panel = panelOf(category);
   const mapsUrl = googleMapsSearchUrl(name.trim() || picked?.name || '', picked ? undefined : city);
+  // 고른 곳을 구글 지도(휴대폰은 앱)로 여는 링크: 구글이 준 공식 링크가 있으면 그것, 없으면 장소 ID·좌표로 만들어요
+  const pickedUrl = picked ? (info && info !== 'loading' && info.mapsUrl ? info.mapsUrl : googleMapsPlaceUrl(picked)) : '';
 
   return (
-    <form className={styles.manualForm} onSubmit={submit} aria-label="맵 검색">
+    <form className={styles.manualForm} onSubmit={submit} aria-label="지도 검색">
       <div className={styles.geoRow}>
         <TextField
           label="장소 이름"
@@ -229,6 +243,15 @@ export function ManualPlaceForm({
           <button type="button" className={styles.inlineLink} onClick={clearPick}>
             다른 곳 고르기
           </button>
+        </p>
+      ) : null}
+      {picked ? (
+        <p className={styles.geoPicked}>
+          <a href={pickedUrl} target="_blank" rel="noopener noreferrer" className={styles.inlineLink}>
+            <ExternalLink size={13} strokeWidth={1.5} aria-hidden="true" /> 구글 지도 앱에서 열기
+            <span className="sr-only"> (새 창)</span>
+          </a>
+          <CopyButton text={pickedUrl} label="링크 복사" what="구글 지도 링크" />
         </p>
       ) : null}
 

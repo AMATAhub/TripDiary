@@ -79,3 +79,11 @@ a.stepLink:hover {
     clip: rect(0 0 0 0);
   }
 }
+/* 2단계(여행 계획)의 이전·다음 */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}

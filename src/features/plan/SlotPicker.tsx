@@ -1,11 +1,11 @@
 import { type CSSProperties, useState } from 'react';
-import { ArrowDown, ArrowRight, CalendarClock, Pencil, X } from 'lucide-react';
+import { ArrowDown, CalendarClock, Check, Pencil, X } from 'lucide-react';
 import { type LocalDate, addDays, eachDate, formatMonthDay, parseDate, weekdayKo } from '@/domain/date';
 import { itemDisplayName } from '@/domain/dayPlan';
 import { sortItems } from '@/domain/schedule';
 import { placeById } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
-import { Button, Chip, Dialog, IconButton, TimePicker } from '@/ui';
+import { Button, Chip, Dialog, IconButton, TimePicker, cx } from '@/ui';
 import { AGENDA_KIND_LABEL, agendaKindOf, itemColors } from './agendaKind';
 import { DayBar } from './DayBar';
 import { RenameField } from './RenameField';
@@ -15,6 +15,12 @@ export interface Slot {
   date: LocalDate;
   from: string;
   to: string;
+}
+
+/** 일정 만들기에서 다시 고르는 중인 일정과, 그 일정에 넣을(아직 저장 전일 수 있는) 시간 */
+export interface SlotEdit {
+  id: string;
+  slot: Slot;
 }
 
 const DAY = 24 * 60;
@@ -110,7 +116,8 @@ export function ClashDialog({ trip, clashes, onClose }: { trip: Trip; clashes: r
 
 /**
  * 일정 만들기 ① 시간 정하기: 날짜별 일정과 같은 24시간 막대로 하루를 보여 줘요. 일정이 있는 시간은 색, 아직 없는 시간은 회색이에요.
- * 아래 시작·완료 시각을 눌러 정하면(5분 단위, 완료가 시작보다 이르면 다음 날까지) ② 일정 선택에서 고르는 일정이 그 시간에 들어가요.
+ * 시간은 막대(빈 곳 누르기·손잡이 끌기)로 정하고, 아래 시작·완료 칸은 5분 단위 미세 조정만 맡아요(완료가 시작보다 이르면 다음 날까지).
+ * 정한 시간은 ② 일정 선택에서 고르는 일정에 그대로 들어가요. 안내 문구 없이 정한 시간 한 줄과 취소·일정 선택만 보여 줘요.
  * - 이미 일정이 있는 시간을 고르면 "이미 일정이 있는 시간이에요" 팝업으로 알려요.
  */
 export function SlotPicker({
@@ -121,6 +128,9 @@ export function SlotPicker({
   onSlot,
   onPicked,
   onRename,
+  onRetime,
+  editing: editingProp,
+  onEditing,
 }: {
   trip: Trip;
   date: LocalDate;
@@ -131,33 +141,70 @@ export function SlotPicker({
   onPicked?: () => void;
   /** 시간표의 일정 이름 바꾸기 */
   onRename?: (itemId: string, name: string) => void;
+  /** 이미 넣은 일정의 시간 바꾸기 (막대·시간표에서 그 일정을 눌러 다시 고를 때). 고정된 일정도 바꿔요. */
+  onRetime?: (itemId: string, from: string, to: string) => void;
+  /** 다시 고르는 중인 일정 (화면이 함께 알아야 ② 에서 고른 할 일로 바꿀 수 있어요). 주지 않으면 이 안에서만 기억해요. */
+  editing?: SlotEdit | null;
+  onEditing?: (editing: SlotEdit | null) => void;
 }) {
   const days = eachDate(trip.startDate, trip.endDate);
-  const items = sortItems(trip.schedule.filter((item) => item.date === date));
-  const colors = itemColors(trip, items);
-  const gaps = emptyRanges(items);
+  const allItems = sortItems(trip.schedule.filter((item) => item.date === date));
   const [clashes, setClashes] = useState<ScheduleItem[] | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
-  const current = slot?.date === date ? slot : null;
-  const clashNow = current ? slotClashes(trip, current) : [];
-  const dayIndex = days.indexOf(date);
-  const nextDay = dayIndex >= 0 && dayIndex < days.length - 1 ? days[dayIndex + 1] : undefined;
+  // 다시 고르는 중인 일정: 그 일정은 막대에서 빼고 고른 칸(손잡이·끌기)으로 보여 줘요. ② 일정 선택의 "정한 시간"과는 따로예요.
+  const [editingLocal, setEditingLocal] = useState<SlotEdit | null>(null);
+  const editing = editingProp !== undefined ? editingProp : editingLocal;
+  const setEditing = onEditing ?? setEditingLocal;
+  const edit = editing && editing.slot.date === date && allItems.some((item) => item.id === editing.id) ? editing : null;
+  const editItem = edit ? allItems.find((item) => item.id === edit.id) : undefined;
+  const items = edit ? allItems.filter((item) => item.id !== edit.id) : allItems;
+  const others = edit ? { ...trip, schedule: trip.schedule.filter((item) => item.id !== edit.id) } : trip;
+  const colors = itemColors(trip, allItems);
+  const current = edit ? edit.slot : slot?.date === date ? slot : null;
+  const clashNow = current ? slotClashes(others, current) : [];
 
-  const setTimes = (from: string, to: string) => onSlot({ date, from, to });
-  /** 시각을 다 골랐을 때: 겹치면 팝업, 아니면(완료까지 정했으면) ② 로 */
+  const setTimes = (from: string, to: string) => {
+    if (edit) setEditing({ id: edit.id, slot: { date, from, to } });
+    else onSlot({ date, from, to });
+  };
+  /** 다시 고른 시간을 그 일정에 넣어요 (겹쳐도 넣고, 겹친다고 빨갛게 알려요) */
+  const applyEdit = (next = edit?.slot) => {
+    if (!edit || !next || !editItem || !onRetime) return;
+    const end = next.to === '24:00' || toMin(next.to) <= toMin(next.from) ? '23:59' : next.to;
+    if (next.from === editItem.start && end === editItem.end) return;
+    onRetime(edit.id, next.from, end);
+  };
+  /** 막대·시간표에서 이미 넣은 일정을 누르면 그 일정의 시간을 다시 골라요 */
+  const startEdit = (itemId: string) => {
+    const item = allItems.find((entry) => entry.id === itemId);
+    if (!item || !onRetime) return;
+    if (edit) applyEdit();
+    onSlot(null);
+    setEditing({ id: item.id, slot: { date, from: item.start, to: item.end >= '23:59' ? '24:00' : item.end } });
+  };
+  const endEdit = () => {
+    applyEdit();
+    setEditing(null);
+  };
+  /** 시각을 다 골랐을 때: 다시 고르는 중이면 그 일정에 넣고, 새 시간이면 겹칠 때 팝업, 아니면(완료까지 정했으면) ② 로 */
   const check = (goNext: boolean) => {
     if (!current) return;
+    if (edit) {
+      applyEdit();
+      return;
+    }
     const found = slotClashes(trip, current);
     if (found.length > 0) setClashes(found);
     else if (goNext) onPicked?.();
   };
-  /** 막대의 회색 빈 곳을 누르면 그 빈 시간 안에서 1시간을 골라요 */
+  /** 막대의 회색 빈 곳을 누르면 그 빈 시간 안에서 1시간을 골라요 (다시 고르던 일정은 마무리해요) */
   const pickHour = (hour: number) => {
     const at = hour * 60;
-    const gap = gaps.find((range) => range.from <= at + 59 && range.to > at);
+    const gap = emptyRanges(allItems).find((range) => range.from <= at + 59 && range.to > at);
     if (!gap) return;
+    if (edit) endEdit();
     const from = Math.max(gap.from, at);
-    setTimes(toTime(from), toTime(Math.min(gap.to, from + 60)));
+    onSlot({ date, from: toTime(from), to: toTime(Math.min(gap.to, from + 60)) });
   };
   // 다른 날로는 바로 넘어가요 (빈 시간이 남아 있어도 알리지 않아요)
   const chooseDate = (day: LocalDate) => {
@@ -184,8 +231,14 @@ export function SlotPicker({
         items={items}
         large
         onPickHour={pickHour}
+        onPickItem={onRetime ? startEdit : undefined}
         onPickChange={(from, to, edge) => {
           if (!current) return;
+          // 칸을 통째로 끌면 길이 그대로 옮겨요. 다른 일정 위를 지나갈 수 있고(겹치면 빨갛게), 놓았을 때 겹치면 팝업으로 알려요.
+          if (edge === 'move') {
+            setTimes(toTime(from), toTime(to));
+            return;
+          }
           // 다른 일정과 겹치게 끌면, 비어 있는 범위 끝(옆 일정의 경계)까지만 가요
           const fitted = fitToFree(busyRanges(trip, items), from, to, edge);
           if (!fitted) return;
@@ -196,16 +249,21 @@ export function SlotPicker({
         onPickCommit={() => check(false)}
         pick={current ? { from: toMin(current.from), to: toMin(current.to) <= toMin(current.from) ? DAY : toMin(current.to), clash: clashNow.length > 0 } : null}
       />
-      {items.length > 0 ? (
+      {allItems.length > 0 ? (
         <ol className={styles.slotTable} aria-label={`${formatMonthDay(date)} 시간표`}>
-          {items.map((item) => {
+          {allItems.map((item) => {
             const place = placeById(trip, item.placeId);
             const kind = agendaKindOf(place);
+            const range = `${item.start}–${item.end === '23:59' ? '24:00' : item.end}`;
             return (
-              <li key={item.id} className={styles.slotRow} data-kind={kind} style={{ '--kind': colors.get(item.id) } as CSSProperties}>
-                <span className={styles.slotTime}>
-                  {item.start}–{item.end === '23:59' ? '24:00' : item.end}
-                </span>
+              <li key={item.id} className={cx(styles.slotRow, edit?.id === item.id && styles.slotRowEditing)} data-kind={kind} style={{ '--kind': colors.get(item.id) } as CSSProperties}>
+                {onRetime ? (
+                  <button type="button" className={cx(styles.slotTime, styles.slotTimeButton)} aria-pressed={edit?.id === item.id} aria-label={`${itemDisplayName(trip, item)} ${range} 시간 다시 고르기`} onClick={() => (edit?.id === item.id ? endEdit() : startEdit(item.id))}>
+                    {range}
+                  </button>
+                ) : (
+                  <span className={styles.slotTime}>{range}</span>
+                )}
                 <span className={styles.slotKind}>{AGENDA_KIND_LABEL[kind]}</span>
                 {renamingId === item.id && onRename && place ? (
                   <RenameField
@@ -230,7 +288,7 @@ export function SlotPicker({
       <div className={styles.slotChosen}>
         <div className={styles.slotTimes}>
           <TimePicker
-            label="시작 시각"
+            label="시작"
             value={current ? (current.from === '24:00' ? '00:00' : current.from) : ''}
             onChange={(from) => {
               // 시작을 바꾸면 길이는 그대로 두고 완료도 같이 옮겨요 (처음이면 1시간, 자정을 넘기면 다음 날)
@@ -241,48 +299,53 @@ export function SlotPicker({
             onDone={() => check(false)}
           />
           <TimePicker
-            label="완료 시각"
+            label="완료"
             value={current ? (current.to === '24:00' ? '00:00' : current.to) : ''}
             onChange={(to) => setTimes(current ? current.from : toTime(Math.max(0, toMin(to) - 60)), to)}
             onDone={() => check(true)}
             hint={!current ? undefined : current.to === '24:00' ? '자정' : toMin(current.to) <= toMin(current.from) ? '다음 날' : undefined}
           />
         </div>
-        {current ? (
-          <div className={styles.slotStatus} role="status">
+        {edit && editItem ? (
+          <div className={styles.slotStatus}>
             <CalendarClock size={15} strokeWidth={1.8} aria-hidden="true" />
-            <span>
+            <span role="status">
+              <strong>{itemDisplayName(trip, editItem)}</strong> 시간 바꾸는 중 · {slotText(edit.slot)}
+              {clashNow.length > 0 ? (
+                <>
+                  {' '}
+                  · <span className={styles.slotClash}>이미 일정이 있어요</span>
+                </>
+              ) : null}
+            </span>
+            <span className={styles.slotActions}>
+              <Button size="sm" variant="primary" icon={Check} onClick={endEdit}>
+                완료
+              </Button>
+            </span>
+          </div>
+        ) : current ? (
+          <div className={styles.slotStatus}>
+            <CalendarClock size={15} strokeWidth={1.8} aria-hidden="true" />
+            <span role="status">
               <strong>{slotText(current)}</strong>
               {clashNow.length > 0 ? (
                 <>
                   {' '}
-                  · <span className={styles.slotClash}>이미 일정이 있는 시간이에요</span>
+                  · <span className={styles.slotClash}>이미 일정이 있어요</span>
                 </>
-              ) : (
-                <>을 정했어요. 아래 ② 일정 선택에서 고르거나 새로 추가하면 이 시간에 그대로 들어가요. 막대의 ‹ › 손잡이는 30분씩 움직이고, 5분 단위는 시작·완료 시각에서 고쳐요.</>
-              )}
+              ) : null}
+            </span>
+            <span className={styles.slotActions}>
+              <Button size="sm" variant="quiet" icon={X} onClick={() => onSlot(null)}>
+                취소
+              </Button>
+              <Button size="sm" variant="primary" icon={ArrowDown} onClick={() => check(true)}>
+                일정 선택
+              </Button>
             </span>
           </div>
-        ) : (
-          <p className={styles.fineNote}>시작·완료 시각을 누르거나 막대의 회색(빈) 곳을 눌러 시간을 정해요. 정하지 않으면 장소만 담아 둬요.</p>
-        )}
-        <div className={styles.slotActions}>
-          {current ? (
-            <Button size="sm" variant="quiet" icon={X} onClick={() => onSlot(null)}>
-              고르기 취소
-            </Button>
-          ) : null}
-          {nextDay ? (
-            <Button size="sm" variant="quiet" icon={ArrowRight} onClick={() => chooseDate(nextDay)}>
-              다음 날
-            </Button>
-          ) : null}
-          {current ? (
-            <Button size="sm" variant="primary" icon={ArrowDown} onClick={() => check(true)}>
-              일정 선택하러 가기
-            </Button>
-          ) : null}
-        </div>
+        ) : null}
       </div>
 
       {clashes ? <ClashDialog trip={trip} clashes={clashes} onClose={() => setClashes(null)} /> : null}

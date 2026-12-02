@@ -546,10 +546,15 @@ test.describe('여행 계획 (/plan)', () => {
       });
       const ime = await newIme(page);
       await page.getByRole('tab', { name: /^일정 만들기/ }).click();
-      await page.getByRole('button', { name: '맵 검색' }).click();
-      const form = page.getByRole('form', { name: '맵 검색' });
+      // 검색창 → "지도에서 찾기"로 지도 검색 칸을 열고(열리자마자 한 번 찾아요), 장소 이름 칸을 비운 뒤 한글을 조합해요
+      await page.getByRole('searchbox', { name: '장소 검색' }).fill('빵집');
+      await page.getByRole('button', { name: '‘빵집’ 지도에서 찾기' }).click();
+      const form = page.getByRole('form', { name: '지도 검색' });
       const name = form.getByLabel('장소 이름');
       await expect(name).toBeFocused();
+      await expect.poll(() => queries).toEqual(['빵집']);
+      queries.length = 0;
+      await name.fill('');
 
       await ime.typeFocused('에펠탑 근처 빵집', { enterWhileComposing: mode });
       await settle(page);
@@ -579,13 +584,16 @@ test.describe('여행 계획 (/plan)', () => {
     await page.route('https://nominatim.openstreetmap.org/**', (route) => route.fulfill({ json: [] }));
     const ime = await newIme(page);
     await page.getByRole('tab', { name: /^일정 만들기/ }).click();
-    await page.getByRole('button', { name: '맵 검색' }).click();
+    await page.getByRole('searchbox', { name: '장소 검색' }).fill('공원');
+    await page.getByRole('button', { name: '‘공원’ 지도에서 찾기' }).click();
+    const form = page.getByRole('form', { name: '지도 검색' });
+    await form.getByLabel('장소 이름').fill('');
     await ime.typeFocused('몽수리 공원');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     await settle(page);
     expect((await tripOf(page, 'demo-paris')).places).toHaveLength(before);
-    await page.getByRole('form', { name: '맵 검색' }).getByRole('button', { name: '일정 추가', exact: true }).click();
+    await form.getByRole('button', { name: '일정 추가', exact: true }).click();
     await settle(page);
     const after = await tripOf(page, 'demo-paris');
     expect(after.places.filter((place) => place.name === '몽수리 공원')).toHaveLength(1);
