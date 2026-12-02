@@ -1,0 +1,68 @@
+/* 앱 사용법 튜토리얼 (대화상자 본문). 색은 토큰만 써요. */
+.body {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding-block: 6px 2px;
+  text-align: center;
+}
+
+.art {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: var(--radius-pill);
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+}
+
+.text {
+  max-width: 34ch;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  /* 단계마다 문장 길이가 달라도 버튼 줄이 덜 흔들리게 */
+  min-height: calc(1.65em * 3);
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+}
+
+/* 지금 단계는 색뿐 아니라 길이로도 구분해요 */
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--hairline-strong);
+  transition: width var(--dur-slide);
+}
+.dotOn {
+  width: 22px;
+  background: var(--ink);
+}
+
+.count {
+  font-size: var(--fs-label);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 행동 줄: 건너뛰기(또는 마지막 단계의 이전)는 왼쪽 끝으로 */
+.skip {
+  margin-inline-end: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    transition: none;
+  }
+}

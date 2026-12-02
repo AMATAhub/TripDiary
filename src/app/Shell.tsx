@@ -7,6 +7,7 @@ import { SaveIndicator } from './SaveIndicator';
 import { useAppState } from '@/data/hooks';
 import { FirstRunGate, HeaderAccount, LoginToast, ProfileEntry } from '@/features/auth/HeaderAccount';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { TutorialGate } from '@/features/tutorial/TutorialGate';
 import { ThemeMenu } from '@/features/profile/ThemeMenu';
 import { Icon, IconLink, LinkButton, Note, cx, useSlidingThumb } from '@/ui';
 import { Logo } from '@/ui/Logo';
@@ -143,6 +144,7 @@ export function Shell({ children }: { children?: ReactNode }) {
     <>
       <Backdrop pathname={location.pathname} />
       <FirstRunGate />
+      <TutorialGate />
       <LoginToast />
       <a href="#main" className={styles.skip}>
         본문으로 건너뛰기

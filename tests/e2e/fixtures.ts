@@ -16,10 +16,16 @@ interface Fixtures {
   allowConsole: (pattern: RegExp) => void;
   /** E2E_FAKE_TIME 스위치를 이 테스트에서 끌 때 `test.use({ fakeTime: '' })`. 실제 로드 시간(performance.now)을 재는 테스트용이에요. */
   fakeTime: string;
+  /**
+   * 첫 방문 튜토리얼을 띄울지. 기본(false)은 이 기기에서 이미 본 것처럼 'ttotteona:tutorial-done'=1을 처음 한 번 넣어 둬요
+   * (홈의 대화상자가 다른 점검을 가리지 않게). 튜토리얼 자체를 보는 spec은 `test.use({ tutorial: true })`.
+   */
+  tutorial: boolean;
 }
 
 export const test = base.extend<Fixtures>({
   fakeTime: [process.env.E2E_FAKE_TIME ?? '', { option: true }],
+  tutorial: [false, { option: true }],
   // eslint-disable-next-line no-empty-pattern
   allowedConsole: async ({}, provide) => {
     await provide([]);
@@ -27,7 +33,19 @@ export const test = base.extend<Fixtures>({
   allowConsole: async ({ allowedConsole }, provide) => {
     await provide((pattern) => allowedConsole.push(pattern));
   },
-  page: async ({ page, context, allowedConsole, fakeTime }, provide) => {
+  page: async ({ page, context, allowedConsole, fakeTime, tutorial }, provide) => {
+    if (!tutorial) {
+      // 처음 한 번만 넣어요. 테스트가 저장소를 비우면(localStorage.clear) 다음 이동 때 다시 넣어요.
+      await context.addInitScript(() => {
+        try {
+          if (localStorage.getItem('e2e:tutorial-seeded')) return;
+          localStorage.setItem('e2e:tutorial-seeded', '1');
+          localStorage.setItem('ttotteona:tutorial-done', '1');
+        } catch {
+          /* 저장소를 막은 테스트(background.spec 등)는 튜토리얼도 뜨지 않아요 */
+        }
+      });
+    }
     const problems: string[] = [];
     const allowed = (text: string) => [...KNOWN_WARNINGS, ...allowedConsole].some((pattern) => pattern.test(text));
     // 새 탭(context.newPage)도 같은 감시를 받아요.
