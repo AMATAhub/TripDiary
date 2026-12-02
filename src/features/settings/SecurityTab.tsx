@@ -197,7 +197,7 @@ function AccountCard() {
     void appleConfirmState().then((state) => {
       if (!live || state === 'none') return;
       if (state === 'mismatch') {
-        setAppleNotice('확인한 Apple 계정이 탈퇴하려던 계정과 달라서 탈퇴하지 않았어요. 지금은 방금 확인한 계정으로 로그인돼 있어요.');
+        setAppleNotice('확인한 Apple 계정이 탈퇴하려던 계정과 달라서 탈퇴하지 않았어요. 지금은 방금 확인한 계정으로 로그인돼 있어요. 방금 새로 만들어진 계정일 수 있어요. 로그아웃한 뒤 원래 계정으로 다시 로그인해 주세요.');
         return;
       }
       setAppleStep(state);

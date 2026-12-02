@@ -13,7 +13,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { getNativeApp } from '@/platform/native/bridge';
 import { type SignInRoute, appleConfirmRoute, appleNativeSignIn, createNonce, isAuthorizeUrl, openExternalAuth, providersFor, sha256Hex, signInRoute } from '@/platform/native/auth';
 import type { NativeAppInfo } from '@/platform/native/bridge';
-import { getSupabase } from './client';
+import { getSupabase, isSupabaseLoaded } from './client';
 import { AUTH_PROVIDERS, type AuthProvider, type AuthState, type SessionUserLike, getAuthState, setAuthState, subscribeAuth, toAuthUser } from './authState';
 import { type AuthErrorInput, authErrorMessage, isCancelError } from './authErrors';
 import { authRedirectUrl, getCloudConfig, isCloudConfigured } from './config';
@@ -292,7 +292,11 @@ export type AppleConfirmState = 'none' | 'ready' | 'missing' | 'mismatch';
 export async function appleConfirmState(): Promise<AppleConfirmState> {
   if (!isCloudConfigured()) return 'none';
   const marker = readAppleConfirm();
-  if (!marker && !nativeAppleCode) return 'none';
+  if (!marker && !nativeAppleCode) {
+    // 확인 중이 아니에요(30분이 지났거나 처음부터 없음): 이미 불러온 세션에 남은 Apple 토큰을 지워요
+    if (isSupabaseLoaded()) await dropProviderTokens(await getSupabase());
+    return 'none';
+  }
   await initAuth();
   const client = await getSupabase();
   if (!client) return 'none';
@@ -305,6 +309,7 @@ export async function appleConfirmState(): Promise<AppleConfirmState> {
     if (!marker) return 'none';
     if (marker.uid !== uid) {
       clearAppleConfirm();
+      await dropProviderTokens(client);
       return 'mismatch';
     }
     return session.provider_refresh_token ? 'ready' : 'missing';
@@ -313,10 +318,32 @@ export async function appleConfirmState(): Promise<AppleConfirmState> {
   }
 }
 
-/** Apple 확인을 그만둬요(탈퇴 창을 닫았을 때) */
+/**
+ * Supabase Apple 로그인은 Apple 토큰(provider_refresh_token)을 이 기기의 로그인 정보(localStorage `ttotteona:auth`)에 같이 저장해요.
+ * 확인이 끝나면(철회 성공·실패, 창 닫기, 30분 지남) 세션을 다시 받아 Apple 토큰이 빠진 세션으로 덮어요.
+ * Supabase의 refresh 응답에는 provider 토큰이 없어요. 실패해도 조용히 넘어가요.
+ */
+async function dropProviderTokens(client: SupabaseClient | null): Promise<void> {
+  if (!client) return;
+  try {
+    const { data } = await client.auth.getSession();
+    if (!data.session?.provider_refresh_token && !data.session?.provider_token) return;
+    await client.auth.refreshSession();
+  } catch {
+    /* 다음에 확인 상태를 볼 때 다시 지워요 */
+  }
+}
+
+/** Apple 확인을 그만둬요(탈퇴 창을 닫았을 때). 웹 확인 중이었다면 세션에 남은 Apple 토큰도 지워요. */
 export function cancelAppleConfirm(): void {
+  const wasConfirming = readAppleConfirm() !== null;
   nativeAppleCode = null;
   clearAppleConfirm();
+  if (wasConfirming && isCloudConfigured()) {
+    void getSupabase()
+      .then(dropProviderTokens)
+      .catch(() => undefined);
+  }
 }
 
 /** 확인해 둔 값으로 서버에 Apple 연결 끊기를 부탁해요. 값이 없거나 실패하면 'failed'. 값은 한 번 쓰고 지워요. */
@@ -336,6 +363,8 @@ async function revokeAppleLink(client: SupabaseClient, uid: string): Promise<App
     return await requestAppleRevoke(session.access_token, proof);
   } catch {
     return 'failed';
+  } finally {
+    await dropProviderTokens(client);
   }
 }
 

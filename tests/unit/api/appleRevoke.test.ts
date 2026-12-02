@@ -189,6 +189,41 @@ describe('요청 검사 (Apple을 부르기 전)', () => {
     expect(response.status).toBe(400);
     expect(body).toEqual({ ok: false, error: 'invalid' });
   });
+
+  it('Content-Length가 8KB를 넘으면 본문을 읽지 않고 413, 다른 곳은 부르지 않아요', async () => {
+    const req = new Request('https://tripdiary-ashy.vercel.app/api/apple-revoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: `Bearer ${USER_JWT}`, 'Content-Length': String(8 * 1024 + 1) },
+      body: JSON.stringify({ refreshToken: 'r.efresh-token-1' }),
+    });
+    const text = vi.spyOn(req, 'text');
+    const { response, body, calls } = await run(req);
+    expect(response.status).toBe(413);
+    expect(body).toEqual({ ok: false, error: 'too_large' });
+    expect(text).not.toHaveBeenCalled();
+    expect(req.bodyUsed).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('Content-Length가 8KB 이하면 지금처럼 읽어요', async () => {
+    const payload = JSON.stringify({ refreshToken: 'r.efresh-token-1' });
+    const req = new Request('https://tripdiary-ashy.vercel.app/api/apple-revoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: `Bearer ${USER_JWT}`, 'Content-Length': String(payload.length) },
+      body: payload,
+    });
+    const { response } = await run(req);
+    expect(response.status).toBe(200);
+  });
+
+  it('Content-Length가 없으면 읽은 뒤 검사해서 8KB를 넘으면 413', async () => {
+    const req = request(JSON.stringify({ refreshToken: 'a'.repeat(9000) }));
+    expect(req.headers.get('Content-Length')).toBeNull();
+    const { response, body, calls } = await run(req);
+    expect(response.status).toBe(413);
+    expect(body).toEqual({ ok: false, error: 'too_large' });
+    expect(calls).toHaveLength(0);
+  });
 });
 
 describe('사용자 검사 실패', () => {

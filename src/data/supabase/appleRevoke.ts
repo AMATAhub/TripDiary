@@ -4,8 +4,11 @@
  * - 서버 함수 POST /api/apple-revoke (api/apple-revoke.ts)가 비밀 키로 Apple에 철회를 요청해요. 웹은 값만 넘겨요.
  *   - 아이폰 앱: Apple 로그인 창에서 막 받은 authorizationCode
  *   - 웹·안드로이드 앱·옛 iOS 앱: Supabase Apple 로그인으로 한 번 더 확인한 세션의 provider_refresh_token
- * - 페이지를 떠났다 돌아오는 확인(웹)은 이 기기에 "누가 언제 확인을 시작했는지"만 30분 남겨요(토큰은 저장하지 않아요).
+ * - 페이지를 떠났다 돌아오는 확인(웹)은 이 기기에 "누가 언제 확인을 시작했는지"를 30분 남겨요(APPLE_CONFIRM_KEY).
  *   돌아온 세션이 다른 사용자면 탈퇴를 이어가지 않아요.
+ * - Apple 토큰은 서버에 보관하지 않아요. 웹 확인 중에는 Supabase가 provider_refresh_token을 이 기기의 로그인 정보
+ *   (localStorage `ttotteona:auth`)에 잠깐 같이 두고, 확인이 끝나면(철회 성공·실패, 창 닫기, 30분 지남) auth.ts가
+ *   세션을 다시 받아(refreshSession) 토큰이 빠진 세션으로 덮어요.
  */
 import { getNow } from '@/platform/clock';
 

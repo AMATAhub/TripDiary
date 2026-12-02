@@ -59,6 +59,7 @@ export type AppleRevokeError =
   | 'not_configured'
   | 'unauthorized'
   | 'invalid'
+  | 'too_large'
   | 'not_apple'
   | 'apple_mismatch'
   | 'apple_failed'
@@ -263,12 +264,19 @@ export async function handleAppleRevoke(request: Request, deps: AppleRevokeDeps)
   const jwt = bearer(request);
   if (!jwt) return fail(401, 'unauthorized', origin);
 
+  // 본문 크기: Content-Length가 있으면 읽기 전에, 없으면 읽은 뒤에 봐요
+  const declared = request.headers.get('Content-Length')?.trim();
+  if (declared) {
+    if (!/^\d+$/.test(declared)) return fail(400, 'invalid', origin);
+    if (Number(declared) > MAX_BODY_CHARS) return fail(413, 'too_large', origin);
+  }
   let raw: string;
   try {
     raw = await request.text();
   } catch {
     return fail(400, 'invalid', origin);
   }
+  if (raw.length > MAX_BODY_CHARS) return fail(413, 'too_large', origin);
   const proof = parseProof(raw);
   if (!proof) return fail(400, 'invalid', origin);
 

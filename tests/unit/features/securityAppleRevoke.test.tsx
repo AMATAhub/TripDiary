@@ -183,6 +183,7 @@ describe('Apple로 가입한 계정', () => {
     signIn(APPLE_USER);
     open();
     await waitFor(() => expect(within(accountCard()).getByText(/탈퇴하려던 계정과 달라서 탈퇴하지 않았어요/)).toBeTruthy());
+    expect(within(accountCard()).getByText(/방금 새로 만들어진 계정일 수 있어요\. 로그아웃한 뒤 원래 계정으로 다시 로그인해 주세요\./)).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(fake.deleteAccount).not.toHaveBeenCalled();
   });

@@ -7,6 +7,7 @@
 
 - App Store 심사 지침 [5.1.1(v)](https://developer.apple.com/app-store/review/guidelines/#5.1.1): 계정을 만들 수 있는 앱은 앱 안에서 계정을 지울 수 있어야 하고, Sign in with Apple을 쓰면 탈퇴 때 [Sign in with Apple REST API](https://developer.apple.com/documentation/signinwithapplerestapi/revoke-tokens)로 토큰을 철회해야 해요([계정 삭제 안내](https://developer.apple.com/support/offering-account-deletion-in-your-app/), [TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple)).
 - 철회에는 Apple이 준 refresh token(또는 access token)이 필요해요. TripDiary는 토큰을 서버에 보관하지 않고, **탈퇴 직전에 Apple로 한 번 더 확인**해서 그때 받은 값으로 바로 철회해요.
+- Apple 토큰은 서버에 보관하지 않아요. 웹 확인 중에는 Supabase가 `provider_refresh_token`을 이 기기의 로그인 정보(localStorage `ttotteona:auth`)에 잠깐 같이 두고, 확인이 끝나면(철회 성공·실패, 탈퇴 창 닫기, 30분 지남) 세션을 다시 받아(`refreshSession`) 토큰이 빠진 세션으로 덮어요.
 
 ## 어떻게 동작하나요
 
@@ -51,13 +52,24 @@ Supabase › Authentication › Providers › Apple의 **Client IDs 첫 번째 �
 - 값이 하나라도 없으면 서버 함수는 `503 not_configured`로 답하고, 화면은 "Apple 연결은 끊지 못했어요"를 보여 준 채 탈퇴를 마쳐요.
 - Supabase secrets에는 넣을 것이 없어요(Supabase Edge Function을 쓰지 않아요).
 
-## 3. 배포와 확인
+## 3. Vercel Firewall rate limit
+
+`/api/apple-revoke`는 부를 때마다 Supabase와 Apple을 불러요. 같은 곳에서 너무 많이 부르지 못하게 막아 두세요.
+
+1. Vercel › Project › **Firewall** › Configure › **New Rule**.
+2. 이름: `apple-revoke rate limit`. 조건 **Request Path** `equals` `/api/apple-revoke`.
+3. 동작 **Rate Limit**: 기준 **IP Address**, **10분에 10회**(예시 값이에요. 정상 사용자는 탈퇴 때 한두 번만 불러요), 넘으면 **Deny**(429).
+4. Save → Publish. 규칙은 다시 배포하지 않아도 바로 적용돼요.
+
+서버 함수도 본문이 8KB를 넘으면 읽기 전에 `413 too_large`로 끊어요(Content-Length가 없으면 읽은 뒤 검사해요).
+
+## 4. 배포와 확인
 
 - 서버 함수 `api/apple-revoke.ts`(+ `api/_lib/`)가 `api/flight.ts`처럼 Vercel에 올라가야 해요(`.vercelignore`가 `/api`를 허용해요). `api/_lib/`는 밑줄로 시작해서 따로 주소가 생기지 않아요.
 - 받는 출처는 운영 웹 `https://tripdiary-ashy.vercel.app`뿐이에요. 미리보기 주소·로컬 개발 서버에서는 철회가 실패하고(탈퇴는 됨) 안내 문구가 떠요.
 - 아이폰 앱에서 code로 끊으려면 이 기능이 들어간 **새 iOS 빌드**가 필요해요(기능 이름 `auth.appleCode_v1`). 옛 빌드는 시스템 인증 창으로 Supabase Apple 로그인을 열어 같은 결과를 내요.
 - 실제 확인(소유자 Apple 계정, TestFlight·운영 웹): Apple로 가입한 시험 계정으로 탈퇴 → 화면에 "Apple 연결도 끊었어요" → 아이폰 설정 › 내 이름 › 로그인 및 보안 › Apple로 로그인 목록에서 TripDiary가 사라졌는지 봐요. 다시 Apple로 가입하면 이름·이메일 공유 화면이 처음처럼 떠야 해요.
-- 문제가 있으면 Vercel › Functions 로그에서 상태 코드만 봐요(서버는 토큰·Apple 응답 원문을 기록하지 않아요). 오류 이름: `origin`, `not_configured`, `unauthorized`, `invalid`, `not_apple`, `apple_mismatch`, `apple_failed`, `upstream`.
+- 문제가 있으면 Vercel › Functions 로그에서 상태 코드만 봐요(서버는 토큰·Apple 응답 원문을 기록하지 않아요). 오류 이름: `origin`, `not_configured`, `unauthorized`, `invalid`, `too_large`, `not_apple`, `apple_mismatch`, `apple_failed`, `upstream`.
 
 ## 근거
 

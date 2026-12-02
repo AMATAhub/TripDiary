@@ -14,6 +14,7 @@ import { APPLE_CONFIRM_KEY, APPLE_REVOKE_ENDPOINT, markAppleConfirm, readAppleCo
 const SUPABASE = 'https://abc.supabase.co';
 const order: string[] = [];
 let session: Record<string, unknown> | null = null;
+let refreshFails = false;
 
 const signInWithOAuth = vi.fn();
 const client = {
@@ -23,6 +24,13 @@ const client = {
     onAuthStateChange: vi.fn(),
     signInWithOAuth,
     signOut: vi.fn(async () => ({ error: null })),
+    /** 다시 받은 세션에는 provider 토큰이 없어요(Supabase refresh_token 응답) */
+    refreshSession: vi.fn(async () => {
+      order.push('refreshSession');
+      if (refreshFails) throw new Error('offline');
+      if (session) session = Object.fromEntries(Object.entries(session).filter(([key]) => key !== 'provider_refresh_token' && key !== 'provider_token'));
+      return { data: { session }, error: null };
+    }),
   },
   storage: { from: () => ({ list: vi.fn(async () => ({ data: [], error: null })), remove: vi.fn(async () => ({ error: null })) }) },
   rpc: vi.fn(async (name: string) => {
@@ -58,6 +66,7 @@ beforeEach(() => {
   order.length = 0;
   posted = [];
   session = null;
+  refreshFails = false;
   revokeReply = { status: 200, body: { ok: true } };
   signInWithOAuth.mockReset();
   fetchMock.mockClear();
@@ -65,6 +74,7 @@ beforeEach(() => {
   localStorage.clear();
   resetBridgeForTests();
   auth.cancelAppleConfirm();
+  client.auth.refreshSession.mockClear();
 });
 
 afterEach(() => {
@@ -133,17 +143,69 @@ describe('브라우저: Supabase Apple 로그인으로 한 번 더 확인', () =
     await expect(auth.appleConfirmState()).resolves.toBe('missing');
   });
 
-  it('다른 계정으로 돌아오면 mismatch이고 기록을 지워요(탈퇴를 이어가지 않아요)', async () => {
+  it('ready인 동안에는 세션을 다시 받지 않아요(탈퇴 때 써야 해요)', async () => {
+    markAppleConfirm('u1');
+    signedIn('u1', { provider_refresh_token: 'apple-refresh-1' });
+    await expect(auth.appleConfirmState()).resolves.toBe('ready');
+    expect(client.auth.refreshSession).not.toHaveBeenCalled();
+    expect(session?.provider_refresh_token).toBe('apple-refresh-1');
+  });
+
+  it('다른 계정으로 돌아오면 mismatch이고 기록을 지워요(탈퇴를 이어가지 않아요). 그 세션의 Apple 토큰도 지워요', async () => {
     markAppleConfirm('u1');
     signedIn('u2', { provider_refresh_token: 'apple-refresh-2' });
     await expect(auth.appleConfirmState()).resolves.toBe('mismatch');
     expect(readAppleConfirm()).toBeNull();
+    expect(client.auth.refreshSession).toHaveBeenCalledTimes(1);
+    expect(session?.provider_refresh_token).toBeUndefined();
     await expect(auth.appleConfirmState()).resolves.toBe('none');
   });
 
-  it('확인 중이 아니면 none', async () => {
+  it('확인 중이 아니면 none이고, 세션에 남은 Apple 토큰은 세션을 다시 받아 지워요', async () => {
     signedIn('u1', { provider_refresh_token: 'apple-refresh-1' });
     await expect(auth.appleConfirmState()).resolves.toBe('none');
+    expect(client.auth.refreshSession).toHaveBeenCalledTimes(1);
+    expect(session?.provider_refresh_token).toBeUndefined();
+    await expect(auth.appleConfirmState()).resolves.toBe('none');
+    expect(client.auth.refreshSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('30분 확인 표시가 끝나면 none이고 세션을 다시 받아 Apple 토큰을 지워요', async () => {
+    markAppleConfirm('u1', new Date(Date.parse('2026-12-02T10:00:00Z')));
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-02T10:31:00Z'));
+    try {
+      signedIn('u1', { provider_refresh_token: 'apple-refresh-1' });
+      await expect(auth.appleConfirmState()).resolves.toBe('none');
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(client.auth.refreshSession).toHaveBeenCalledTimes(1);
+    expect(session?.provider_refresh_token).toBeUndefined();
+  });
+
+  it('세션에 Apple 토큰이 없으면 다시 받지 않아요', async () => {
+    signedIn('u1');
+    await expect(auth.appleConfirmState()).resolves.toBe('none');
+    expect(client.auth.refreshSession).not.toHaveBeenCalled();
+  });
+
+  it('탈퇴 창을 닫으면(cancelAppleConfirm) 세션을 다시 받아 Apple 토큰을 지워요', async () => {
+    markAppleConfirm('u1');
+    signedIn('u1', { provider_refresh_token: 'apple-refresh-1' });
+    await expect(auth.appleConfirmState()).resolves.toBe('ready');
+    auth.cancelAppleConfirm();
+    await vi.waitFor(() => expect(client.auth.refreshSession).toHaveBeenCalledTimes(1));
+    expect(session?.provider_refresh_token).toBeUndefined();
+    expect(readAppleConfirm()).toBeNull();
+  });
+
+  it('세션을 다시 받다가 실패해도 조용히 넘어가요', async () => {
+    refreshFails = true;
+    signedIn('u1', { provider_refresh_token: 'apple-refresh-1' });
+    await expect(auth.appleConfirmState()).resolves.toBe('none');
+    expect(client.auth.refreshSession).toHaveBeenCalledTimes(1);
+    expect(() => auth.cancelAppleConfirm()).not.toThrow();
   });
 
   it('탈퇴: 철회(refreshToken)를 먼저 부르고 delete_my_account, 성공 문구에 Apple 연결 끊김', async () => {
@@ -154,7 +216,7 @@ describe('브라우저: Supabase Apple 로그인으로 한 번 더 확인', () =
     expect(result.ok && result.message).toContain('Apple 연결도 끊었어요');
     expect(lastBody()).toEqual({ refreshToken: 'apple-refresh-1' });
     expect(lastHeaders().get('Authorization')).toBe('Bearer access-u1');
-    expect(order).toEqual([`fetch:${APPLE_REVOKE_ENDPOINT}`, 'rpc:remaining_photo_objects', 'rpc:delete_my_account']);
+    expect(order).toEqual([`fetch:${APPLE_REVOKE_ENDPOINT}`, 'refreshSession', 'rpc:remaining_photo_objects', 'rpc:delete_my_account']);
     expect(readAppleConfirm()).toBeNull();
   });
 
@@ -165,7 +227,28 @@ describe('브라우저: Supabase Apple 로그인으로 한 번 더 확인', () =
     const result = await auth.deleteAccount({ revokeApple: true });
     expect(result).toMatchObject({ ok: true, appleRevoke: 'failed' });
     expect(result.ok && result.message).not.toContain('Apple');
-    expect(order).toContain('rpc:delete_my_account');
+    expect(order).toEqual([`fetch:${APPLE_REVOKE_ENDPOINT}`, 'refreshSession', 'rpc:remaining_photo_objects', 'rpc:delete_my_account']);
+  });
+
+  it('철회 뒤 세션을 다시 받다가 실패해도 탈퇴는 이어가요', async () => {
+    markAppleConfirm('u1');
+    signedIn('u1', { provider_refresh_token: 'apple-refresh-1' });
+    refreshFails = true;
+    const result = await auth.deleteAccount({ revokeApple: true });
+    expect(result).toMatchObject({ ok: true, appleRevoke: 'revoked' });
+    expect(order).toEqual([`fetch:${APPLE_REVOKE_ENDPOINT}`, 'refreshSession', 'rpc:remaining_photo_objects', 'rpc:delete_my_account']);
+  });
+
+  it('사진을 지우지 못해 탈퇴가 멈춰도 Apple 토큰은 세션에서 지워져 있어요', async () => {
+    markAppleConfirm('u1');
+    signedIn('u1', { provider_refresh_token: 'apple-refresh-1' });
+    client.rpc.mockImplementationOnce(async (name: string) => {
+      order.push(`rpc:${name}`);
+      return { data: null, error: { message: 'x' } } as never;
+    });
+    const result = await auth.deleteAccount({ revokeApple: true });
+    expect(result.ok).toBe(false);
+    expect(session?.provider_refresh_token).toBeUndefined();
   });
 
   it('확인 값이 없으면 서버를 부르지 않고 failed, 탈퇴는 이어가요', async () => {
