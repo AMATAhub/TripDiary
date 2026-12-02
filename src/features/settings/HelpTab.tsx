@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
-import { ChevronDown } from 'lucide-react';
-import { Card, CardHead, Icon } from '@/ui';
+import { ChevronDown, Sparkles } from 'lucide-react';
+import { Button, Card, CardHead, Icon } from '@/ui';
+import { requestTutorial } from '@/features/tutorial/tutorialState';
 import pkg from '../../../package.json';
 import styles from './settings.module.css';
 
@@ -49,6 +50,17 @@ export function HelpTab() {
         </div>
       </Card>
       <div className={styles.stack}>
+        <Card labelledBy="help-tutorial">
+          <CardHead title="앱 사용법" id="help-tutorial" />
+          <div className={styles.stack}>
+            <p className={styles.desc}>여행 만들기부터 사진 다이어리까지 네 단계로 다시 볼 수 있어요.</p>
+            <div>
+              <Button icon={Sparkles} onClick={requestTutorial}>
+                앱 사용법 다시 보기
+              </Button>
+            </div>
+          </div>
+        </Card>
         <Card labelledBy="help-privacy">
           <CardHead title="개인정보 처리 요약" id="help-privacy" />
           <ul className={styles.dialogList}>

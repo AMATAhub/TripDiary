@@ -1,18 +1,19 @@
-import { ClashDialog, type Slot, SlotPicker, slotClashes, slotText } from './SlotPicker';
-import { type BlockKind, isFramePlace } from '@/domain/dayPlan';
+import { ClashDialog, type Slot, type SlotEdit, SlotPicker, slotClashes, slotText } from './SlotPicker';
+import { type BlockKind, isFramePlace, itemDisplayName } from '@/domain/dayPlan';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, CalendarPlus, MapPinned, Plus, RefreshCw, Sparkles, Wallet } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CalendarPlus, MapPinned, Plus, RefreshCw, Sparkles, Wallet } from 'lucide-react';
 import { ExpensesTab } from '@/features/expenses/ExpensesTab';
-import { EDIT_FLOW_PARAM, EDIT_FLOW_VALUE, EditFlowBar } from '@/features/shared/EditFlowBar';
+import { EDIT_FLOW_PARAM, EDIT_FLOW_VALUE, EditFlowBar, editFlowHref } from '@/features/shared/EditFlowBar';
+import { SaveTripButton } from './SaveTripButton';
 import { useAppState, useSharedTripIds, useStore } from '@/data/hooks';
 import { type LocalDate, dateInTimeZone } from '@/domain/date';
 import { placesFarFromDestinations } from '@/domain/destinationFit';
-import { type AutoScheduleResult, type Conflict, type RecommendationReport, autoSchedule, conflictsByItem, detectConflicts, recommendationReport } from '@/domain/schedule';
+import { type AutoScheduleResult, type Conflict, type RecommendationReport, autoSchedule, conflictsByItem, detectConflicts, josa, recommendationReport } from '@/domain/schedule';
 import { tripStatus } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import type { PlaceCandidate } from '@/platform/places';
-import { Button, Card, Chip, EmptyState, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, useToast } from '@/ui';
+import { Button, Card, Chip, Dialog, EmptyState, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, useToast } from '@/ui';
 import { useDayCollapse } from './dayCollapse';
 import { PlaceSearch } from './PlaceSearch';
 import { PlanMap } from './PlanMap';
@@ -137,8 +138,18 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
     return found.length > 0;
   };
   const toast = useToast();
+  // ① 에서 다시 고르는 중인 일정: 이때 ② 에서 고른 할 일은 새로 넣지 않고 그 일정의 할 일을 바꿔요(확인 팝업 뒤)
+  const [editing, setEditing] = useState<SlotEdit | null>(null);
+  const editingItem = editing ? trip.schedule.find((item) => item.id === editing.id) : undefined;
+  const [swap, setSwap] = useState<{ itemId: string; fromName: string; toName: string; next: { placeId: string } | { block: BlockKind; title?: string } } | null>(null);
+  const askSwap = (toName: string, next: { placeId: string } | { block: BlockKind; title?: string }) => {
+    if (!editingItem) return false;
+    setSwap({ itemId: editingItem.id, fromName: itemDisplayName(trip, editingItem), toName, next });
+    return true;
+  };
   /** 공용 일정·새 일정을 ① 에서 고른 시간에 넣어요. 고른 시간이 없으면 ① 로 올려 보내요. */
   const putInSlot = (kind: BlockKind, name: string) => {
+    if (askSwap(name, { block: kind, title: name })) return;
     if (!slot) {
       toast.show({ message: '먼저 ① 시간 정하기에서 시작·완료 시각을 정해 주세요.' });
       document.getElementById('slot-title')?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -217,7 +228,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
         title="여행 계획"
         actions={<SelectField label="선택한 여행" hideLabel value={trip.id} onChange={onTrip} options={tripOptions} className={styles.tripSelect} />}
       />
-      {inEditFlow ? <EditFlowBar tripId={trip.id} step={2} /> : null}
+      {inEditFlow ? <EditFlowBar tripId={trip.id} step={2} actions={<FlowNav trip={trip} size="sm" />} /> : null}
       {missingId ? <Note tone="warn">찾는 여행이 없어요. 지워졌거나 주소가 바뀌었을 수 있어요. 대신 {trip.name} 여행을 보여 드려요.</Note> : null}
       <TripSummary trip={trip} now={now} />
 
@@ -265,6 +276,13 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                   slot={slot}
                   onSlot={setSlot}
                   onRename={(itemId, name) => actions.renameItem(itemId, name)}
+                  editing={editing}
+                  onEditing={setEditing}
+                  onRetime={(itemId, from, to) => {
+                    const start = Number(from.slice(0, 2)) * 60 + Number(from.slice(3, 5));
+                    const end = Number(to.slice(0, 2)) * 60 + Number(to.slice(3, 5));
+                    actions.setTime(itemId, { start: from, stayMinutes: Math.max(5, end - start) });
+                  }}
                   onPicked={() =>
                     // 시간을 골랐으면 ② 장소 찾기로 바로 옮기고 검색칸에 커서를 둬요
                     window.requestAnimationFrame(() => {
@@ -281,6 +299,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                   onAdded={(placeId) => {
                     // 빈 시간을 골랐으면 그 시간에 바로 넣어요 (숙소는 체크인·체크아웃으로 들어가서 빼요)
                     const added = store.getTrip(trip.id)?.places.find((place) => place.id === placeId);
+                    if (added && askSwap(added.name, { placeId })) return;
                     if (slot && added && added.category !== '숙소' && !clashing(slot)) {
                       actions.placeInSlot(placeId, slot.date, slot.from, slot.to);
                       setSlot(null);
@@ -294,6 +313,31 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                   onCustom={(name) => putInSlot('free', name)}
                 />
                 {clashes ? <ClashDialog trip={trip} clashes={clashes} onClose={() => setClashes(null)} /> : null}
+                <Dialog
+                  open={swap !== null}
+                  onClose={() => setSwap(null)}
+                  title="할 일을 바꿀까요?"
+                  actions={
+                    <>
+                      <Button onClick={() => setSwap(null)}>취소</Button>
+                      <Button
+                        variant="primary"
+                        onClick={() => {
+                          if (swap) actions.swapItemPlace(swap.itemId, swap.next, swap.toName);
+                          setSwap(null);
+                        }}
+                      >
+                        바꾸기
+                      </Button>
+                    </>
+                  }
+                >
+                  {swap ? (
+                    <p>
+                      ‘{swap.fromName}’에서 ‘{swap.toName}’{josa(swap.toName, '으로/로').slice(swap.toName.length)} 변경됩니다. 시간은 그대로예요.
+                    </p>
+                  ) : null}
+                </Dialog>
                 <section aria-labelledby="plan-saved-title" className={styles.savedBlock}>
                   <h3 id="plan-saved-title" className={styles.blockTitle}>
                     내가 담은 장소 <span className={styles.count}>{wishCount}</span>
@@ -334,6 +378,13 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
         </div>
       </div>
 
+      {inEditFlow ? (
+        // 여행 수정 2단계의 끝: 1단계(시간 설정)와 같은 자리에 이전·다음
+        <div className={styles.flowFooter}>
+          <FlowNav trip={trip} size="md" />
+        </div>
+      ) : null}
+
       <RecommendDialog
         trip={trip}
         result={preview}
@@ -350,5 +401,17 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
         }}
       />
     </div>
+  );
+}
+
+/** 여행 수정 2단계(여행 계획)의 이전(1단계 시간 설정으로)·다음(변경 저장으로 마무리) */
+function FlowNav({ trip, size }: { trip: Trip; size: 'sm' | 'md' }) {
+  return (
+    <>
+      <LinkButton to={editFlowHref(trip.id, 1)} size={size} icon={ArrowLeft}>
+        이전
+      </LinkButton>
+      <SaveTripButton trip={trip} label="다음" size={size} />
+    </>
   );
 }

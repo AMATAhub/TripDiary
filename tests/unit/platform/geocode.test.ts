@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { googleMapsSearchUrl, hasHangul, isOpenAt } from '@/platform/geocode';
+import { googleMapsPlaceUrl, googleMapsSearchUrl, hasHangul, isOpenAt } from '@/platform/geocode';
 
 type Hours = google.maps.places.OpeningHours;
 const point = (day: number, hour: number, minute = 0) => ({ day, hour, minute }) as google.maps.places.OpeningHoursPoint;
@@ -36,5 +36,11 @@ describe('보조 함수', () => {
   });
   it('구글 지도 검색 링크는 키 없이 쓰는 공식 주소예요', () => {
     expect(googleMapsSearchUrl('Bohol Bee Farm', '보홀')).toBe('https://www.google.com/maps/search/?api=1&query=Bohol%20Bee%20Farm%20%EB%B3%B4%ED%99%80');
+  });
+  it('고른 곳의 구글 지도(앱) 링크: 구글에서 찾은 곳은 장소 ID로, 그 밖은 좌표로 열어요', () => {
+    expect(googleMapsPlaceUrl({ id: 'google:ChIJ123&x', name: 'Henann Resort Alona Beach', lat: 9.55, lng: 123.77 })).toBe(
+      'https://www.google.com/maps/search/?api=1&query=Henann%20Resort%20Alona%20Beach&query_place_id=ChIJ123%26x',
+    );
+    expect(googleMapsPlaceUrl({ id: 'osm:1', name: '센소지', lat: 35.7148, lng: 139.7967 })).toBe('https://www.google.com/maps/search/?api=1&query=35.714800%2C139.796700');
   });
 });

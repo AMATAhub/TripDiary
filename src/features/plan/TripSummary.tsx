@@ -47,7 +47,8 @@ export function TripSummary({ trip, now }: { trip: Trip; now: Date }) {
             {/* 하루를 09–21처럼 고정해 보여 주지 않아요(항공편이 하루의 시작·끝을 정해요). 대신 여행자 시간과의 시차, 그리고
                 기기 시계(useNow, 1분마다·화면으로 돌아올 때 새로 읽어요)로 지금 현지 시각과 내 시각을 적어요. */}
             <Chip icon={Clock3} title={`여행지 시간 ${trip.timezone} · 내 기기 시간 ${home}`}>
-              현지 시간 · {trip.timezone} · {timeDifferenceText(home, trip.timezone, new Date(`${trip.startDate}T12:00:00Z`))} · 지금 {formatTimeKo(zonedNow(now, trip.timezone).time)}
+              {/* 지금 현지 시각을 맨 앞에: "현지 시간 오후 7:25 · Asia/Manila · 한국보다 1시간 느려요 (내 시간 오후 8:25)" */}
+              현지 시간 {formatTimeKo(zonedNow(now, trip.timezone).time)} · {trip.timezone} · {timeDifferenceText(home, trip.timezone, new Date(`${trip.startDate}T12:00:00Z`))}
               {home !== trip.timezone ? ` (내 시간 ${formatTimeKo(zonedNow(now, home).time)})` : ''}
             </Chip>
           </li>

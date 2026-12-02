@@ -12,8 +12,8 @@ interface FontOption {
 }
 
 const OPTIONS: readonly FontOption[] = [
-  { value: 'gamja', label: '감자꽃 (기본)', note: '손글씨 느낌', family: "'Gamja Flower', 'Pretendard Variable', 'Pretendard Fallback', sans-serif" },
-  { value: 'jua', label: '주아', note: '둥글고 굵어서 또렷해요', family: "'Jua', 'Pretendard Variable', 'Pretendard Fallback', sans-serif" },
+  { value: 'gamja', label: '감자꽃 (기본)', note: '손글씨 느낌', family: "'Gamja Flower', 'Pretendard Variable', 'Malgun Gothic', 'Pretendard Fallback', sans-serif" },
+  { value: 'jua', label: '주아', note: '둥글고 굵어서 또렷해요', family: "'Jua', 'Pretendard Variable', 'Malgun Gothic', 'Pretendard Fallback', sans-serif" },
   { value: 'body', label: '본문과 같게', note: '가장 읽기 쉬운 고딕(Pretendard)', family: 'var(--font-body)' },
 ];
 

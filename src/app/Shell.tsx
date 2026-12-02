@@ -8,6 +8,7 @@ import { useAppState } from '@/data/hooks';
 import { FirstRunGate, HeaderAccount, LoginToast, ProfileEntry } from '@/features/auth/HeaderAccount';
 import { CollabNoticeHost, CollabNoticeNote } from '@/features/collab/CollabNoticeHost';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { TutorialGate } from '@/features/tutorial/TutorialGate';
 import { ThemeMenu } from '@/features/profile/ThemeMenu';
 import { Icon, IconLink, LinkButton, Note, cx, useSlidingThumb } from '@/ui';
 import { Logo } from '@/ui/Logo';
@@ -144,6 +145,7 @@ export function Shell({ children }: { children?: ReactNode }) {
     <>
       <Backdrop pathname={location.pathname} />
       <FirstRunGate />
+      <TutorialGate />
       <LoginToast />
       <CollabNoticeHost />
       <a href="#main" className={styles.skip}>
