@@ -170,6 +170,47 @@ export async function refreshMembers(tripId: string): Promise<void> {
 
 const refreshAgain = new Set<string>();
 
+/** 목록 화면이 멤버 목록을 한꺼번에 묻지 않게 동시에 받는 수 */
+export const MEMBERS_FETCH_LIMIT = 2;
+let membersRunning = 0;
+const membersWaiting: string[] = [];
+
+/**
+ * refreshMembers를 대기열로 불러요: 동시에 MEMBERS_FETCH_LIMIT개까지만 받고, 나머지는 끝나는 대로 이어서 받아요.
+ * 이미 기다리는 여행은 다시 넣지 않아요. 끝나면 돌려주는 약속이 풀려요.
+ */
+export function refreshMembersQueued(tripId: string): Promise<void> {
+  const waiting = queuedMembers.get(tripId);
+  if (waiting) return waiting;
+  const done = new Promise<void>((resolve) => {
+    membersWaiting.push(tripId);
+    queuedDone.set(tripId, resolve);
+  });
+  queuedMembers.set(tripId, done);
+  pumpMembers();
+  return done;
+}
+
+const queuedMembers = new Map<string, Promise<void>>();
+const queuedDone = new Map<string, () => void>();
+
+function pumpMembers(): void {
+  while (membersRunning < MEMBERS_FETCH_LIMIT && membersWaiting.length > 0) {
+    const tripId = membersWaiting.shift() as string;
+    const resolve = queuedDone.get(tripId);
+    queuedDone.delete(tripId);
+    queuedMembers.delete(tripId);
+    membersRunning += 1;
+    void refreshMembers(tripId)
+      .catch(() => undefined)
+      .finally(() => {
+        membersRunning -= 1;
+        resolve?.();
+        pumpMembers();
+      });
+  }
+}
+
 function cleanCounts(value: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (typeof value !== 'object' || value === null) return out;

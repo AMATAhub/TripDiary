@@ -244,6 +244,8 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
 
   // ───────────── 2. 실시간 반영 ─────────────
   test('실시간: 편집자가 고친 장소 메모·경비가 소유자 화면에 새로고침 없이 나타나고, 서로 다른 항목을 동시에 고쳐도 둘 다 남아요', async ({ browser, page, context }) => {
+    // 브라우저 둘로 장소 메모·경비·일정 시각을 차례로 맞춰서 혼자서도 25~28초가 걸려요 → 기본 30초 한도에 닿아 흔들렸어요(--repeat-each=3에서 데스크톱 1~2회 시간 초과, 기능 실패 아님)
+    test.setTimeout(60_000);
     const { owner, member, server } = await joined(browser, page, context);
     await openPlacesTab(owner.page);
     await openPlacesTab(member.page);

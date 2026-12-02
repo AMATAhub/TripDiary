@@ -7,7 +7,7 @@
 import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setAuthState } from '@/data/supabase/authState';
-import { resetCollab, setCollabAccess, setOwnShared, setTripMembers } from '@/data/supabase/collabState';
+import { resetCollab, setCollabAccess, setCollabMe, setOwnShared, setTripMembers } from '@/data/supabase/collabState';
 import { ME, OWNER, fakeCollab, makeStore, member, polyfillDialog, renderUi, resetFakeCollab } from '../helpers/collabUi';
 import { makeItem, makePlace, makeTrip } from '../helpers/factories';
 
@@ -60,12 +60,26 @@ describe('○○님의 여행', () => {
     expect(screen.getByText('하나님의 여행')).toBeTruthy();
   });
 
-  it('멤버 목록이 없으면 한 번 받고, 받은 뒤에 보여요', async () => {
+  it('멤버 목록이 없으면 대기열(동시 2개)로 한 번 받고, 받은 뒤에 보여요', async () => {
     renderUi(card(JOINED), { store: await storeWithTrips() });
     expect(screen.queryByText(/님의 여행/)).toBeNull();
-    await vi.waitFor(() => expect(fakeCollab.refreshMembers).toHaveBeenCalledWith('joined'));
+    await vi.waitFor(() => expect(fakeCollab.refreshMembersQueued).toHaveBeenCalledWith('joined'));
+    expect(fakeCollab.refreshMembers).not.toHaveBeenCalled();
     act(() => setTripMembers('joined', ownerMembers('하나')));
     expect(screen.getByText('하나님의 여행')).toBeTruthy();
+  });
+
+  it('세션이 생기기 전(me 없음)에 그려지면 묻지 않고, 세션이 생긴 뒤 다시 돌아 받아요', async () => {
+    act(() => {
+      resetCollab(null);
+      setCollabAccess({ joined: { ownerId: OWNER, role: 'editor' } });
+    });
+    renderUi(card(JOINED), { store: await storeWithTrips() });
+    await Promise.resolve();
+    expect(fakeCollab.refreshMembersQueued).not.toHaveBeenCalled();
+    act(() => setCollabMe(ME));
+    await vi.waitFor(() => expect(fakeCollab.refreshMembersQueued).toHaveBeenCalledWith('joined'));
+    expect(fakeCollab.refreshMembersQueued).toHaveBeenCalledTimes(1);
   });
 
   it('소유자 닉네임이 비어 있으면(멤버로 보임) 줄을 그리지 않아요', async () => {
@@ -87,6 +101,7 @@ describe('○○님의 여행', () => {
     await Promise.resolve();
     expect(screen.queryByText(/님의 여행/)).toBeNull();
     expect(fakeCollab.refreshMembers).not.toHaveBeenCalled();
+    expect(fakeCollab.refreshMembersQueued).not.toHaveBeenCalled();
   });
 
   it('계획 머리에도 소유자 닉네임을 보여요(편집자일 때만)', async () => {
