@@ -7,10 +7,14 @@ import {
   PHOTOS_CHUNK,
   PHOTOS_PICK,
   PHOTOS_READ,
+  PHOTOS_RELEASE,
   PHOTOS_RESULT,
+  PICKER_CACHE_DIR,
   PICK_MAX,
+  READ_QUIET_MS,
   REF_RE,
   RefTable,
+  canDropPreviousPicks,
   cleanLocation,
   cleanPhotoName,
   makeRef,
@@ -20,19 +24,21 @@ import {
   photoMime,
   readWindow,
   toBase64,
+  uniqueRef,
 } from '../src/photoBridge.ts';
 
 const REF = `p${'ab'.repeat(16)}`;
 const msg = (value: unknown) => JSON.stringify(value);
 
 test('사진 기능은 iOS만 알리고, 로그인 기능 뒤에 붙어요', () => {
-  assert.deepEqual(photoCapabilitiesFor('ios'), ['photos.pick_v1', 'photos.read_v1']);
+  assert.deepEqual(photoCapabilitiesFor('ios'), ['photos.pick_v1', 'photos.read_v1', 'photos.release_v1']);
   assert.deepEqual(photoCapabilitiesFor('android'), []);
   assert.deepEqual(appInfoFor('ios', 'tripdiary://auth', photoCapabilitiesFor('ios')).capabilities, [
     'auth.openExternal_v1',
     'auth.appleNative_v1',
     'photos.pick_v1',
     'photos.read_v1',
+    'photos.release_v1',
   ]);
   // 안드로이드 앱 정보는 그대로예요
   assert.deepEqual(appInfoFor('android', 'tripdiary://auth', photoCapabilitiesFor('android')).capabilities, ['auth.openExternal_v1']);
@@ -176,4 +182,64 @@ test('사진 응답도 앱 host 화면에서만 받는 곳으로 건네요', () 
   run('https://evil.example/');
   assert.deepEqual(calls, [reply]);
   assert.deepEqual(photoFailReply(PHOTOS_RESULT, 'x', 'cancel'), { type: PHOTOS_RESULT, id: 'x', ok: false, reason: 'cancel' });
+});
+
+test('release_v1: ref 목록(1~500개, 모양 맞는 것)만 받고, 틀리면 답 없이 무시해요', () => {
+  const other = `p${'cd'.repeat(16)}`;
+  assert.deepEqual(parsePhotoMessage(msg({ type: PHOTOS_RELEASE, id: 'r1', refs: [REF, other, REF] }), 'ios'), { type: PHOTOS_RELEASE, id: 'r1', refs: [REF, other] });
+  assert.deepEqual(parsePhotoMessage(msg({ type: PHOTOS_RELEASE, id: 'r1', refs: Array(PICK_MAX).fill(REF) }), 'ios'), { type: PHOTOS_RELEASE, id: 'r1', refs: [REF] });
+  for (const refs of [[], [REF, '../etc/passwd'], ['p1'], REF, null, undefined, Array(PICK_MAX + 1).fill(REF)]) {
+    assert.equal(parsePhotoMessage(msg({ type: PHOTOS_RELEASE, id: 'r1', refs }), 'ios'), null, JSON.stringify(refs)?.slice(0, 40));
+  }
+  // 안드로이드는 기능을 알리지 않았어요
+  assert.equal(parsePhotoMessage(msg({ type: PHOTOS_RELEASE, id: 'r1', refs: [REF] }), 'android'), null);
+});
+
+test('RefTable.release: 준 ref만 잊고 그 파일 uri를 돌려줘요(모르는 ref는 건너뛰어요)', () => {
+  const table = new RefTable();
+  table.add('pa', 'file:///a', 1);
+  table.add('pb', 'file:///b', 2);
+  assert.deepEqual(table.release(['pa', 'pzz']), ['file:///a']);
+  assert.equal(table.get('pa'), undefined);
+  assert.deepEqual(table.get('pb'), { uri: 'file:///b', size: 2 });
+  assert.deepEqual(table.release(['pa']), []);
+});
+
+test('RefTable.clear: 모두 잊고 모든 파일 uri를 돌려줘요(새로 고르기 전)', () => {
+  const table = new RefTable();
+  table.add('pa', 'file:///a', 1);
+  table.add('pb', 'file:///b', 2);
+  assert.deepEqual(table.clear(), ['file:///a', 'file:///b']);
+  assert.equal(table.size, 0);
+  assert.deepEqual(table.clear(), []);
+});
+
+test('canDropPreviousPicks: 읽은 적 없거나 마지막 읽기 뒤 조용하면 이전 고르기 파일을 지워요', () => {
+  assert.equal(canDropPreviousPicks(null, 1000), true);
+  assert.equal(canDropPreviousPicks(1000, 1000 + READ_QUIET_MS), true);
+  // 웹이 조각을 잇달아 읽는 중이면 두어요(다음 고르기·앱 시작·release 때 지워요)
+  assert.equal(canDropPreviousPicks(1000, 1000 + READ_QUIET_MS - 1), false);
+  assert.equal(canDropPreviousPicks(1000, 1000), false);
+  // 시계가 거꾸로 가면(재부팅 등) 읽는 중으로 보지 않아요
+  assert.equal(canDropPreviousPicks(5000, 1000), true);
+});
+
+test('uniqueRef: 이미 쓰는 ref와 겹치면 다시 뽑고, 끝내 겹치면 오류예요', () => {
+  const taken = new Set([`p${'00'.repeat(16)}`]);
+  const draws = [new Uint8Array(16), new Uint8Array(16), new Uint8Array(16).fill(1)];
+  let calls = 0;
+  const ref = uniqueRef(() => draws[calls++] as Uint8Array, (candidate) => taken.has(candidate));
+  assert.equal(ref, `p${'01'.repeat(16)}`);
+  assert.equal(calls, 3);
+  let threw = false;
+  try {
+    uniqueRef(() => new Uint8Array(16), (candidate) => taken.has(candidate));
+  } catch {
+    threw = true;
+  }
+  assert.equal(threw, true);
+});
+
+test('고른 사진 사본 폴더 이름은 expo-image-picker iOS MediaHandler.swift의 Caches/ImagePicker예요', () => {
+  assert.equal(PICKER_CACHE_DIR, 'ImagePicker');
 });

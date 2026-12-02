@@ -11,6 +11,7 @@ import {
   PHOTOS_CHUNK,
   PHOTOS_PICK,
   PHOTOS_READ,
+  PHOTOS_RELEASE,
   PHOTOS_RESULT,
   nativePhotosAvailable,
   parseChunk,
@@ -20,7 +21,7 @@ import {
   withNativeLocation,
 } from '@/platform/native/photos';
 import { renderPhoto } from '@/platform/imageResize';
-import { nativePickOf, photoPlatform } from '@/platform/photos';
+import { NATIVE_PICK_FAILED, PHOTO_ACCESS_NATIVE, PHOTO_ACCESS_WEB, nativePickOf, photoAccessMessage, photoPlatform, pickFailureMessage, systemPhotoAskNote } from '@/platform/photos';
 
 vi.mock('@/platform/imageResize', () => ({
   renderThumb: vi.fn(async () => ({ thumb: new Blob(['thumb'], { type: 'image/jpeg' }), width: 64, height: 48 })),
@@ -41,9 +42,11 @@ const REF_B = `p${'b'.repeat(32)}`;
 const iosWithPhotos: NativeAppInfo = {
   bridge: 1,
   platform: 'ios',
-  capabilities: ['auth.openExternal_v1', 'auth.appleNative_v1', PHOTOS_PICK, PHOTOS_READ],
+  capabilities: ['auth.openExternal_v1', 'auth.appleNative_v1', PHOTOS_PICK, PHOTOS_READ, PHOTOS_RELEASE],
   authRedirect: 'tripdiary://auth',
 };
+/** release_v1 이전의 사진 연결 앱 (내부 빌드) */
+const iosNoRelease: NativeAppInfo = { ...iosWithPhotos, capabilities: ['auth.openExternal_v1', 'auth.appleNative_v1', PHOTOS_PICK, PHOTOS_READ] };
 /** 사진 연결이 없는 옛 iOS 앱 */
 const oldIos: NativeAppInfo = { ...iosWithPhotos, capabilities: ['auth.openExternal_v1', 'auth.appleNative_v1'] };
 const android: NativeAppInfo = { bridge: 1, platform: 'android', capabilities: ['auth.openExternal_v1'], authRedirect: 'tripdiary://auth' };
@@ -351,5 +354,89 @@ describe('메시지 모양 검사', () => {
     installApp(oldIos);
     await expect(pickNativePhotos(10)).resolves.toEqual({ ok: false, reason: 'unavailable' });
     expect(posted).toEqual([]);
+  });
+});
+
+describe('photoPlatform.release: 저장까지 끝난 앱 사진의 사본을 지우라고 알려요 (photos.release_v1)', () => {
+  it('앱에서 고른 사진의 ref만 모아 한 번 보내고, 답을 기다리지 않아요', async () => {
+    installApp(iosWithPhotos);
+    pickAnswer = {
+      ok: true,
+      photos: [
+        { ref: REF_A, name: 'a.jpg', mime: 'image/jpeg', size: 10 },
+        { ref: REF_B, name: 'b.jpg', mime: 'image/jpeg', size: 10 },
+      ],
+    };
+    const [a, b] = await photoPlatform.pick();
+    const webFile = new File(['x'], 'web.jpg', { type: 'image/jpeg' });
+    posted = [];
+    photoPlatform.release([a as File, webFile, b as File, a as File]);
+    expect(posted).toEqual([{ type: PHOTOS_RELEASE, id: expect.stringMatching(/^[0-9a-f]{32}$/), refs: [REF_A, REF_B] }]);
+    // 같은 사진을 다시 놓아도 또 보내지 않아요
+    photoPlatform.release([a as File]);
+    expect(posted).toHaveLength(1);
+  });
+
+  it('500장을 넘으면 나눠 보내요', async () => {
+    installApp(iosWithPhotos);
+    const refs = Array.from({ length: 501 }, (_, index) => `p${index.toString(16).padStart(32, '0')}`);
+    pickAnswer = { ok: true, photos: refs.slice(0, 500).map((ref) => ({ ref, name: `${ref}.jpg`, mime: 'image/jpeg', size: 1 })) };
+    const first = await photoPlatform.pick();
+    pickAnswer = { ok: true, photos: [{ ref: refs[500], name: 'last.jpg', mime: 'image/jpeg', size: 1 }] };
+    const second = await photoPlatform.pick();
+    posted = [];
+    photoPlatform.release([...first, ...second]);
+    expect(posted.map((message) => (message.refs as string[]).length)).toEqual([500, 1]);
+  });
+
+  it('브라우저·release 기능이 없는 앱·웹에서 고른 파일만이면 아무것도 보내지 않아요', async () => {
+    const webFile = new File(['x'], 'web.jpg', { type: 'image/jpeg' });
+    expect(() => photoPlatform.release([webFile])).not.toThrow();
+    installApp(iosNoRelease);
+    pickAnswer = { ok: true, photos: [{ ref: REF_A, name: 'a.jpg', mime: 'image/jpeg', size: 10 }] };
+    const [a] = await photoPlatform.pick();
+    posted = [];
+    photoPlatform.release([a as File]);
+    expect(posted).toEqual([]);
+    installApp(iosWithPhotos);
+    photoPlatform.release([webFile]);
+    expect(posted).toEqual([]);
+  });
+});
+
+describe('analyse(file, { fileExifOnly }): 카메라 확인은 파일 자체의 EXIF만 봐요', () => {
+  it('파일에 위치가 없으면 앱이 알려 준 위치(PHAsset)로 채우지 않아요', async () => {
+    installApp(iosWithPhotos);
+    const plain = new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x43, ...new Array(80).fill(1), 0xff, 0xd9]);
+    appFiles.set(REF_A, plain);
+    pickAnswer = { ok: true, photos: [{ ref: REF_A, name: 'a.jpg', mime: 'image/jpeg', size: plain.length, location: { lat: 35.1, lng: 129.04 } }] };
+    const [a] = await photoPlatform.pick();
+    const result = await photoPlatform.analyse(a as File, { fileExifOnly: true });
+    expect(result.ok && result.photo.facts).toEqual({});
+    // 기본(사진 흐름·가져오기)은 그대로 채워요
+    const filled = await photoPlatform.analyse(a as File);
+    expect(filled.ok && filled.photo.facts).toEqual({ lat: 35.1, lng: 129.04 });
+  });
+});
+
+describe('고르기 실패·권한 안내 문구', () => {
+  it('앱 고르기 실패(native-pick-*)만 앱 실패 안내, 그 밖은 null(화면이 원래 안내를 써요)', () => {
+    for (const reason of ['error', 'busy', 'timeout', 'invalid']) expect(pickFailureMessage(new Error(`native-pick-${reason}`))).toBe(NATIVE_PICK_FAILED);
+    expect(NATIVE_PICK_FAILED).toBe('앱에서 사진을 고르지 못했어요. 다시 눌러 주세요.');
+    expect(pickFailureMessage(new Error('boom'))).toBeNull();
+    expect(pickFailureMessage('native-pick-error')).toBeNull();
+    expect(pickFailureMessage(undefined)).toBeNull();
+  });
+
+  it('사진 권한 안내: 사진 연결이 있는 iOS 앱만 사진 보관함 권한을 묻는다고 알려요', () => {
+    expect(photoAccessMessage()).toBe(PHOTO_ACCESS_WEB);
+    expect(systemPhotoAskNote()).toBeNull();
+    installApp(android);
+    expect(photoAccessMessage()).toBe(PHOTO_ACCESS_WEB);
+    installApp(iosWithPhotos);
+    expect(photoAccessMessage()).toBe(PHOTO_ACCESS_NATIVE);
+    expect(PHOTO_ACCESS_NATIVE).toContain('사진 보관함 권한');
+    expect(PHOTO_ACCESS_NATIVE).toContain('거절해도 사진은 넣을 수 있어요');
+    expect(systemPhotoAskNote()).toContain('사진 보관함 권한');
   });
 });

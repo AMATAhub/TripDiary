@@ -8,13 +8,15 @@
  * 웹은 받은 바이트를 그대로 File로 만들어 기존 사진 흐름(readPhotoFacts 등)에 넣어요.
  *
  * 웹 쪽 계약은 ../src/platform/native/photos.ts 예요. 이름·모양은 추가만 해요(docs/PLATFORMS.md §3).
- * - 기능 이름(capabilities): 'photos.pick_v1', 'photos.read_v1' (iOS만 알려요. 안드로이드는 웹 파일 고르기로도 GPS가 남아요)
+ * - 기능 이름(capabilities): 'photos.pick_v1', 'photos.read_v1', 'photos.release_v1' (iOS만 알려요. 안드로이드는 웹 파일 고르기로도 GPS가 남아요)
  * - 웹→앱: { type: 'photos.pick_v1', id, max }           max: 1~500장
  * - 앱→웹: { type: 'photos.result_v1', id, ok: true, photos: [{ ref, name, mime, size, location? }] }
  *          { type: 'photos.result_v1', id, ok: false, reason: 'cancel' | 'error' | 'busy' | 'invalid' }
  * - 웹→앱: { type: 'photos.read_v1', id, ref, offset, length }   length: 1~CHUNK_MAX_BYTES
  * - 앱→웹: { type: 'photos.chunk_v1', id, ok: true, offset, data(base64), eof }
  *          { type: 'photos.chunk_v1', id, ok: false, reason: 'error' | 'invalid' }
+ * - 웹→앱: { type: 'photos.release_v1', id, refs: string[] }   refs: 1~500개. 웹이 저장까지 끝낸 사진이에요. 답하지 않아요.
+ *          앱은 그 ref의 사본 파일을 지워요. 사본은 새로 고르기 전(웹이 읽는 중이 아닐 때)과 앱 시작 때도 지워요.
  * ref는 앱이 정한 무작위 이름이에요. 웹은 파일 경로를 보내지 않고, 앱은 자기가 준 ref의 파일만 읽어요.
  * location은 사진 보관함 권한이 있을 때 PHAsset의 위치예요(파일 EXIF에 위치가 없을 때 웹이 채워요).
  */
@@ -23,11 +25,20 @@ export const PHOTOS_PICK = 'photos.pick_v1';
 export const PHOTOS_READ = 'photos.read_v1';
 export const PHOTOS_RESULT = 'photos.result_v1';
 export const PHOTOS_CHUNK = 'photos.chunk_v1';
+export const PHOTOS_RELEASE = 'photos.release_v1';
 
 /** 이 앱이 웹에 알리는 사진 기능. iOS만이에요. */
 export function photoCapabilitiesFor(platform: 'ios' | 'android'): string[] {
-  return platform === 'ios' ? [PHOTOS_PICK, PHOTOS_READ] : [];
+  return platform === 'ios' ? [PHOTOS_PICK, PHOTOS_READ, PHOTOS_RELEASE] : [];
 }
+
+/**
+ * expo-image-picker(iOS)가 고른 사진의 사본을 두는 폴더: <앱 Caches>/ImagePicker
+ * (node_modules/expo-image-picker/ios/MediaHandler.swift의 generateUrl). 앱 시작 때 통째로 비워요(그때는 기억하는 ref가 없어요).
+ */
+export const PICKER_CACHE_DIR = 'ImagePicker';
+/** 마지막 조각 읽기 뒤 이만큼 조용하면 웹이 읽는 중이 아니라고 봐요(웹은 조각을 잇달아 요청해요, 한 조각 시간 제한 30초) */
+export const READ_QUIET_MS = 60 * 1000;
 
 /** 한 번에 고를 수 있는 최대 장수 (웹 photoPlatform.maxBatch와 같아요) */
 export const PICK_MAX = 500;
@@ -48,6 +59,7 @@ const MIME_RE = /^image\/[a-z0-9.+-]{1,40}$/;
 export type PhotoMessage =
   | { type: typeof PHOTOS_PICK; id: string; max: number }
   | { type: typeof PHOTOS_READ; id: string; ref: string; offset: number; length: number }
+  | { type: typeof PHOTOS_RELEASE; id: string; refs: string[] }
   /** 아는 이름이지만 값이 틀렸어요 → invalid로 답해요 */
   | { type: 'invalid'; replyType: typeof PHOTOS_RESULT | typeof PHOTOS_CHUNK; id: string };
 
@@ -85,6 +97,17 @@ export function parsePhotoMessage(raw: unknown, platform: 'ios' | 'android'): Ph
     }
     return { type: PHOTOS_READ, id, ref, offset, length };
   }
+  if (type === PHOTOS_RELEASE) {
+    // 답을 기다리지 않는 알림이라 틀리면 무시해요(지울 파일은 다음 고르기·앱 시작 때 지워요)
+    const { refs } = message;
+    if (platform !== 'ios' || !Array.isArray(refs) || refs.length < 1 || refs.length > PICK_MAX) return null;
+    const unique = new Set<string>();
+    for (const ref of refs as unknown[]) {
+      if (typeof ref !== 'string' || !REF_RE.test(ref)) return null;
+      unique.add(ref);
+    }
+    return { type: PHOTOS_RELEASE, id, refs: [...unique] };
+  }
   return null;
 }
 
@@ -92,6 +115,24 @@ export function parsePhotoMessage(raw: unknown, platform: 'ios' | 'android'): Ph
 export function makeRef(bytes: Uint8Array): string {
   if (bytes.length !== 16) throw new Error('ref needs 16 bytes');
   return `p${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * 이미 쓰는 ref와 겹치지 않는 새 ref. ref는 비밀 값이 아니라서(앱 host 화면의 메시지만 받고 자기가 준 ref만 읽어요)
+ * 겹치지만 않으면 돼요. 무작위 원천이 약해도(Hermes에 crypto.getRandomValues가 없을 수 있어요) 겹침은 여기서 막아요.
+ */
+export function uniqueRef(nextBytes: () => Uint8Array, taken: (ref: string) => boolean, tries = 8): string {
+  for (let attempt = 0; attempt < tries; attempt += 1) {
+    const ref = makeRef(nextBytes());
+    if (!taken(ref)) return ref;
+  }
+  throw new Error('no unique ref');
+}
+
+/** 새로 고르기 전에 이전 고르기의 사본을 지워도 되는지: 읽은 적이 없거나 마지막 읽기 뒤 READ_QUIET_MS가 지났을 때 */
+export function canDropPreviousPicks(lastReadAt: number | null, now: number, quietMs: number = READ_QUIET_MS): boolean {
+  if (lastReadAt === null || now < lastReadAt) return true;
+  return now - lastReadAt >= quietMs;
 }
 
 export type PhotoLocation = { lat: number; lng: number };
@@ -216,6 +257,25 @@ export class RefTable {
 
   get(ref: string): { uri: string; size: number } | undefined {
     return this.entries.get(ref);
+  }
+
+  /** 웹이 다 쓴 ref를 잊고 그 파일 uri를 돌려줘요(지우라고). 모르는 ref는 건너뛰어요. */
+  release(refs: readonly string[]): string[] {
+    const dropped: string[] = [];
+    for (const ref of refs) {
+      const entry = this.entries.get(ref);
+      if (!entry) continue;
+      this.entries.delete(ref);
+      dropped.push(entry.uri);
+    }
+    return dropped;
+  }
+
+  /** 모두 잊고 모든 파일 uri를 돌려줘요(새로 고르기 전) */
+  clear(): string[] {
+    const dropped = Array.from(this.entries.values(), (entry) => entry.uri);
+    this.entries.clear();
+    return dropped;
   }
 
   get size(): number {

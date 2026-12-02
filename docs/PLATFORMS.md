@@ -53,7 +53,7 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
-| iOS 앱 사진 위치 (사진 연결) | `app/ios-photo-location` | WebView↔앱 연결 메시지 추가만: 기능 `photos.pick_v1`·`photos.read_v1`(iOS 앱만 알림), 앱→웹 `photos.result_v1`·`photos.chunk_v1`. 웹 `src/platform/native/photos.ts`(새 파일)·`src/platform/photos.ts`(`photoPlatform` 함수 모양 그대로), 앱 `mobile/src/photoBridge.ts`·`usePhotoBridge.ts`. 기존 `auth.*_v1` 모양 그대로. 앱 의존성 `expo-image-picker`(iOS만 링크) | 구현·테스트 끝, 실기기 미확인 (2026-12-02) |
+| iOS 앱 사진 위치 (사진 연결) | `app/ios-photo-location` | WebView↔앱 연결 메시지 추가만: 기능 `photos.pick_v1`·`photos.read_v1`(iOS 앱만 알림), 앱→웹 `photos.result_v1`·`photos.chunk_v1`, 웹→앱 답 없는 알림 `photos.release_v1 {id, refs}`(기능 `photos.release_v1`, 저장·가져오기·카메라 확인 뒤 앱 사본 지우기). 웹 `src/platform/native/photos.ts`(새 파일)·`bridge.ts`(`postBridgeNotice` 추가)·`src/platform/photos.ts`(`photoPlatform` 기존 함수 모양 그대로, `release(files)`·`analyse`의 선택 인자 `{ fileExifOnly }` 추가), 앱 `mobile/src/photoBridge.ts`·`usePhotoBridge.ts`. 기존 `auth.*_v1` 모양 그대로. 앱 의존성 `expo-image-picker`(iOS만 링크, 마이크 권한 문구 뺌) | 리뷰 반영 끝, 실기기 미확인 — main 반영 뒤 TestFlight (2026-12-02) |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 

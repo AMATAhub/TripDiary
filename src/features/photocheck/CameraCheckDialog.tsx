@@ -132,11 +132,18 @@ export function CameraCheckDialog({ open, onClose }: CameraCheckDialogProps) {
     setSource(from);
     setStep({ kind: 'checking', multiple });
     let next: Step;
+    // 진단 화면이라 파일 자체의 EXIF만 봐요(앱이 알려 준 사진 보관함 위치로 채우지 않아요)
     try {
-      const result = await photoPlatform.analyse(first);
+      const result = await photoPlatform.analyse(first, { fileExifOnly: true });
       next = result.ok ? { kind: 'result', facts: result.photo.facts, multiple } : { kind: 'failed', message: result.failure.message, multiple };
     } catch {
       next = { kind: 'failed', message: '사진을 읽지 못했어요. 다른 사진으로 다시 해 주세요.', multiple };
+    }
+    // 확인이 끝났으니 앱이 고른 사본을 지우게 해요(저장하지 않아요). 못 해도 결과는 그대로예요.
+    try {
+      photoPlatform.release(files);
+    } catch {
+      /* 앱이 다음 고르기·시작 때 지워요 */
     }
     if (ticket !== run.current) return;
     busy.current = false;

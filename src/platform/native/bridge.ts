@@ -227,6 +227,22 @@ export function sendBridgeRequest<T>(request: BridgeRequest<T>): Promise<BridgeR
   });
 }
 
+/**
+ * 답을 기다리지 않는 알림을 보내요(예: 'photos.release_v1'). 예외를 던지지 않아요.
+ * 앱이 아니거나 기능이 없으면 보내지 않고 false.
+ */
+export function postBridgeNotice(type: string, payload: Bag): boolean {
+  const win = bridgeWindow();
+  const post = win ? postFunction(win) : null;
+  if (!win || !post || !hasCapability(type)) return false;
+  try {
+    post(JSON.stringify({ ...payload, type, id: newId() }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** 테스트 전용: 기다리는 요청을 모두 비워요. */
 export function resetBridgeForTests(): void {
   for (const pending of pendingById.values()) clearTimeout(pending.timer);

@@ -12,7 +12,7 @@ import type { PhotoFacts } from '@/domain/photoMatch';
 import { readPhotoFacts } from './exif';
 import { type PhotoFormat, type PhotoProblem, MAX_PHOTO_BYTES, checkPhotoFile } from './photoFormat';
 import { type Rendition, renderPhoto, renderThumb } from './imageResize';
-import { type NativePickedPhoto, nativePhotosAvailable, pickNativePhotos, readNativePhoto, withNativeLocation } from './native/photos';
+import { type NativePickedPhoto, nativePhotosAvailable, pickNativePhotos, readNativePhoto, releaseNativePhotos, withNativeLocation } from './native/photos';
 
 export type { PhotoFormat, PhotoProblem } from './photoFormat';
 
@@ -39,6 +39,11 @@ export interface PhotoFailure {
 
 export type AnalyseResult = { ok: true; photo: AnalysedPhoto } | { ok: false; failure: PhotoFailure };
 
+export interface AnalyseOptions {
+  /** 파일 자체의 EXIF만 봐요(앱이 알려 준 사진 보관함 위치로 채우지 않아요). 카메라 확인 같은 진단용. */
+  fileExifOnly?: boolean;
+}
+
 export interface PhotoPlatform {
   readonly kind: 'web' | 'native';
   /** 한 번에 고를 수 있는 최대 장수 */
@@ -46,9 +51,11 @@ export interface PhotoPlatform {
   /** 사진을 골라요. 취소하면 빈 배열 */
   pick(): Promise<File[]>;
   /** 형식 검사 → 지문 → EXIF → 미리보기 */
-  analyse(file: File): Promise<AnalyseResult>;
+  analyse(file: File, options?: AnalyseOptions): Promise<AnalyseResult>;
   /** 저장용 사본 (긴 변 1600px JPEG + 썸네일) */
   render(file: Blob): Promise<Rendition>;
+  /** 저장·확인까지 끝난 사진을 놓아줘요(앱이 고른 사본을 지워요). 웹에서 고른 파일은 아무 일도 없어요. 예외를 던지지 않아요. */
+  release(files: readonly Blob[]): void;
 }
 
 export const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';
@@ -131,8 +138,9 @@ export const webPhotoPlatform: PhotoPlatform = {
   kind: 'web',
   maxBatch: 500,
   pick: pickWithInput,
-  analyse: analyseFile,
+  analyse: (file) => analyseFile(file),
   render: renderPhoto,
+  release: () => undefined,
 };
 
 // ───────────────────────── 앱 사진 선택기 (iOS 앱) ─────────────────────────
@@ -141,6 +149,27 @@ export const webPhotoPlatform: PhotoPlatform = {
 const nativePicks = new WeakMap<Blob, NativePickedPhoto>();
 
 const NATIVE_UNREADABLE = '앱에서 사진을 받아 오지 못했어요. 사진을 다시 골라 주세요.';
+/** 앱 사진 선택기가 오류·바쁨·응답 없음으로 끝났을 때 (취소·거절과 달라요) */
+export const NATIVE_PICK_FAILED = '앱에서 사진을 고르지 못했어요. 다시 눌러 주세요.';
+const NATIVE_PICK_ERROR_RE = /^native-pick-[a-z]+$/;
+
+/** pick()이 거부된 이유가 앱 고르기 실패면 그 안내, 아니면 null(화면이 원래 안내를 써요) */
+export function pickFailureMessage(error: unknown): string | null {
+  return error instanceof Error && NATIVE_PICK_ERROR_RE.test(error.message) ? NATIVE_PICK_FAILED : null;
+}
+
+export const PHOTO_ACCESS_WEB = '사진은 고를 때마다 선택창이 열려요. 따로 허용할 필요가 없어요.';
+export const PHOTO_ACCESS_NATIVE = '사진 위치를 읽으려고 처음 고를 때 사진 보관함 권한을 물어요. 거절해도 사진은 넣을 수 있어요.';
+
+/** 설정의 사진 권한 안내. 앱 사진 선택기가 있으면(iOS 앱) 사진 보관함 권한을 묻는다고 알려요. */
+export function photoAccessMessage(): string {
+  return nativePhotosAvailable() ? PHOTO_ACCESS_NATIVE : PHOTO_ACCESS_WEB;
+}
+
+/** 시스템 권한 창이 뜨기 전에 보여 줄 이유 한 줄. 웹 고르기는 권한 창이 없어서 null. */
+export function systemPhotoAskNote(): string | null {
+  return nativePhotosAvailable() ? '고르기 창 전에 iPhone이 사진 보관함 권한을 한 번 물어요. 사진의 촬영 위치를 읽으려는 거예요. 거절해도 사진은 넣을 수 있어요.' : null;
+}
 
 function placeholderFor(photo: NativePickedPhoto): File {
   const file = new File([], photo.name, { type: photo.mime, lastModified: 0 });
@@ -164,7 +193,7 @@ async function pickPhotos(): Promise<File[]> {
   throw new Error(`native-pick-${result.reason}`);
 }
 
-async function analysePhoto(file: File): Promise<AnalyseResult> {
+async function analysePhoto(file: File, options?: AnalyseOptions): Promise<AnalyseResult> {
   const native = nativePicks.get(file);
   if (!native) return analyseFile(file);
   // 크기는 앱이 알려 줬어요. 빈 파일·너무 큰 파일은 받아 오지 않고 같은 안내로 끝내요.
@@ -177,7 +206,27 @@ async function analysePhoto(file: File): Promise<AnalyseResult> {
   const result = await analyseFile(read.file);
   if (!result.ok) return result;
   // 저장 사본은 render에서 다시 받아 와요. 여기서는 자리표를 남겨 원본 바이트를 놓아줘요.
-  return { ok: true, photo: { ...result.photo, file, facts: withNativeLocation(result.photo.facts, native.location) } };
+  const facts = options?.fileExifOnly ? result.photo.facts : withNativeLocation(result.photo.facts, native.location);
+  return { ok: true, photo: { ...result.photo, file, facts } };
+}
+
+/** 이미 놓아준 앱 사진 (같은 ref를 두 번 보내지 않아요) */
+const releasedPicks = new WeakSet<NativePickedPhoto>();
+
+function releaseFiles(files: readonly Blob[]): void {
+  const refs: string[] = [];
+  for (const file of files) {
+    const native = nativePicks.get(file);
+    if (!native || releasedPicks.has(native)) continue;
+    releasedPicks.add(native);
+    refs.push(native.ref);
+  }
+  if (refs.length === 0) return;
+  try {
+    releaseNativePhotos(refs);
+  } catch {
+    /* 앱이 다음 고르기·시작 때 지워요 */
+  }
 }
 
 async function renderAny(blob: Blob): Promise<Rendition> {
@@ -200,6 +249,7 @@ export const photoPlatform: PhotoPlatform = {
   pick: pickPhotos,
   analyse: analysePhoto,
   render: renderAny,
+  release: releaseFiles,
 };
 
 /** 끌어놓기(DataTransfer)에서 파일만 꺼내요 */

@@ -13,15 +13,18 @@
  * - 웹→앱 'photos.read_v1' { id, ref, offset, length }  (length ≤ 512KB)
  *   앱→웹 'photos.chunk_v1' { id, ok: true, offset, data: base64, eof } | { id, ok: false, reason }
  *   한 번에 한 조각만 요청해요(차례 줄). 바이트는 원본 그대로라 지문(SHA-256)·EXIF가 앱 밖과 같아요.
+ * - 웹→앱 'photos.release_v1' { id, refs: string[] }  (1~500개, 답 없음) 'photos.release_v1' 기능이 있을 때만.
+ *   흐름 저장·일기 가져오기·카메라 확인이 끝나면 보내요. 앱은 그 사본 파일을 지워요.
  * 사진 내용·위치는 콘솔에 남기지 않아요.
  */
 import type { PhotoFacts } from '@/domain/photoMatch';
-import { type BridgeFailureReason, hasCapability, sendBridgeRequest } from './bridge';
+import { type BridgeFailureReason, hasCapability, postBridgeNotice, sendBridgeRequest } from './bridge';
 
 export const PHOTOS_PICK = 'photos.pick_v1';
 export const PHOTOS_READ = 'photos.read_v1';
 export const PHOTOS_RESULT = 'photos.result_v1';
 export const PHOTOS_CHUNK = 'photos.chunk_v1';
+export const PHOTOS_RELEASE = 'photos.release_v1';
 
 /** 한 번에 받는 조각 (앱 CHUNK_MAX_BYTES와 같아요) */
 export const CHUNK_BYTES = 512 * 1024;
@@ -185,4 +188,13 @@ export function readNativePhoto(photo: NativePickedPhoto): Promise<NativeReadRes
 export function withNativeLocation(facts: PhotoFacts, location: NativePhotoLocation | undefined): PhotoFacts {
   if (!location || (facts.lat !== undefined && facts.lng !== undefined)) return facts;
   return { ...facts, lat: location.lat, lng: location.lng };
+}
+
+/** 다 쓴 사진의 ref를 앱에 알려 사본을 지우게 해요. 기능이 없으면(옛 앱) 아무것도 하지 않아요. 한 번에 500개씩. */
+export function releaseNativePhotos(refs: readonly string[]): void {
+  const unique = [...new Set(refs.filter((ref) => REF_RE.test(ref)))];
+  if (unique.length === 0 || !hasCapability(PHOTOS_RELEASE)) return;
+  for (let start = 0; start < unique.length; start += PICK_MAX) {
+    postBridgeNotice(PHOTOS_RELEASE, { refs: unique.slice(start, start + PICK_MAX) });
+  }
 }

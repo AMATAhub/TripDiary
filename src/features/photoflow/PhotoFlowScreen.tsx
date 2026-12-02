@@ -6,7 +6,7 @@ import { type LocalDate, eachDate, formatMonthDayWeek, formatRange } from '@/dom
 import { thresholdsFromPreferences } from '@/domain/photoMatch';
 import { type PhotoMeta, type Trip, newId } from '@/domain/types';
 import { getNow } from '@/platform/clock';
-import { filesFromDataTransfer, isFileDrag, photoPlatform } from '@/platform/photos';
+import { filesFromDataTransfer, isFileDrag, photoPlatform, pickFailureMessage } from '@/platform/photos';
 import { Button, Chip, Icon, IconButton, Note, SelectField, TextField, cx } from '@/ui';
 import { PhotoConsentDialog } from '@/features/diary/import/PhotoConsentDialog';
 import { tripDates } from '@/features/diary/model';
@@ -62,6 +62,10 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
   const titleId = useId();
   const [consentOpen, setConsentOpen] = useState(false);
   const [declined, setDeclined] = useState(false);
+  /** 앱 사진 선택기가 오류·바쁨·응답 없음으로 끝났을 때의 안내 (거절과 달라요) */
+  const [pickFailure, setPickFailure] = useState<string | null>(null);
+  /** 이번에 고른 사진 (저장이 끝나면 놓아줘요) */
+  const pickedRef = useRef<File[]>([]);
   const [confirmClose, setConfirmClose] = useState(false);
   const [includeOthers, setIncludeOthers] = useState(false);
   const [noTimeDate, setNoTimeDate] = useState<LocalDate | ''>('');
@@ -122,9 +126,21 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
   const saveCount = plan?.photos.length ?? 0;
 
   // ───── 사진 고르기 ─────
+  const startSession = session.start;
   const pickNow = useCallback(() => {
-    void photoPlatform.pick().then(session.start, () => setDeclined(true));
-  }, [session.start]);
+    setPickFailure(null);
+    void photoPlatform.pick().then(
+      (files) => {
+        if (files.length > 0) pickedRef.current = files;
+        startSession(files);
+      },
+      (error: unknown) => {
+        const message = pickFailureMessage(error);
+        if (message) setPickFailure(message);
+        else setDeclined(true);
+      },
+    );
+  }, [startSession]);
   // 책장의 "사진으로 여행 만들기"를 누르면 같은 누름(사용자 동작)으로 바로 고르기 창을 열어요. 이미 허용한 기기에서만 (아니면 안내가 있는 고르기 화면)
   const autoPickedRef = useRef(false);
   useEffect(() => {
@@ -202,15 +218,24 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
     setSaved(0);
     const back = phase;
     setPhase('saving');
+    let result: SaveResult;
     try {
-      const result = await saveFlow({ store, trip, newTrip, plan, items: session.items, resolved: flow?.resolved ?? [], onProgress: (done) => mountedRef.current && setSaved(done) });
-      onSaved(result, mountedRef.current);
+      result = await saveFlow({ store, trip, newTrip, plan, items: session.items, resolved: flow?.resolved ?? [], onProgress: (done) => mountedRef.current && setSaved(done) });
     } catch {
       savingRef.current = false;
       if (!mountedRef.current) return;
       setPhase(back);
       setSaveError('저장하지 못했어요. 고른 사진과 기기의 원본은 그대로예요. 다시 시도해 주세요.');
+      return;
     }
+    // 저장이 끝났으니 앱이 고른 사본을 지우게 해요(웹에서 고른 파일은 아무 일 없어요). 못 해도 저장 결과는 그대로예요.
+    try {
+      photoPlatform.release(pickedRef.current);
+    } catch {
+      /* 앱이 다음 고르기·시작 때 지워요 */
+    }
+    pickedRef.current = [];
+    onSaved(result, mountedRef.current);
   };
 
   const saveLabel = trip ? `사진 ${saveCount}장 저장` : '이 여행 만들기';
@@ -337,6 +362,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                   <p className={styles.small}>안드로이드에서 사진 위치가 빠질 때 시험해 보세요. 파일 앱의 카메라 폴더(DCIM › Camera)에서 골라 주세요.</p>
                 </div>
               ) : null}
+              {pickFailure ? <Note tone="warn">{pickFailure}</Note> : null}
               {declined ? <Note>사진 없이도 방문 기록과 감상은 그대로 남길 수 있어요. 마음이 바뀌면 &lsquo;사진 고르기&rsquo;를 다시 눌러 주세요.</Note> : null}
               {trip ? <SharedPhotoLine tripId={trip.id} /> : null}
             </div>

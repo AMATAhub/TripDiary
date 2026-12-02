@@ -62,8 +62,7 @@
         "expo-image-picker",
         {
           "photosPermission": "여행 사진의 촬영 시각과 위치로 여행 기록을 자동으로 정리해요.",
-          "cameraPermission": "여행 사진을 바로 찍어 기록에 넣으려고 카메라를 써요.",
-          "microphonePermission": "사진 고르기 도구에 함께 들어 있는 항목이에요. TripDiary는 소리를 녹음하지 않아요."
+          "microphonePermission": false
         }
       ]
     ]

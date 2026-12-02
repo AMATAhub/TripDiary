@@ -6,7 +6,7 @@ import { useAppState, useNow, usePhotos, usePreferences, useSharedTripIds, useSt
 import { type LocalDate, diffDays } from '@/domain/date';
 import { tripStatus, tripToday } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
-import { filesFromDataTransfer, isFileDrag, photoPlatform } from '@/platform/photos';
+import { filesFromDataTransfer, isFileDrag, photoPlatform, pickFailureMessage } from '@/platform/photos';
 import { Button, Card, Chip, Icon, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, cx, useToast } from '@/ui';
 import { DayNav } from './DayNav';
 import { DayStory } from './DayStory';
@@ -197,7 +197,8 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
   );
 
   const pickNow = useCallback(() => {
-    void photoPlatform.pick().then(startImport, () => toast.error('사진 선택 창을 열지 못했어요. 사진 파일을 이 화면에 끌어다 놓아도 돼요.'));
+    // 앱 사진 선택기 실패(iOS 앱)에는 끌어다 놓기를 권하지 않아요
+    void photoPlatform.pick().then(startImport, (error: unknown) => toast.error(pickFailureMessage(error) ?? '사진 선택 창을 열지 못했어요. 사진 파일을 이 화면에 끌어다 놓아도 돼요.'));
   }, [startImport, toast]);
 
   const requestImport = useCallback(() => {
