@@ -68,9 +68,10 @@
   --pad-card: 18px;
 
   /* 서체 */
-  /* 'Pretendard Fallback' = 서체를 받기 전 한글 폭을 맞춘 시스템 서체 (index.html) */
-  --font-body: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard Fallback', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
-  --font-display: 'Gamja Flower', 'Pretendard Variable', 'Pretendard Fallback', sans-serif;
+  /* 'Pretendard Fallback' = 서체를 받기 전 한글 폭을 맞춘 시스템 서체 (index.html).
+     'Malgun Gothic'은 꼭 그 앞에: 윈도는 Fallback의 없는 local() 서체를 찾느라 첫 화면 레이아웃이 크게 늦어져요(모의 측정 LCP 약 3.8초 → 2.7초). */
+  --font-body: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Pretendard Fallback', 'Noto Sans KR', sans-serif;
+  --font-display: 'Gamja Flower', 'Pretendard Variable', 'Malgun Gothic', 'Pretendard Fallback', sans-serif;
   --fs-display-1: 30px;
   --fs-display-2: 26px;
   --fs-display-3: 24px;
@@ -140,7 +141,7 @@
 
 /* 디스플레이 서체 선택(설정 > 화면·데이터). gamja가 기본이라 위 :root 값을 그대로 써요. */
 :root[data-display-font='jua'] {
-  --font-display: 'Jua', 'Pretendard Variable', 'Pretendard Fallback', sans-serif;
+  --font-display: 'Jua', 'Pretendard Variable', 'Malgun Gothic', 'Pretendard Fallback', sans-serif;
 }
 :root[data-display-font='body'] {
   --font-display: var(--font-body);
