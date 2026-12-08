@@ -1,13 +1,13 @@
 import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { BookOpen, ChevronLeft, GitCompareArrows, ImagePlus, Layers, NotebookPen, Plus, Route, Upload } from 'lucide-react';
+import { BookOpen, ChevronLeft, GitCompareArrows, ImagePlus, Layers, Minus, NotebookPen, Plus, Route, Upload } from 'lucide-react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { useAppState, useNow, usePhotos, usePreferences, useSharedTripIds, useStore } from '@/data/hooks';
 import { type LocalDate, diffDays } from '@/domain/date';
 import { tripStatus, tripToday } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { filesFromDataTransfer, isFileDrag, photoPlatform, pickFailureMessage } from '@/platform/photos';
-import { Button, Card, Chip, Icon, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, cx, useToast } from '@/ui';
+import { Button, Card, Chip, Icon, IconButton, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, cx, useToast } from '@/ui';
 import { DayNav } from './DayNav';
 import { DayStory } from './DayStory';
 import { DiaryShelf } from './DiaryShelf';
@@ -70,6 +70,25 @@ function readCompare(): boolean {
 function rememberCompare(value: boolean): void {
   try {
     localStorage.setItem(COMPARE_KEY, value ? '1' : '0');
+  } catch {
+    /* 기억하지 못해도 이번 화면에서는 그대로 동작해요 */
+  }
+}
+
+/** 아래 "항공편과 준비물" 펼침 여부 (기본은 접힘, 이 기기에 기억해요) */
+const PREP_OPEN_KEY = 'ttotteona:diary-prep-open';
+
+function readPrepOpen(): boolean {
+  try {
+    return localStorage.getItem(PREP_OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberPrepOpen(value: boolean): void {
+  try {
+    localStorage.setItem(PREP_OPEN_KEY, value ? '1' : '0');
   } catch {
     /* 기억하지 못해도 이번 화면에서는 그대로 동작해요 */
   }
@@ -152,6 +171,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
 
   const [tab, setTab] = useState<Tab>('day');
   const [compare, setCompare] = useState(readCompare);
+  const [prepOpen, setPrepOpen] = useState(readPrepOpen);
   // 사진으로 시작하기(?import=1): 여행을 만든 뒤 바로 사진 고르기 안내를 열어요
   const [consentOpen, setConsentOpen] = useState(() => params.get('import') === '1');
   /** 아직 허용하지 않은 채 끌어다 놓은 사진 (안내를 먼저 보여요) */
@@ -394,10 +414,28 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
 
       {phase !== 'before' ? (
         <section className={styles.prepBottom} aria-labelledby="diary-prep-title">
-          <h2 className={styles.prepTitle} id="diary-prep-title">
-            항공편과 준비물
-          </h2>
-          {prep}
+          <div className={styles.prepHead}>
+            <h2 className={styles.prepTitle} id="diary-prep-title">
+              항공편과 준비물
+            </h2>
+            <IconButton
+              icon={prepOpen ? Minus : Plus}
+              label={prepOpen ? '항공편과 준비물 접기' : '항공편과 준비물 펼치기'}
+              size="sm"
+              aria-expanded={prepOpen}
+              aria-controls="diary-prep-body"
+              className={styles.prepToggle}
+              onClick={() => {
+                setPrepOpen((open) => {
+                  rememberPrepOpen(!open);
+                  return !open;
+                });
+              }}
+            />
+          </div>
+          <div id="diary-prep-body" hidden={!prepOpen}>
+            {prepOpen ? prep : null}
+          </div>
         </section>
       ) : null}
 

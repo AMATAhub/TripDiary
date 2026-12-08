@@ -4,7 +4,7 @@
  * 화면은 `PhotoPlatform` 인터페이스만 알아요. 웹 구현(파일 선택·끌어놓기)이 기본이고,
  * iOS 앱이 사진 연결(`photos.pick_v1`, ./native/photos.ts)을 알리면 고르기만 시스템 사진 선택기로 바꿔요.
  * 그때 고른 사진은 빈 자리표 File로 돌려주고, 분석·저장 사본을 만들 때 앱에서 원본 바이트를 받아 와요
- * (500장을 한꺼번에 메모리에 들고 있지 않게). 화면 코드는 갈래 없이 같은 함수를 불러요.
+ * (여러 장을 한꺼번에 메모리에 들고 있지 않게). 화면 코드는 갈래 없이 같은 함수를 불러요.
  *
  * 사진은 전부 기기 안에서 분석해요. 어떤 바이트도 서버로 보내지 않아요.
  */
@@ -57,6 +57,9 @@ export interface PhotoPlatform {
   /** 저장·확인까지 끝난 사진을 놓아줘요(앱이 고른 사본을 지워요). 웹에서 고른 파일은 아무 일도 없어요. 예외를 던지지 않아요. */
   release(files: readonly Blob[]): void;
 }
+
+/** 한 번에 고를 수 있는 사진 수 (2026-12-09 소유자 결정: 500 → 30). 아이폰에서 한꺼번에 읽는 시간과 메모리를 줄여요. 앱은 시스템 선택기에서 이 수까지만 고르게 해요. */
+export const PHOTO_PICK_MAX = 30;
 
 export const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';
 
@@ -136,7 +139,7 @@ async function analyseFile(file: File): Promise<AnalyseResult> {
 
 export const webPhotoPlatform: PhotoPlatform = {
   kind: 'web',
-  maxBatch: 500,
+  maxBatch: PHOTO_PICK_MAX,
   pick: pickWithInput,
   analyse: (file) => analyseFile(file),
   render: renderPhoto,

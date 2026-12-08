@@ -65,6 +65,10 @@ test.describe('다이어리: 여행 단계별 화면', () => {
     await expect(money).toBeVisible();
     expect(await top(plan)).toBeLessThan(await top(dayRecords(page)));
     expect(await top(prepSection(page))).toBeGreaterThan(await top(dayRecords(page)));
+    // 처음에는 접혀 있어요: + 를 눌러 펼쳐요
+    await expect(prepSection(page).getByRole('heading', { name: '비행기 예약 일정' })).toHaveCount(0);
+    await prepSection(page).getByRole('button', { name: '항공편과 준비물 펼치기' }).click();
+    await expect(prepSection(page).getByRole('button', { name: '항공편과 준비물 접기' })).toHaveAttribute('aria-expanded', 'true');
     await expect(prepSection(page).getByRole('heading', { name: '비행기 예약 일정' })).toBeVisible();
     await expect(prepSection(page).getByRole('heading', { name: '준비물 체크리스트' })).toBeVisible();
 

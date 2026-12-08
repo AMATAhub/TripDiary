@@ -347,7 +347,11 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                 <li>분석은 이 기기 안에서만 해요. 사진은 서버로 올라가지 않아요.</li>
                 <li>저장하기 전에 흐름을 보여 드리고, 애매한 것만 물어봐요.</li>
                 <li>확실한 것만 장소에 자동으로 이어요. 나머지는 고른 대로 담아요.</li>
+                <li>위치 정보가 없는 사진은 찍은 시각만 보고 순서대로 놓아요.</li>
               </ul>
+              <p className={styles.pickLimit}>
+                <strong>한 번에 최대 {photoPlatform.maxBatch}장</strong>까지 고를 수 있어요. 더 많으면 저장한 뒤 &lsquo;사진 고르기&rsquo;로 이어서 골라 주세요. 이미 가져온 사진은 다시 담지 않아요.
+              </p>
               <Button variant="primary" icon={ImagePlus} onClick={requestPick}>
                 사진 고르기
               </Button>
@@ -370,7 +374,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
 
           {phase === 'analysing' ? (
             <div className={styles.progressBox}>
-              {session.overflow > 0 ? <Note tone="warn">한 번에 {photoPlatform.maxBatch}장까지 봐요. 나머지 {session.overflow}장은 다음에 골라 주세요.</Note> : null}
+              {session.overflow > 0 ? <Note tone="warn">한 번에 {photoPlatform.maxBatch}장까지 봐요. 앞의 {photoPlatform.maxBatch}장만 살펴보고, 나머지 {session.overflow}장은 저장한 뒤 다시 골라 주세요.</Note> : null}
               <p className={styles.progressText}>
                 사진 살펴보는 중 {Math.min(session.analysed + 1, session.items.length)} / {session.items.length}
               </p>

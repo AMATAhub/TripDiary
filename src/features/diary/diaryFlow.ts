@@ -74,6 +74,8 @@ export interface RouteStop {
   lodging: boolean;
   /** 이미 방문 기록이 있는 곳 */
   recorded: boolean;
+  /** 그 방문 기록 id — 지도 사진을 누르면 이 기록을 고쳐요 */
+  visitId?: string;
 }
 
 export interface RouteDay {
@@ -109,11 +111,11 @@ export function routeDay(flow: TripFlow, trip: Trip, photos: readonly PhotoMeta[
     const place = savedPlace(stop, byId, trip) ?? stop.place;
     const time = stopTimeText(stop, flow);
     const sameDayTimes = !time.startsWith('다음 날') && stop.start <= stop.end;
-    const recorded =
-      stop.photoIds.some((id) => {
-        const visitId = byId.get(id)?.visitId;
-        return !!visitId && visitIds.has(visitId);
-      }) || visits.some((visit) => (!!place && visit.placeId === place.id) || (sameDayTimes && !!visit.time && visit.time >= stop.start && visit.time <= stop.end));
+    // 사진에 연결한 방문 기록이 먼저, 없으면 같은 장소·그 시간대의 기록
+    const visitId =
+      stop.photoIds.map((id) => byId.get(id)?.visitId).find((id): id is string => !!id && visitIds.has(id)) ??
+      visits.find((visit) => (!!place && visit.placeId === place.id) || (sameDayTimes && !!visit.time && visit.time >= stop.start && visit.time <= stop.end))?.id;
+    const recorded = !!visitId;
     const move: FlowMove | undefined = day.moves.find((item) => item.toStopId === stop.id);
     return {
       stop,
@@ -124,6 +126,7 @@ export function routeDay(flow: TripFlow, trip: Trip, photos: readonly PhotoMeta[
       ...(place?.meters !== undefined ? { meters: place.meters } : {}),
       lodging: stop.kind === 'lodging',
       recorded,
+      ...(visitId ? { visitId } : {}),
     };
   });
   return { date, stops, dayOnly: day.dayOnlyPhotoIds.length };

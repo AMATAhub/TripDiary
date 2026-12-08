@@ -5,6 +5,7 @@
  */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StoreProvider } from '@/data/hooks';
 import { MemoryRepository } from '@/data/memoryRepository';
@@ -15,6 +16,7 @@ import { DEFAULT_MATCH_THRESHOLDS } from '@/domain/photoMatch';
 import { PhotoRoute } from '@/features/diary/PhotoRoute';
 import { diaryFlow, flowTripKey, routeDay } from '@/features/diary/diaryFlow';
 import { applyOps, buildSavePlan } from '@/features/photoflow/flowEdit';
+import { ToastProvider } from '@/ui';
 import { makePhoto, makePlace, makeTrip } from '../helpers/factories';
 
 const D1 = '2026-11-04';
@@ -136,13 +138,27 @@ describe('PhotoRoute 화면', () => {
   let store: AppStore;
   beforeAll(() => {
     Element.prototype.scrollIntoView = vi.fn();
+    // jsdom에는 <dialog>의 showModal·close가 없어요
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
   });
   beforeEach(async () => {
     store = new AppStore(new MemoryRepository());
     await store.init();
   });
   afterEach(cleanup);
-  const wrap = (children: ReactNode) => <StoreProvider store={store}>{children}</StoreProvider>;
+  const wrap = (children: ReactNode) => (
+    <MemoryRouter>
+      <StoreProvider store={store}>
+        <ToastProvider>{children}</ToastProvider>
+      </StoreProvider>
+    </MemoryRouter>
+  );
 
   it('그날 흐름: 지도 번호 목록·이동(추정)·숙소(추정)·"다음 날 00:30", 방문 기록은 그 흐름 날짜·시각으로 열려요', () => {
     const metas = savedMetas(previewFlow());
@@ -162,5 +178,46 @@ describe('PhotoRoute 화면', () => {
     expect(card.textContent).toContain('위치 없는 사진 1장은 이 날에만 담았어요');
     fireEvent.click(within(card).getByRole('button', { name: '4번째 머문 곳 방문 기록으로 남기기' }));
     expect(onWriteVisit).toHaveBeenCalledWith({ date: D1, title: '', time: '21:40', placeId: undefined, memo: '' });
+  });
+
+  it('그림 지도 사진을 누르면 방문 기록 창: 기록이 없으면 새로 남기기, 있으면 그 기록 고치기', () => {
+    const metas = savedMetas(previewFlow());
+    const visit = { id: 'vs_kiyo', date: D1, title: '기요미즈데라 산책', time: '09:15', placeId: 'kiyomizu', memo: '맑음', updatedAt: trip.updatedAt };
+    const onWriteVisit = vi.fn();
+    render(wrap(<PhotoRoute trip={{ ...trip, visits: [visit] }} date={D1} photos={metas} onWriteVisit={onWriteVisit} onOpenPhotos={vi.fn()} />));
+    const map = within(screen.getByRole('list', { name: '머문 곳 순서' }));
+    fireEvent.click(map.getByRole('button', { name: /^1\. 기요미즈데라/ }));
+    expect(onWriteVisit).toHaveBeenLastCalledWith({ id: 'vs_kiyo', date: D1, title: '기요미즈데라 산책', time: '09:15', placeId: 'kiyomizu', memo: '맑음' });
+    fireEvent.click(map.getByRole('button', { name: /^2\. 산넨자카/ }));
+    expect(onWriteVisit).toHaveBeenLastCalledWith({ date: D1, title: '산넨자카', time: '10:30', placeId: 'sannen', memo: '' });
+    // 목록의 "기록됨"도 눌러 고쳐요
+    fireEvent.click(screen.getByRole('button', { name: '1번째 머문 곳 방문 기록 고치기' }));
+    expect(onWriteVisit).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'vs_kiyo' }));
+  });
+
+  it('이름 없는 곳을 누르면 이름을 정해요: 새 장소가 담기고 그 머문 곳 사진이 모두 연결돼요(되돌리기 가능)', async () => {
+    const saved = store.putTrip(trip);
+    const metas = savedMetas(previewFlow());
+    await Promise.all(metas.map((meta) => store.addPhoto(meta, { full: new Blob(['x']), thumb: new Blob(['x']) })));
+    const onOpenPhotos = vi.fn();
+    render(wrap(<PhotoRoute trip={saved} date={D1} photos={metas} onWriteVisit={vi.fn()} onOpenPhotos={onOpenPhotos} />));
+    // 사진 수는 따로 눌러 사진을 봐요
+    fireEvent.click(screen.getByRole('button', { name: '4번째 머문 곳 사진 2장 보기' }));
+    expect(onOpenPhotos).toHaveBeenCalledWith(['k06', 'k07'], 0);
+    fireEvent.click(screen.getByRole('button', { name: '4번째 머문 곳 이름 정하기 (숙소 추정)' }));
+    const dialog = screen.getByRole('dialog', { name: '머문 곳 이름 정하기' });
+    fireEvent.click(within(dialog).getByRole('button', { name: '이름 저장' }));
+    expect(within(dialog).getByText('이름을 적거나 담은 장소를 골라 주세요.')).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText('머문 곳 이름'), { target: { value: '교토 호텔' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '이름 저장' }));
+    const place = store.getTrip(saved.id)?.places.find((item) => item.name === '교토 호텔');
+    expect(place?.lat).toBeCloseTo(35.004, 2);
+    const linked = store.getState().photos.filter((photo) => photo.placeId === place?.id).map((photo) => photo.id);
+    expect(linked.sort()).toEqual(['k06', 'k07']);
+    expect(store.getState().photos.find((photo) => photo.id === 'k06')?.linkSource).toBe('user');
+    // 되돌리기: 장소와 연결을 함께
+    fireEvent.click(screen.getByRole('button', { name: '되돌리기' }));
+    expect(store.getTrip(saved.id)?.places.some((item) => item.name === '교토 호텔')).toBe(false);
+    expect(store.getState().photos.find((photo) => photo.id === 'k06')?.placeId).toBeUndefined();
   });
 });

@@ -33,7 +33,9 @@ describe('FlowPreview — "이렇게 다니셨어요"', () => {
     expect(within(day1).getByRole('heading', { level: 4, name: /센소지/ })).toBeTruthy();
     expect(within(day1).getByText('약 9.2 km · 2시간 · 대중교통(추정)')).toBeTruthy();
     expect(within(day1).getByRole('heading', { level: 4, name: /이름 없는 곳\s*· 숙소\(추정\)/ })).toBeTruthy();
-    expect(within(day1).getByText('위치 없는 사진 1장 · 이 날에만 담아요')).toBeTruthy();
+    // 위치 없는 사진은 머문 곳 목록 안 찍은 시각 자리에 놓여요
+    expect(within(within(day1).getByRole('list', { name: /머문 곳$/ })).getByText('위치 없는 사진 1장 · 시각 순서로 놓았어요')).toBeTruthy();
+    expect(within(day1).getByText('위치 없는 사진 1장은 장소 없이 찍은 시각 순서대로 이 날에 담아요')).toBeTruthy();
     expect(within(day1).getByText('들르지 않은 곳')).toBeTruthy();
     expect(day1.textContent).toContain('도쿄타워');
     expect(within(day1).getByText('계획대로')).toBeTruthy();

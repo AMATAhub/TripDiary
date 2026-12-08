@@ -155,7 +155,7 @@ describe('photoPlatform: iOS 앱 사진 선택기', () => {
 
     const files = await photoPlatform.pick();
     expect(click).not.toHaveBeenCalled();
-    expect(posted[0]).toMatchObject({ type: PHOTOS_PICK, max: 500 });
+    expect(posted[0]).toMatchObject({ type: PHOTOS_PICK, max: 30 });
     expect(files).toHaveLength(1);
     expect(files[0]?.name).toBe('IMG_0001.jpg');
     expect(nativePickOf(files[0] as File)?.ref).toBe(REF_A);
@@ -380,12 +380,15 @@ describe('photoPlatform.release: 저장까지 끝난 앱 사진의 사본을 지
   it('500장을 넘으면 나눠 보내요', async () => {
     installApp(iosWithPhotos);
     const refs = Array.from({ length: 501 }, (_, index) => `p${index.toString(16).padStart(32, '0')}`);
-    pickAnswer = { ok: true, photos: refs.slice(0, 500).map((ref) => ({ ref, name: `${ref}.jpg`, mime: 'image/jpeg', size: 1 })) };
-    const first = await photoPlatform.pick();
-    pickAnswer = { ok: true, photos: [{ ref: refs[500], name: 'last.jpg', mime: 'image/jpeg', size: 1 }] };
-    const second = await photoPlatform.pick();
+    // 한 번에 30장씩(PHOTO_PICK_MAX) 여러 번 골라 501장을 모아요
+    const picked: File[] = [];
+    for (let at = 0; at < refs.length; at += 30) {
+      pickAnswer = { ok: true, photos: refs.slice(at, at + 30).map((ref) => ({ ref, name: `${ref}.jpg`, mime: 'image/jpeg', size: 1 })) };
+      picked.push(...(await photoPlatform.pick()));
+    }
+    expect(picked).toHaveLength(501);
     posted = [];
-    photoPlatform.release([...first, ...second]);
+    photoPlatform.release(picked);
     expect(posted.map((message) => (message.refs as string[]).length)).toEqual([500, 1]);
   });
 

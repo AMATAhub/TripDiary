@@ -8,6 +8,7 @@ import { Button, Chip, Icon, SelectField, cx } from '@/ui';
 import { type BoardMove, type BoardStop, TravelBoardMap } from '@/ui/TravelBoardMap';
 import { boardDayLabel, boardMove } from './boardMove';
 import { CONFIDENCE_LABEL, type EditedFlow, type FlowOp, defaultVisit, moveText, placeLinked, stopKey, stopTimeText } from './flowEdit';
+import { dayTimeline, timeOnlyGroups, untimedDayOnly } from './timeOnly';
 import styles from './photoflow.module.css';
 
 const STRIP_MAX = 8;
@@ -231,6 +232,10 @@ function DaySection({ day, props, selected, onShowOnMap, placeNames }: { day: Fl
   const count = day.stops.reduce((sum, stop) => sum + stop.photoIds.length, 0) + day.dayOnlyPhotoIds.length;
   const dateOptions = props.dates.map((date) => ({ value: date, label: dayTitle(props.firstDate, date) }));
   const skipped = day.skippedPlaceIds.map((id) => placeNames.get(id)).filter((name): name is string => !!name);
+  const flow = props.edited.flow;
+  const groups = useMemo(() => timeOnlyGroups(day, flow), [day, flow]);
+  const timeline = useMemo(() => dayTimeline(day, flow, groups), [day, flow, groups]);
+  const untimed = useMemo(() => untimedDayOnly(day, groups), [day, groups]);
   return (
     <section className={styles.day} aria-labelledby={titleId}>
       <div className={styles.dayHead}>
@@ -241,17 +246,28 @@ function DaySection({ day, props, selected, onShowOnMap, placeNames }: { day: Fl
           {day.stops.length}곳 · 사진 {count}장
         </span>
       </div>
-      {day.stops.length > 0 ? (
+      {timeline.length > 0 ? (
         <ol className={styles.stops} aria-label={`${formatMonthDayWeek(day.date)} 머문 곳`}>
-          {day.stops.map((stop, index) => (
-            <StopCard key={stop.id} stop={stop} index={index} day={day} move={day.moves.find((move) => move.toStopId === stop.id)} props={props} selected={selected === stop.id} onShowOnMap={onShowOnMap} />
-          ))}
+          {timeline.map((entry) =>
+            entry.kind === 'stop' ? (
+              <StopCard key={entry.stop.id} stop={entry.stop} index={entry.index} day={day} move={day.moves.find((move) => move.toStopId === entry.stop.id)} props={props} selected={selected === entry.stop.id} onShowOnMap={onShowOnMap} />
+            ) : (
+              // 위치 없는 사진: 장소는 추측하지 않고 촬영 시각 자리에만 놓아요
+              <li key={`time-${entry.group.id}`} className={styles.timeOnly}>
+                <p className={styles.timeOnlyHead}>
+                  <span className={styles.timeOnlyTime}>{entry.group.start === entry.group.end ? entry.group.start : `${entry.group.start}–${entry.group.end}`}</span>
+                  <span>위치 없는 사진 {entry.group.photoIds.length}장 · 시각 순서로 놓았어요</span>
+                </p>
+                <PhotoStrip ids={entry.group.photoIds} thumbs={props.thumbs} label={`${entry.group.start} 위치 없는 사진`} />
+              </li>
+            ),
+          )}
         </ol>
       ) : null}
       {day.dayOnlyPhotoIds.length > 0 ? (
         <div className={styles.dayOnly}>
-          <p className={styles.small}>위치 없는 사진 {day.dayOnlyPhotoIds.length}장 · 이 날에만 담아요</p>
-          <PhotoStrip ids={day.dayOnlyPhotoIds} thumbs={props.thumbs} label={`${formatMonthDayWeek(day.date)} 위치 없는 사진`} />
+          <p className={styles.small}>위치 없는 사진 {day.dayOnlyPhotoIds.length}장은 장소 없이 찍은 시각 순서대로 이 날에 담아요</p>
+          {untimed.length > 0 ? <PhotoStrip ids={untimed} thumbs={props.thumbs} label={`${formatMonthDayWeek(day.date)} 시각 모르는 사진`} /> : null}
           {dateOptions.length > 1 ? (
             <SelectField label="위치 없는 사진을 담을 날" value={day.date} options={dateOptions} onChange={(value) => props.onOp({ kind: 'move-photos', photoIds: day.dayOnlyPhotoIds, date: value })} className={styles.inlineSelect} />
           ) : null}

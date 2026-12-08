@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { BedDouble, Check, ChevronDown, Footprints, MapPin, Plane, Plus } from 'lucide-react';
+import { BedDouble, Check, ChevronDown, Footprints, Images, MapPin, PenLine, Plane, Plus } from 'lucide-react';
 import { usePreferences } from '@/data/hooks';
 import { formatMonthDayWeek } from '@/domain/date';
 import { thresholdsFromPreferences } from '@/domain/photoMatch';
@@ -7,7 +7,8 @@ import type { PhotoMeta, Trip } from '@/domain/types';
 import { Button, Card, CardHead, Chip, Cover, Icon, cx } from '@/ui';
 import { boardDayLabel, boardMove } from '@/features/photoflow/boardMove';
 import { type BoardMove, type BoardStop, TravelBoardMap } from '@/ui/TravelBoardMap';
-import { diaryFlow, flowTripKey, routeDay } from './diaryFlow';
+import { type RouteStop, diaryFlow, flowTripKey, routeDay } from './diaryFlow';
+import { type StopNameTarget, StopNameDialog } from './StopNameDialog';
 import type { VisitDraft } from './useDiaryActions';
 import styles from './diary.module.css';
 
@@ -30,6 +31,7 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
   const flow = useMemo(() => diaryFlow(flowTrip, deferredPhotos, thresholds), [flowTrip, deferredPhotos, thresholds]);
   const day = useMemo(() => routeDay(flow, trip, deferredPhotos, date), [flow, trip, deferredPhotos, date]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [naming, setNaming] = useState<StopNameTarget | null>(null);
   const startDate = trip.startDate;
   const board = useMemo(() => {
     const items = day?.stops ?? [];
@@ -49,6 +51,15 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
     ) : null;
   }
   const covers = new Map(day.stops.map((item) => [item.stop.id, item.stop.coverPhotoId]));
+  /** 머문 곳의 방문 기록 창: 이미 남긴 기록이면 그 기록 고치기, 아니면 시각·장소를 채운 새 기록 */
+  const openStopVisit = (item: RouteStop) => {
+    const visit = item.visitId ? trip.visits.find((entry) => entry.id === item.visitId) : undefined;
+    if (visit) {
+      onWriteVisit({ id: visit.id, date: visit.date, title: visit.title, time: visit.time, placeId: visit.placeId, memo: visit.memo, ...(visit.scheduleItemId ? { scheduleItemId: visit.scheduleItemId } : {}) });
+      return;
+    }
+    onWriteVisit({ date, title: item.placeId ? item.name : '', time: item.stop.start, placeId: item.placeId, memo: '' });
+  };
   return (
     <Card className={styles.routeCard} labelledBy="diary-route">
       <CardHead id="diary-route" icon={Footprints} title="사진 동선" level={2} right={<Chip>{day.stops.length}곳</Chip>} />
@@ -62,10 +73,9 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
         selectedId={selected}
         onSelect={(id) => {
           setSelected(id);
-          // 미리보기처럼 아래 목록의 그곳으로 포커스도 옮겨요 (키보드·화면 읽기 프로그램이 따라가요)
-          const element = document.getElementById(`diary-route-${id}`);
-          element?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-          element?.focus({ preventScroll: true });
+          // 사진을 누르면 그곳의 방문 기록 창을 열어요(있으면 고치기, 없으면 새로 남기기). 목록의 그곳도 함께 짚어요.
+          const item = day.stops.find((entry) => entry.stop.id === id);
+          if (item) openStopVisit(item);
         }}
         renderPhoto={(stop) => {
           const cover = covers.get(stop.id) ?? stop.id;
@@ -90,20 +100,41 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
               ))}
             </span>
             <div className={styles.routeBody}>
-              <button type="button" className={styles.routeName} onClick={() => onOpenPhotos(item.stop.photoIds, 0)} aria-label={`${item.name}${item.lodging ? ' 숙소(추정)' : ''} 사진 ${item.stop.photoIds.length}장 보기`}>
-                <Icon icon={item.lodging ? BedDouble : MapPin} size={13} />
-                {item.name}
-                {item.lodging ? <span className={styles.routeLodging}>· 숙소(추정)</span> : null}
-                <span className={styles.routeMeta}>
-                  · 사진 {item.stop.photoIds.length}장{item.meters !== undefined ? ` · ${item.meters}m 안` : ''}
-                </span>
-              </button>
-              {item.recorded ? (
-                <span className={styles.routeDone}>
-                  <Icon icon={Check} size={13} /> 기록됨
-                </span>
+              {item.placeId ? (
+                <button type="button" className={styles.routeName} onClick={() => onOpenPhotos(item.stop.photoIds, 0)} aria-label={`${item.name}${item.lodging ? ' 숙소(추정)' : ''} 사진 ${item.stop.photoIds.length}장 보기`}>
+                  <Icon icon={item.lodging ? BedDouble : MapPin} size={13} />
+                  {item.name}
+                  {item.lodging ? <span className={styles.routeLodging}>· 숙소(추정)</span> : null}
+                  <span className={styles.routeMeta}>
+                    · 사진 {item.stop.photoIds.length}장{item.meters !== undefined ? ` · ${item.meters}m 안` : ''}
+                  </span>
+                </button>
               ) : (
-                <Button size="sm" variant="quiet" icon={Plus} onClick={() => onWriteVisit({ date, title: item.placeId ? item.name : '', time: item.stop.start, placeId: item.placeId, memo: '' })} aria-label={`${index + 1}번째 머문 곳 방문 기록으로 남기기`}>
+                // 이름 없는 곳: 이름을 누르면 이름 정하기, 사진 수를 누르면 사진 보기
+                <span className={styles.routeNameRow}>
+                  <button
+                    type="button"
+                    className={cx(styles.routeName, styles.routeNameEmpty)}
+                    onClick={() => setNaming({ photoIds: item.stop.photoIds, lat: item.stop.lat, lng: item.stop.lng, time: item.time })}
+                    aria-label={`${index + 1}번째 머문 곳 이름 정하기${item.lodging ? ' (숙소 추정)' : ''}`}
+                  >
+                    <Icon icon={item.lodging ? BedDouble : MapPin} size={13} />
+                    <span className={styles.routeNameText}>{item.name}</span>
+                    <Icon icon={PenLine} size={12} />
+                    {item.lodging ? <span className={styles.routeLodging}>· 숙소(추정)</span> : null}
+                  </button>
+                  <button type="button" className={cx(styles.routeName, styles.routeMeta)} onClick={() => onOpenPhotos(item.stop.photoIds, 0)} aria-label={`${index + 1}번째 머문 곳 사진 ${item.stop.photoIds.length}장 보기`}>
+                    <Icon icon={Images} size={13} />
+                    사진 {item.stop.photoIds.length}장
+                  </button>
+                </span>
+              )}
+              {item.recorded ? (
+                <Button size="sm" variant="quiet" icon={Check} className={styles.routeDone} onClick={() => openStopVisit(item)} aria-label={`${index + 1}번째 머문 곳 방문 기록 고치기`}>
+                  기록됨
+                </Button>
+              ) : (
+                <Button size="sm" variant="quiet" icon={Plus} onClick={() => openStopVisit(item)} aria-label={`${index + 1}번째 머문 곳 방문 기록으로 남기기`}>
                   방문 기록
                 </Button>
               )}
@@ -115,6 +146,7 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
         &lsquo;사진으로 흐름 채우기&rsquo;와 같은 규칙으로 사진의 위치·촬영 시각(찍은 곳 현지)을 머문 곳으로 묶었어요. 이동 수단은 거리·시간으로 추정했어요.
         {day.dayOnly > 0 ? ` 위치 없는 사진 ${day.dayOnly}장은 이 날에만 담았어요.` : ''}
       </p>
+      {naming ? <StopNameDialog trip={trip} stop={naming} photos={photos} onClose={() => setNaming(null)} /> : null}
     </Card>
   );
 }
