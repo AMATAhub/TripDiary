@@ -1191,11 +1191,19 @@
 }
 .routeBody {
   display: flex;
-  flex-wrap: wrap;
+  /* 좁은 화면(iPhone)에서도 "+ 방문 기록"은 오른쪽 같은 줄에 두고, 이름·사진 수는 자기 칸 안에서 줄을 바꿔요 */
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 4px 8px;
   min-width: 0;
+}
+.routeBody > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.routeBody > :last-child {
+  flex: none;
 }
 .routeName {
   display: inline-flex;
