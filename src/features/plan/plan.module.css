@@ -1381,8 +1381,23 @@ button.resultText:hover {
   .summaryBody {
     flex-basis: calc(100% - 66px);
   }
+  /* 폰에서는 버튼 줄이 카드 폭을 넘지 않게: 한 줄 전체를 쓰고 넘치면 다음 줄로 (변경 저장이 잘리지 않게) */
   .summaryEdit {
-    margin-left: 66px;
+    flex: 1 1 100%;
+    min-width: 0;
+    align-items: center;
+  }
+  /* 긴 칩(현지 시간 · 시간대 · 시차)은 카드 밖으로 나가지 않고 줄을 바꿔요 */
+  .summaryFacts > li {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .summaryFacts > li > * {
+    height: auto;
+    min-height: 28px;
+    padding-block: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .tripSelect {
     min-width: 0;
