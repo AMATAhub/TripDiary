@@ -12,7 +12,7 @@
 }
 .fineNote {
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.5;
   color: var(--on-shell);
 }
@@ -119,7 +119,7 @@
   min-width: 0;
 }
 .resultText {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -172,7 +172,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px 14px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .legend li {
@@ -207,7 +207,7 @@
 }
 .blockTitle {
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
@@ -231,7 +231,7 @@
 .fieldset legend {
   padding: 0;
   margin-bottom: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -321,7 +321,7 @@
   color: var(--ink);
 }
 .resultMeta {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .resultAdd {
@@ -349,14 +349,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   color: var(--ink);
 }
 .frameName {
   font-weight: 700;
 }
 .frameMeta {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
@@ -368,7 +368,7 @@
   background: var(--glass-chip);
 }
 .frameAddress {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -379,7 +379,7 @@
   gap: 8px;
 }
 .frameHint {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--muted);
 }
 .flightForm {
@@ -394,11 +394,11 @@
   border-radius: 12px;
   background: var(--lime-soft);
   color: var(--lime-ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
 }
 .formError {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--danger, #e5484d);
 }
@@ -443,7 +443,7 @@
   height: 26px;
   border-radius: 50%;
   border: 1px solid currentColor;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 800;
 }
 .legStepDone {
@@ -460,11 +460,11 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
 }
 .legStepText > span {
   overflow: hidden;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -477,7 +477,7 @@
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale, 1));
   font-weight: 800;
   color: var(--ink);
 }
@@ -493,7 +493,7 @@
 }
 .legHint {
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.5;
   color: var(--muted);
 }
@@ -516,7 +516,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   cursor: pointer;
 }
@@ -534,7 +534,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -600,7 +600,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   text-align: left;
   cursor: pointer;
 }
@@ -623,7 +623,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .geoPicked strong {
@@ -641,7 +641,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink);
 }
 .infoSlot span {
@@ -655,7 +655,7 @@
   border-radius: var(--radius-pill);
   background: var(--lime-soft);
   color: var(--lime-ink);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
 }
 .infoSlot .closedNow {
@@ -663,7 +663,7 @@
   border-radius: var(--radius-pill);
   background: var(--nav-track);
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
 }
 .hoursList {
@@ -673,12 +673,12 @@
   margin: 2px 0 0 20px;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.5;
   color: var(--ink);
 }
 .infoSummary {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.5;
   color: var(--ink-2);
 }
@@ -687,7 +687,7 @@
   align-items: center;
   gap: 4px;
   justify-self: start;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
 }
 
 /* ───── 샘플 장소 자세히 (사진 칸·시기·시간·활동) ───── */
@@ -726,7 +726,7 @@ button.resultText:hover {
   min-width: 0;
 }
 .photoCredit {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.4;
   color: var(--muted);
   overflow-wrap: anywhere;
@@ -756,7 +756,7 @@ button.resultText:hover {
   place-content: center;
   justify-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .placeDetailText {
@@ -766,7 +766,7 @@ button.resultText:hover {
   min-width: 0;
 }
 .placeSummary {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 1.5;
   color: var(--ink);
 }
@@ -775,7 +775,7 @@ button.resultText:hover {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 4px 10px;
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.5;
 }
 .placeFacts dt {
@@ -796,12 +796,12 @@ button.resultText:hover {
   gap: 2px;
   margin: 0;
   padding-left: 18px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.5;
   color: var(--ink);
 }
 .placeNote {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 @media (max-width: 520px) {
@@ -863,7 +863,7 @@ button.resultText:hover {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -930,7 +930,7 @@ button.resultText:hover {
   border-radius: 10px;
   background: var(--warn-soft);
   color: var(--warn-ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
 }
 
 /* ───── 날짜별 일정 ───── */
@@ -992,7 +992,7 @@ button.resultText:hover {
   border-radius: 999px;
   background: var(--lime);
   color: var(--pink-btn-text);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
 }
 .day {
@@ -1011,7 +1011,7 @@ button.resultText:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
@@ -1020,18 +1020,18 @@ button.resultText:hover {
   border-radius: 999px;
   background: var(--lime-soft);
   color: var(--lime-ink);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
 }
 .dayNumberOut {
   padding: 2px 9px;
   border-radius: 999px;
   background: var(--warn-soft);
   color: var(--warn-ink);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
 }
 .dayCount {
   margin-left: auto;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--muted);
 }
@@ -1040,7 +1040,7 @@ button.resultText:hover {
   padding: 8px 14px;
   border-radius: 14px;
   background: var(--glass-chip);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -1054,7 +1054,7 @@ button.resultText:hover {
   padding: 14px;
   border-radius: 14px;
   border: 1px dashed var(--hairline-strong);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--muted);
 }
 .timeline {
@@ -1111,7 +1111,7 @@ button.resultText:hover {
   align-items: center;
   gap: 6px;
   padding-left: 40px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .travelLine {
@@ -1155,12 +1155,12 @@ button.resultText:hover {
   font-variant-numeric: tabular-nums;
 }
 .rowStart {
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
 .rowEnd {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .rowText {
@@ -1176,7 +1176,7 @@ button.resultText:hover {
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 700;
   text-align: left;
   overflow: hidden;
@@ -1191,7 +1191,7 @@ button.resultText:hover {
   gap: 5px;
 }
 .rowMeta {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
   margin-right: 2px;
 }
@@ -1214,7 +1214,7 @@ button.resultText:hover {
   display: inline-flex;
   align-items: flex-start;
   gap: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 1.45;
 }
 .conflictError {
@@ -1272,7 +1272,7 @@ button.resultText:hover {
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 1.5;
   text-align: left;
   cursor: pointer;
@@ -1309,7 +1309,7 @@ button.resultText:hover {
   cursor: pointer;
 }
 .unplacedReason {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 400;
   color: var(--muted);
 }
@@ -1333,7 +1333,7 @@ button.resultText:hover {
 }
 .previewTitle {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
@@ -1342,7 +1342,7 @@ button.resultText:hover {
   padding-left: 18px;
   display: grid;
   gap: 2px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
   max-height: 160px;
   overflow: auto;
@@ -1433,11 +1433,11 @@ button.resultText:hover {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink);
 }
 .localLang {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -1469,12 +1469,12 @@ button.resultText:hover {
   gap: 8px;
 }
 .localLabel {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink-2);
 }
 .localOriginal {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink);
   min-width: 0;
   overflow: hidden;
@@ -1493,7 +1493,7 @@ button.resultText:hover {
 }
 .tdLead {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -1529,7 +1529,7 @@ button.resultText:hover {
   border-radius: var(--radius-pill);
   background: var(--glass-chip);
   color: var(--ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   text-decoration: none;
 }
@@ -1574,7 +1574,7 @@ button.resultText:hover {
 .showTitle {
   margin: 0;
   min-width: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -1675,7 +1675,7 @@ button.resultText:hover {
 .dayBarScale {
   position: relative;
   height: 12px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -1695,7 +1695,7 @@ button.resultText:hover {
 .dayBarCaption {
   margin: 0;
   min-height: 18px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
@@ -1733,7 +1733,7 @@ button.resultText:hover {
   border-radius: 50%;
   background: var(--lime-soft);
   color: var(--lime-ink);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 800;
   vertical-align: 1px;
 }
@@ -1753,7 +1753,7 @@ button.resultText:hover {
   min-height: 40px;
   padding: 6px 12px;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
 }
 .slotRow {
   background: color-mix(in srgb, var(--kind) var(--kind-mix), var(--solid-card));
@@ -1767,7 +1767,7 @@ button.resultText:hover {
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   text-align: left;
   cursor: pointer;
 }
@@ -1795,7 +1795,7 @@ button.resultText:hover {
   border-radius: var(--radius-pill);
   background: var(--kind);
   color: #1f2b33;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
 }
 .slotName {
@@ -1809,7 +1809,7 @@ button.resultText:hover {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--lime-ink);
 }
@@ -1823,7 +1823,7 @@ button.resultText:hover {
   border-radius: 12px;
   background: var(--lime-soft);
   color: var(--ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
 }
 .slotChosen > span {
   flex: 1;
@@ -1856,7 +1856,7 @@ button.resultText:hover {
 .slotTimes button {
   min-height: 40px;
   padding-block: 6px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
 }
 
 /* ───── 일정 만들기 ① 시간 정하기: 큰 24시간 막대 + 시작·완료 시각 ───── */
@@ -1912,7 +1912,7 @@ button.resultText:hover {
 .dialogLead {
   margin: 0 0 10px;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
 }
 .clashList {
   display: grid;
@@ -1920,7 +1920,7 @@ button.resultText:hover {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-variant-numeric: tabular-nums;
 }
 .clashList li {
@@ -1959,7 +1959,7 @@ button.resultText:hover {
 }
 .commonHead {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .commonChevron {
@@ -1995,7 +1995,7 @@ button.resultText:hover {
   background: var(--solid-card);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   cursor: pointer;
 }
@@ -2047,7 +2047,7 @@ button.resultText:hover {
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   text-align: left;
   cursor: pointer;
 }
@@ -2110,7 +2110,7 @@ button.resultText:hover {
   border-radius: 12px;
   background: color-mix(in srgb, #c3b1f7 var(--kind-mix), var(--solid-card));
   color: var(--ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-variant-numeric: tabular-nums;
 }
 .stayLine strong {

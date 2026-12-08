@@ -15,7 +15,7 @@
   background: var(--glass-chip);
 }
 .summaryLabel {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--muted);
 }
@@ -27,7 +27,7 @@
 }
 .summarySub {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .summaryActions {
@@ -85,12 +85,12 @@
   gap: 8px;
 }
 .dayTitle {
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
 .dayTotal {
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -128,7 +128,7 @@
   background: var(--nav-track);
 }
 .itemTime {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -139,7 +139,7 @@
   min-width: 0;
 }
 .itemTitle {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
   overflow: hidden;
@@ -147,7 +147,7 @@
   white-space: nowrap;
 }
 .itemMeta {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -156,14 +156,14 @@
 .itemAmount {
   display: grid;
   justify-items: end;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .itemKrw {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 500;
   color: var(--muted);
 }
@@ -202,7 +202,7 @@
   align-items: end;
 }
 .amountField input {
-  font-size: 24px;
+  font-size: calc(24px * var(--text-scale, 1));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -220,7 +220,7 @@
 .legend {
   padding: 0;
   margin-bottom: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -240,7 +240,7 @@
   background: var(--glass-chip);
   color: var(--ink-2);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
   cursor: pointer;
 }
@@ -263,12 +263,12 @@
   gap: 6px;
 }
 .muted {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 500;
   color: var(--muted);
 }
 .error {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--danger, #e5484d);
 }
@@ -279,7 +279,7 @@
   gap: 14px;
 }
 .ratioTotal {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   color: var(--ink);
 }
 .bars {
@@ -299,7 +299,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
@@ -322,12 +322,12 @@
 .barValue {
   display: grid;
   justify-items: end;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .barValue .muted {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
 }
 
 /* 좁은 칸(다이어리 오른쪽 경비 카드): 이름·막대 한 줄, 비율·금액은 그 아래 */
@@ -352,7 +352,7 @@
   gap: 10px;
 }
 .groupTitle {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
@@ -370,7 +370,7 @@
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--glass-chip);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   color: var(--ink);
 }
 .transferAmount {
@@ -381,7 +381,7 @@
 .balanceTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -395,7 +395,7 @@
   text-align: left;
 }
 .balanceTable thead th {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--muted);
 }

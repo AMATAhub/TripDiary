@@ -39,13 +39,13 @@
 }
 .h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
 .fine {
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.5;
   color: var(--muted);
 }
@@ -75,7 +75,7 @@
   align-items: center;
   gap: 8px;
   min-height: 18px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .statusLine:empty {
@@ -111,7 +111,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink);
 }
@@ -160,7 +160,7 @@
 
 /* 최근 변경 줄 */
 .ownerName {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .lastChange {
@@ -168,7 +168,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .onPhoto {
@@ -195,7 +195,7 @@
 }
 .inboxTitle {
   margin: 0;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale, 1));
   color: var(--ink);
 }
 .inboxNote {
@@ -209,13 +209,13 @@
 }
 .noticeTitle {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
 .noticeText {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 1.55;
   color: var(--ink-2);
 }
@@ -266,7 +266,7 @@
 }
 .joinTitle {
   margin: 0;
-  font-size: 24px;
+  font-size: calc(24px * var(--text-scale, 1));
   color: var(--ink);
 }
 .joinState {
@@ -281,13 +281,13 @@
 }
 .joinStateTitle {
   margin: 0;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
 .joinOwner {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .joinList {
@@ -295,7 +295,7 @@
   padding-left: 18px;
   display: grid;
   gap: 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.5;
   color: var(--muted);
 }

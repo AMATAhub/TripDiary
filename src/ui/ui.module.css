@@ -31,7 +31,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 500;
   color: var(--ink-2);
 }
@@ -54,7 +54,7 @@
   border-radius: var(--radius-pill);
   background: var(--glass-chip);
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 500;
   white-space: nowrap;
   max-width: 100%;
@@ -125,7 +125,7 @@ a.chip {
   min-height: 40px;
   padding: 0 18px;
   border-radius: var(--radius-pill);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   white-space: nowrap;
   transition: filter 120ms var(--ease), background-color 120ms var(--ease), opacity 120ms;
@@ -161,7 +161,7 @@ a.chip {
 .buttonSmall {
   min-height: 32px;
   padding: 0 13px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
 }
 .buttonBlock {
   width: 100%;
@@ -251,7 +251,7 @@ a.chip {
   height: 36px;
   padding: 0 16px;
   border-radius: var(--radius-pill);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 500;
   color: var(--ink-2);
   white-space: nowrap;
@@ -287,16 +287,16 @@ a.chip {
   min-width: 0;
 }
 .fieldLabel {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink-2);
 }
 .fieldHint {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--muted);
 }
 .fieldError {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--danger);
 }
 .input,
@@ -309,7 +309,7 @@ a.chip {
   border: 1px solid var(--hairline-strong);
   background: var(--glass-chip);
   color: var(--ink);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
 }
 .input::placeholder,
 .textarea::placeholder {
@@ -357,7 +357,7 @@ a.chip {
   .input,
   .textarea,
   .select {
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale, 1));
   }
 }
 
@@ -378,7 +378,7 @@ a.chip {
 }
 .pageSub {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--on-shell);
 }
 .pageActions {
@@ -421,7 +421,7 @@ a.chip {
   min-height: 140px;
 }
 .emptyTitle {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink);
 }
@@ -443,7 +443,7 @@ a.chip {
   gap: 8px;
   padding: 10px 12px;
   border-radius: var(--radius-field);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 1.5;
   background: var(--glass-chip);
   color: var(--ink-2);
@@ -485,14 +485,14 @@ a.chip {
   background: rgb(16 32 40 / 0.45);
 }
 .dialogTitle {
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
   margin-bottom: 8px;
   flex: 0 0 auto;
 }
 .dialogBody {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   line-height: 1.6;
   flex: 1 1 auto;
   min-height: 0;
@@ -531,13 +531,13 @@ a.chip {
 }
 .dialogConfirmTitle {
   margin: 0 0 6px;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale, 1));
   font-weight: 800;
   color: var(--ink);
 }
 .dialogConfirmBody {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 1.5;
   color: var(--ink-2);
 }
@@ -561,7 +561,7 @@ a.chip {
   background: var(--glass-chip);
   color: var(--ink);
   font: inherit;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: left;
@@ -575,7 +575,7 @@ a.chip {
   box-shadow: var(--focus-ring);
 }
 .timePickerHint {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--pink-ink);
 }
@@ -607,7 +607,7 @@ a.chip {
   background: var(--glass-chip);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -631,7 +631,7 @@ a.chip {
   background: var(--pink);
   color: var(--pink-btn-text);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   cursor: pointer;
 }
@@ -658,7 +658,7 @@ a.chip {
   border-radius: 16px;
   background: #182838;
   color: #fff;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   pointer-events: auto;
   box-shadow: 0 10px 30px rgb(16 32 40 / 0.3);
 }
@@ -673,7 +673,7 @@ a.chip {
   background: var(--pink);
   color: var(--pink-btn-text);
   font-weight: 700;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
 }
 @media (max-width: 767px) {
   /* 하단 메뉴가 토스트를 가리지 않게 */
@@ -710,7 +710,7 @@ a.chip {
   border-radius: var(--radius-pill);
   background: rgb(24 40 56 / 0.88);
   color: #fff;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 18px;
   text-align: center;
   pointer-events: none;
@@ -740,7 +740,7 @@ a.chip {
   fill: #182838;
 }
 .mapCityLabel {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
   fill: #182838;
   paint-order: stroke;
@@ -763,7 +763,7 @@ a.chip {
   border-radius: var(--radius-pill);
   background: #182838;
   color: #fff;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   white-space: nowrap;
   pointer-events: none;
   transform: translate(-50%, -130%);
@@ -778,7 +778,7 @@ a.chip {
   padding: 4px 12px;
   border-radius: var(--radius-pill);
   background: var(--glass-chip);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -800,7 +800,7 @@ a.chip {
   place-items: center;
   padding: 16px;
   text-align: center;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .routeLine {
@@ -817,7 +817,7 @@ a.chip {
   stroke-width: 1.5px;
 }
 .routeNum {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   fill: #fff;
   text-anchor: middle;
@@ -833,7 +833,7 @@ a.chip {
   border-radius: 10px;
   background: var(--glass-chip);
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 14px;
   pointer-events: none;
 }
@@ -855,7 +855,7 @@ a.chip {
   background: var(--glass-chip);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 18px;
   cursor: pointer;
 }

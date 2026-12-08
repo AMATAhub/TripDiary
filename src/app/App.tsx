@@ -9,6 +9,7 @@ import { applyTheme, subscribeSystemDark } from '@/features/profile/themeSession
 import { ToastProvider, useToast } from '@/ui';
 import { DEFAULT_DISPLAY_FONT, scheduleFontStylesheets, switchDisplayFont } from './fonts';
 import { openPriorityGateWhenSettled } from './idle';
+import { DEFAULT_TEXT_SIZE, applyTextSize } from './textSize';
 import { AppRoutes } from './routes';
 
 const DebugPanel = lazy(() => import('@/debug/DebugPanel'));
@@ -32,6 +33,15 @@ function DisplayFontSync() {
   useEffect(() => {
     if (document.documentElement.dataset.displayFont !== font) switchDisplayFont(font);
   }, [font]);
+  return null;
+}
+
+/** 글자 크기 선택(preferences.textSize)을 <html data-text-size>에 반영해요. 첫 화면은 boot.ts가 이 기기에 적어 둔 값으로 맞춰 둬요. */
+function TextSizeSync() {
+  const size = usePreferences().textSize ?? DEFAULT_TEXT_SIZE;
+  useEffect(() => {
+    applyTextSize(size);
+  }, [size]);
   return null;
 }
 
@@ -97,6 +107,7 @@ export function App({ store }: { store: AppStore }) {
         <ToastProvider>
           <ThemeSync />
           <DisplayFontSync />
+          <TextSizeSync />
           <StoreNotices />
           <AppRoutes />
           {debug ? (

@@ -13,6 +13,7 @@
  */
 import { applyTheme, getSessionTheme } from '../features/profile/themeSession';
 import { applyDisplayFont, fontStylesheets, fontsSeenBefore, readDisplayFont } from './fonts';
+import { applyTextSize, readTextSize } from './textSize';
 import { hintKey, hintsFor, preloadHints } from './lcpHint';
 import { ROUTE_FEATURES, featureForPath } from './routeTable';
 
@@ -64,6 +65,13 @@ try {
   applyDisplayFont(readDisplayFont());
 } catch {
   /* 기본 서체로 보여요 */
+}
+
+try {
+  // 글자 크기: 이 기기에 적어 둔 선택을 첫 화면부터 반영해요(보통 크기로 먼저 그렸다가 바뀌지 않게).
+  applyTextSize(readTextSize());
+} catch {
+  /* 보통 크기로 보여요 */
 }
 
 try {

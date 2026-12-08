@@ -50,7 +50,7 @@
   gap: 10px;
   min-height: 40px;
   padding: 0 8px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   color: var(--ink);
   cursor: pointer;
   overflow-wrap: anywhere;
@@ -79,7 +79,7 @@
   gap: 16px;
 }
 .muted {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--muted);
 }
 .group {
@@ -90,7 +90,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
@@ -112,7 +112,7 @@
 .templateName {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -128,6 +128,6 @@
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--glass-chip);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   color: var(--ink);
 }

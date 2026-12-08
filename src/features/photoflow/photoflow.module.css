@@ -57,7 +57,7 @@
 }
 .topSub {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -70,7 +70,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .step {
@@ -87,7 +87,7 @@
   height: 20px;
   border-radius: 50%;
   background: var(--hairline);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
 }
 .stepOn {
@@ -122,7 +122,7 @@
 }
 .small {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--muted);
 }
 .small svg {
@@ -139,7 +139,7 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
   cursor: pointer;
 }
@@ -153,7 +153,7 @@
 }
 .sectionTitle {
   margin: 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
@@ -224,7 +224,7 @@
 }
 .pickLead {
   margin: 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink);
   line-height: 1.5;
@@ -234,7 +234,7 @@
   padding: 0 0 0 18px;
   list-style: disc;
   text-align: left;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -256,7 +256,7 @@
 }
 .progressText {
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink);
 }
@@ -305,12 +305,12 @@
   min-width: 0;
 }
 .facts dt {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .facts dd {
   margin: 2px 0 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -336,7 +336,7 @@
   background: var(--glass-chip);
 }
 .destHint {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--warn-ink);
 }
@@ -416,12 +416,12 @@
 }
 .dayTitle {
   margin: 0;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
 .count {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .stops {
@@ -458,7 +458,7 @@
   align-items: center;
   gap: 6px;
   margin: -2px 0 2px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .stopHead {
@@ -468,7 +468,7 @@
   gap: 2px 10px;
 }
 .stopTime {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -478,7 +478,7 @@
   align-items: center;
   gap: 4px;
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -494,7 +494,7 @@
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -516,7 +516,7 @@
   padding: 8px 10px 8px 26px;
   border-radius: 12px;
   background: var(--hairline);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -555,7 +555,7 @@
   height: 52px;
   border-radius: 10px;
   background: var(--hairline);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -611,7 +611,7 @@
 }
 .skipped {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .skippedLabel {
@@ -642,13 +642,13 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
 .questionBody {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 1.55;
   color: var(--ink-2);
 }
@@ -681,7 +681,7 @@
   background: var(--solid-card);
   box-shadow: var(--shadow-shell);
   color: var(--ink);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 600;
 }
 .confirm p {
