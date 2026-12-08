@@ -208,7 +208,7 @@
   border-radius: var(--radius-pill);
   font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
-  line-height: 20px;
+  line-height: calc(20px * var(--text-scale, 1));
   color: var(--pink-btn-text);
   background: var(--lime);
   overflow: hidden;

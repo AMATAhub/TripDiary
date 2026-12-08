@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TEXT_SIZE, TEXT_SCALE, TEXT_SIZES, TEXT_SIZE_KEY, applyTextSize, readTextSize } from '@/app/textSize';
 import { preferencesSchema } from '@/domain/types';
@@ -6,6 +7,12 @@ import { preferencesSchema } from '@/domain/types';
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
   return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value), data };
+}
+
+function cssFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? cssFiles(join(dir, entry.name)) : entry.name.endsWith('.css') ? [join(dir, entry.name)] : [],
+  );
 }
 
 describe('글자 크기', () => {
@@ -40,5 +47,19 @@ describe('글자 크기', () => {
       if (size === 'normal') continue;
       expect(css).toMatch(new RegExp(`data-text-size='${size}'\\]\\s*\\{\\s*--text-scale:\\s*${TEXT_SCALE[size]};`));
     }
+  });
+
+  it('글자 크기와 줄 간격을 px로 고정한 CSS가 없어요(글자 크기 설정이 닿게)', () => {
+    // 지도 확대·축소 버튼(34px 원 안의 +/−)은 크기가 고정된 조작 버튼이라 빼요
+    const allowed = new Set(['src/ui/TileMap.module.css: line-height: 32px;']);
+    const fixed = cssFiles('src')
+      .filter((file) => !file.includes('debug'))
+      .flatMap((file) =>
+        readFileSync(file, 'utf8')
+          .split(/\r?\n/)
+          .filter((line) => /^\s*(font-size|line-height):\s*[\d.]+px/.test(line))
+          .map((line) => `${file.replace(/\\/g, '/')}: ${line.trim()}`),
+      );
+    expect(fixed.filter((entry) => !allowed.has(entry))).toEqual([]);
   });
 });
