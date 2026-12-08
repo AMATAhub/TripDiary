@@ -50,6 +50,8 @@
   flex: 1;
   min-width: 0;
   display: grid;
+  /* 열을 카드 폭에 맞춰요. 기본(auto) 열은 줄바꿈 없는 긴 칩만큼 늘어나 카드 밖으로 나가요 */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .summaryTitleRow {
