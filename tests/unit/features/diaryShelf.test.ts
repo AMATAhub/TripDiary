@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHELF_SEARCH_MIN, buildDiaryShelf, diaryView, filterShelf, plannedCount, shelfEntry, shelfProgressText, shelfSize } from '@/features/diary/model';
+import { SHELF_SEARCH_MIN, buildDiaryShelf, diaryView, filterShelf, plannedCount, shelfEntry, shelfSize } from '@/features/diary/model';
 import { makeItem, makePhoto, makePlace, makeTrip } from '../helpers/factories';
 
 const STAMP = '2026-01-01T00:00:00.000Z';
@@ -38,7 +38,6 @@ describe('shelfEntry: 진행률·사진·감상 수', () => {
     expect(entry.recordedDays).toBe(3);
     expect(entry.photoCount).toBe(2);
     expect(entry.noteCount).toBe(1);
-    expect(shelfProgressText(entry)).toBe('4일 중 3일 기록');
   });
 
   it('여행 기간 밖의 기록은 진행률에 넣지 않아요', () => {

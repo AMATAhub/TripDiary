@@ -41,7 +41,7 @@ async function openShelf(page: Page, trips: TripSeed[] = SHELF, path = '/diary')
 const dayNav = (page: Page) => page.getByRole('navigation', { name: '여행 날짜 이동' });
 
 test.describe('내 다이어리 (책장)', () => {
-  test('칸 순서: 여행 중 → 떠나기 전 → 정리할 여행 → 완성한 다이어리 → 보관한 여행(접힘). 진행률·사진·감상 수', async ({ page }) => {
+  test('칸 순서: 여행 중 → 떠나기 전 → 다녀온 여행 → 보관한 여행(접힘). 기록한 날 수·이어서 쓰기 없이 사진·감상 수만', async ({ page }) => {
     await openShelf(page);
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: '내 다이어리' })).toBeVisible();
@@ -50,29 +50,28 @@ test.describe('내 다이어리 (책장)', () => {
     await expect.poll(() => main.getByRole('heading', { level: 2 }).allInnerTexts()).toEqual([
       expect.stringMatching(/^여행 중/),
       expect.stringMatching(/^떠나기 전\s*1/),
-      expect.stringMatching(/^정리할 여행\s*1/),
-      expect.stringMatching(/^완성한 다이어리\s*1/),
+      expect.stringMatching(/^다녀온 여행\s*2/),
       expect.stringMatching(/^보관한 여행\s*1/),
     ]);
 
-    // 정리할 여행: 감상(1일) · 방문(2일) · 사진(3일) = 4일 중 3일
+    // 다녀온 여행: 기록한 날 수("4일 중 3일 기록")·진행 막대·"이어서 쓰기" 없이, 표지를 누르면 열려요
     const tidy = main.getByRole('link', { name: /^가을 삿포로 다이어리/ });
-    await expect(tidy).toContainText('4일 중 3일 기록');
+    await expect(tidy).not.toContainText('일 기록');
+    await expect(tidy).not.toContainText('이어서 쓰기');
     await expect(tidy).toContainText('사진 1');
     await expect(tidy).toContainText('감상 1');
     await expect(tidy).toHaveAttribute('href', '/diary?trip=tidy');
-    // 완성한 다이어리: 모든 날 기록 + 샘플 표시는 그대로
+    // 모든 날을 기록한 여행도 같은 칸("완성" 표시 없음). 샘플 표시는 그대로
     const done = main.getByRole('link', { name: /^여름 오키나와 다이어리/ });
-    await expect(done).toContainText('2일 중 2일 기록');
+    await expect(done).not.toContainText('완성');
     await expect(done).toContainText('샘플 여행');
-    // 여행 중: 진행률과 큰 "오늘 기록하기"
+    // 여행 중: 기록한 날 수 없이 큰 "오늘 기록하기"
     const live = main.getByRole('region', { name: /^여행 중/ });
-    await expect(live).toContainText('4일 중 1일 기록');
+    await expect(live).not.toContainText('일 기록');
     await expect(live.getByRole('link', { name: '오늘 기록하기' })).toHaveAttribute('href', '/diary?trip=live&date=2026-11-15');
 
-    // 떠나기 전 칸: 예정 여행 표지가 있고 "열기"로 다이어리를 바로 열어요
+    // 떠나기 전 칸: 예정 여행 표지를 누르면 다이어리를 바로 열어요
     await expect(main.getByRole('link', { name: /^겨울 교토 다이어리/ })).toHaveAttribute('href', '/diary?trip=soon');
-    await expect(main.getByRole('link', { name: /^겨울 교토 다이어리/ })).toContainText('열기');
     // 보관은 접혀 있다가 펼쳐요
     const archived = main.getByRole('button', { name: /^보관한 여행/ });
     await expect(archived).toHaveAttribute('aria-expanded', 'false');

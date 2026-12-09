@@ -185,11 +185,11 @@ test.describe('다이어리 책장: 지난 여행 관리', () => {
     await menuButton(page, '가을 삿포로').click();
     await menu(page, '가을 삿포로').getByRole('menuitem', { name: '보관' }).click();
     await expect(page.getByText('“가을 삿포로” 여행을 보관함으로 옮겼어요.')).toBeVisible();
-    await expect(main(page).getByRole('heading', { level: 2, name: /^정리할 여행/ })).toHaveCount(0);
+    await expect(main(page).getByRole('heading', { level: 2, name: /^다녀온 여행\s*1/ })).toBeVisible(); // 다녀온 여행은 기록을 얼마나 했든 한 칸(오키나와만 남아요)
     await expect(main(page).getByRole('button', { name: /^보관한 여행 2/ })).toBeVisible();
     // 되돌리기 (토스트는 6초 뒤 사라져요 → 바로 눌러요)
     await page.getByRole('button', { name: '되돌리기' }).click();
-    await expect(main(page).getByRole('heading', { level: 2, name: /^정리할 여행\s*1/ })).toBeVisible();
+    await expect(main(page).getByRole('heading', { level: 2, name: /^다녀온 여행\s*2/ })).toBeVisible();
     await expect.poll(() => tripIds(page)).toContain('tidy');
     // 다시 보관하면 접힌 "보관한 여행" 칸 안에 있어요
     await menuButton(page, '가을 삿포로').click();
@@ -198,12 +198,12 @@ test.describe('다이어리 책장: 지난 여행 관리', () => {
     await expect(book(page, '가을 삿포로')).toBeVisible();
     await menuButton(page, '가을 삿포로').click();
     await menu(page, '가을 삿포로').getByRole('menuitem', { name: '보관 해제' }).click();
-    await expect(main(page).getByRole('heading', { level: 2, name: /^정리할 여행\s*1/ })).toBeVisible();
-    // 보관한 부산은 메뉴에서 보관 해제 → 정리할 여행으로
+    await expect(main(page).getByRole('heading', { level: 2, name: /^다녀온 여행\s*2/ })).toBeVisible();
+    // 보관한 부산은 메뉴에서 보관 해제 → 다녀온 여행으로
     await menuButton(page, '보관한 부산').click();
     await expect(menu(page, '보관한 부산').getByRole('menuitem')).toHaveText(['수정', '보관 해제', '삭제']);
     await menu(page, '보관한 부산').getByRole('menuitem', { name: '보관 해제' }).click();
-    await expect(main(page).getByRole('heading', { level: 2, name: /^정리할 여행\s*2/ })).toBeVisible();
+    await expect(main(page).getByRole('heading', { level: 2, name: /^다녀온 여행\s*3/ })).toBeVisible();
     await expect(main(page).getByRole('button', { name: /^보관한 여행/ })).toHaveCount(0);
     // 저장소에도 보관 표시가 없어요
     await expect.poll(() => tripIds(page)).toEqual(['arch', 'done', 'live', 'soon', 'tidy']);
