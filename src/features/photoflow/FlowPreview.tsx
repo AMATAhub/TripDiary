@@ -90,7 +90,13 @@ function FlowMapCard({ flow, days, firstDate, thumbs, selected, onSelect, mapDay
           const stop = byId.get(id);
           if (stop) onSelect(stop);
         }}
-        renderPhoto={(item) => <FlowThumb url={thumbs.get(byId.get(item.id)?.coverPhotoId ?? '')} />}
+        stackPhotos
+        renderPhoto={(item, index) => {
+          const stop = byId.get(item.id);
+          // 대표 사진을 맨 위로, 나머지는 찍은 순서대로
+          const list = stop ? [stop.coverPhotoId, ...stop.photoIds.filter((id) => id !== stop.coverPhotoId)] : [];
+          return <FlowThumb url={thumbs.get(list[index] ?? list[0] ?? '')} />;
+        }}
       />
     </section>
   );
