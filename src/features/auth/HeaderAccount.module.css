@@ -1,75 +1,4 @@
-/* 헤더 계정 자리 (docs/design/login-external.md 2-2·2-3·2-5). 토큰만 써요. */
-.entry {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-  height: 40px;
-  min-width: 0;
-  border-radius: var(--radius-pill);
-  font-size: calc(13px * var(--text-scale, 1));
-  font-weight: 600;
-  white-space: nowrap;
-  transition: filter 120ms var(--ease);
-}
-/* 보이는 높이는 40px, 누르는 영역은 사방 2px씩 늘려 44px (IconButton과 같은 방식). 1023px 이하 40px 원도 44×44가 돼요 */
-.entry::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-}
-
-/* 로그인 전: 유리 칩 면 + 잉크 글자 (분홍은 오른쪽 "새 여행 계획"의 몫) */
-.login {
-  padding: 0 16px 0 14px;
-  background: var(--glass-chip);
-  color: var(--ink);
-}
-.login:hover {
-  filter: brightness(1.03);
-}
-
-/* 로그인 뒤: 계정 알약 + 로그아웃 */
-.group {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  min-width: 0;
-}
-.logout {
-  padding: 0 14px 0 12px;
-  border: 0;
-  background: var(--glass-chip);
-  color: var(--ink);
-  font: inherit;
-  font-size: calc(13px * var(--text-scale, 1));
-  font-weight: 600;
-  cursor: pointer;
-}
-.logout:hover {
-  filter: brightness(1.03);
-}
-.logout[aria-busy='true'] {
-  cursor: progress;
-}
-
-/* 로그인 뒤: 연두(= 나) 알약, 제공자 표시 + 이름 */
-.account {
-  padding: 0 14px 0 8px;
-  background: var(--lime-soft);
-  color: var(--on-lime);
-}
-.account:hover {
-  filter: brightness(0.98);
-}
-.name {
-  min-width: 0;
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+/* 헤더 프로필 아이콘과 계정 메뉴 (docs/design/login-external.md 2장을 바꿔, 계정 자리를 프로필 메뉴로 모았어요). 토큰만 써요. */
 .noMark {
   display: inline-grid;
   place-items: center;
@@ -81,30 +10,7 @@
   color: var(--ink);
 }
 
-@media (max-width: 1279px) {
-  .name {
-    max-width: 120px;
-  }
-}
-/* 1023px 이하: 글자를 숨기고 40px 원 (이름은 aria-label·title이 말해요) */
-@media (max-width: 1023px) {
-  .entry {
-    justify-content: center;
-    width: 40px;
-    padding: 0;
-  }
-  .label {
-    display: none;
-  }
-}
-/* 휴대폰: 상단 줄에 자리가 없어 그리지 않아요. 오른쪽 프로필 아이콘이 입구예요 */
-@media (max-width: 767px) {
-  .entry {
-    display: none;
-  }
-}
-
-/* 프로필 아이콘 + 제공자 작은 표시 (휴대폰에서만 보여요) */
+/* 프로필 아이콘 + 로그인 제공자 작은 표시 */
 .profile {
   position: relative;
   display: inline-flex;
@@ -113,11 +19,76 @@
   position: absolute;
   right: 2px;
   bottom: 2px;
-  display: none;
+  display: inline-grid;
   pointer-events: none;
 }
-@media (max-width: 767px) {
-  .profile .profileBadge {
-    display: inline-grid;
-  }
+
+/* 프로필 아이콘 계정 메뉴 (예전 로고 옆 "내 계정"·"로그아웃"을 옮겨 왔어요). 토큰만 써요 */
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 6px;
+  border-radius: var(--radius-field);
+  background: var(--solid-card);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-shell);
+}
+/* 휴대폰: 아이콘이 오른쪽 끝이 아니라서 화면 밖으로 나가지 않게 아이콘 오른쪽 아래를 기준으로 왼쪽으로 펼쳐요 */
+.menuNarrow {
+  right: -52px;
+}
+.menuHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--hairline-strong);
+}
+.menuWho {
+  display: grid;
+  min-width: 0;
+}
+.menuName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+}
+.menuVia {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--glass-chip);
+}
+.menuItem[aria-busy='true'] {
+  cursor: progress;
 }

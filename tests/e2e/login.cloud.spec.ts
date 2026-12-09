@@ -148,7 +148,8 @@ test.describe('로그인 화면 /auth', () => {
       await page.locator('[aria-labelledby="profile-account"]').getByRole('link', { name: '로그인', exact: true }).click();
     } else {
       await page.goto('/stats');
-      await page.getByRole('banner').getByRole('link', { name: '로그인', exact: true }).click();
+      await page.getByRole('banner').getByRole('button', { name: '계정 메뉴, 로그인 전' }).click();
+      await page.getByRole('menuitem', { name: '로그인' }).click();
     }
     await expect(page).toHaveURL(/\/auth$/);
     await page.getByRole('button', { name: '구글로 계속하기' }).click();
@@ -159,68 +160,42 @@ test.describe('로그인 화면 /auth', () => {
 });
 
 test.describe('계정 입구', () => {
-  test('데스크톱: 로그아웃이면 로고 오른쪽에 로그인 버튼, 로그인하면 계정 알약(누르면 설정 › 계정·보안)', async ({ page, context }) => {
-    test.skip(isMobile(), '768px 이상에서만 헤더에 계정 자리가 있어요(휴대폰은 프로필 입구)');
+  test('로고 옆에는 계정 버튼이 없고, 로그아웃이면 프로필 아이콘 메뉴의 "로그인" → /auth', async ({ page, context }) => {
     await mockCloud(context);
     await page.goto('/trips');
     const header = page.getByRole('banner');
-    const login = header.getByRole('link', { name: '로그인', exact: true });
-    await expect(login).toBeVisible();
-    await expect(login).toContainText('로그인');
-    const logo = await header.getByRole('link', { name: 'TripDiary 홈' }).boundingBox();
-    const box = await login.boundingBox();
-    expect(logo && box && box.x >= logo.x + logo.width - 1 && box.x - (logo.x + logo.width) < 40).toBe(true);
-    expect(logo && box && Math.abs(box.y + box.height / 2 - (logo.y + logo.height / 2)) < 12).toBe(true);
-    await login.click();
+    await expect(header.getByRole('link', { name: '로그인', exact: true })).toHaveCount(0);
+    await header.getByRole('button', { name: '계정 메뉴, 로그인 전' }).click();
+    const menu = page.getByRole('menu', { name: '계정' });
+    await expect(menu.getByRole('menuitem')).toHaveText(['로그인', '프로필']);
+    await menu.getByRole('menuitem', { name: '로그인' }).click();
     await expect(page).toHaveURL(/\/auth$/);
-    await expect(page.getByRole('banner').getByRole('link', { name: '로그인', exact: true })).toHaveCount(0); // /auth에서는 숨겨요
+    await expect(page.getByRole('banner').getByRole('link', { name: '프로필', exact: true })).toBeVisible(); // /auth에서는 메뉴 없이 프로필 아이콘
   });
 
-  test('데스크톱: 로그인 뒤 계정 알약 옆 "로그아웃"을 누르면 로그아웃되고 그 자리가 "로그인"으로 바뀌어요', async ({ page, context }) => {
-    test.skip(isMobile(), '768px 이상에서만 헤더에 계정 자리가 있어요(휴대폰은 프로필 계정 카드)');
+  test('로그인 뒤: 프로필 아이콘 메뉴의 "로그아웃"을 누르면 로그아웃되고 메뉴가 "로그인"으로 바뀌어요', async ({ page, context }) => {
     await mockCloud(context, { signedIn: true, provider: 'google' });
     await page.goto('/trips');
     const header = page.getByRole('banner');
-    await expect(header.getByRole('link', { name: /^계정: .+, 구글로 로그인됨$/ })).toBeVisible();
-    await header.getByRole('button', { name: '로그아웃' }).click();
-    await expect(header.getByRole('link', { name: '로그인', exact: true })).toBeVisible();
-    await expect(header.getByRole('button', { name: '로그아웃' })).toHaveCount(0);
+    await expect(header.getByRole('button', { name: '로그아웃' })).toHaveCount(0); // 헤더 줄에는 없어요
+    await header.getByRole('button', { name: '계정 메뉴, 구글로 로그인됨' }).click();
+    await expect(page.getByRole('menu', { name: '계정' })).toContainText('구글로 로그인됨');
+    await page.getByRole('menuitem', { name: '로그아웃' }).click();
+    await header.getByRole('button', { name: '계정 메뉴, 로그인 전' }).click();
+    await expect(page.getByRole('menuitem', { name: '로그인' })).toBeVisible();
   });
 
-  test('데스크톱: 로그인한 상태에서는 계정 알약이 보이고 누르면 설정 › 계정·보안으로 가요', async ({ page, context }) => {
-    test.skip(isMobile(), '768px 이상에서만 헤더에 계정 자리가 있어요');
+  test('로그인 뒤: 메뉴의 "계정·보안" → 설정 › 계정·보안, "프로필" → 프로필', async ({ page, context }) => {
     await mockCloud(context, { signedIn: true, provider: 'kakao' });
     await page.goto('/trips');
-    const pill = page.getByRole('banner').getByRole('link', { name: /^계정: .+, 카카오로 로그인됨$/ });
-    await expect(pill).toBeVisible();
-    await expect(page.getByRole('banner').getByRole('link', { name: '로그인', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('banner').getByRole('link', { name: '프로필' })).toBeVisible(); // 오른쪽 프로필은 그대로 "프로필"
-    await pill.click();
+    const header = page.getByRole('banner');
+    await header.getByRole('button', { name: '계정 메뉴, 카카오로 로그인됨' }).click();
+    await page.getByRole('menuitem', { name: '계정·보안' }).click();
     await expect(page).toHaveURL(/\/settings\?tab=security$/);
-  });
-
-  test('휴대폰(390px): 헤더에 로그인 자리가 없고, 프로필 아이콘 → 프로필의 계정 카드에서 로그인해요', async ({ page, context }) => {
-    test.skip(!isMobile(), '390px 전용');
-    await mockCloud(context);
-    await page.goto('/trips');
-    await expect(page.getByRole('banner').getByRole('link', { name: '로그인', exact: true })).toBeHidden();
-    await page.getByRole('banner').getByRole('link', { name: '프로필', exact: true }).click();
+    await header.getByRole('button', { name: '계정 메뉴, 카카오로 로그인됨' }).click();
+    await page.getByRole('menuitem', { name: '프로필' }).click();
     await expect(page).toHaveURL(/\/profile$/);
-    const card = page.locator('[aria-labelledby="profile-account"]');
-    await expect(card).toContainText('로그인하면 다른 기기에서도 기록을 이어 써요.');
-    await card.getByRole('link', { name: '로그인', exact: true }).click();
-    await expect(page).toHaveURL(/\/auth$/);
-  });
-
-  test('휴대폰(390px): 로그인하면 프로필 아이콘 이름이 "프로필, 카카오로 로그인됨"이고 계정 카드에 계정 줄과 계정·보안 링크가 보여요', async ({ page, context }) => {
-    test.skip(!isMobile(), '390px 전용');
-    await mockCloud(context, { signedIn: true, provider: 'kakao' });
-    await page.goto('/trips');
-    await page.getByRole('banner').getByRole('link', { name: '프로필, 카카오로 로그인됨' }).click();
-    const card = page.locator('[aria-labelledby="profile-account"]');
-    await expect(card).toContainText(`카카오 · ${USER_EMAIL}`);
-    await card.getByRole('link', { name: '계정·보안' }).click();
-    await expect(page).toHaveURL(/\/settings\?tab=security$/);
+    await expect(page.locator('[aria-labelledby="profile-account"]')).toContainText(`카카오 · ${USER_EMAIL}`);
   });
 
   test('설정 › 계정·보안 계정 줄: 로그인 전에는 안내와 로그인 링크, 누르면 /auth에서 나중에 할게요로 설정 화면에 돌아와요', async ({ page, context }) => {
