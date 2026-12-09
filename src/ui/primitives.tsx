@@ -17,6 +17,7 @@ import { flushSync } from 'react-dom';
 import { Link, type To } from 'react-router';
 import { CircleAlert, Info, type LucideIcon, TriangleAlert } from 'lucide-react';
 import styles from './ui.module.css';
+import { ToastOutlet } from './toast';
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
@@ -549,6 +550,8 @@ export function Dialog({ open, onClose, title, children, actions, wide, unsaved 
               </div>
             </div>
           ) : null}
+          {/* 팝업이 떠 있는 동안 알림(되돌리기·오류)은 팝업 안에 보여요 */}
+          <ToastOutlet />
         </>
       ) : null}
     </dialog>

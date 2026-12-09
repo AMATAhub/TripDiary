@@ -167,10 +167,10 @@ describe('PhotoRoute 화면', () => {
     const card = screen.getByRole('region', { name: '사진 동선' });
     const thumbs = within(within(card).getByRole('list', { name: '머문 곳 순서' })).getAllByRole('button');
     expect(thumbs.map((thumb) => thumb.getAttribute('aria-label'))).toEqual([
-      '1. 기요미즈데라, 09:10–09:40, 사진 2장',
-      '2. 산넨자카, 10:30, 사진 1장',
-      '3. 니시키 시장, 12:30, 사진 1장',
-      '4. 이름 없는 곳 · 숙소(추정), 21:40 – 다음 날 00:30, 사진 2장',
+      '1. 기요미즈데라, 09:10–09:40, 사진 2장, 방문 기록 열기',
+      '2. 산넨자카, 10:30, 사진 1장, 방문 기록 열기',
+      '3. 니시키 시장, 12:30, 사진 1장, 방문 기록 열기',
+      '4. 이름 없는 곳 · 숙소(추정), 21:40 – 다음 날 00:30, 사진 2장, 방문 기록 열기',
     ]);
     // 그림 지도: 걸어서 스티커의 글, 날 도장
     expect(within(card).getByRole('group', { name: /사진 동선 지도$/ }).textContent).toContain('1일 차');
@@ -195,6 +195,19 @@ describe('PhotoRoute 화면', () => {
     expect(onWriteVisit).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'vs_kiyo' }));
   });
 
+  it('시간대만 겹치는 다른 장소 기록은 "기록됨"으로만 보여요: 누르면 그 기록을 고치지 않고 새로 남겨요', () => {
+    const metas = savedMetas(previewFlow());
+    // 10:30 산넨자카 머문 곳과 시각만 겹치는 다른 장소(니시키 시장) 기록
+    const other = { id: 'vs_lunch', date: D1, title: '점심', time: '10:30', placeId: 'nishiki', memo: '', updatedAt: trip.updatedAt };
+    const onWriteVisit = vi.fn();
+    render(wrap(<PhotoRoute trip={{ ...trip, visits: [other] }} date={D1} photos={metas} onWriteVisit={onWriteVisit} onOpenPhotos={vi.fn()} />));
+    const recorded = screen.getByRole('button', { name: '2번째 머문 곳 기록됨, 방문 기록 더 남기기' });
+    fireEvent.click(recorded);
+    expect(onWriteVisit).toHaveBeenLastCalledWith({ date: D1, title: '산넨자카', time: '10:30', placeId: 'sannen', memo: '' });
+    fireEvent.click(within(screen.getByRole('list', { name: '머문 곳 순서' })).getByRole('button', { name: /^2\. 산넨자카/ }));
+    expect(onWriteVisit).not.toHaveBeenCalledWith(expect.objectContaining({ id: 'vs_lunch' }));
+  });
+
   it('이름 없는 곳을 누르면 이름을 정해요: 새 장소가 담기고 그 머문 곳 사진이 모두 연결돼요(되돌리기 가능)', async () => {
     const saved = store.putTrip(trip);
     const metas = savedMetas(previewFlow());
@@ -211,7 +224,10 @@ describe('PhotoRoute 화면', () => {
     fireEvent.change(within(dialog).getByLabelText('머문 곳 이름'), { target: { value: '교토 호텔' } });
     fireEvent.click(within(dialog).getByRole('button', { name: '이름 저장' }));
     const place = store.getTrip(saved.id)?.places.find((item) => item.name === '교토 호텔');
-    expect(place?.lat).toBeCloseTo(35.004, 2);
+    // 사진 GPS는 장소 좌표로 옮기지 않아요(동기화·공유로 나가지 않게, PRD P-05)
+    expect(place).toBeTruthy();
+    expect(place?.lat).toBeUndefined();
+    expect(place?.lng).toBeUndefined();
     const linked = store.getState().photos.filter((photo) => photo.placeId === place?.id).map((photo) => photo.id);
     expect(linked.sort()).toEqual(['k06', 'k07']);
     expect(store.getState().photos.find((photo) => photo.id === 'k06')?.linkSource).toBe('user');

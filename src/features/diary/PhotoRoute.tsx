@@ -70,6 +70,7 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
         moves={board.moves}
         seed={trip.id}
         label={`${formatMonthDayWeek(date)} 사진 동선 지도`}
+        selectHint="방문 기록 열기"
         selectedId={selected}
         onSelect={(id) => {
           setSelected(id);
@@ -130,7 +131,7 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
                 </span>
               )}
               {item.recorded ? (
-                <Button size="sm" variant="quiet" icon={Check} className={styles.routeDone} onClick={() => openStopVisit(item)} aria-label={`${index + 1}번째 머문 곳 방문 기록 고치기`}>
+                <Button size="sm" variant="quiet" icon={Check} className={styles.routeDone} onClick={() => openStopVisit(item)} aria-label={item.visitId ? `${index + 1}번째 머문 곳 방문 기록 고치기` : `${index + 1}번째 머문 곳 기록됨, 방문 기록 더 남기기`}>
                   기록됨
                 </Button>
               ) : (

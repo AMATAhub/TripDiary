@@ -1247,6 +1247,8 @@
   text-underline-offset: 3px;
 }
 .routeMeta {
+  /* 누르는 칸 44px (아이폰 손가락) */
+  min-height: 44px;
   font-weight: 500;
   color: var(--muted);
 }

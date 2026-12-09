@@ -304,7 +304,9 @@ test.describe('핵심 흐름 한 바퀴', () => {
     const moveDialog = await openScheduleItem(page, '쓰키지 장외시장');
     const secondDay = `${dates.year}-${String(dates.month).padStart(2, '0')}-04`;
     await moveDialog.getByRole('combobox', { name: '날짜', exact: true }).selectOption(secondDay);
-    // 다른 날로 옮기면 줄이 새 날 아래에 다시 그려져서 팝업은 닫혀요
+    // 다른 날로 옮겨도 팝업은 그대로예요(팝업은 일정 목록이 들고 있어요). 닫기로 닫아요
+    await expect(moveDialog).toBeVisible();
+    await moveDialog.getByRole('button', { name: '닫기', exact: true }).click();
     await expect(moveDialog).toHaveCount(0);
     const day2 = page.getByRole('region', { name: /^2일 차/ });
     await expect(day2.locator('li[data-item-id]')).toHaveCount(3);

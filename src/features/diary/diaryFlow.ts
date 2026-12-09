@@ -74,7 +74,10 @@ export interface RouteStop {
   lodging: boolean;
   /** 이미 방문 기록이 있는 곳 */
   recorded: boolean;
-  /** 그 방문 기록 id — 지도 사진을 누르면 이 기록을 고쳐요 */
+  /**
+   * 고칠 방문 기록 id: 사진에 연결한 기록이거나 같은 장소의 기록일 때만이에요.
+   * 시간대만 겹치는 다른 장소 기록은 "기록됨" 표시에만 쓰고 고치기 창으로 열지 않아요(엉뚱한 기록을 열지 않게).
+   */
   visitId?: string;
 }
 
@@ -113,9 +116,8 @@ export function routeDay(flow: TripFlow, trip: Trip, photos: readonly PhotoMeta[
     const sameDayTimes = !time.startsWith('다음 날') && stop.start <= stop.end;
     // 사진에 연결한 방문 기록이 먼저, 없으면 같은 장소·그 시간대의 기록
     const visitId =
-      stop.photoIds.map((id) => byId.get(id)?.visitId).find((id): id is string => !!id && visitIds.has(id)) ??
-      visits.find((visit) => (!!place && visit.placeId === place.id) || (sameDayTimes && !!visit.time && visit.time >= stop.start && visit.time <= stop.end))?.id;
-    const recorded = !!visitId;
+      stop.photoIds.map((id) => byId.get(id)?.visitId).find((id): id is string => !!id && visitIds.has(id)) ?? visits.find((visit) => !!place && visit.placeId === place.id)?.id;
+    const recorded = !!visitId || visits.some((visit) => sameDayTimes && !!visit.time && visit.time >= stop.start && visit.time <= stop.end);
     const move: FlowMove | undefined = day.moves.find((item) => item.toStopId === stop.id);
     return {
       stop,
