@@ -1191,11 +1191,19 @@
 }
 .routeBody {
   display: flex;
-  flex-wrap: wrap;
+  /* 좁은 화면(iPhone)에서도 "+ 방문 기록"은 오른쪽 같은 줄에 두고, 이름·사진 수는 자기 칸 안에서 줄을 바꿔요 */
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 4px 8px;
   min-width: 0;
+}
+.routeBody > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.routeBody > :last-child {
+  flex: none;
 }
 .routeName {
   display: inline-flex;
@@ -1213,9 +1221,30 @@
   font-weight: 700;
   text-align: left;
   cursor: pointer;
+  /* iPhone: 길게·두 번 눌러도 글자 선택·돋보기 대신 버튼으로 동작해요 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 .routeName:hover {
   background: var(--nav-track);
+}
+.routeNameRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 2px;
+  min-width: 0;
+}
+.routeNameEmpty {
+  min-height: 44px;
+}
+.routeNameText {
+  text-decoration: underline dashed;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 3px;
 }
 .routeMeta {
   font-weight: 500;
@@ -1569,6 +1598,15 @@
 .prepBottom {
   display: grid;
   gap: 8px;
+}
+.prepHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.prepToggle {
+  flex: none;
 }
 .prepTitle {
   margin: 6px 4px 0;

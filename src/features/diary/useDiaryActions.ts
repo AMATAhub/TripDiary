@@ -5,7 +5,8 @@
 import { useCallback, useMemo } from 'react';
 import { useStore } from '@/data/hooks';
 import type { LocalDate } from '@/domain/date';
-import { type PhotoMeta, type ScheduleItem, type Trip, type Visit, newId } from '@/domain/types';
+import { LIMITS, type PhotoMeta, type Place, type ScheduleItem, type Trip, type Visit, newId } from '@/domain/types';
+import { josa } from '@/domain/schedule';
 import { getNow } from '@/platform/clock';
 import { useToast } from '@/ui';
 
@@ -138,8 +139,50 @@ export function useDiaryActions(trip: Trip | undefined) {
     [store, toast, trip?.cover, tripId],
   );
 
+  /**
+   * 사진 동선의 "이름 없는 곳"에 이름을 붙여요: 담은 장소를 고르면 그곳에, 새 이름이면 머문 곳 좌표로 장소를 하나 만들어
+   * 그 머문 곳의 사진을 모두 연결해요(직접 고른 연결). 되돌리기로 사진 연결과 새 장소를 함께 되돌려요.
+   */
+  const nameStop = useCallback(
+    (stop: { photoIds: readonly string[]; lat: number; lng: number }, photos: readonly PhotoMeta[], choice: { placeId: string } | { name: string }): Place | null => {
+      if (!tripId || !trip) return null;
+      const stamp = getNow().toISOString();
+      let place: Place | undefined;
+      let created = false;
+      if ('placeId' in choice) {
+        place = trip.places.find((item) => item.id === choice.placeId);
+      } else {
+        const name = choice.name.trim().slice(0, LIMITS.placeName);
+        if (!name) return null;
+        place = { id: newId('pl'), name, city: '', lat: stop.lat, lng: stop.lng, category: '기타', stayMinutes: 60, priority: 2, hoursVerified: false, note: '', source: 'manual', updatedAt: stamp };
+        created = true;
+      }
+      if (!place) return null;
+      const target = place;
+      const ids = new Set(stop.photoIds);
+      const linked = photos.filter((photo) => ids.has(photo.id));
+      try {
+        if (created) store.updateTrip(tripId, (current) => ({ ...current, places: [...current.places, target], updatedAt: stamp }));
+        linked.forEach((photo) => store.updatePhoto(photo.id, { placeId: target.id, linkSource: 'user', evidence: undefined }));
+      } catch {
+        toast.error('이름을 저장하지 못했어요. 다시 시도해 주세요.');
+        return null;
+      }
+      toast.show({
+        message: `이 머문 곳을 ${josa(target.name, '으로/로')} 정했어요.`,
+        actionLabel: '되돌리기',
+        onAction: () => {
+          linked.forEach((photo) => store.updatePhoto(photo.id, { placeId: photo.placeId, linkSource: photo.linkSource, evidence: photo.evidence }));
+          if (created) store.updateTrip(tripId, (current) => ({ ...current, places: current.places.filter((item) => item.id !== target.id) }));
+        },
+      });
+      return target;
+    },
+    [store, toast, trip, tripId],
+  );
+
   return useMemo(
-    () => ({ saveVisit, markVisited, deleteVisit, relinkPhoto, deletePhotos, setCover }),
-    [saveVisit, markVisited, deleteVisit, relinkPhoto, deletePhotos, setCover],
+    () => ({ saveVisit, markVisited, deleteVisit, relinkPhoto, deletePhotos, setCover, nameStop }),
+    [saveVisit, markVisited, deleteVisit, relinkPhoto, deletePhotos, setCover, nameStop],
   );
 }

@@ -238,6 +238,21 @@
   line-height: 1.6;
   color: var(--ink-2);
 }
+/* 한 번에 고를 수 있는 장수 안내 (고르기 버튼 바로 위) */
+.pickLimit {
+  position: relative;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--glass-chip);
+  font-size: calc(13px * var(--text-scale, 1));
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-align: center;
+}
+.pickLimit strong {
+  color: var(--ink);
+}
 
 .pick .small {
   display: inline-flex;
@@ -608,6 +623,29 @@
   padding: 10px 12px;
   border-radius: var(--radius-media);
   border: 1px dashed var(--hairline-strong);
+}
+/* 위치 없는 사진 묶음: 머문 곳 사이 촬영 시각 자리에 (장소 없이 점선) */
+.timeOnly {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-media);
+  border: 1px dashed var(--hairline-strong);
+}
+.timeOnlyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.timeOnlyTime {
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 .skipped {
   margin: 0;
