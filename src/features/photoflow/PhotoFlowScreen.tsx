@@ -16,6 +16,7 @@ import { FILES_PICK_TRIAL, pickFromFiles } from '@/features/photocheck/pickFromF
 import { buildSavePlan, flowPhotoCount, pendingReview, progressStep } from './flowEdit';
 import { FlowPreview } from './FlowPreview';
 import { FlowReview } from './FlowReview';
+import { PhotoPrivacyNote } from './PhotoPrivacyNote';
 import { SampleBoard } from './SampleBoard';
 import { type NewTripDraft, type SuggestedTrip, defaultDraft, keptSuggestions, possibleOrigin, removeSuggested, tripFromSuggestion } from './newTrip';
 import { type SaveResult, saveFlow } from './saveFlow';
@@ -383,6 +384,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
               </p>
               <progress className={styles.progress} max={Math.max(1, session.items.length)} value={session.analysed} aria-label="분석 진행" />
               <p className={styles.small}>촬영 시각·위치(GPS)·기기 이름(카메라·휴대폰 기종)을 읽어요. &lsquo;여기까지만 보기&rsquo;를 누르면 지금까지 본 사진으로 흐름을 보여 드려요.</p>
+              <PhotoPrivacyNote />
             </div>
           ) : null}
 

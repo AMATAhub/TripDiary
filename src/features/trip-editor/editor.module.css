@@ -383,3 +383,53 @@
     order: 3;
   }
 }
+
+/* 항공편 한 줄: 가볍게 한 줄로 보여 주고, 누르면 왕복 항공편 팝업 */
+.flightField {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.flightLabel {
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.flightRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-field);
+  background: var(--glass-chip);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: calc(14px * var(--text-scale, 1));
+  text-align: left;
+  cursor: pointer;
+}
+.flightRow:hover {
+  border-color: var(--ink-3, var(--line));
+}
+.flightRow:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.flightSummary,
+.flightEmpty {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.flightSummary {
+  color: var(--ink);
+  font-weight: 600;
+}
+.flightEmpty {
+  color: var(--muted);
+}

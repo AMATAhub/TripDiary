@@ -741,3 +741,52 @@
   border-radius: var(--radius-field);
   background: var(--solid-card);
 }
+
+/* 사진 살펴보는 동안 보여 주는 안심 안내 */
+.privacy {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--glass-chip);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+}
+.privacyTitle {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+}
+.privacyList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.privacyList li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: calc(13px * var(--text-scale, 1));
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.privacyList li svg {
+  margin-top: 2px;
+  color: var(--muted);
+}
+.privacyList strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.privacyFoot {
+  margin: 0;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--muted);
+}
