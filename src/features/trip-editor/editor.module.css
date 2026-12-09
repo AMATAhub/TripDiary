@@ -55,7 +55,7 @@
   min-height: 40px;
   padding: 0 12px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink);
   text-align: left;
 }
@@ -86,7 +86,7 @@
 .legend {
   padding: 0;
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -107,11 +107,11 @@
   min-width: 0;
 }
 .summary strong {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   color: var(--ink);
 }
 .summaryLabel {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .badge {
@@ -120,7 +120,7 @@
   border-radius: var(--radius-pill);
   background: var(--lime-soft);
   color: var(--on-lime);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   white-space: nowrap;
 }
@@ -146,7 +146,7 @@
 .calHint {
   flex: 1;
   text-align: center;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--muted);
 }
 .months {
@@ -165,7 +165,7 @@
 }
 .monthTitle {
   text-align: center;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
   margin: 4px 0 6px;
@@ -177,7 +177,7 @@
 }
 .weekday {
   height: 28px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 500;
   color: var(--muted);
 }
@@ -212,7 +212,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink);
   cursor: pointer;
   touch-action: none;
@@ -238,7 +238,7 @@
   text-underline-offset: 4px;
 }
 .calFoot {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--muted);
   text-align: right;
 }
@@ -256,7 +256,7 @@
   padding: 0 18px 0 14px;
   border-radius: var(--radius-pill);
   background: var(--pink);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--pink-btn-text);
   cursor: pointer;
@@ -286,7 +286,7 @@
   transform: none;
 }
 .optional {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 500;
   color: var(--muted);
 }
@@ -303,7 +303,7 @@
   min-width: 0;
 }
 .groupLabel {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -334,18 +334,18 @@
   box-shadow: var(--focus-ring);
 }
 .coverLabel {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
   text-align: center;
 }
 .mutedNote {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--muted);
 }
 
 .settingsLine {
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
   text-align: right;
 }

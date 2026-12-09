@@ -19,7 +19,7 @@
 
 .text {
   max-width: 34ch;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   line-height: 1.65;
   color: var(--ink-2);
   /* 단계마다 문장 길이가 달라도 버튼 줄이 덜 흔들리게 */

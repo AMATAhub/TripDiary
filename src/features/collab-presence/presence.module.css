@@ -39,7 +39,7 @@
   z-index: 3;
   display: inline-flex;
   align-items: center;
-  height: 18px;
+  height: calc(18px * var(--text-scale, 1));
   max-width: 120px;
   padding: 0 6px;
   border-radius: var(--radius-pill);
@@ -47,7 +47,7 @@
   color: var(--presence-ink);
   font-size: var(--fs-label);
   font-weight: 600;
-  line-height: 18px;
+  line-height: calc(18px * var(--text-scale, 1));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

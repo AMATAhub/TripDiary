@@ -53,6 +53,7 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
+| 웹: 설정 글자 크기 | web/text-size | `src/domain/types.ts` preferences.textSize 추가만(optional, 틀린 값은 버림) | 리뷰 대기 |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 

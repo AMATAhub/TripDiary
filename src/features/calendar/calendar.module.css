@@ -71,7 +71,7 @@
 .weekday {
   padding: 4px 0 6px;
   text-align: center;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--muted);
 }
@@ -134,7 +134,7 @@
   height: 24px;
   padding: 0 4px;
   border-radius: var(--radius-pill);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -154,7 +154,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -206,9 +206,9 @@
   min-width: 0;
   padding: 0 7px;
   border-radius: var(--radius-pill);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
-  line-height: 20px;
+  line-height: calc(20px * var(--text-scale, 1));
   color: var(--pink-btn-text);
   background: var(--lime);
   overflow: hidden;
@@ -254,7 +254,7 @@
     align-self: flex-start;
     min-width: 22px;
     height: 22px;
-    font-size: 12px;
+    font-size: calc(12px * var(--text-scale, 1));
   }
   .counts {
     left: 2px;
@@ -262,7 +262,7 @@
     bottom: 3px;
     justify-content: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: calc(12px * var(--text-scale, 1));
   }
   .more {
     display: none;
@@ -287,7 +287,7 @@
   flex-wrap: wrap;
   gap: 6px 16px;
   margin-top: 12px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .legendItem {
@@ -329,7 +329,7 @@
 }
 .sectionTitle {
   margin-bottom: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--muted);
 }
@@ -366,7 +366,7 @@
   white-space: nowrap;
 }
 .tripMeta {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .tripActions {
@@ -381,14 +381,14 @@
   padding: 8px 12px;
   border-radius: 12px;
   background: var(--glass-chip);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink);
   min-width: 0;
 }
 .rowTime {
   flex: none;
   width: 64px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -402,7 +402,7 @@
 .rowTrip {
   flex: none;
   max-width: 40%;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -413,7 +413,7 @@
   align-self: center;
 }
 .hint {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--muted);
 }
 .cta {

@@ -50,7 +50,7 @@
   padding: 16px 20px;
   border-radius: var(--radius-card);
   background: var(--glass-card-strong);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 
@@ -126,7 +126,7 @@
 }
 .editTitle {
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
@@ -139,7 +139,7 @@
 }
 .editHint {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .editOverflow {
@@ -151,7 +151,7 @@
   border-radius: var(--radius-pill);
   background: var(--warn-soft);
   color: var(--warn-ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
 }
 .editHidden {
@@ -161,7 +161,7 @@
   gap: 6px;
 }
 .editHiddenLabel {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -211,7 +211,7 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
@@ -221,7 +221,7 @@
   cursor: grab;
 }
 .editPos {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -257,7 +257,7 @@
   background: transparent;
   color: var(--ink-2);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   cursor: pointer;
 }
@@ -375,7 +375,7 @@
 }
 .accountStat {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--on-photo);
 }
 /* 모바일: 맨 아래 한 줄짜리 띠(이름 · 여행 일수). 제목은 화면 낭독기에만 남겨요 — 홈이 두 화면 안에 들어가게 */
@@ -420,14 +420,14 @@
   min-height: 34px;
   max-width: 150px;
   padding: 4px 30px 4px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   background-position: right 10px center;
   background-size: 14px;
 }
 @media (max-width: 767px) {
   .headSelect select {
     min-height: 40px;
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale, 1));
   }
 }
 .calendarBody {
@@ -450,7 +450,7 @@
 .calendarSummaryText {
   margin: 0;
   min-width: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   line-height: 1.35;
   color: var(--ink);
@@ -463,7 +463,7 @@
   flex: none;
 }
 .periodLabel {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
@@ -484,7 +484,7 @@
 .month {
   padding-top: 2px;
   text-align: center;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
   border-left: 1px solid var(--hairline);
 }
@@ -535,7 +535,7 @@
 }
 .tripChipName {
   display: block;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
   line-height: 1.25;
@@ -545,7 +545,7 @@
 }
 .tripChipDate {
   display: block;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
   line-height: 1.25;
   overflow: hidden;
@@ -574,7 +574,7 @@
   background: transparent;
   border: 1.5px dashed var(--hairline-strong);
   justify-content: center;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -589,7 +589,7 @@
   gap: 8px;
 }
 .textLink {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink-2);
   text-decoration: underline;
@@ -608,7 +608,7 @@
   background: var(--glass-chip);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   cursor: pointer;
 }
@@ -643,7 +643,7 @@
   padding: 6px 8px;
   border-radius: 10px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
 }
 .moreItem:hover {
   background: var(--glass-chip);
@@ -695,7 +695,7 @@
   display: grid;
   place-items: center;
   height: 20px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .dateBlank {
@@ -711,7 +711,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 1;
   cursor: pointer;
 }
@@ -727,7 +727,7 @@
   position: absolute;
   top: 5px;
   right: 3px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -783,7 +783,7 @@
   z-index: 2;
   overflow: hidden;
   transform: translateY(-50%);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -821,13 +821,13 @@
 }
 .dateDetailTitle {
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
 .dateEmpty {
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .dateList {
@@ -844,7 +844,7 @@
   min-height: 28px;
   min-width: 0;
   color: var(--ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
 }
 .dateTripName {
@@ -855,7 +855,7 @@
 }
 .dateTripDay {
   flex: none;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -865,7 +865,7 @@
   padding: 0;
   display: grid;
   gap: 2px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 @media (min-width: 1200px) {
@@ -886,11 +886,11 @@
   .dateNumber {
     top: 2px;
     left: 5px;
-    font-size: 12px;
+    font-size: calc(12px * var(--text-scale, 1));
   }
   .dateMore {
     top: 2px;
-    font-size: 12px;
+    font-size: calc(12px * var(--text-scale, 1));
   }
   .bandLabel {
     line-height: 1;
@@ -920,7 +920,7 @@
 }
 .dday {
   flex: none;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   font-weight: 800;
   color: var(--on-lime);
   padding: 3px 11px;
@@ -929,7 +929,7 @@
 }
 .nextMeta {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
   flex: none;
 }
@@ -959,7 +959,7 @@
   background: var(--glass-chip);
   box-shadow: inset 0 0 0 1px var(--hairline-strong);
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   margin-left: -8px;
 }
@@ -1034,12 +1034,12 @@
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   color: #fff;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.35;
 }
 .captionSub {
   display: block;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   opacity: 0.92;
 }
 .dim {
@@ -1068,7 +1068,7 @@
   padding: 8px 12px;
   border-radius: 12px;
   background: var(--glass-chip);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink);
 }
 .todayItemNow {
@@ -1077,7 +1077,7 @@
 .todayTime {
   flex: none;
   width: 62px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -1122,7 +1122,7 @@
   margin: 0 2px 0 0;
   min-width: 40px;
   text-align: right;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -1140,14 +1140,14 @@
 .regionSelect select {
   min-height: 34px;
   padding: 4px 30px 4px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   background-position: right 10px center;
   background-size: 14px;
 }
 @media (max-width: 767px) {
   .regionSelect select {
     min-height: 40px;
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale, 1));
   }
 }
 /* 가로로 넘기는 카드 줄: 스와이프·스크롤 스냅, 스크롤 막대는 숨기고 버튼·방향키로도 넘겨요 */
@@ -1215,7 +1215,7 @@
 }
 .regionName {
   margin: 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   font-weight: 700;
   line-height: 1.25;
   overflow: hidden;
@@ -1224,7 +1224,7 @@
 }
 .regionSummary {
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.4;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -1238,7 +1238,7 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
 }
 .regionWhen {
   display: inline-flex;
@@ -1277,7 +1277,7 @@
 .regionNote {
   flex: none;
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.35;
   color: var(--muted);
 }
@@ -1308,7 +1308,7 @@
   font-variant-numeric: tabular-nums;
 }
 .statLabel {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
   line-height: 1.3;
 }

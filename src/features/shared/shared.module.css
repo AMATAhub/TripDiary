@@ -46,11 +46,11 @@
   color: var(--ink);
 }
 .cardCountry {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .cardTitle {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 700;
   line-height: 1.35;
   color: var(--ink);
@@ -84,7 +84,7 @@
   gap: 8px;
   margin-top: auto;
   padding-top: 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .author {
@@ -93,7 +93,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
 }
 .copies {
   flex: none;
@@ -118,12 +118,12 @@
   gap: 10px;
 }
 .dayTitle {
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
 .dayCount {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .items {
@@ -149,11 +149,11 @@
   border-radius: 50%;
   background: var(--lime-soft);
   color: var(--lime-ink);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
 }
 .itemName {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 600;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -164,18 +164,18 @@
   align-items: center;
   gap: 4px 8px;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .itemNote {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 1.5;
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
 .dayEmpty {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--muted);
 }
 .dayMap {
@@ -246,11 +246,11 @@
   overflow-wrap: anywhere;
 }
 .heroAuthor {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .attribution {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .attribution a {
@@ -265,7 +265,7 @@
   padding-top: 6px;
 }
 .fine {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
 .dialogForm {
@@ -273,7 +273,7 @@
   gap: 14px;
 }
 .dialogSummary {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .stateWrap {

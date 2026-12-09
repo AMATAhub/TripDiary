@@ -17,7 +17,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
@@ -140,7 +140,7 @@
   overflow-wrap: anywhere;
 }
 .bookMeta {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   opacity: 0.95;
 }
 .bookBody {
@@ -150,11 +150,11 @@
   padding: 10px 12px 12px;
 }
 .bookDates {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .bookProgress {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink);
 }
@@ -169,7 +169,7 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .counts > span {
@@ -178,11 +178,11 @@
   gap: 3px;
 }
 .bookPlan {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .cta {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--pink-ink);
 }
@@ -227,7 +227,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 500;
   text-align: left;
   text-decoration: none;
@@ -268,7 +268,7 @@
   height: 42px;
   border: 0;
   background: transparent;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink);
 }
 .searchInput:focus-visible {
@@ -281,7 +281,7 @@
   color: var(--muted);
 }
 .found {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--on-shell);
 }
 
@@ -346,7 +346,7 @@
   text-underline-offset: 4px;
 }
 .heroMeta {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .heroProgress {
@@ -359,7 +359,7 @@
   align-self: flex-start;
   min-height: 52px;
   padding-inline: 26px;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   margin-top: 6px;
 }
 @media (max-width: 767px) {
@@ -409,7 +409,7 @@
   flex: 1 1 220px;
   min-width: 0;
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 1.45;
   color: var(--ink-2);
 }

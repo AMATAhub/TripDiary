@@ -14,12 +14,12 @@
 .section h3,
 .section h2 {
   margin: 0 0 6px;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
   color: var(--ink);
 }
 .section p,
 .section li {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   line-height: 1.65;
   color: var(--ink-2);
 }

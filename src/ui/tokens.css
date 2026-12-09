@@ -72,14 +72,14 @@
      'Malgun Gothic'은 꼭 그 앞에: 윈도는 Fallback의 없는 local() 서체를 찾느라 첫 화면 레이아웃이 크게 늦어져요(모의 측정 LCP 약 3.8초 → 2.7초). */
   --font-body: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Pretendard Fallback', 'Noto Sans KR', sans-serif;
   --font-display: 'Gamja Flower', 'Pretendard Variable', 'Malgun Gothic', 'Pretendard Fallback', sans-serif;
-  --fs-display-1: 30px;
-  --fs-display-2: 26px;
-  --fs-display-3: 24px;
-  --fs-display-4: 20px;
-  --fs-number: 26px;
-  --fs-title: 22px;
-  --fs-body: 13px;
-  --fs-label: 12px;
+  --fs-display-1: calc(30px * var(--text-scale, 1));
+  --fs-display-2: calc(26px * var(--text-scale, 1));
+  --fs-display-3: calc(24px * var(--text-scale, 1));
+  --fs-display-4: calc(20px * var(--text-scale, 1));
+  --fs-number: calc(26px * var(--text-scale, 1));
+  --fs-title: calc(22px * var(--text-scale, 1));
+  --fs-body: calc(13px * var(--text-scale, 1));
+  --fs-label: calc(12px * var(--text-scale, 1));
 
   /* 모션 */
   --dur-nav: 220ms;
@@ -145,6 +145,20 @@
   --presence-5: #3949ab;
   --presence-6: #4b5563;
   --presence-ink: #ffffff;
+}
+
+/* 글자 크기(설정 > 화면·데이터): 모든 font-size가 calc(Npx * var(--text-scale, 1))이라 이 배율만 바꿔요. 값은 src/app/textSize.ts TEXT_SCALE과 같아요. */
+:root {
+  --text-scale: 1;
+}
+:root[data-text-size='small'] {
+  --text-scale: 0.92;
+}
+:root[data-text-size='large'] {
+  --text-scale: 1.12;
+}
+:root[data-text-size='xlarge'] {
+  --text-scale: 1.25;
 }
 
 /* 디스플레이 서체 선택(설정 > 화면·데이터). gamja가 기본이라 위 :root 값을 그대로 써요. */
@@ -253,7 +267,7 @@
     --shell-margin-y: 0px;
     --shell-pad-x: 14px;
     --topbar-h: 60px;
-    --fs-display-1: 28px;
+    --fs-display-1: calc(28px * var(--text-scale, 1));
   }
 }
 

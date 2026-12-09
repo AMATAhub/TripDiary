@@ -61,7 +61,7 @@
   pointer-events: none;
 }
 .meta {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   line-height: 1.55;
   color: var(--muted);
 }
@@ -94,7 +94,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }

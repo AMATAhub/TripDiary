@@ -320,7 +320,7 @@
 }
 /* 좁은 칸(사진 칸 100px 아래): 이름 글씨를 조금 작게 */
 .compact .name {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
 }
 /* "21:40 – 다음 날 00:30"처럼 긴 시각: 이름은 한 줄, 시각은 두 줄까지 */
 .captionLongTime .name {
@@ -397,7 +397,7 @@
 
 .note {
   margin: 6px 2px 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   line-height: 1.4;
   color: var(--muted);
 }

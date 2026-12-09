@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Database, Monitor, Trash2 } from 'lucide-react';
-import { useAppState, useStore, useTrips } from '@/data/hooks';
+import { useAppState, usePreferences, useStore, useTrips } from '@/data/hooks';
 import { THEME_OPTIONS, isSignedIn, persistThemeChoice, useThemeChoice } from '@/features/profile/theme';
 import { Button, Card, CardHead, Dialog, Note, useToast } from '@/ui';
 import { downloadBackupOf } from './backupBridge';
 import { PhotoWipeRow } from './PhotoWipeCard';
+import { DEFAULT_TEXT_SIZE, TEXT_SIZE_OPTIONS } from '@/app/textSize';
 import { DisplayFontPicker } from './DisplayFontPicker';
 import { Row, Segmented } from './parts';
 import styles from './settings.module.css';
@@ -13,6 +14,7 @@ import styles from './settings.module.css';
 function DisplayCard() {
   const theme = useThemeChoice();
   const store = useStore();
+  const textSize = usePreferences().textSize ?? DEFAULT_TEXT_SIZE;
   return (
     <Card labelledBy="set-display">
       <CardHead icon={Monitor} title="화면" id="set-display" />
@@ -22,6 +24,9 @@ function DisplayCard() {
         </Row>
         <Row wrap title="이름 서체" desc="도시·나라·여행 이름처럼 크게 보이는 이름의 글꼴이에요. 이 기기에만 저장돼요. 글자가 헷갈리면 ‘본문과 같게’를 골라 보세요." />
         <DisplayFontPicker />
+        <Row wrap title="글자 크기" desc="앱의 모든 글자 크기를 바꿔요. 고르면 바로 바뀌고, 이 기기에만 저장돼요.">
+          <Segmented label="글자 크기" items={TEXT_SIZE_OPTIONS} value={textSize} onChange={(next) => store.updatePreferences((p) => ({ ...p, textSize: next }))} />
+        </Row>
       </div>
     </Card>
   );

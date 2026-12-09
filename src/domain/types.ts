@@ -392,6 +392,8 @@ export const preferencesSchema = z.object({
   homeLayout: homeLayoutSchema.optional().catch(undefined),
   /** 디스플레이 서체(고유명사). 없거나 모르는 값이면 기본(Gamja Flower). 이 기기의 선택이고, 앱 코드보다 먼저 읽도록 localStorage `ttotteona:display-font`에도 적어요. */
   displayFont: z.enum(['gamja', 'jua', 'body']).optional().catch(undefined),
+  /** 글자 크기 배율(2026-12 추가). 없거나 모르는 값이면 보통. 이 기기의 선택이고, localStorage `ttotteona:text-size`에도 적어요. src/app/textSize.ts */
+  textSize: z.enum(['small', 'normal', 'large', 'xlarge']).optional().catch(undefined),
   /** 저장한 준비물 목록(최대 5개, 2026-11 추가). 형식이 틀리면 버려요(설정의 나머지는 살려요). */
   packingTemplates: z.array(packingTemplateSchema).max(LIMITS.maxPackingTemplates).optional().catch(undefined),
   updatedAt: zIso.default('1970-01-01T00:00:00.000Z'),
