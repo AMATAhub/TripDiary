@@ -27,7 +27,8 @@ const toInput = (draft: Draft): FlightInput => ({ number: draft.number, from: dr
  * 왕복 항공편 설정: 가는 편 → 오는 편 두 단계로 한 편씩 적고, 마지막에 한 번에 일정에 넣어요.
  * 위의 단계 표시를 눌러 언제든 오가요. 이미 넣은 항공편은 채워진 채로 열려서 고치거나 비워서 뺄 수 있어요.
  */
-export function RoundTripDialog({ trip, onClose, onSave }: { trip: Trip; onClose: () => void; onSave: (legs: FlightLegSave[]) => void }) {
+/** dateRange: 날짜 목록에 보일 범위 (여행 기간을 아직 안 정한 여행 만들기에서 넓게 줘요). 없으면 여행 기간이에요. */
+export function RoundTripDialog({ trip, onClose, onSave, dateRange, saveLabel = '일정에 넣기' }: { trip: Trip; onClose: () => void; onSave: (legs: FlightLegSave[]) => void; dateRange?: { start: string; end: string }; saveLabel?: string }) {
   const home = '인천';
   const city = trip.destinations[0]?.city ?? '';
   const existing = flightLegs(trip.places, trip);
@@ -115,7 +116,7 @@ export function RoundTripDialog({ trip, onClose, onSave }: { trip: Trip; onClose
               가는 편
             </Button>
             <Button variant="primary" icon={Check} onClick={save}>
-              일정에 넣기
+              {saveLabel}
             </Button>
           </>
         )
@@ -143,7 +144,7 @@ export function RoundTripDialog({ trip, onClose, onSave }: { trip: Trip; onClose
             );
           })}
         </ol>
-        <LegFields key={leg.key} trip={trip} label={leg.label} draft={draft} onChange={(change) => patch(leg.key, change)} onError={setError} />
+        <LegFields key={leg.key} trip={trip} dateRange={dateRange} label={leg.label} draft={draft} onChange={(change) => patch(leg.key, change)} onError={setError} />
         {leg.key === 'back' ? <p className={styles.legHint}>오는 편을 아직 모르면 비워 두고 가는 편만 넣어도 돼요. 나중에 이 버튼으로 다시 열어 채우면 돼요.</p> : null}
         {error ? (
           <p className={styles.formError} role="alert">
@@ -156,7 +157,7 @@ export function RoundTripDialog({ trip, onClose, onSave }: { trip: Trip; onClose
 }
 
 /** 한 편의 입력칸: 편명(+불러오기) → 출발·도착 공항 → 출발·도착 날짜와 현지 시각 */
-function LegFields({ trip, label, draft, onChange, onError }: { trip: Trip; label: string; draft: Draft; onChange: (change: Partial<Draft>) => void; onError: (message: string) => void }) {
+function LegFields({ trip, dateRange, label, draft, onChange, onError }: { trip: Trip; dateRange?: { start: string; end: string }; label: string; draft: Draft; onChange: (change: Partial<Draft>) => void; onError: (message: string) => void }) {
   const canLookup = hasFlightLookup();
   const [looking, setLooking] = useState(false);
   // 조회 결과가 모자랄 때 이유와 사과를 알려 주는 팝업
@@ -165,7 +166,7 @@ function LegFields({ trip, label, draft, onChange, onError }: { trip: Trip; labe
   const [notice, setNotice] = useState<{ kind: 'noArrival'; number: string; airport: string } | { kind: 'notFound'; number: string; date: string } | null>(null);
   const arrDateId = useId();
   const depTimeId = useId();
-  const days = eachDate(trip.startDate, trip.endDate);
+  const days = eachDate(dateRange?.start ?? trip.startDate, dateRange?.end ?? trip.endDate);
   const extra = [draft.depDate, draft.arrDate].filter((value) => value && !days.includes(value));
   const options = [...days.map((value) => ({ value, label: formatMonthDay(value) })), ...[...new Set(extra)].sort().map((value) => ({ value, label: `${formatMonthDay(value)} (${value < trip.startDate ? '여행 전' : '여행 뒤'})` }))];
 

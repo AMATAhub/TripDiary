@@ -3,9 +3,9 @@ import { flushSync } from 'react-dom';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowRight, ChevronDown, Trash2, X } from 'lucide-react';
 import { useAppState, useCollabActions, usePhotos, useNow, useStore, useTrip, useTripAccess } from '@/data/hooks';
-import { countDays, dateInTimeZone, deviceTimeZone, formatFullDate, weekdayKo } from '@/domain/date';
+import { addDays, countDays, dateInTimeZone, deviceTimeZone, formatFullDate, weekdayKo } from '@/domain/date';
 import { tripToday } from '@/domain/trip';
-import { COMPANION_STYLES, TRIP_THEMES, type Trip, newId } from '@/domain/types';
+import { COMPANION_STYLES, TRIP_THEMES, type Place, type Trip, newId } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import { Button, Card, Chip, Cover, EmptyState, LinkButton, Note, PageHeader, SelectField, Skeleton, TextField, cx, useToast } from '@/ui';
 import { EditFlowBar, editFlowHref } from '@/features/shared/EditFlowBar';
@@ -16,6 +16,7 @@ import { PresenceCell, PresenceScope } from '@/features/collab-presence';
 import { fieldPath } from '@/domain/collab';
 import { DestinationField } from './DestinationField';
 import { RangeCalendar } from './RangeCalendar';
+import { FlightRow, datesFromFlights, parsePendingFlights, withPendingFlights } from './FlightRow';
 import {
   DETAIL_FIELDS,
   type FormErrors,
@@ -33,6 +34,7 @@ import {
   outsideRangeCounts,
   parseDraft,
   parseTrip,
+  formToTrip,
   prefillForm,
   sanitizeBudget,
   serializeDraft,
@@ -149,6 +151,9 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   const companionHint = useCompanionHint(trip, companionText);
 
   const idRef = useRef(trip?.id ?? newId('trip'));
+  // 새 여행: 저장 전에 적어 둔 항공편(저장할 때 일정에 함께 넣어요)
+  // 작성 중 임시저장을 불러왔으면 그때 적어 둔 항공편도 함께 불러와요
+  const [pendingFlights, setPendingFlights] = useState<Place[]>(() => (trip || !seed.restored ? [] : parsePendingFlights(readDraft(`${key}:flights`))));
   const lockRef = useRef(false);
   const doneRef = useRef(false); // 저장·취소·삭제 뒤에는 임시저장을 다시 쓰지 않아요
 
@@ -157,6 +162,10 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     if (doneRef.current) return;
     writeDraft(key, formsEqual(form, seed.initial) ? null : serializeDraft(form, base));
   }, [form, key, base, seed.initial]);
+  useEffect(() => {
+    if (doneRef.current || trip) return;
+    writeDraft(`${key}:flights`, pendingFlights.length > 0 ? JSON.stringify(pendingFlights) : null);
+  }, [pendingFlights, key, trip]);
 
   const update = (patch: Partial<TripForm>) => setForm((current) => ({ ...current, ...patch }));
   const check = (): FormErrors => {
@@ -177,6 +186,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   const finish = () => {
     doneRef.current = true;
     writeDraft(key, null);
+    writeDraft(`${key}:flights`, null);
   };
 
   const focusField = (field: FormField | null) => {
@@ -222,7 +232,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     lockRef.current = true;
     setSaving(true);
     try {
-      store.putTrip(parsed.trip);
+      store.putTrip(trip ? parsed.trip : withPendingFlights(parsed.trip, pendingFlights, getNow().toISOString()));
     } catch {
       lockRef.current = false;
       setSaving(false);
@@ -269,6 +279,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     setRestored(false);
     setPicking(false);
     setSubmitted(false);
+    setPendingFlights([]);
     writeDraft(key, null);
   };
 
@@ -322,6 +333,21 @@ function EditorForm({ trip }: { trip: Trip | null }) {
             />
             </PresenceCell>
           </div>
+
+          {/* 항공편 한 줄: 누르면 왕복 항공편 팝업. 새 여행은 저장할 때 함께 들어가요 */}
+          <FlightRow
+            draft={trip ?? formToTrip(form, null, { id: idRef.current, nowIso: getNow().toISOString() })}
+            // 기간을 아직 안 골랐으면 팝업의 날짜 목록이 오늘부터 120일을 보여 줘요
+            dateRange={datesChosen ? undefined : { start: today, end: addDays(today, 119) }}
+            existing={Boolean(trip)}
+            pending={pendingFlights}
+            onPending={(places) => {
+              setPendingFlights(places);
+              // 기간을 아직 안 골랐으면 가는 편·오는 편 출발 날짜로 채워요
+              const guess = datesChosen ? null : datesFromFlights(places, { startDate: today, endDate: addDays(today, 119) });
+              if (guess) onRange({ start: guess.start, end: guess.end, picking: false });
+            }}
+          />
 
           <fieldset className={styles.fieldset}>
             <legend className={styles.legend}>여행 기간</legend>
