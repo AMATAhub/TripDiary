@@ -138,7 +138,7 @@ export function ScheduleItemDialog({ trip, item, place, name, actions, canUp, ca
           ) : null}
           <div className={styles.fieldRow3}>
             <PresenceCell path={fieldPath('schedule', item.id, 'time')}>
-              <TimeField label="시작" value={item.start} onCommit={(value) => value && actions.setTime(item.id, { start: value })} />
+              <TimeField label="시작" value={item.start} onCommit={(value) => (value ? actions.setTime(item.id, { start: value }) : false)} />
             </PresenceCell>
             <PresenceCell path={fieldPath('schedule', item.id, 'time')}>
               <NumberDraftField label="머무는 시간" suffix="분" value={duration} min={5} max={720} step={5} onCommit={(value) => actions.setTime(item.id, { stayMinutes: value })} />

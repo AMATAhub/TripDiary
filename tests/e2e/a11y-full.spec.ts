@@ -160,7 +160,7 @@ test.describe('axe 전체 훑기: 화면 × 상태 × 라이트/다크', () => {
 // ───────────── 오류 상태 ─────────────
 test.describe('axe 전체 훑기: 오류 상태', () => {
   const MAPS: Screen[] = [
-    { name: '계획 지도', path: '/plan?trip=demo-paris' },
+    { name: '계획 지도', path: '/plan?trip=demo-paris&tab=places' },
     { name: '다이어리 지도', path: '/diary?trip=demo-kyoto', setup: clickTab(/^지도/) },
   ];
   for (const screen of MAPS) {

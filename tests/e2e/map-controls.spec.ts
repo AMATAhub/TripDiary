@@ -8,7 +8,7 @@ const zoomOf = (page: Page) => map(page).getAttribute('data-zoom').then((value) 
 
 async function openPlanMap(page: Page, allowConsole: (pattern: RegExp) => void): Promise<void> {
   allowConsole(/Failed to load resource|ERR_/);
-  await openWith(page, 4, '/plan?trip=demo-paris');
+  await openWith(page, 4, '/plan?trip=demo-paris&tab=places');
   await expect(map(page)).toBeVisible();
   await expect.poll(() => zoomOf(page)).toBeGreaterThan(0);
   await nextFrames(page);

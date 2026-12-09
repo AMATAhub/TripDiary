@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointerEvent, type KeyboardEvent, useState } from 'react';
+import { type PointerEvent as ReactPointerEvent, type KeyboardEvent } from 'react';
 import { ChevronRight, GripVertical, Lock, Pin } from 'lucide-react';
 import { formatDuration, timeToMinutes } from '@/domain/date';
 import { fieldPath } from '@/data/hooks';
@@ -7,7 +7,6 @@ import { type Conflict, displayTravel } from '@/domain/schedule';
 import type { Place, ScheduleItem, Trip } from '@/domain/types';
 import { usePresenceRow } from '@/features/collab-presence';
 import { Chip, Icon, cx } from '@/ui';
-import { ScheduleItemDialog } from './ScheduleItemDialog';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
 
@@ -26,17 +25,22 @@ interface Props {
   dropMark: 'before' | 'after' | null;
   dragOffset: number;
   onHandlePointerDown: (event: ReactPointerEvent<HTMLButtonElement>, id: string) => void;
+  /** 줄을 누르면 팝업을 열어요(팝업은 ScheduleTab이 그려요: 날짜를 옮겨 줄이 다른 날로 가도 팝업이 그대로 있게) */
+  onOpen: (id: string) => void;
+}
+
+/** 화면에 보이는 일정 이름. 숙소 일정은 "선사이드 호텔 체크아웃"처럼 체크인·체크아웃을 붙여요 */
+export function scheduleItemName(trip: Trip, item: ScheduleItem, place: Place | undefined): string {
+  const role = stayRoleOf(trip, item);
+  return place ? (role ? `${place.name} ${role}` : place.name) : '장소 없는 일정';
 }
 
 /**
  * 일정 한 줄: 끌어 놓기 손잡이 · 시각 · 이름 · 칩. 줄(손잡이 밖)을 누르면 팝업에서 지도·자세한 정보를 보고 고쳐요
  * (이름·시각·날짜·이동 시간·고정·순서·메모·지우기). 폰에서는 "시간 · 이름" 한 줄 요약만 보여요(CSS).
  */
-export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDown, dragging, dropMark, dragOffset, onHandlePointerDown }: Props) {
-  const [open, setOpen] = useState(false);
-  // 숙소 일정은 "선사이드 호텔 체크아웃"처럼 체크인·체크아웃을 붙여요
-  const role = stayRoleOf(trip, item);
-  const name = place ? (role ? `${place.name} ${role}` : place.name) : '장소 없는 일정';
+export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDown, dragging, dropMark, dragOffset, onHandlePointerDown, onOpen }: Props) {
+  const name = scheduleItemName(trip, item, place);
   const travel = displayTravel(trip, item);
   const duration = timeToMinutes(item.end) - timeToMinutes(item.start);
   const reserved = !!place && place.reservedDate === item.date && place.reservedTime === item.start;
@@ -67,7 +71,7 @@ export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDo
       {presence.overlay}
       {presence.description}
       {/* 폰 요약 한 줄: 시간 · 이름만. 누르면 팝업. 데스크톱에서는 숨겨요(CSS). */}
-      <button type="button" className={styles.rowSummary} onClick={() => setOpen(true)} aria-haspopup="dialog">
+      <button type="button" className={styles.rowSummary} onClick={() => onOpen(item.id)} aria-haspopup="dialog">
         <span className="sr-only">{openLabel}</span>
         <span className={styles.rowSummaryTime} aria-hidden="true">
           {item.start}–{item.end}
@@ -104,7 +108,7 @@ export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDo
             </button>
           )}
           {/* 줄 전체(손잡이 밖)가 팝업 여는 버튼이에요 */}
-          <button type="button" className={styles.rowOpen} onClick={() => setOpen(true)} aria-haspopup="dialog">
+          <button type="button" className={styles.rowOpen} onClick={() => onOpen(item.id)} aria-haspopup="dialog">
             <span className="sr-only">{openLabel}</span>
             <span className={styles.rowTime} aria-hidden="true">
               <span className={styles.rowStart}>{item.start}</span>
@@ -126,7 +130,6 @@ export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDo
           </button>
         </div>
       </div>
-      {open ? <ScheduleItemDialog trip={trip} item={item} place={place} name={name} actions={actions} canUp={canUp} canDown={canDown} onClose={() => setOpen(false)} /> : null}
     </li>
   );
 }

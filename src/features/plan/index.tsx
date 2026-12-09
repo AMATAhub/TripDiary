@@ -25,6 +25,7 @@ import { ConflictPanel, UnplacedPanel } from './SidePanels';
 import { TripSummary } from './TripSummary';
 import { usePlanActions } from './usePlanActions';
 import { usePlanTrip } from './usePlanTrip';
+import { usePhoneWidth } from './usePhoneWidth';
 import styles from './plan.module.css';
 
 type Tab = 'places' | 'schedule' | 'expenses';
@@ -97,6 +98,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
   const store = useStore();
   const baseActions = usePlanActions(trip.id);
   const collapse = useDayCollapse(trip.id);
+  const phone = usePhoneWidth();
   const savedScroll = useRef(0);
   // 접어 둔 날에 일정을 넣거나 옮기면 그 날을 펴요 (넣었다는 토스트가 날짜를 알려 줘요)
   const expandDay = collapse.expand;
@@ -363,14 +365,14 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
         </Card>
 
         <div className={styles.side}>
-          {/* 날짜별 일정 탭에서는 지도를 따로 두지 않아요 — 일정을 누르면 팝업에서 그날 동선 지도를 보여 줘요 */}
-          {tab === 'places' ? (
+          {/* 폰의 날짜별 일정 탭에서는 아래 지도를 두지 않아요 — 일정을 누르면 팝업에서 그날 동선 지도를 보여 줘요. 데스크톱은 옆에 그대로 둬요. */}
+          {tab === 'places' || (tab === 'schedule' && !phone) ? (
             <PlanMap
               trip={trip}
-              date={null}
+              date={tab === 'schedule' ? date : null}
               selectedId={selectedPlaceId}
               onSelect={(id) => select(id, true)}
-              focus={previewCandidate && previewCandidate.lat !== undefined && previewCandidate.lng !== undefined ? { id: `preview:${previewCandidate.providerId}`, name: previewCandidate.name, lat: previewCandidate.lat, lng: previewCandidate.lng } : undefined}
+              focus={tab === 'places' && previewCandidate && previewCandidate.lat !== undefined && previewCandidate.lng !== undefined ? { id: `preview:${previewCandidate.providerId}`, name: previewCandidate.name, lat: previewCandidate.lat, lng: previewCandidate.lng } : undefined}
             />
           ) : null}
           <ConflictPanel trip={trip} conflicts={conflicts} onOpen={openConflict} far={far} destinationNames={trip.destinations.map((destination) => destination.city).join('·')} />

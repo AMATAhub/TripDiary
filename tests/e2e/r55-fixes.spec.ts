@@ -118,7 +118,7 @@ test.describe('계획: 현지인에게 보여 주기', () => {
 
 test('계획 지도의 확대·축소 단추는 앱 서체예요(Lucida Console 아님)', async ({ page, allowConsole }) => {
   allowConsole(/Failed to load resource|ERR_/);
-  await openWith(page, 4, '/plan?trip=demo-paris');
+  await openWith(page, 4, '/plan?trip=demo-paris&tab=places');
   const zoomIn = page.getByRole('button', { name: '지도 확대' }).or(page.locator('.leaflet-control-zoom-in')).first();
   await expect(zoomIn).toBeVisible();
   for (const selector of ['.leaflet-control-zoom-in', '.leaflet-control-zoom-out']) {

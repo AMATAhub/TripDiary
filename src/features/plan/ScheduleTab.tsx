@@ -1,12 +1,14 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { CalendarRange, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { type LocalDate, eachDate, formatRangeShort, parseDate, weekdayKo } from '@/domain/date';
 import { type Conflict, sortItems } from '@/domain/schedule';
-import { tripDayNumber } from '@/domain/trip';
+import { placeById, tripDayNumber } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { PresenceScope } from '@/features/collab-presence';
 import { Button, Chip, LinkButton } from '@/ui';
 import { DayTimeline } from './DayTimeline';
+import { ScheduleItemDialog } from './ScheduleItemDialog';
+import { scheduleItemName } from './ScheduleRow';
 import { TripFrame } from './TripFrame';
 import type { DayCollapse } from './dayCollapse';
 import type { PlanActions } from './usePlanActions';
@@ -32,6 +34,42 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
 
   const outsideDates = [...new Set(outside.map((item) => item.date))];
   const allDates = [...shownDays, ...(date ? [] : outsideDates)];
+
+  // 열린 일정 팝업. 줄이 아니라 여기서 들고 있어서, 팝업에서 날짜를 옮겨 줄이 다른 날 목록으로 가도 팝업이 그대로예요.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const opened = openId ? trip.schedule.find((item) => item.id === openId) : undefined;
+  // 일정이 사라지면(지우기·다른 멤버가 지움) 팝업도 닫아요
+  if (openId && !opened) setOpenId(null);
+  const closeItem = () => {
+    const id = openId;
+    setOpenId(null);
+    // 닫은 뒤 그 일정 줄(지금 보이는 버튼)로 포커스를 돌려줘요. 줄이 다른 날로 옮겨 새로 그려졌어도 찾아가요.
+    if (id)
+      requestAnimationFrame(() => {
+        const row = document.getElementById(`item-${id}`);
+        if (!row || row.contains(document.activeElement)) return;
+        const button = [...row.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]')].find((element) => element.getClientRects().length > 0);
+        button?.focus();
+      });
+  };
+  const openedDialog = (() => {
+    if (!opened) return null;
+    const place = placeById(trip, opened.placeId);
+    const movable = sortItems(trip.schedule.filter((item) => item.date === opened.date && !item.fixed));
+    const index = movable.findIndex((item) => item.id === opened.id);
+    return (
+      <ScheduleItemDialog
+        trip={trip}
+        item={opened}
+        place={place}
+        name={scheduleItemName(trip, opened, place)}
+        actions={actions}
+        canUp={!opened.fixed && index > 0}
+        canDown={!opened.fixed && index >= 0 && index < movable.length - 1}
+        onClose={closeItem}
+      />
+    );
+  })();
 
   // 날짜가 중심이에요: 내가 정한 일정만 보여요. 빈 시간은 "일정 만들기"에서 정해요.
   return (
@@ -93,6 +131,7 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
                 collapsed={collapse.isCollapsed(day)}
                 onToggle={() => collapse.toggle(day)}
                 onMake={onGoPlaces}
+                onOpen={setOpenId}
               />
             </Fragment>
           ))}
@@ -110,6 +149,7 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
                   onSelect={onSelect}
                   collapsed={collapse.isCollapsed(day)}
                   onToggle={() => collapse.toggle(day)}
+                  onOpen={setOpenId}
                 />
               ))
             : null}
@@ -120,6 +160,7 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
               </LinkButton>
             </div>
           ) : null}
+          {openedDialog}
         </PresenceScope>
       }
     </div>

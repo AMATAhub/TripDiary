@@ -40,6 +40,7 @@ export function DayTimeline({
   collapsed,
   onToggle,
   onMake,
+  onOpen,
 }: {
   trip: Trip;
   date: LocalDate;
@@ -54,6 +55,8 @@ export function DayTimeline({
   onToggle: () => void;
   /** 일정이 없는 날: "일정 만들기"로 가요 */
   onMake?: () => void;
+  /** 일정 줄을 누르면 팝업을 열어요 */
+  onOpen: (id: string) => void;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -168,6 +171,7 @@ export function DayTimeline({
                   dragOffset={drag?.id === item.id ? drag.dy : 0}
                   dropMark={dropMarkFor(index)}
                   onHandlePointerDown={onHandlePointerDown}
+                  onOpen={onOpen}
                 />
               );
             })}

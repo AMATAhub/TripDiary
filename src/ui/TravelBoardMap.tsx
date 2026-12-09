@@ -39,6 +39,8 @@ interface Props {
   renderPhoto: (stop: BoardStop) => ReactNode;
   selectedId?: string | null;
   onSelect?: (id: string) => void;
+  /** 사진을 누르면 팝업이 열리면 그 안내(예: "방문 기록 열기"). 버튼 이름 끝에 붙이고 aria-haspopup을 달아요 */
+  selectHint?: string;
   /** 지도 이름 (예: "여행 전체 흐름 지도") */
   label: string;
   /** 손맛(기울기·테이프·낙서)을 정하는 씨앗: 여행 id 등. 같은 값이면 늘 같은 모양 */
@@ -84,7 +86,7 @@ function useWidth(ref: RefObject<HTMLElement | null>): number {
  * 이동은 길 가운데 스티커(걸어서·대중교통·차·비행·밤), 처음은 출발 깃발, 끝은 도착 핀.
  * 사진은 시간순 번호 목록(<ol>)이라 화면 읽기·키보드(화살표·Home·End)로 차례대로 닿아요. 꾸밈은 모두 숨겨요.
  */
-export const TravelBoardMap = memo(function TravelBoardMap({ stops, moves, renderPhoto, selectedId, onSelect, label, seed = '', className }: Props) {
+export const TravelBoardMap = memo(function TravelBoardMap({ stops, moves, renderPhoto, selectedId, onSelect, selectHint, label, seed = '', className }: Props) {
   const hintId = useId();
   const noteId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -197,7 +199,8 @@ export const TravelBoardMap = memo(function TravelBoardMap({ stops, moves, rende
                     type="button"
                     data-flow-stop=""
                     className={styles.hit}
-                    aria-label={boardStopLabel(stop, frame.index)}
+                    aria-label={selectHint ? `${boardStopLabel(stop, frame.index)}, ${selectHint}` : boardStopLabel(stop, frame.index)}
+                    aria-haspopup={selectHint ? 'dialog' : undefined}
                     aria-current={selected ? 'true' : undefined}
                     tabIndex={frame.index === active ? 0 : -1}
                     onFocus={() => setFocusIndex(frame.index)}

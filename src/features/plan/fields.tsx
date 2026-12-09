@@ -1,5 +1,5 @@
 /** 계획 화면 전용 입력 도우미: 입력 중에는 화면에만 두고, 다 쓰면(blur·Enter) 저장해요. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSaveOnLeave } from '@/data/useSaveOnLeave';
 import { TextAreaField, TextField } from '@/ui';
 
@@ -31,7 +31,8 @@ export function NumberDraftField({
   min: number;
   max: number;
   step?: number;
-  onCommit: (value: number) => void;
+  /** false를 돌려주면(저장 거절) 칸을 저장된 값으로 되돌려요 */
+  onCommit: (value: number) => void | boolean;
   hint?: string;
   hideLabel?: boolean;
   className?: string;
@@ -39,7 +40,10 @@ export function NumberDraftField({
 }) {
   const [draft, setDraft, reset] = useDraft(String(value));
   const [error, setError] = useState<string | undefined>();
+  // 사용자가 이 칸에 쓴 뒤 아직 저장하지 않았는지. 쓰지 않은 칸은 사라질 때 저장하지 않아요(묵은 초안이 저장되지 않게).
+  const edited = useRef(false);
   const commit = () => {
+    edited.current = false;
     const parsed = Number(draft);
     if (draft.trim() === '' || !Number.isFinite(parsed)) {
       setError(`${min}~${max} 사이 숫자로 입력해 주세요.`);
@@ -49,8 +53,12 @@ export function NumberDraftField({
     const clamped = Math.min(max, Math.max(min, Math.round(parsed)));
     setError(clamped !== Math.round(parsed) ? `${min}~${max} 사이로 맞췄어요.` : undefined);
     setDraft(String(clamped));
-    if (clamped !== value) onCommit(clamped);
+    if (clamped !== value && onCommit(clamped) === false) reset();
   };
+  // 팝업을 Esc로 닫거나 화면을 떠날 때처럼 blur 없이 사라져도 쓰던 값을 저장해요
+  useSaveOnLeave(() => {
+    if (edited.current) commit();
+  });
   return (
     <TextField
       label={suffix ? `${label} (${suffix})` : label}
@@ -60,7 +68,10 @@ export function NumberDraftField({
       max={max}
       step={step}
       value={draft}
-      onChange={setDraft}
+      onChange={(next) => {
+        edited.current = true;
+        setDraft(next);
+      }}
       onBlur={commit}
       onEnter={commit}
       hint={hint}
@@ -71,13 +82,23 @@ export function NumberDraftField({
   );
 }
 
-export function TimeField({ label, value, onCommit, className, hideLabel }: { label: string; value: string | undefined; onCommit: (value: string | undefined) => void; className?: string; hideLabel?: boolean }) {
-  const [draft, setDraft] = useDraft(value ?? '');
+export function TimeField({ label, value, onCommit, className, hideLabel }: { label: string; value: string | undefined; onCommit: (value: string | undefined) => void | boolean; className?: string; hideLabel?: boolean }) {
+  const [draft, setDraft, reset] = useDraft(value ?? '');
+  const edited = useRef(false);
   const commit = () => {
+    edited.current = false;
     const next = draft || undefined;
-    if (next !== value) onCommit(next);
+    // 저장이 거절되면(겹침 등, 안내는 알림으로) 칸을 저장된 시각으로 되돌려요
+    if (next !== value && onCommit(next) === false) reset();
   };
-  return <TextField label={label} type="time" step={300} value={draft} onChange={setDraft} onBlur={commit} onEnter={commit} className={className} hideLabel={hideLabel} />;
+  useSaveOnLeave(() => {
+    if (edited.current) commit();
+  });
+  const onChange = (next: string) => {
+    edited.current = true;
+    setDraft(next);
+  };
+  return <TextField label={label} type="time" step={300} value={draft} onChange={onChange} onBlur={commit} onEnter={commit} className={className} hideLabel={hideLabel} />;
 }
 
 export function DateField({ label, value, min, max, onCommit, className }: { label: string; value: string | undefined; min: string; max: string; onCommit: (value: string | undefined) => void; className?: string }) {

@@ -260,8 +260,9 @@ test.describe('원본 저장값 → 새 앱', () => {
 
     await page.goto(`/plan?trip=${TRIP_A}&date=2025-03-10&debug=1`);
     await debugReady(page);
-    await expect(page.getByRole('main').getByText('기요미즈데라').first()).toBeVisible();
-    await expect(page.getByRole('main').getByText('네네노미치').first()).toBeVisible();
+    // 일정 줄은 시각·이름이 든 버튼이에요(화면 낭독용 이름은 sr-only라 getByText가 숨은 글자를 먼저 찾아요)
+    await expect(page.getByRole('main').getByRole('button', { name: /기요미즈데라 자세히 보기/ })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('button', { name: /네네노미치 자세히 보기/ })).toBeVisible();
     // 고정된 일정은 "직접 정한 시각" 표시를 달고 있어요
     await expect(page.getByRole('main').getByText(/고정|직접 정한/).first()).toBeVisible();
 

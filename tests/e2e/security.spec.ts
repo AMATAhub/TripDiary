@@ -40,7 +40,7 @@ const ROUTES: RouteCase[] = [
   { name: '내 여행', path: '/trips', tiles: false },
   { name: '새 여행', path: '/trips/new', tiles: false },
   { name: '여행 고치기', path: '/trips/demo-paris/edit', tiles: false },
-  { name: '여행 계획', path: '/plan?trip=demo-paris', tiles: true, after: async (page) => void (await expect(mapRoot(page).locator('.leaflet-tile-loaded').first()).toBeAttached()) },
+  { name: '여행 계획', path: '/plan?trip=demo-paris&tab=places', tiles: true, after: async (page) => void (await expect(mapRoot(page).locator('.leaflet-tile-loaded').first()).toBeAttached()) },
   { name: '캘린더', path: '/calendar', tiles: false },
   {
     name: '다이어리 (지도 탭)',

@@ -154,7 +154,8 @@ export function useDiaryActions(trip: Trip | undefined) {
       } else {
         const name = choice.name.trim().slice(0, LIMITS.placeName);
         if (!name) return null;
-        place = { id: newId('pl'), name, city: '', lat: stop.lat, lng: stop.lng, category: '기타', stayMinutes: 60, priority: 2, hoursVerified: false, note: '', source: 'manual', updatedAt: stamp };
+        // 사진 GPS 좌표는 장소 좌표로 옮기지 않아요: 장소는 동기화·같이 쓰는 멤버·공유 일정으로 나가요(PRD P-05). 머문 곳 위치는 사진에서 그대로 보여요.
+        place = { id: newId('pl'), name, city: '', category: '기타', stayMinutes: 60, priority: 2, hoursVerified: false, note: '', source: 'manual', updatedAt: stamp };
         created = true;
       }
       if (!place) return null;

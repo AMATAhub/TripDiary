@@ -40,7 +40,7 @@ const mapRoot = (page: Page) => page.locator('[role="region"][aria-label*="지�
 const failNote = (page: Page) => mapRoot(page).getByRole('status').filter({ hasText: FAIL_MESSAGE });
 
 async function openPlan(page: Page): Promise<void> {
-  await openWith(page, 4, '/plan?trip=demo-paris');
+  await openWith(page, 4, '/plan?trip=demo-paris&tab=places');
   await expect(mapRoot(page)).toBeVisible();
 }
 
@@ -77,7 +77,7 @@ async function placesAfterReload(page: Page, id: string): Promise<number> {
 
 const OFFLINE_ROUTES = [
   { path: '/', heading: '홈', wait: (page: Page) => expect(page.locator('section[aria-labelledby="home-map"] svg path').first()).toBeVisible() },
-  { path: '/plan?trip=demo-paris', heading: '여행 계획', wait: (page: Page) => expect(mapRoot(page)).toBeVisible() },
+  { path: '/plan?trip=demo-paris&tab=places', heading: '여행 계획', wait: (page: Page) => expect(mapRoot(page)).toBeVisible() },
   { path: '/diary?trip=demo-kyoto', heading: '여행 다이어리', wait: (page: Page) => expect(page.getByRole('tab', { name: /^지도/ })).toBeVisible() },
   // 첫 화면은 이번 달 추천이라 달 숫자를 박아 두지 않아요
   { path: '/explore', heading: '탐색', wait: (page: Page) => expect(page.getByText(/^\d{1,2}월 추천 TOP 10$/)).toBeVisible() },
@@ -452,7 +452,7 @@ test.describe('?debug=1 장애 스위치', () => {
 
   test('타일 실패 스위치: 계획·다이어리 지도가 벡터 + 안내로 바뀌고 장소는 그대로예요', async ({ page }) => {
     await routeTiles(page, 'ok');
-    await openWith(page, 4, '/plan?trip=demo-paris');
+    await openWith(page, 4, '/plan?trip=demo-paris&tab=places');
     await setFault(page, '지도 타일 실패', true);
     await page.keyboard.press('Escape');
     await expectVectorFallback(page);

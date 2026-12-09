@@ -173,7 +173,7 @@ test('P2: 지도 타일이 실패해도 계획 지도는 안내 + 다시 시도 
   let blocked = true;
   await page.route(/tile\.openstreetmap\.org|\/\/[abc]\.tile\./, (route) => (blocked ? route.abort() : route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1PX })));
   await openWith(page, 4, '/');
-  await page.goto('/plan?trip=demo-paris');
+  await page.goto('/plan?trip=demo-paris&tab=places');
   await debugReady(page).catch(() => undefined);
   await expectMapFallback(page, /파리 가을 산책 담은 장소 지도/, 6);
 
