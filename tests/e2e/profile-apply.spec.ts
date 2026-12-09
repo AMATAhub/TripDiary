@@ -32,9 +32,10 @@ test('이름·사진은 변경 적용을 눌러야 저장되고, 취소하면 �
   const apply = page.getByRole('button', { name: '변경 적용' });
   const cancel = page.getByRole('button', { name: '취소' });
   const avatarImage = page.getByRole('button', { name: '프로필 사진 바꾸기' }).locator('img');
-  await expect(apply).toBeDisabled();
-  await expect(cancel).toBeDisabled();
-  await expect(page.getByText('저장된 상태예요.')).toBeVisible();
+  // 버튼은 늘 보이고(흐리게 끄지 않아요), 바꾼 게 없을 때 적용을 누르면 이미 저장됐다고 알려요
+  await expect(page.getByText('저장된 상태예요.', { exact: true })).toBeVisible();
+  await apply.click();
+  await expect(page.getByText('이미 저장된 상태예요.')).toBeVisible();
 
   // 이름 + 사진을 바꾸면 미리보기만 하고 저장하지 않아요 → 취소로 되돌려요
   await name.fill('또니');
@@ -46,14 +47,14 @@ test('이름·사진은 변경 적용을 눌러야 저장되고, 취소하면 �
   await cancel.click();
   await expect(name).toHaveValue('');
   await expect(avatarImage).not.toHaveAttribute('src', /^blob:/);
-  await expect(apply).toBeDisabled();
+  await expect(page.getByText('저장된 상태예요.', { exact: true })).toBeVisible();
 
   // 다시 바꾸고 적용하면 저장돼요
   await name.fill('또니');
   await pickPhoto(page);
   await apply.click();
   await expect(page.getByText('프로필을 저장했어요.')).toBeVisible();
-  await expect(page.getByText('저장된 상태예요.')).toBeVisible();
+  await expect(page.getByText('저장된 상태예요.', { exact: true })).toBeVisible();
   await expect.poll(async () => (await prefs(page)).avatar).toMatch(/^photo:/);
   expect((await prefs(page)).name).toBe('또니');
 

@@ -153,7 +153,7 @@ test.describe('독립 프로필 화면', () => {
     await expect(page.getByRole('heading', { level: 1, name: '프로필' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: '이름' })).toBeVisible();
     await expect(page.getByRole('button', { name: '프로필 사진 바꾸기' })).toBeVisible();
-    await expect(page.getByRole('button', { name: '변경 적용' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '변경 적용' })).toBeEnabled();
     // 테마·데이터 관리는 프로필에 없고 설정에 있어요
     await expect(page.getByRole('radiogroup', { name: '화면 테마' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: '빈 여행장으로 초기화' })).toHaveCount(0);

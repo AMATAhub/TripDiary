@@ -89,7 +89,11 @@ export function ProfileCard() {
   };
 
   const apply = async () => {
-    if (!dirty || busy) return;
+    if (busy) return;
+    if (!dirty) {
+      toast.show({ message: '이미 저장된 상태예요.' });
+      return;
+    }
     if (composing.current) return;
     setBusy(true);
     setError('');
@@ -195,10 +199,10 @@ export function ProfileCard() {
             onChange={(event: ChangeEvent<HTMLInputElement>) => void pick(event.target.files?.[0])}
           />
           <div className={styles.actions}>
-            <Button onClick={cancel} disabled={!dirty || busy}>
+            <Button onClick={cancel} disabled={busy}>
               취소
             </Button>
-            <Button variant="primary" icon={Check} onClick={() => void apply()} disabled={!dirty || busy}>
+            <Button variant="primary" icon={Check} onClick={() => void apply()} disabled={busy}>
               {busy ? '잠시만요…' : '변경 적용'}
             </Button>
           </div>
