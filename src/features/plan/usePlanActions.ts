@@ -19,7 +19,7 @@ import {
   setItemTimeSource,
   setItemTravel,
 } from '@/domain/schedule';
-import { type BlockKind, type FlightInput, type StayDates, QUICK_BLOCKS, blockItems, blockPlace, flightEntries, renameScheduleItem, stayEntries } from '@/domain/dayPlan';
+import { type BlockKind, type FlightInput, type StayDates, QUICK_BLOCKS, blockItems, blockPlace, flightEntries, renameScheduleItem, setItemLocation, stayEntries } from '@/domain/dayPlan';
 import { newId, type Place, type PlaceLocal, type ScheduleItem, type Trip } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import { type PlaceCandidate, candidateToPlace, isSaved } from '@/platform/places';
@@ -228,6 +228,34 @@ export function usePlanActions(tripId: string) {
        * 이미 넣은 일정의 할 일을 바꿔요(시각·고정·날짜는 그대로). 담은 장소로 바꾸거나(placeId),
        * 공용 일정·새 일정 이름(block·title)으로 바꿔요. 되돌리기 토스트를 띄워요.
        */
+      /** 일정의 이름·시각은 두고 위치만 지도에서 고른 곳으로 정해요. 되돌리기로 이전 장소·담은 장소를 돌려놓아요. */
+      setItemLocation(itemId: string, sourceId: string, dropSource: boolean): boolean {
+        const before = store.getTrip(tripId);
+        const item = before?.schedule.find((entry) => entry.id === itemId);
+        const source = before?.places.find((entry) => entry.id === sourceId);
+        if (!before || !item || !source) return false;
+        const next = setItemLocation(before, itemId, sourceId, stamp(), dropSource);
+        if (next === before) return false;
+        const saved = update(() => next);
+        if (!saved) return false;
+        const oldPlaces = new Map(before.places.map((entry) => [entry.id, entry]));
+        const oldItems = before.schedule.filter((entry) => next.schedule.some((after) => after.id === entry.id && after.placeId !== entry.placeId));
+        const created = next.places.filter((entry) => !oldPlaces.has(entry.id)).map((entry) => entry.id);
+        const changed = before.places.filter((entry) => next.places.some((after) => after.id === entry.id && after !== entry));
+        const dropped = before.places.filter((entry) => !next.places.some((after) => after.id === entry.id));
+        const name = before.places.find((entry) => entry.id === item.placeId)?.name ?? '일정';
+        toast.undo(`‘${name}’ 위치를 ${josa(source.name, '으로/로')} 정했어요.`, () => {
+          const restore = new Map(changed.map((entry) => [entry.id, entry]));
+          const items = new Map(oldItems.map((entry) => [entry.id, entry]));
+          update((trip) => {
+            const schedule = trip.schedule.map((entry) => items.get(entry.id) ?? entry);
+            const kept = trip.places.filter((entry) => !created.includes(entry.id) || schedule.some((row) => row.placeId === entry.id)).map((entry) => restore.get(entry.id) ?? entry);
+            const back = dropped.filter((entry) => !kept.some((row) => row.id === entry.id));
+            return { ...trip, places: [...kept, ...back], schedule };
+          });
+        });
+        return true;
+      },
       swapItemPlace(itemId: string, next: { placeId: string } | { block: BlockKind; title?: string }, label: string) {
         const trip = store.getTrip(tripId);
         const before = trip?.schedule.find((item) => item.id === itemId);

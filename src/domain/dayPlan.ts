@@ -333,6 +333,38 @@ export function renameScheduleItem(trip: Trip, itemId: string, name: string, sta
   return { ...trip, places: trip.places.map((entry) => (entry.id === place.id ? { ...entry, name: next, updatedAt: stamp } : entry)) };
 }
 
+/**
+ * 일정의 위치만 정해요: 이름(할 일)과 시각은 그대로 두고, 지도에서 고른 장소(source)의 좌표·주소를 붙여요.
+ * - 이 일정만 쓰는 장소면 그 장소에 위치를 적어요(담은 장소면 검색 공급자 연결은 끊어요: 위치가 달라졌으니까요).
+ * - 다른 일정과 같이 쓰는 장소, 기본 빠른 채우기면 같은 이름의 새 장소를 만들어 이 일정만 옮겨요(다른 일정 위치가 바뀌지 않게).
+ * - dropSource: 위치를 고르려고 방금 담은 장소가 어떤 일정에도 안 쓰이면 담은 장소에서 빼요.
+ * 좌표가 없는 장소를 고르면 바꾸지 않아요.
+ */
+export function setItemLocation(trip: Trip, itemId: string, sourceId: string, stamp: string, dropSource = false): Trip {
+  const item = trip.schedule.find((entry) => entry.id === itemId);
+  const place = item ? trip.places.find((entry) => entry.id === item.placeId) : undefined;
+  const source = trip.places.find((entry) => entry.id === sourceId);
+  if (!item || !place || !source || source.id === place.id || source.lat === undefined || source.lng === undefined) return trip;
+  const located = { lat: source.lat, lng: source.lng, address: source.address, city: source.city || place.city };
+  // 주소가 바뀌니 번역해 둔 주소는 지워요(이름·메모 번역은 그대로)
+  const local = place.local ? { ...place.local, address: undefined } : undefined;
+  const kind = blockKindOf(place);
+  const mine = occurrenceIds(trip, item);
+  const shared = trip.schedule.some((entry) => entry.placeId === place.id && !mine.has(entry.id));
+  let places = trip.places;
+  let schedule = trip.schedule;
+  if (!shared && !(kind && place.providerId === `${BLOCK_PREFIX}${kind}`)) {
+    const own = kind ? {} : { providerId: undefined, source: 'manual' as const };
+    places = places.map((entry) => (entry.id === place.id ? { ...entry, ...located, ...own, local, updatedAt: stamp } : entry));
+  } else {
+    const copy: Place = { ...place, ...located, local, id: newId('pl'), providerId: kind ? `${BLOCK_PREFIX}${kind}:${newId('c')}` : undefined, source: 'manual', updatedAt: stamp };
+    places = [...places, copy];
+    schedule = schedule.map((entry) => (mine.has(entry.id) ? { ...entry, placeId: copy.id, updatedAt: stamp } : entry));
+  }
+  if (dropSource && !schedule.some((entry) => entry.placeId === source.id)) places = places.filter((entry) => entry.id !== source.id);
+  return { ...trip, places, schedule };
+}
+
 /** 빠른 채우기 일정. 끝이 시작보다 이르면(예: 취침 23:00–07:00) 자정을 넘겨 이튿날 0시부터 이어서 넣어요. */
 export function blockItems(placeId: string, date: string, start: string, end: string, stamp: string): ScheduleItem[] {
   const item = (day: string, from: string, to: string): ScheduleItem => ({ id: newId('sc'), placeId, date: day, start: from, end: to, fixed: false, travelMinutes: 0, travelSource: 'estimated', timeSource: 'user', updatedAt: stamp });
