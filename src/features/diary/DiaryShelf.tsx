@@ -8,7 +8,7 @@ import type { PhotoMeta, Trip } from '@/domain/types';
 import { Button, Card, Chip, Cover, EmptyState, Icon, IconButton, LinkButton, PageHeader, cx } from '@/ui';
 import { useTripActions } from '@/features/trips/actions';
 import { useOpenPhotoFlow } from '@/features/photoflow/PhotoFlowHost';
-import { SHELF_SEARCH_MIN, type ShelfEntry, buildDiaryShelf, filterShelf, shelfProgressText, shelfSize } from './model';
+import { SHELF_SEARCH_MIN, type ShelfEntry, buildDiaryShelf, filterShelf, shelfSize } from './model';
 import { ShelfMenu } from './ShelfMenu';
 import { BANNER_SIZES } from './TripBanner';
 import styles from './shelf.module.css';
@@ -16,9 +16,8 @@ import styles from './shelf.module.css';
 /** 책 표지 카드의 사진 너비: 모바일 2열, 데스크톱 약 220px */
 const COVER_SIZES = '(max-width: 767px) calc(50vw - 30px), 240px';
 
-type Tone = 'upcoming' | 'tidy' | 'complete' | 'archived';
-
-const CTA: Record<Tone, string> = { upcoming: '열기', tidy: '이어서 쓰기', complete: '다시 보기', archived: '열어 보기' };
+/** 표지 칸: 떠나기 전 · 다녀온 여행 · 보관한 여행 (기록을 얼마나 했는지로 나누지 않아요: 채우고 말고는 사용자 마음이에요) */
+type Tone = 'upcoming' | 'past' | 'archived';
 
 function rangeText(entry: ShelfEntry): string {
   const year = entry.trip.startDate.slice(0, 4);
@@ -28,16 +27,6 @@ function rangeText(entry: ShelfEntry): string {
 
 function cityText(trip: Trip): string {
   return trip.destinations.map((destination) => destination.city).join(' · ');
-}
-
-/** 기록한 날 막대 (숫자는 바로 옆 글자로도 보여요) */
-function Progress({ entry }: { entry: ShelfEntry }) {
-  const ratio = entry.days > 0 ? Math.min(1, entry.recordedDays / entry.days) : 0;
-  return (
-    <span className={styles.progress} aria-hidden="true">
-      <span className={styles.progressFill} style={{ width: `${Math.round(ratio * 100)}%` }} />
-    </span>
-  );
 }
 
 function Counts({ entry }: { entry: ShelfEntry }) {
@@ -81,21 +70,15 @@ function ShelfCard({ entry, photos, tone, priority, onArchive, onRemove }: { ent
             <p className={styles.bookMeta}>{cityText(trip)}</p>
           </div>
           <div className={styles.coverChips}>
-            {tone === 'complete' ? <Chip variant="pink">완성</Chip> : null}
             {trip.isSample ? <Chip variant="photo">샘플 여행</Chip> : null}
           </div>
         </div>
         <div className={styles.bookBody}>
           <p className={styles.bookDates}>{rangeText(entry)}</p>
-          <Progress entry={entry} />
-          <p className={styles.bookProgress}>{shelfProgressText(entry)}</p>
           {plan ? <p className={styles.bookPlan}>{plan}</p> : null}
+          {/* 표지 전체가 다이어리를 여는 링크예요: 따로 "이어서 쓰기" 단추를 두지 않아요 */}
           <div className={styles.bookFoot}>
             <Counts entry={entry} />
-            <span className={styles.cta}>
-              {CTA[tone]}
-              <span aria-hidden="true"> ›</span>
-            </span>
           </div>
         </div>
       </Link>
@@ -130,8 +113,6 @@ function OngoingCard({ entry, photos, priority }: { entry: ShelfEntry; photos: r
           {cityText(trip)} · {rangeText(entry)}
         </p>
         <div className={styles.heroProgress}>
-          <Progress entry={entry} />
-          <span className={styles.bookProgress}>{shelfProgressText(entry)}</span>
           <Counts entry={entry} />
         </div>
         <LinkButton to={`/diary?trip=${trip.id}&date=${entry.today}`} variant="primary" icon={PenLine} className={styles.heroCta}>
@@ -250,7 +231,7 @@ function ShelfSearch({ value, onChange }: { value: string; onChange: (value: str
 
 /**
  * 내 다이어리 (/diary): 지난 여행의 집. 여행마다 표지 한 장.
- * 여행 중 → 정리할 여행 → 완성한 다이어리 → 보관한 여행(접힘). 떠나기 전 준비는 내 여행에서 해요.
+ * 여행 중 → 떠나기 전 → 다녀온 여행 → 보관한 여행(접힘). 기록을 며칠 했는지로 나누거나 재촉하지 않아요.
  * 지난 여행의 수정·공유·보관·삭제는 표지의 "더 보기" 메뉴에서 해요(내 여행과 같은 동작·되돌리기 토스트).
  */
 export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }) {
@@ -269,7 +250,9 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
   const [archivedOpen, setArchivedOpen] = useState(false);
   // 검색 중에는 보관한 여행도 펼쳐서 보여요
   const archivedShown = archivedOpen || searching;
-  const priorityId = (shelf.ongoing[0] ?? shelf.tidy[0] ?? shelf.complete[0])?.trip.id;
+  // 다녀온 여행: 기록을 얼마나 했든 한 칸에 최근 순으로
+  const past = useMemo(() => [...shelf.tidy, ...shelf.complete].sort((a, b) => b.trip.endDate.localeCompare(a.trip.endDate) || a.trip.name.localeCompare(b.trip.name)), [shelf.tidy, shelf.complete]);
+  const priorityId = (shelf.ongoing[0] ?? past[0])?.trip.id;
   const card = { onArchive: actions.toggleArchive, onRemove: actions.remove };
 
   return (
@@ -313,8 +296,7 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
       ) : null}
       {/* 떠나기 전 여행도 만들자마자 다이어리를 열어 항공편·준비물·기대되는 점을 적어요 (여행 중 다음 칸) */}
       {full.upcoming.length > 0 && !searching ? <Shelf id="shelf-upcoming" title="떠나기 전" entries={full.upcoming} photos={photos} tone="upcoming" priorityId={priorityId} {...card} /> : null}
-      {shelf.tidy.length > 0 ? <Shelf id="shelf-tidy" title="정리할 여행" entries={shelf.tidy} photos={photos} tone="tidy" priorityId={priorityId} {...card} /> : null}
-      {shelf.complete.length > 0 ? <Shelf id="shelf-complete" title="완성한 다이어리" entries={shelf.complete} photos={photos} tone="complete" priorityId={priorityId} {...card} /> : null}
+      {past.length > 0 ? <Shelf id="shelf-past" title="다녀온 여행" entries={past} photos={photos} tone="past" priorityId={priorityId} {...card} /> : null}
       {shelf.archived.length > 0 ? (
         <Shelf id="shelf-archived" title="보관한 여행" entries={shelf.archived} photos={photos} tone="archived" priorityId={priorityId} collapsible open={archivedShown} onToggle={() => setArchivedOpen((value) => !value)} {...card} />
       ) : null}

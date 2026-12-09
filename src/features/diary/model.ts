@@ -78,7 +78,8 @@ export function shelfEntry(trip: Trip, photos: readonly PhotoMeta[], now: Date):
 }
 
 /**
- * 여행마다 표지 한 장: 여행 중 → 정리할 여행 → 완성한 다이어리 → 보관한 여행 (떠나기 전은 따로 모아 둬요).
+ * 여행마다 표지 한 장: 여행 중 → 정리할(tidy)·다 채운(complete) 지난 여행 → 보관한 여행 (떠나기 전은 따로 모아 둬요).
+ * 화면은 tidy·complete를 "다녀온 여행" 한 칸으로 합쳐 보여요(기록을 며칠 했는지로 나누지 않아요).
  * 보관 규칙: 지난 여행을 보관하면 책장의 '보관한 여행', 예정·여행 중 여행을 보관하면 내 여행의 '보관' 분류.
  */
 export function buildDiaryShelf(trips: readonly Trip[], photos: readonly PhotoMeta[], now: Date): DiaryShelf {
@@ -116,11 +117,6 @@ export function filterShelf(shelf: DiaryShelf, query: string): DiaryShelf {
   if (words.length === 0) return shelf;
   const keep = (list: ShelfEntry[]) => list.filter((entry) => matchesWords(haystackOf(entry.trip), words));
   return { ongoing: keep(shelf.ongoing), tidy: keep(shelf.tidy), complete: keep(shelf.complete), upcoming: shelf.upcoming, archived: keep(shelf.archived), archivedPlans: shelf.archivedPlans };
-}
-
-/** "4일 중 2일 기록" */
-export function shelfProgressText(entry: Pick<ShelfEntry, 'days' | 'recordedDays'>): string {
-  return `${entry.days}일 중 ${entry.recordedDays}일 기록`;
 }
 
 /** 그날 계획한 곳 수 */
