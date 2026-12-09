@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Image as ImageIcon, MapPin, MapPinned, Plus, Search } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, Image as ImageIcon, MapPin, MapPinned, Plus, Search, X } from 'lucide-react';
 import { type CommonItem, searchCommonItems } from '@/domain/commonItems';
 import { PLACE_CATEGORIES, type PlaceCategory, type Trip } from '@/domain/types';
 import { samplePhoto } from '@/platform/citySamples';
@@ -124,10 +124,10 @@ export function PlaceSearch({
   stepTitle?: string;
   /** ① 에서 고른 시간 ("12월 15일 01:00–07:00"), 없으면 null */
   slotLabel?: string | null;
-  /** 공용 일정(취침·식사·이동…)을 고른 시간에 넣어요 */
-  onCommon?: (item: CommonItem) => void;
-  /** 검색어 그대로 새 일정을 고른 시간에 넣어요 ("이 일정 추가하기") */
-  onCustom?: (name: string) => void;
+  /** 공용 일정(취침·식사·이동…)을 고른 시간에 넣어요. false를 돌려주면(넣지 못함) 검색어를 남겨 둬요 */
+  onCommon?: (item: CommonItem) => void | boolean;
+  /** 검색어 그대로 새 일정을 고른 시간에 넣어요 ("이 일정 추가하기"). false면 검색어를 남겨 둬요 */
+  onCustom?: (name: string) => void | boolean;
 }) {
   const provider = getPlaceProvider();
   const [query, setQuery] = useState('');
@@ -142,6 +142,28 @@ export function PlaceSearch({
     if (typed) setMapQuery((prev) => ({ name: typed, n: (prev?.n ?? 0) + 1 }));
   };
   const closeMap = () => setMapQuery(null);
+  const searchRow = useRef<HTMLDivElement>(null);
+  /** 검색칸을 비워요 (지우기 단추, 일정에 넣은 뒤) */
+  const clear = (focus = false) => {
+    setQuery('');
+    closeMap();
+    if (focus) searchRow.current?.querySelector<HTMLInputElement>('input')?.focus();
+  };
+  // 넣거나 담은 뒤에는 검색칸을 비워 다음 일정을 바로 적을 수 있게 해요
+  const added = (placeId: string) => {
+    onAdded(placeId);
+    clear();
+  };
+  const pickCommon = onCommon
+    ? (item: CommonItem) => {
+        if (onCommon(item) !== false) clear();
+      }
+    : undefined;
+  const pickCustom = onCustom
+    ? (name: string) => {
+        if (onCustom(name) !== false) clear();
+      }
+    : undefined;
   const typed = query.trim();
   // 샘플 장소 목록은 기본으로 접어 둬요 (실제 검색 제공자면 늘 펼쳐요)
   const [sampleOpen, setSampleOpen] = useState(false);
@@ -154,8 +176,8 @@ export function PlaceSearch({
     const typed = query.trim();
     if (!typed) return;
     const same = searchCommonItems(typed).find((item) => item.name.replace(/\s+/g, '') === typed.replace(/\s+/g, ''));
-    if (same && onCommon) onCommon(same);
-    else onCustom?.(typed);
+    if (same && pickCommon) pickCommon(same);
+    else pickCustom?.(typed);
   };
   const destination = trip.destinations[0];
   const near = useMemo(() => (destination?.lat !== undefined && destination.lng !== undefined ? { lat: destination.lat, lng: destination.lng } : undefined), [destination?.lat, destination?.lng]);
@@ -204,7 +226,7 @@ export function PlaceSearch({
           <span className={styles.stepBadge}>2</span> {stepTitle}
         </h3>
       </div>
-      <div className={styles.searchRow}>
+      <div className={styles.searchRow} ref={searchRow}>
         <Search size={16} strokeWidth={1.5} aria-hidden="true" className={styles.searchIcon} />
         <TextField
           label="장소 검색"
@@ -216,6 +238,7 @@ export function PlaceSearch({
           type="search"
           className={styles.searchField}
         />
+        {query ? <IconButton icon={X} label="검색어 지우기" variant="bare" className={styles.searchClear} onClick={() => clear(true)} /> : null}
       </div>
       {typed && !mapQuery ? (
         <Button size="sm" variant="ghost" icon={MapPinned} className={styles.mapSearch} onClick={() => openMap(query)}>
@@ -231,8 +254,7 @@ export function PlaceSearch({
             const place = actions.addCandidate(candidate);
             if (place && stay) actions.addStay(place.id, stay);
             if (place) {
-              closeMap();
-              onAdded(place.id);
+              added(place.id);
             }
           }}
           onCancel={closeMap}
@@ -249,7 +271,7 @@ export function PlaceSearch({
           </Chip>
         ))}
       </div>
-      {onCommon ? <CommonPicks query={query} slotLabel={slotLabel} onCommon={onCommon} onCustom={onCustom} /> : null}
+      {onCommon ? <CommonPicks query={query} slotLabel={slotLabel} onCommon={pickCommon ?? onCommon} onCustom={pickCustom} /> : null}
       {failed ? <Note tone="error">장소를 찾지 못했어요. 담아 둔 장소는 그대로예요. 검색창에 이름을 적고 지도에서 찾아 담을 수 있어요.</Note> : null}
       {outOfCoverage ? (
         // "준비 중" 안내는 샘플 정보를 접어 둬도 보여요. 다른 도시 샘플을 보면 샘플 정보도 같이 펴요.
@@ -327,7 +349,7 @@ export function PlaceSearch({
                       </span>
                     </button>
                     {saved ? (
-                      <IconButton icon={Check} label={`${candidate.name} 이미 담은 장소`} className={cx(styles.resultAdd, styles.resultAdded)} onClick={() => onAdded(saved.id)} />
+                      <IconButton icon={Check} label={`${candidate.name} 이미 담은 장소`} className={cx(styles.resultAdd, styles.resultAdded)} onClick={() => added(saved.id)} />
                     ) : (
                       <IconButton
                         icon={Plus}
@@ -335,7 +357,7 @@ export function PlaceSearch({
                         className={styles.resultAdd}
                         onClick={() => {
                           const place = actions.addCandidate(candidate);
-                          if (place) onAdded(place.id);
+                          if (place) added(place.id);
                         }}
                       />
                     )}

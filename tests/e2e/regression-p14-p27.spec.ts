@@ -377,9 +377,16 @@ test.describe('P17 다른 도시의 샘플 장소', () => {
     await openWith(page, 0);
     await createTripViaForm(page, '베를린 테스트', '독일 베를린');
     // 다른 도시 샘플이 많아서 교토로 걸러서 봐요
-    await page.getByLabel('장소 검색').fill('교토');
-    await page.getByRole('button', { name: /다른 도시 샘플 장소 보기/ }).click();
-    for (const name of SAMPLE_KYOTO_PLACES) await page.getByRole('button', { name: `${name} 가고 싶은 곳에 담기` }).click();
+    // 한 곳을 담으면 검색창이 비워져요 → 담을 때마다 다시 찾아요
+    for (const name of SAMPLE_KYOTO_PLACES) {
+      await page.getByLabel('장소 검색').fill('교토');
+      const others = page.getByRole('button', { name: /다른 도시 샘플 장소 보기/ });
+      const add = page.getByRole('button', { name: `${name} 가고 싶은 곳에 담기` });
+      await expect(others.or(add).first()).toBeVisible();
+      if (await others.isVisible()) await others.click();
+      await add.click();
+      await expect(page.getByLabel('장소 검색')).toHaveValue('');
+    }
     await page.getByRole('button', { name: '추천 일정 적용' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText('기요미즈데라 · ', { exact: false })).toBeVisible();

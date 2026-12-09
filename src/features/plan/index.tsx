@@ -150,16 +150,17 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
     return true;
   };
   /** 공용 일정·새 일정을 ① 에서 고른 시간에 넣어요. 고른 시간이 없으면 ① 로 올려 보내요. */
-  const putInSlot = (kind: BlockKind, name: string) => {
-    if (askSwap(name, { block: kind, title: name })) return;
+  const putInSlot = (kind: BlockKind, name: string): boolean => {
+    if (askSwap(name, { block: kind, title: name })) return true;
     if (!slot) {
       toast.show({ message: '먼저 ① 시간 정하기에서 시작·완료 시각을 정해 주세요.' });
       document.getElementById('slot-title')?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      return;
+      return false;
     }
-    if (clashing(slot)) return;
+    if (clashing(slot)) return false;
     actions.addBlock(kind, slot.date, slot.from, slot.to >= '24:00' ? '23:59' : slot.to, name);
     setSlot(null);
+    return true;
   };
   // 주소의 ?date= 로 날짜를 골랐으면 그날은 펴 둬요
   useEffect(() => {
@@ -301,7 +302,13 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                   onAdded={(placeId) => {
                     // 빈 시간을 골랐으면 그 시간에 바로 넣어요 (숙소는 체크인·체크아웃으로 들어가서 빼요)
                     const added = store.getTrip(trip.id)?.places.find((place) => place.id === placeId);
-                    if (added && askSwap(added.name, { placeId })) return;
+                    // ① 에서 이미 있는 일정을 고쳐 쓰는 중이면 할 일(이름)은 두고 지도에서 고른 위치만 붙여요
+                    if (added && editingItem) {
+                      if (added.id === editingItem.placeId) return;
+                      const justAdded = !trip.places.some((place) => place.id === placeId);
+                      if (!actions.setItemLocation(editingItem.id, placeId, justAdded)) toast.show({ message: `${added.name}에는 지도 위치가 없어서 정하지 못했어요. 지도에서 찾기로 골라 주세요.` });
+                      return;
+                    }
                     if (slot && added && added.category !== '숙소' && !clashing(slot)) {
                       actions.placeInSlot(placeId, slot.date, slot.from, slot.to);
                       setSlot(null);

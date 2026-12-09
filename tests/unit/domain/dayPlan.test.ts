@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockDefaultEnd, blockItems, blockPlace, dayAgenda, defaultStayDates, flightEntries, flightInputOf, flightLegs, freeGaps, isFramePlace, itemDisplayName, overlappingStays, renameScheduleItem, stayDatesOf, stayEntries, stayRoleOf, suggestForGap, windowOf } from '@/domain/dayPlan';
+import { blockDefaultEnd, blockItems, blockPlace, dayAgenda, defaultStayDates, flightEntries, flightInputOf, flightLegs, freeGaps, isFramePlace, itemDisplayName, overlappingStays, renameScheduleItem, setItemLocation, stayDatesOf, stayEntries, stayRoleOf, suggestForGap, windowOf } from '@/domain/dayPlan';
 import { tripSchema, type Trip } from '@/domain/types';
 
 const STAMP = '2026-11-27T00:00:00.000Z';
@@ -191,5 +191,48 @@ describe('일정 이름 바꾸기', () => {
     const trip = { ...base, places: [place('p1', '호캉스')], schedule: [item('s1', 'p1', '2026-12-16', '00:00', '11:00')] };
     expect(renameScheduleItem(trip, 's1', '   ', STAMP)).toBe(trip);
     expect(renameScheduleItem(trip, 's1', '호캉스', STAMP)).toBe(trip);
+  });
+});
+
+describe('일정 위치만 정하기 (지도에서 고른 곳)', () => {
+  const place = (id: string, name: string, providerId?: string, at?: { lat: number; lng: number; address?: string }) => ({ ...withFlights().places[0]!, id, name, category: '기타' as const, providerId, lat: at?.lat, lng: at?.lng, address: at?.address, local: undefined });
+  const item = (id: string, placeId: string, date: string, start: string, end: string) => ({ ...blockItems(placeId, date, start, end, STAMP)[0]!, id });
+  const airport = place('src', '김해공항', 'google:abc', { lat: 35.17, lng: 128.94, address: '부산 강서구' });
+
+  it('이 일정만 쓰는 빠른 채우기는 이름·시각은 그대로, 위치만 붙고 방금 담은 장소는 빠져요', () => {
+    const board = place('board', '비행기탑승', 'block:free:c1');
+    const trip = { ...base, places: [board, airport], schedule: [item('s1', 'board', '2026-12-14', '19:00', '21:00')] };
+    const next = setItemLocation(trip, 's1', 'src', STAMP, true);
+    const located = next.places.find((entry) => entry.id === 'board')!;
+    expect(located).toMatchObject({ name: '비행기탑승', lat: 35.17, lng: 128.94, address: '부산 강서구' });
+    expect(next.schedule[0]).toMatchObject({ placeId: 'board', start: '19:00', end: '21:00' });
+    expect(next.places.some((entry) => entry.id === 'src')).toBe(false);
+  });
+
+  it('다른 일정과 같이 쓰는 장소는 이 일정만 같은 이름의 새 장소로 옮겨요', () => {
+    const meal = place('meal', '식사', 'block:meal');
+    const trip = { ...base, places: [meal, airport], schedule: [item('s1', 'meal', '2026-12-15', '12:00', '13:00'), item('s2', 'meal', '2026-12-16', '12:00', '13:00')] };
+    const next = setItemLocation(trip, 's1', 'src', STAMP, false);
+    const moved = next.places.find((entry) => entry.id === next.schedule[0]!.placeId)!;
+    expect(moved).toMatchObject({ name: '식사', lat: 35.17 });
+    expect(moved.providerId).toMatch(/^block:meal:/);
+    expect(next.schedule[1]!.placeId).toBe('meal');
+    expect(next.places.find((entry) => entry.id === 'meal')!.lat).toBeUndefined();
+    expect(next.places.some((entry) => entry.id === 'src')).toBe(true);
+  });
+
+  it('이 일정만 쓰는 담은 장소는 그 장소에 위치를 적고 검색 공급자 연결을 끊어요(같은 이름이 둘 생기지 않게)', () => {
+    const street = place('street', '산넨자카', 'sample:kyoto-1', { lat: 1, lng: 1 });
+    const trip = { ...base, places: [street, airport], schedule: [item('s1', 'street', '2026-12-15', '12:00', '13:00')] };
+    const next = setItemLocation(trip, 's1', 'src', STAMP, false);
+    expect(next.places.filter((entry) => entry.name === '산넨자카')).toHaveLength(1);
+    expect(next.places.find((entry) => entry.id === 'street')).toMatchObject({ lat: 35.17, providerId: undefined, source: 'manual' });
+  });
+
+  it('위치가 없는 장소를 고르면 바꾸지 않아요', () => {
+    const board = place('board', '비행기탑승', 'block:free:c1');
+    const plain = place('plain', '어딘가');
+    const trip = { ...base, places: [board, plain], schedule: [item('s1', 'board', '2026-12-14', '19:00', '21:00')] };
+    expect(setItemLocation(trip, 's1', 'plain', STAMP, true)).toBe(trip);
   });
 });
