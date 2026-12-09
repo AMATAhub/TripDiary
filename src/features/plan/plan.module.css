@@ -1442,7 +1442,7 @@ button.resultText:hover {
 }
 .rowSummaryTime {
   flex: none;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -1453,7 +1453,7 @@ button.resultText:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: 700;
 }
 .rowSummaryPin {
@@ -1519,14 +1519,14 @@ button.resultText:hover {
   height: 100%;
   margin: 0;
   padding: 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
 .itemFacts {
   display: grid;
   gap: 4px;
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
 }
 .itemFacts > div {
   display: grid;
