@@ -451,17 +451,19 @@
     min-height: 44px;
   }
 }
-/* 768px 이상: 로고 → 새 여행 계획 → 메뉴를 왼쪽부터 붙이고, 아이콘(테마·알림·프로필·설정)은 오른쪽 끝에 둬요
-   (소유자 피드백 2026-12-10: 스크린샷의 화살표대로 새 여행 계획을 로고 옆으로, 아이콘을 오른쪽 끝으로) */
+/* 768px 이상: 왼쪽 끝 로고 + 새 여행 계획, 가운데 메뉴, 오른쪽 끝 아이콘(테마·알림·프로필·설정)
+   (소유자 피드백 2026-12-10: 새 여행 계획은 로고 옆, 아이콘은 오른쪽 끝 / 같은 날 추가: 메뉴는 화면 가운데)
+   양옆 칸이 같은 너비(1fr)라 메뉴가 화면 정가운데에 와요. 좁아서 한쪽 내용이 칸보다 넓으면
+   그 칸은 내용 너비(max-content)를 지켜 겹치지 않고, 메뉴는 남은 자리 가운데로 조금 밀려요. */
 @media (min-width: 768px) {
   .topbar {
-    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   }
   .brandSlot {
     gap: 12px;
   }
   .navHolder {
-    justify-self: start;
+    justify-self: center;
   }
   .actions {
     justify-self: end;
