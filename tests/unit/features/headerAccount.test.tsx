@@ -100,7 +100,7 @@ describe('ProfileEntry — 오른쪽 프로필 아이콘 = 계정 메뉴', () =>
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('로그인 뒤: 제공자 표시가 붙고, 메뉴에 이름·제공자 · 계정·보안 · 프로필 · 로그아웃. 이메일은 보이지 않아요', () => {
+  it('로그인 뒤: 제공자 표시가 붙고, 메뉴에 이름·제공자 · 프로필 · 로그아웃(계정·보안은 설정에서). 이메일은 보이지 않아요', () => {
     setAuthState({ status: 'signed-in', user: { id: 'u1', email: 'secret@example.com', provider: 'kakao' } });
     const { container } = open('/trips', <ProfileEntry />);
     expect(container.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
@@ -108,8 +108,7 @@ describe('ProfileEntry — 오른쪽 프로필 아이콘 = 계정 메뉴', () =>
     const menu = screen.getByRole('menu', { name: '계정' });
     expect(menu.textContent).toContain('내 계정');
     expect(menu.textContent).toContain('카카오로 로그인됨');
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['계정·보안', '프로필', '로그아웃']);
-    expect(screen.getByRole('menuitem', { name: '계정·보안' }).getAttribute('href')).toBe('/settings?tab=security');
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['프로필', '로그아웃']);
     expect(screen.queryByText(/secret@example.com/)).toBeNull();
   });
 
@@ -140,11 +139,11 @@ describe('ProfileEntry — 오른쪽 프로필 아이콘 = 계정 메뉴', () =>
     open('/trips', <ProfileEntry />);
     const button = screen.getByRole('button', { name: '계정 메뉴, 구글로 로그인됨' });
     fireEvent.keyDown(button, { key: 'ArrowDown' });
-    const items = screen.getAllByRole('menuitem') as [HTMLElement, HTMLElement, HTMLElement];
+    const items = screen.getAllByRole('menuitem') as [HTMLElement, HTMLElement];
     expect(document.activeElement).toBe(items[0]);
     fireEvent.keyDown(items[0], { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(items[2]);
-    fireEvent.keyDown(items[2], { key: 'Escape' });
+    expect(document.activeElement).toBe(items[1]);
+    fireEvent.keyDown(items[1], { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(button);
     fireEvent.click(button);

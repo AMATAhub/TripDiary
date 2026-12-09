@@ -156,11 +156,14 @@ export function Shell({ children }: { children?: ReactNode }) {
       </a>
       <div className={cx(styles.shell, fit && styles.shellFit)}>
         <header className={styles.topbar}>
-          {/* 계정(로그인·내 계정·로그아웃)은 오른쪽 프로필 아이콘 메뉴가 맡아요 */}
+          {/* 계정(로그인·내 계정·로그아웃)은 오른쪽 프로필 아이콘 메뉴가 맡아요.
+              768px 이상: 로고 → 새 여행 계획 → 메뉴 → (오른쪽 끝) 아이콘. 폰: 로고 … 아이콘 → 새 여행 계획(오른쪽 끝).
+              "새 여행 계획"은 크기마다 한 자리에만 보여서(다른 하나는 display:none) 읽는 순서가 보이는 순서와 같아요. */}
           <div className={styles.brandSlot}>
             <Link to="/" className={styles.logo} aria-label="TripDiary 홈">
               <Logo className={styles.logoMark} decorative />
             </Link>
+            <NewTripButton className={styles.ctaWide} />
           </div>
           <NavTrack />
           <div className={styles.actions}>
@@ -172,10 +175,7 @@ export function Shell({ children }: { children?: ReactNode }) {
               <ProfileEntry />
               <IconLink to="/settings" icon={Settings} label="설정" />
             </div>
-            <LinkButton to="/trips/new" variant="primary" className={styles.cta} ariaLabel="새 여행 계획">
-              <Icon icon={Plus} size={18} />
-              <span className={styles.ctaLabel}>새 여행 계획</span>
-            </LinkButton>
+            <NewTripButton className={styles.ctaNarrow} />
           </div>
         </header>
         <main id="main" className={cx(styles.main, moved && styles.mainAnimated)} tabIndex={-1} ref={mainRef} key={location.pathname}>
@@ -186,5 +186,15 @@ export function Shell({ children }: { children?: ReactNode }) {
         {fit ? null : <LegalFooter />}
       </div>
     </>
+  );
+}
+
+/** 상단 바의 "새 여행 계획" (넓은 화면은 글자 포함, 1024px 미만·폰은 + 아이콘만) */
+function NewTripButton({ className }: { className?: string }) {
+  return (
+    <LinkButton to="/trips/new" variant="primary" className={cx(styles.cta, className)} ariaLabel="새 여행 계획">
+      <Icon icon={Plus} size={18} />
+      <span className={styles.ctaLabel}>새 여행 계획</span>
+    </LinkButton>
   );
 }
