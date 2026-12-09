@@ -1120,7 +1120,7 @@ button.resultText:hover {
 }
 .rowMain {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
@@ -1394,14 +1394,6 @@ button.resultText:hover {
   .fieldRow3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .rowMain {
-    grid-template-columns: auto auto minmax(0, 1fr);
-  }
-  .rowActions {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-    padding-left: 32px;
-  }
   .rowEditor,
   .rowConflicts {
     margin-left: 0;
@@ -1411,6 +1403,148 @@ button.resultText:hover {
   }
   .mapBox {
     height: 280px;
+  }
+}
+
+/* 모바일 요약 줄 (데스크톱에서는 숨겨요) */
+.rowSummary {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px 8px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rowSummaryTime {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.rowSummaryName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+}
+.rowSummaryPin {
+  flex: none;
+  color: var(--pink-ink, var(--muted));
+}
+.rowSummaryChevron {
+  flex: none;
+  color: var(--muted);
+}
+.rowFull {
+  display: grid;
+  gap: 6px;
+}
+/* 줄 전체가 팝업을 여는 버튼(손잡이 밖): 시각 · 이름·칩 · › */
+.rowOpen {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 6px 4px 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rowOpen:hover {
+  background: var(--nav-track);
+}
+.rowOpen:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.rowOpen .rowName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowOpenChevron {
+  color: var(--muted);
+}
+/* 일정 팝업 */
+.itemDialog {
+  display: grid;
+  gap: 12px;
+}
+.itemDialogMap {
+  height: 220px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--glass-chip);
+}
+.itemDialogNoMap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  margin: 0;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.itemFacts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+}
+.itemFacts > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 8px;
+}
+.itemFacts dt {
+  color: var(--muted);
+}
+.itemFacts dd {
+  margin: 0;
+  color: var(--ink);
+}
+.itemEdit {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+}
+.itemTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (max-width: 767px) {
+  /* 폰: 일정은 "시간 · 이름" 한 줄 요약만. 줄을 누르면 자세한 카드가 열려요 */
+  .row {
+    padding: 0;
+    gap: 0;
+  }
+  .rowSummary {
+    display: flex;
+  }
+  .rowFull {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

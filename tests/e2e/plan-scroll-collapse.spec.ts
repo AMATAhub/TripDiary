@@ -5,6 +5,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { openButton } from './plan-helpers';
 import { type TripSeed, openWithTrips } from './prd-helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -35,7 +36,7 @@ test.describe('계획: 날짜별 일정 접기', () => {
     await open(page);
     const first = toggle(page, '11월 28일', '접기');
     await expect(first).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByText('센소지').first()).toBeVisible();
+    await expect(openButton(page, '센소지')).toBeVisible();
     await first.click();
     const reopen = toggle(page, '11월 28일', '펴기');
     await expect(reopen).toHaveAttribute('aria-expanded', 'false');
@@ -79,7 +80,7 @@ test.describe('계획: 날짜별 일정 접기', () => {
     await card.getByRole('button', { name: '일정에 넣기' }).click();
     await page.getByRole('tab', { name: /날짜별 일정/ }).click();
     await expect(toggle(page, '11월 30일', '접기')).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByText('아사쿠사').first()).toBeVisible();
+    await expect(openButton(page, '아사쿠사')).toBeVisible();
   });
 
   test('접었다 펴도 위·아래 이동은 그대로 돼요', async ({ page }) => {
@@ -89,7 +90,11 @@ test.describe('계획: 날짜별 일정 접기', () => {
     await toggle(page, '11월 28일', '펴기').click();
     const rows = page.locator('#item-s1, #item-s2, #item-s3');
     await expect(rows.first()).toBeVisible();
-    await page.locator('#item-s2').getByRole('button', { name: /위로/ }).first().click();
+    await page.locator('#item-s2').getByRole('button', { name: /자세히 보기·고치기$/ }).click();
+    const moveDialog = page.getByRole('dialog');
+    await moveDialog.getByRole('button', { name: '앞으로', exact: true }).click();
+    await moveDialog.getByRole('button', { name: '닫기', exact: true }).click();
+    await expect(moveDialog).toHaveCount(0);
     await expect(page.locator('#day-body-2026-11-28 li[id^="item-"]').first()).toHaveAttribute('data-item-id', 's2');
   });
 });

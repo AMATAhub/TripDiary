@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserContext, Locator, Page, TestInfo } from '@playwright/test';
 import { test as base, debugReady, expect, flushStore, openWith, reset, showCalendar } from './fixtures';
+import { closeScheduleItem, openScheduleItem, scheduleRow } from './plan-helpers';
 
 
 /**
@@ -250,7 +251,7 @@ async function addPlacesByHand(page: Page): Promise<void> {
   await expect(page.getByRole('tab', { name: '일정 만들기 4' })).toBeVisible();
 }
 
-const row = (page: Page, name: string) => page.locator('li[data-item-id]').filter({ has: page.getByRole('button', { name, exact: true }) });
+const row = scheduleRow;
 
 // ───────────────────────── 핵심 흐름 ─────────────────────────
 
@@ -300,13 +301,17 @@ test.describe('핵심 흐름 한 바퀴', () => {
 
     // ⑤ 하나 고정하고, 다른 하나는 끌어서 순서 바꾸기
     // 쓰키지 장외시장을 메이지 신궁·시부야 스카이가 있는 날로 옮겨 세 곳으로 만든 뒤
-    await page.getByRole('button', { name: '쓰키지 장외시장 시간·날짜 수정' }).click();
+    const moveDialog = await openScheduleItem(page, '쓰키지 장외시장');
     const secondDay = `${dates.year}-${String(dates.month).padStart(2, '0')}-04`;
-    await row(page, '쓰키지 장외시장').getByRole('combobox', { name: '날짜', exact: true }).selectOption(secondDay);
+    await moveDialog.getByRole('combobox', { name: '날짜', exact: true }).selectOption(secondDay);
+    // 다른 날로 옮기면 줄이 새 날 아래에 다시 그려져서 팝업은 닫혀요
+    await expect(moveDialog).toHaveCount(0);
     const day2 = page.getByRole('region', { name: /^2일 차/ });
     await expect(day2.locator('li[data-item-id]')).toHaveCount(3);
-    await page.getByRole('button', { name: '메이지 신궁 고정' }).click();
-    await expect(page.getByRole('button', { name: '메이지 신궁 고정 풀기' })).toHaveAttribute('aria-pressed', 'true');
+    const pinDialog = await openScheduleItem(page, '메이지 신궁');
+    await pinDialog.getByRole('button', { name: '고정', exact: true }).click();
+    await expect(pinDialog.getByRole('button', { name: '고정 풀기', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await closeScheduleItem(pinDialog);
     await expect(row(page, '메이지 신궁')).toContainText('고정');
     const before = await day2.locator('li[data-item-id]').allInnerTexts();
     expect(before[before.length - 1]).toContain('쓰키지 장외시장');
@@ -325,10 +330,11 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await shot('pinned-and-reordered');
 
     // ⑥ 충돌 안내: 고정한 일정 시간에 다른 일정을 끼워 넣으면 겹친다고 알려요(저장은 막지 않아요)
-    await page.getByRole('button', { name: '쓰키지 장외시장 시간·날짜 수정' }).click();
-    const start = row(page, '쓰키지 장외시장').getByLabel('시작', { exact: true });
+    const timeDialog = await openScheduleItem(page, '쓰키지 장외시장');
+    const start = timeDialog.getByLabel('시작', { exact: true });
     await start.fill('10:00');
     await start.press('Enter');
+    await closeScheduleItem(timeDialog);
     const checks = page.getByRole('region', { name: '확인할 점' });
     await expect(checks).toContainText('충돌 1');
     await expect(checks).toContainText('쓰키지 장외시장과 메이지 신궁 시간이 겹쳐요.');
@@ -337,7 +343,8 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await shot('conflict');
 
     // ⑦ 일정 삭제 → 되돌리기
-    await page.getByRole('button', { name: '센소지 일정 지우기' }).click();
+    const deleteDialog = await openScheduleItem(page, '센소지');
+    await deleteDialog.getByRole('button', { name: '일정 지우기', exact: true }).click();
     await expect(row(page, '센소지')).toHaveCount(0);
     const removed = toast(page, '센소지 일정을 지웠어요. 담은 장소는 그대로예요.');
     await expect(removed).toBeVisible();

@@ -186,6 +186,11 @@ function LeafletView({ points, route, selectedId, onSelect, focus, onFail }: Omi
       container.removeEventListener('pointercancel', onPointerEnd);
       observer?.disconnect();
       markers.clear();
+      // 팝업이 닫힐 때처럼 이동·확대 애니메이션 중에 사라지면 Leaflet이 _leaflet_pos 오류를 내요: 애니메이션을 멈추고 이벤트를 떼고 지워요
+      map.stop();
+      // Leaflet 1.9.4: 확대 애니메이션 중이면 250ms 뒤 _onZoomTransitionEnd가 지운 지도에서 돌아요. 표시를 내려 그 콜백이 바로 끝나게 해요.
+      (map as unknown as { _animatingZoom?: boolean })._animatingZoom = false;
+      map.off();
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
