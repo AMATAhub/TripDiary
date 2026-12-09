@@ -229,6 +229,8 @@
 }
 .stopItem {
   position: absolute;
+  /* 사진 더미(뒤 카드, z-index 음수)가 종이 뒤로 빠지지 않게 이 칸 안에서만 겹쳐요 */
+  isolation: isolate;
 }
 .frame {
   position: relative;
@@ -413,4 +415,50 @@
   font: 400 18px/1.35 var(--font-display);
   color: var(--board-ink);
   text-align: center;
+}
+
+/* 사진 더미: 같은 곳에서 찍은 다음 사진들을 비스듬한 폴라로이드로 뒤에 깔아요 */
+.stackCard {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 7px 7px 0;
+  border-radius: 2px;
+  background: var(--board-frame);
+  box-shadow: var(--board-frame-shadow);
+  transform: translate(var(--sx), var(--sy)) rotate(var(--rot));
+  pointer-events: none;
+}
+.stackCard .photo {
+  opacity: 0.92;
+}
+/* 몇 번째 사진인지: 사진 오른쪽 위 작은 알약 */
+.stackCount {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font-size: calc(11px * var(--text-scale, 1));
+  font-weight: 700;
+  line-height: 1.6;
+  pointer-events: none;
+}
+/* 사진이 여러 장인 곳: 가로 끌기는 넘기기, 세로는 페이지 스크롤 */
+.hitSwipe {
+  touch-action: pan-y;
+}
+/* 끄는 동안 맨 위 카드가 손을 따라가요 */
+.frameDragging,
+.frameDragging:hover {
+  transform: translateX(var(--drag)) rotate(calc(var(--rot) + var(--drag-rot)));
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .frameDragging,
+  .frameDragging:hover {
+    transform: rotate(var(--rot));
+  }
 }

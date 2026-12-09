@@ -153,10 +153,13 @@ test.describe('사진으로 흐름 채우기', () => {
     // 다이어리 사진 동선 = 미리보기와 같은 흐름: 1일 차 끝에 새벽 사진이 "다음 날 00:30"으로 이어진 숙소(추정), 썸네일은 실제 사진
     const route = page.getByRole('region', { name: '사진 동선' });
     const routeThumbs = route.getByRole('list', { name: '머문 곳 순서' }).getByRole('button');
-    await expect(routeThumbs.first()).toHaveAccessibleName(/^1\. 기요미즈데라, 09:10–09:40, 사진 2장$/);
-    await expect(routeThumbs.last()).toHaveAccessibleName(/이름 없는 곳 · 숙소\(추정\), 21:40 – 다음 날 00:30, 사진 2장$/);
+    await expect(routeThumbs.first()).toHaveAccessibleName(/^1\. 기요미즈데라, 09:10–09:40, 사진 2장, 방문 기록 열기$/);
+    await expect(routeThumbs.last()).toHaveAccessibleName(/이름 없는 곳 · 숙소\(추정\), 21:40 – 다음 날 00:30, 사진 2장, 방문 기록 열기$/);
     await expect(route).toContainText(/약 [\d.]+ km · .+ · 걸어서\(추정\)/);
-    await expect(route.getByRole('list', { name: '머문 곳 순서' }).locator('img')).toHaveCount(await routeThumbs.count());
+    // 머문 곳마다 맨 위 사진 한 장 + 사진이 여러 장인 곳은 뒤에 비스듬히 깔린 사진(사진 더미)
+    const stops = route.getByRole('list', { name: '머문 곳 순서' });
+    await expect(stops.locator('li > div img')).toHaveCount(await routeThumbs.count());
+    await expect(stops.locator('li > span img')).not.toHaveCount(0);
     await expect(route.getByRole('group', { name: /사진 동선 지도$/ })).toContainText('1일 차');
 
     // 되돌리기: 이번에 넣은 사진과 방문 기록만 빠져요

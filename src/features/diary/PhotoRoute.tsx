@@ -50,7 +50,8 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
       </Card>
     ) : null;
   }
-  const covers = new Map(day.stops.map((item) => [item.stop.id, item.stop.coverPhotoId]));
+  // 머문 곳의 사진: 대표 사진을 맨 위로, 나머지는 찍은 순서대로 (그림 지도에서 겹겹이 쌓아 넘겨 봐요)
+  const photosOf = new Map(day.stops.map((item) => [item.stop.id, [item.stop.coverPhotoId, ...item.stop.photoIds.filter((id) => id !== item.stop.coverPhotoId)].filter((id): id is string => Boolean(id))]));
   /** 머문 곳의 방문 기록 창: 이미 남긴 기록이면 그 기록 고치기, 아니면 시각·장소를 채운 새 기록 */
   const openStopVisit = (item: RouteStop) => {
     const visit = item.visitId ? trip.visits.find((entry) => entry.id === item.visitId) : undefined;
@@ -78,9 +79,11 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
           const item = day.stops.find((entry) => entry.stop.id === id);
           if (item) openStopVisit(item);
         }}
-        renderPhoto={(stop) => {
-          const cover = covers.get(stop.id) ?? stop.id;
-          return <Cover src={`photo:${cover}`} seed={cover} variant="thumb" alt="" />;
+        stackPhotos
+        renderPhoto={(stop, index) => {
+          const list = photosOf.get(stop.id) ?? [];
+          const id = list[index] ?? list[0] ?? stop.id;
+          return <Cover src={`photo:${id}`} seed={id} variant="thumb" alt="" />;
         }}
       />
       <ol className={styles.routeList}>
