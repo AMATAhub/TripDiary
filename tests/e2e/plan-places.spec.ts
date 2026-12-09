@@ -71,11 +71,17 @@ test.describe('계획: 확인할 점', () => {
 });
 
 test.describe('계획: 이동 시간 출처', () => {
-  test('추정 이동은 직선거리 기준이라고 밝혀요', async ({ page }) => {
+  test('추정 이동은 직선거리 기준이라고 밝혀요 (데스크톱 줄 · 팝업)', async ({ page }, testInfo) => {
     await openWithTrips(page, [trip()], '/plan?trip=plan-p4');
     const row = page.locator('li[data-item-id="s2"]');
-    await expect(row).toContainText(/이동 \d+분/);
-    await expect(row.getByText('추정', { exact: true })).toHaveAttribute('title', /실제 길찾기/);
-    await expect(row.getByText('직선거리 기준')).toBeVisible();
+    // 줄의 이동 안내·칩은 데스크톱 폭에서만 보여요(폰은 "시간 · 이름" 한 줄 요약)
+    if (testInfo.project.name === 'desktop') {
+      await expect(row).toContainText(/이동 \d+분/);
+      await expect(row.getByText('추정', { exact: true })).toHaveAttribute('title', /실제 길찾기/);
+      await expect(row.getByText('직선거리 기준')).toBeVisible();
+    }
+    // 팝업에서는 어느 폭이든 "직선거리 추정"이라고 밝혀요
+    await row.getByRole('button', { name: /자세히 보기·고치기$/ }).click();
+    await expect(page.getByRole('dialog', { name: '메이지 신궁' })).toContainText(/이동 \d+분 \(직선거리 추정\)/);
   });
 });

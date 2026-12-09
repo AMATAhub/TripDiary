@@ -298,11 +298,11 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
     // 마지막으로 편집자가 이어서 일정 시각을 고쳐도 소유자 화면이 따라와요 (일정 → 날짜별 일정 탭)
     await owner.page.getByRole('tab', { name: /^날짜별 일정/ }).click();
     await member.page.getByRole('tab', { name: /^날짜별 일정/ }).click();
-    const firstEdit = member.page.getByRole('button', { name: /시간·날짜 수정$/ }).first();
+    const firstEdit = member.page.getByRole('button', { name: /자세히 보기·고치기$/ }).first();
     const label = (await firstEdit.getAttribute('aria-label')) ?? '';
-    const itemName = label.replace(/ 시간·날짜 수정$/, '');
+    const itemName = label.replace(/^\d\d:\d\d–\d\d:\d\d /, '').replace(/ 자세히 보기·고치기$/, '');
     await firstEdit.click();
-    const start = member.page.getByLabel('시작').first();
+    const start = member.page.getByRole('dialog').getByLabel('시작');
     await start.fill('21:10');
     await start.blur();
     await expect(owner.page.getByText('21:10').first()).toBeVisible();

@@ -3,11 +3,9 @@
  * 이름은 인벤토리 ID(F04, X10 …)로 시작해요. 이미 다른 테스트가 확인하는 항목은 새로 쓰지 않고
  * 최종 보고의 표(ID → 기능 → 확인하는 테스트 file:line → 상태)에서 가리켜요.
  */
-import type { Page } from '@playwright/test';
 import { debugReady, expect, openWith, test } from './fixtures';
+import { openScheduleItem } from './plan-helpers';
 import { addPhoto, openWithTrips, tokyoDay } from './prd-helpers';
-
-const row = (page: Page, name: string) => page.locator('li[data-item-id]').filter({ has: page.getByRole('button', { name, exact: true }) });
 
 test.describe('내 여행 (F04·F05·F06)', () => {
   test('F04: 필터(전체·예정·여행 중)와 검색으로 내 여행 목록을 걸러요 (지난 여행은 다이어리, 보관 칩은 보관한 예정 여행이 있을 때만)', async ({ page }) => {
@@ -103,16 +101,15 @@ test.describe('계획 (F12·F15·F22)', () => {
 
   test('F22: 이동 시간을 직접 입력하면 "직접 입력"으로 바뀌고, "추정으로 되돌리기"가 다시 추정으로 돌려요', async ({ page }) => {
     await openWith(page, 4, '/plan?trip=demo-paris');
-    const target = row(page, '루브르 박물관');
-    await expect(target.getByText('추정', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '루브르 박물관 시간·날짜 수정' }).click();
-    const field = page.getByLabel('앞 일정에서 이동 시간');
+    const dialog = await openScheduleItem(page, '루브르 박물관');
+    await expect(dialog).toContainText('(직선거리 추정)');
+    const field = dialog.getByLabel('앞 일정에서 이동 시간');
     await field.fill('45');
     await field.press('Enter');
-    await expect(target).toContainText('이동 45분');
-    await expect(target.getByText('직접 입력', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '추정으로 되돌리기' }).click();
-    await expect(target.getByText('추정', { exact: true })).toBeVisible();
+    await expect(dialog).toContainText('이동 45분 (직접 입력)');
+    await dialog.getByRole('button', { name: '추정으로 되돌리기' }).click();
+    await expect(dialog).toContainText('(직선거리 추정)');
+    await expect(dialog).not.toContainText('(직접 입력)');
   });
 });
 

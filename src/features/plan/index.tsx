@@ -363,13 +363,16 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
         </Card>
 
         <div className={styles.side}>
-          <PlanMap
-            trip={trip}
-            date={tab === 'schedule' ? date : null}
-            selectedId={selectedPlaceId}
-            onSelect={(id) => select(id, true)}
-            focus={tab === 'places' && previewCandidate && previewCandidate.lat !== undefined && previewCandidate.lng !== undefined ? { id: `preview:${previewCandidate.providerId}`, name: previewCandidate.name, lat: previewCandidate.lat, lng: previewCandidate.lng } : undefined}
-          />
+          {/* 날짜별 일정 탭에서는 지도를 따로 두지 않아요 — 일정을 누르면 팝업에서 그날 동선 지도를 보여 줘요 */}
+          {tab === 'places' ? (
+            <PlanMap
+              trip={trip}
+              date={null}
+              selectedId={selectedPlaceId}
+              onSelect={(id) => select(id, true)}
+              focus={previewCandidate && previewCandidate.lat !== undefined && previewCandidate.lng !== undefined ? { id: `preview:${previewCandidate.providerId}`, name: previewCandidate.name, lat: previewCandidate.lat, lng: previewCandidate.lng } : undefined}
+            />
+          ) : null}
           <ConflictPanel trip={trip} conflicts={conflicts} onOpen={openConflict} far={far} destinationNames={trip.destinations.map((destination) => destination.city).join('·')} />
           <UnplacedPanel trip={trip} unplaced={background.unplaced} actions={actions} defaultDate={defaultDate} onSelect={(id) => select(id, true)} />
           <p className={styles.fineNote}>

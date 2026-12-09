@@ -5,6 +5,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { debugReady, expect, test } from './fixtures';
+import { closeScheduleItem, openButton, openScheduleItem } from './plan-helpers';
 import { openWithTrips, tokyoDay } from './prd-helpers';
 
 async function openPlan(page: Page): Promise<void> {
@@ -420,21 +421,17 @@ test.describe('일정 만들기 ① 시간 정하기', () => {
 });
 
 test.describe('일정 이름 바꾸기', () => {
-  test('날짜별 일정 줄과 일정 만들기 시간표에서 이름 옆 연필로 바로 바꿔요 (Enter 저장 · Esc 취소)', async ({ page }) => {
+  test('날짜별 일정 팝업의 이름 칸과 일정 만들기 시간표의 이름 옆 연필로 바로 바꿔요 (Enter 저장)', async ({ page }) => {
     await openPlan(page);
     const list = day(page, /11월 3일/).getByRole('list', { name: '11월 3일 하루 목록' });
-    // 날짜별 일정: 연필 → 고치고 Enter
-    await list.getByRole('button', { name: '센소지 이름 바꾸기' }).click();
-    const field = list.getByRole('textbox', { name: '센소지 이름' });
-    await expect(field).toBeFocused();
+    // 날짜별 일정: 줄을 눌러 팝업을 열고 이름 칸을 고치고 Enter
+    const itemDialog = await openScheduleItem(page, '센소지');
+    const field = itemDialog.getByRole('textbox', { name: '이름' });
     await field.fill('센소지 아침 산책');
     await field.press('Enter');
-    await expect(list.getByRole('button', { name: '센소지 아침 산책', exact: true })).toBeVisible();
-    // Esc는 취소
-    await list.getByRole('button', { name: '센소지 아침 산책 이름 바꾸기' }).click();
-    await list.getByRole('textbox', { name: '센소지 아침 산책 이름' }).fill('다른 이름');
-    await page.keyboard.press('Escape');
-    await expect(list.getByRole('button', { name: '센소지 아침 산책', exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: '센소지 아침 산책' })).toBeVisible();
+    await closeScheduleItem(page.getByRole('dialog', { name: '센소지 아침 산책' }));
+    await expect(openButton(list, '센소지 아침 산책')).toBeVisible();
 
     // 일정 만들기 시간표: 연필 → 고치고 저장 단추
     const picker = await openMake(page);

@@ -9,6 +9,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { debugReady, expect, flushStore, openWith, reset, settleLayout, test } from './fixtures';
+import { peekScheduleItem, scheduleRow } from './plan-helpers';
 import { PARIS, type TripSeed, addPhoto, openWithTrips, putTrips, setFakeNow, timelineRows, tokyoDay, watchExternal } from './prd-helpers';
 
 const FAST = { timeout: 1500 };
@@ -527,18 +528,29 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     ],
     ...over,
   });
-  const row = (page: Page, name: string) => page.locator('li[data-item-id]').filter({ has: page.getByRole('button', { name, exact: true }) });
+  const row = scheduleRow;
 
-  test('AC-ID3-1: 추정 이동은 "추정" 칩, 직접 입력한 이동은 "직접 입력" 칩(추정 없음)이에요', async ({ page }) => {
+  test('AC-ID3-1: 추정 이동은 "추정" 칩, 직접 입력한 이동은 "직접 입력" 칩(추정 없음)이에요', async ({ page }, testInfo) => {
     await openWithTrips(page, [twoStops()], '/plan?trip=prd-honest');
-    const estimated = row(page, '메이지 신궁');
-    await expect(estimated).toContainText(/이동 \d+분/);
-    await expect(estimated.getByText('추정', { exact: true })).toBeVisible();
-    await expect(estimated.getByText('직선거리 기준')).toBeVisible();
-    const user = row(page, '시부야 스카이');
-    await expect(user).toContainText('이동 40분');
-    await expect(user.getByText('직접 입력', { exact: true })).toBeVisible();
-    await expect(user.getByText('추정', { exact: true })).toHaveCount(0);
+    // 줄의 칩("추정"·"직접 입력")은 데스크톱 폭에서만 보여요. 폰은 팝업의 "앞 일정에서" 줄로 같은 내용을 확인해요.
+    if (testInfo.project.name === 'desktop') {
+      const estimated = row(page, '메이지 신궁');
+      await expect(estimated).toContainText(/이동 \d+분/);
+      await expect(estimated.getByText('추정', { exact: true })).toBeVisible();
+      await expect(estimated.getByText('직선거리 기준')).toBeVisible();
+      const user = row(page, '시부야 스카이');
+      await expect(user).toContainText('이동 40분');
+      await expect(user.getByText('직접 입력', { exact: true })).toBeVisible();
+      await expect(user.getByText('추정', { exact: true })).toHaveCount(0);
+    }
+    await peekScheduleItem(page, '메이지 신궁', async (dialog) => {
+      await expect(dialog).toContainText(/이동 \d+분 \(직선거리 추정\)/);
+      await expect(dialog).not.toContainText('(직접 입력)');
+    });
+    await peekScheduleItem(page, '시부야 스카이', async (dialog) => {
+      await expect(dialog).toContainText('이동 40분 (직접 입력)');
+      await expect(dialog).not.toContainText('직선거리 추정');
+    });
   });
 
   // 기준: 추정할 수 없으면(좌표 없음, 직선 50km 초과) 시간을 만들지 않아요.
@@ -702,8 +714,12 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
       ],
     });
     await openWithTrips(page, [trip], '/plan?trip=prd-honest');
-    await expect(row(page, '메이지 신궁').getByText('직접 정한 시각')).toBeVisible();
-    await expect(row(page, '센소지').getByText('고정', { exact: true })).toBeVisible();
+    await peekScheduleItem(page, '메이지 신궁', async (dialog) => {
+      await expect(dialog.getByText('직접 정한 시각')).toBeVisible();
+    });
+    await peekScheduleItem(page, '센소지', async (dialog) => {
+      await expect(dialog.getByText('고정', { exact: true })).toBeVisible();
+    });
     await page.getByRole('button', { name: '고정하지 않은 일정 다시 추천' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();

@@ -6,6 +6,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import { debugReady, expect, flushStore, openWith, pickDecemberRange, reset, seed, test } from './fixtures';
+import { openButton, openScheduleItem } from './plan-helpers';
 import { setFakeNow } from './prd-helpers';
 
 // ───────────────────────── 공통 도우미 ─────────────────────────
@@ -501,7 +502,7 @@ test.describe('P22 여행 기간 줄이기', () => {
     // 계획 화면에는 기간 밖 일정이 따로 묶여 보이고 날짜를 옮길 수 있어요
     await page.goto('/plan?trip=demo-paris&debug=1');
     await debugReady(page);
-    await expect(page.getByRole('button', { name: /일정 지우기$/ })).toHaveCount(before.schedule.length);
+    await expect(page.getByRole('button', { name: /자세히 보기·고치기$/ })).toHaveCount(before.schedule.length);
   });
 });
 
@@ -648,13 +649,14 @@ test.describe('P26 일정 삭제 되돌리기', () => {
     const placeName = before.places.find((p) => p.id === first.placeId)!.name;
     await page.goto(`/plan?trip=demo-paris&date=${first.date}&debug=1`);
     await debugReady(page);
-    await page.getByRole('button', { name: `${placeName} 일정 지우기` }).click();
+    const deleteDialog = await openScheduleItem(page, placeName);
+    await deleteDialog.getByRole('button', { name: '일정 지우기', exact: true }).click();
     await expect(page.getByText(`${placeName} 일정을 지웠어요. 담은 장소는 그대로예요.`)).toBeVisible();
     await expect.poll(async () => (await tripById(page, 'demo-paris'))!.schedule.length).toBe(before.schedule.length - 1);
     await page.getByRole('button', { name: '되돌리기' }).click();
     await expect.poll(async () => (await tripById(page, 'demo-paris'))!.schedule.length).toBe(before.schedule.length);
     expect((await tripById(page, 'demo-paris'))!.schedule.some((s) => s.id === first.id)).toBe(true);
-    await expect(page.getByRole('button', { name: `${placeName} 일정 지우기` })).toBeVisible();
+    await expect(openButton(page, placeName)).toBeVisible();
   });
 
   test('P26: 담은 장소를 지워도 되돌리기로 일정까지 함께 돌아와요', async ({ page }) => {

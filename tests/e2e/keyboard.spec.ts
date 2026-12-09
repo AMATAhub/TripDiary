@@ -329,7 +329,7 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await expect(dialog).toBeHidden();
   await expectVisibleFocus(page, '추천 적용 뒤');
 
-  // 4) 날짜별 일정 탭 → 키보드 대체 버튼(위로·아래로)으로 순서 바꾸기
+  // 4) 날짜별 일정 탭 → 손잡이에 Tab으로 가서 위아래 화살표 키로 순서 바꾸기
   const scheduleTab = page.getByRole('tab', { name: /날짜별 일정/ });
   // 탭 목록은 선택된 탭만 Tab 정류장이고 나머지는 방향키로 옮겨요(로빙 tabindex). 추천을 적용하면 이미 이 탭이 선택돼 있어요.
   await fromTop(page);
@@ -342,9 +342,9 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   const before = await rowNames();
   expect(before.length).toBeGreaterThanOrEqual(2);
   const firstName = before[0] ?? '';
-  const down = page.getByRole('button', { name: `${firstName} 아래로` });
-  await tabTo(page, down, { label: `${firstName} 아래로`, max: 80 });
-  await page.keyboard.press('Enter');
+  const handle = page.getByRole('button', { name: `${firstName} 순서 바꾸기. 위아래 화살표 키로 옮겨요` });
+  await tabTo(page, handle, { label: `${firstName} 순서 바꾸기 손잡이`, max: 80 });
+  await page.keyboard.press('ArrowDown');
   await expect.poll(rowNames).not.toEqual(before);
   const after = await rowNames();
   expect(after.indexOf(firstName)).toBeGreaterThan(before.indexOf(firstName));
