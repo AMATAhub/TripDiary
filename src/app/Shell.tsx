@@ -4,6 +4,7 @@ import { BookOpen, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings } 
 import { type BgVariant, getLoadVariant, nextVariant, warmOtherVariant, writeStoredVariant } from './background';
 import { afterPriorityImages, priorityImagesSettled, subscribePriorityImages } from './idle';
 import { SaveIndicator } from './SaveIndicator';
+import { useHideOnScroll } from './useHideOnScroll';
 import { useAppState } from '@/data/hooks';
 import { FirstRunGate, HeaderAccount, LoginToast, ProfileEntry } from '@/features/auth/HeaderAccount';
 import { CollabNoticeHost, CollabNoticeNote } from '@/features/collab/CollabNoticeHost';
@@ -40,9 +41,11 @@ function NavTrack() {
   const ref = useRef<HTMLElement>(null);
   // 처음·메뉴가 바뀔 때 재는 시점은 useSlidingThumb 참고(커밋 중에 화면 전체 배치를 억지로 하지 않아요).
   const thumb = useSlidingThumb(ref, '[aria-current="page"]', active ?? '');
+  // 폰: 내려 읽을 땐 하단 메뉴를 숨기고, 위로 올리면 다시 보여요(CSS가 폰 너비에서만 써요)
+  const tucked = useHideOnScroll(location.pathname);
 
   return (
-    <div className={styles.navHolder}>
+    <div className={styles.navHolder} data-tucked={tucked ? '1' : undefined}>
       <nav className={styles.nav} aria-label="주 메뉴" ref={ref}>
         {thumb ? <span className={styles.navThumb} style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w }} aria-hidden="true" /> : null}
         {NAV.map((item) => (
