@@ -138,9 +138,12 @@ test.describe('닫기 직전 변경 지키기', () => {
     expect(await page.evaluate((id) => (window as unknown as Win).__ttotteona.store.getState().photos.find((photo) => photo.id === id)?.note, photoId)).toBe('닫기 직전 사진 메모');
   });
 
-  test('(c) 프로필 이름을 쓰고 600ms 안에 새로고침해도 남아요', async ({ page }) => {
+  test('(c) 프로필 이름은 "변경 적용"을 눌러야 저장되고, 누른 바로 뒤 새로고침해도 남아요', async ({ page }) => {
     await openWith(page, 0, '/profile');
     await page.getByRole('textbox', { name: '이름' }).fill('바로닫기');
+    await expect(page.getByRole('status').filter({ hasText: '변경 적용' })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as Win).__ttotteona.store.getState().preferences.name)).not.toBe('바로닫기');
+    await page.getByRole('button', { name: '변경 적용' }).click();
     await reloadNow(page);
     expect(await page.evaluate(() => (window as unknown as Win).__ttotteona.store.getState().preferences.name)).toBe('바로닫기');
     await expect(page.getByRole('textbox', { name: '이름' })).toHaveValue('바로닫기');

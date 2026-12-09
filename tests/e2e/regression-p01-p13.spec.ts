@@ -496,11 +496,15 @@ test('P11: 프로필 사진 올리기는 이름이 있는 다듬어진 컨트롤
   const box = await input.boundingBox();
   const visible = box !== null && box.width > 2 && box.height > 2 && (await input.evaluate((el) => getComputedStyle(el).opacity !== '0' && getComputedStyle(el).visibility !== 'hidden'));
   expect(visible, `기본 파일 입력 UI가 보여요 ${JSON.stringify(box)}`).toBe(false);
-  const upload = page.getByRole('button', { name: '사진 바꾸기' });
+  // 사진을 누르면 팝업이 뜨고, 그 안의 "새 사진 고르기"가 파일 고르기를 열어요
+  const upload = page.getByRole('button', { name: '프로필 사진 바꾸기' });
   await expect(upload).toBeVisible();
   const uploadBox = await upload.boundingBox();
   expect(uploadBox!.height).toBeGreaterThanOrEqual(36);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), upload.click()]);
+  await upload.click();
+  const dialog = page.getByRole('dialog', { name: '프로필 사진' });
+  await expect(dialog).toBeVisible();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), dialog.getByRole('button', { name: '새 사진 고르기' }).click()]);
   expect(chooser.isMultiple()).toBe(false);
 });
 

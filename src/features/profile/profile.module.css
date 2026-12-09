@@ -22,6 +22,32 @@
   background: var(--glass-chip);
   cursor: pointer;
 }
+.avatar {
+  display: block;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+}
+.avatar:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.avatar:disabled {
+  cursor: progress;
+}
+.avatarImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photoMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
 .avatarDrop {
   outline: 2px dashed var(--pink-ink);
   outline-offset: -2px;
