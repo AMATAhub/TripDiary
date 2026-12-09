@@ -1,17 +1,17 @@
 /**
- * 헤더의 계정 자리와 첫 실행 로그인 화면 안내 (docs/design/login-external.md 2장, 3-3).
+ * 헤더 오른쪽 프로필 아이콘의 계정 메뉴와 첫 실행 로그인 화면 안내 (docs/design/login-external.md 2장, 3-3).
  * 셸(src/app/Shell.tsx)이 첫 화면에서 불러요. 그래서 로그인 상태 저장소(authState)와 SDK 없는 도우미(loginFlow)만 읽어요.
  * 인증 코드(@/data/supabase/auth)나 Supabase SDK를 import하지 않아요 — 첫 번들이 무거워져요(authState.ts 머리 주석).
  */
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { LogIn, LogOut, UserRound } from 'lucide-react';
+import { LogIn, LogOut, ShieldCheck, UserRound } from 'lucide-react';
 import { usePreferences } from '@/data/hooks';
 import { type AuthState, getAuthState, subscribeAuth } from '@/data/supabase/authState';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { deferLogin, isLoginDeferred, saveReturnPath, shouldOfferLogin } from '@/data/supabase/loginFlow';
-import { Icon, IconLink, cx, useToast } from '@/ui';
-import { accountAriaLabel, accountDisplayName, viaProvider } from './account';
+import { Icon, IconButton, IconLink, cx, useToast } from '@/ui';
+import { accountDisplayName, viaProvider } from './account';
 import { ProviderMark } from './ProviderMark';
 import styles from './HeaderAccount.module.css';
 
@@ -28,61 +28,14 @@ function subscribeNarrow(listener: () => void): () => void {
 }
 const narrowSnapshot = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(NARROW).matches : false);
 
-/** 휴대폰 폭인지 (프로필 아이콘의 이름표가 달라져요) */
+/** 휴대폰 폭인지 (메뉴를 화면 오른쪽에 맞춰 띄워요) */
 function useNarrow(): boolean {
   return useSyncExternalStore(subscribeNarrow, narrowSnapshot, () => false);
 }
 
-/** 로그인 화면 자신에서는 헤더 자리를 숨겨요(같은 화면으로 가는 버튼이 되지 않게). */
+/** 로그인 화면 자신에서는 로그인 메뉴를 숨겨요(같은 화면으로 가는 버튼이 되지 않게). */
 function isAuthPath(pathname: string): boolean {
   return pathname === '/auth' || pathname.startsWith('/auth/');
-}
-
-/**
- * 로고 바로 오른쪽 계정 자리 (768px 이상에서만 보여요. 휴대폰은 ProfileEntry가 맡아요).
- * - 클라우드 없는 빌드·상태 확인 중·/auth: 아무것도 그리지 않아요
- * - 로그인 전: "로그인" (1023px 이하는 40px 원 아이콘) → /auth, 지금 주소를 돌아갈 경로로 저장
- * - 로그인 뒤: 연두 알약(제공자 표시 + 이름) → 설정 › 계정·보안
- */
-export function HeaderAccount() {
-  const auth = useAuthState();
-  const location = useLocation();
-  const profileName = usePreferences().name;
-  if (auth.status !== 'signed-in' && auth.status !== 'signed-out') return null;
-  if (isAuthPath(location.pathname)) return null;
-
-  if (auth.status === 'signed-out') {
-    return (
-      <Link
-        to="/auth"
-        className={cx(styles.entry, styles.login)}
-        aria-label="로그인"
-        title="로그인"
-        onClick={() => saveReturnPath(`${location.pathname}${location.search}${location.hash}`)}
-      >
-        <Icon icon={LogIn} size={16} />
-        <span className={styles.label}>로그인</span>
-      </Link>
-    );
-  }
-
-  const name = accountDisplayName(profileName);
-  const provider = auth.user?.provider ?? null;
-  return (
-    <span className={styles.group}>
-      <Link to="/settings?tab=security" className={cx(styles.entry, styles.account)} aria-label={accountAriaLabel(name, provider)} title={name}>
-        {provider ? (
-          <ProviderMark provider={provider} size={24} />
-        ) : (
-          <span className={styles.noMark} aria-hidden="true">
-            <Icon icon={UserRound} size={14} />
-          </span>
-        )}
-        <span className={cx(styles.label, styles.name)}>{name}</span>
-      </Link>
-      <LogoutButton />
-    </span>
-  );
 }
 
 /**
@@ -107,31 +60,149 @@ export function useLogout(): { busy: boolean; logout: () => void } {
   return { busy, logout };
 }
 
-/** 로그인 뒤 계정 알약 옆 "로그아웃" (1023px 이하는 40px 원 아이콘, 휴대폰은 프로필 계정 카드가 맡아요) */
-function LogoutButton() {
-  const { busy, logout } = useLogout();
-  return (
-    <button type="button" className={cx(styles.entry, styles.logout)} aria-label="로그아웃" title="로그아웃" aria-busy={busy || undefined} onClick={logout}>
-      <Icon icon={LogOut} size={16} />
-      <span className={styles.label}>{busy ? '로그아웃 중…' : '로그아웃'}</span>
-    </button>
-  );
-}
-
+const ITEM = '[role="menuitem"]';
 
 /**
- * 오른쪽 "프로필" 아이콘. 휴대폰(767px 이하)에서는 이 아이콘이 계정 입구라서, 로그인 뒤 제공자 작은 표시를 붙이고
- * 이름표를 "프로필, 카카오로 로그인됨"으로 바꿔요. 768px 이상에서는 그대로 "프로필"이에요(계정은 로고 옆 자리가 말해요).
+ * 오른쪽 "프로필" 아이콘 = 계정 메뉴 (모든 폭에서 같아요. 예전 로고 옆 "내 계정"·"로그아웃" 자리를 여기로 옮겼어요).
+ * - 클라우드 없는 빌드·상태 확인 중: 메뉴 없이 프로필(/profile)로 가는 아이콘
+ * - 로그인 전: 메뉴 = 로그인(→ /auth, 지금 주소를 돌아갈 경로로 저장) · 프로필
+ * - 로그인 뒤: 아이콘에 제공자 작은 표시, 메뉴 = 계정 이름(제공자) · 계정·보안(설정) · 프로필 · 로그아웃
+ * 키보드: Enter·Space·↓로 열고, ↑↓·Home·End로 옮기고, Esc로 닫아요. 바깥을 누르거나 Tab이면 닫혀요.
  */
 export function ProfileEntry() {
   const auth = useAuthState();
+  const location = useLocation();
+  const profileName = usePreferences().name;
   const narrow = useNarrow();
-  const provider = auth.status === 'signed-in' ? (auth.user?.provider ?? null) : null;
-  const label = provider && narrow ? `프로필, ${viaProvider(provider)} 로그인됨` : '프로필';
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLSpanElement>(null);
+  const menuId = useId();
+  const { busy, logout } = useLogout();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    wrapRef.current?.querySelector<HTMLElement>(ITEM)?.focus();
+    const onPointer = (event: PointerEvent) => {
+      if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    return () => document.removeEventListener('pointerdown', onPointer);
+  }, [open]);
+
+  // 화면을 옮기면 닫아요
+  useEffect(() => setOpen(false), [location.pathname]);
+
+  const signedIn = auth.status === 'signed-in';
+  const hasMenu = signedIn || (auth.status === 'signed-out' && !isAuthPath(location.pathname));
+  const provider = signedIn ? (auth.user?.provider ?? null) : null;
+
+  if (!hasMenu) {
+    return (
+      <span className={styles.profile}>
+        <IconLink to="/profile" icon={UserRound} label="프로필" />
+      </span>
+    );
+  }
+
+  const name = accountDisplayName(profileName);
+  const label = signedIn ? (provider ? `계정 메뉴, ${viaProvider(provider)} 로그인됨` : '계정 메뉴, 로그인됨') : '계정 메뉴, 로그인 전';
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) wrapRef.current?.querySelector<HTMLButtonElement>('button[aria-haspopup]')?.focus();
+  };
+  const onMenuKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const list = [...(wrapRef.current?.querySelectorAll<HTMLElement>(ITEM) ?? [])];
+    const index = list.indexOf(document.activeElement as HTMLElement);
+    const move = (to: number) => {
+      event.preventDefault();
+      list[(to + list.length) % list.length]?.focus();
+    };
+    if (event.key === 'ArrowDown') move(index + 1);
+    else if (event.key === 'ArrowUp') move(index - 1);
+    else if (event.key === 'Home') move(0);
+    else if (event.key === 'End') move(list.length - 1);
+    else if (event.key === 'Escape') {
+      event.preventDefault();
+      close(true);
+    } else if (event.key === 'Tab') setOpen(false);
+  };
+
   return (
-    <span className={styles.profile}>
-      <IconLink to="/profile" icon={UserRound} label={label} />
+    <span className={styles.profile} ref={wrapRef}>
+      <IconButton
+        icon={UserRound}
+        label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => setOpen((value) => !value)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' && !open) {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
+      />
       {provider ? <ProviderMark provider={provider} size={14} ring className={styles.profileBadge} /> : null}
+      {open ? (
+        <div className={cx(styles.menu, narrow && styles.menuNarrow)} role="menu" id={menuId} aria-label="계정" onKeyDown={onMenuKey}>
+          {signedIn ? (
+            <div className={styles.menuHead}>
+              {provider ? (
+                <ProviderMark provider={provider} size={24} />
+              ) : (
+                <span className={styles.noMark} aria-hidden="true">
+                  <Icon icon={UserRound} size={14} />
+                </span>
+              )}
+              <span className={styles.menuWho}>
+                <span className={styles.menuName}>{name}</span>
+                <span className={styles.menuVia}>{provider ? `${viaProvider(provider)} 로그인됨` : '로그인됨'}</span>
+              </span>
+            </div>
+          ) : null}
+          {signedIn ? (
+            <Link role="menuitem" tabIndex={-1} to="/settings?tab=security" className={styles.menuItem} onClick={() => setOpen(false)}>
+              <Icon icon={ShieldCheck} size={16} />
+              계정·보안
+            </Link>
+          ) : (
+            <Link
+              role="menuitem"
+              tabIndex={-1}
+              to="/auth"
+              className={styles.menuItem}
+              onClick={() => {
+                saveReturnPath(`${location.pathname}${location.search}${location.hash}`);
+                setOpen(false);
+              }}
+            >
+              <Icon icon={LogIn} size={16} />
+              로그인
+            </Link>
+          )}
+          <Link role="menuitem" tabIndex={-1} to="/profile" className={styles.menuItem} onClick={() => setOpen(false)}>
+            <Icon icon={UserRound} size={16} />
+            프로필
+          </Link>
+          {signedIn ? (
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              className={styles.menuItem}
+              aria-busy={busy || undefined}
+              onClick={() => {
+                logout();
+                close(true);
+              }}
+            >
+              <Icon icon={LogOut} size={16} />
+              {busy ? '로그아웃 중…' : '로그아웃'}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </span>
   );
 }

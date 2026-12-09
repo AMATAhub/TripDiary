@@ -6,7 +6,7 @@ import { afterPriorityImages, priorityImagesSettled, subscribePriorityImages } f
 import { SaveIndicator } from './SaveIndicator';
 import { useHideOnScroll } from './useHideOnScroll';
 import { useAppState } from '@/data/hooks';
-import { FirstRunGate, HeaderAccount, LoginToast, ProfileEntry } from '@/features/auth/HeaderAccount';
+import { FirstRunGate, LoginToast, ProfileEntry } from '@/features/auth/HeaderAccount';
 import { CollabNoticeHost, CollabNoticeNote } from '@/features/collab/CollabNoticeHost';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { TutorialGate } from '@/features/tutorial/TutorialGate';
@@ -156,17 +156,16 @@ export function Shell({ children }: { children?: ReactNode }) {
       </a>
       <div className={cx(styles.shell, fit && styles.shellFit)}>
         <header className={styles.topbar}>
-          {/* 로고 바로 오른쪽: 계정 자리(로그인 / 계정 표시). 휴대폰은 오른쪽 프로필 아이콘이 맡아요 */}
+          {/* 계정(로그인·내 계정·로그아웃)은 오른쪽 프로필 아이콘 메뉴가 맡아요 */}
           <div className={styles.brandSlot}>
             <Link to="/" className={styles.logo} aria-label="TripDiary 홈">
               <Logo className={styles.logoMark} decorative />
             </Link>
-            <HeaderAccount />
           </div>
           <NavTrack />
           <div className={styles.actions}>
             <SaveIndicator />
-            {/* 순서: 화면 테마 · 알림 · 프로필 · 설정 (테마는 알림 옆, 모바일에서도 겹치지 않게 같은 줄 간격) */}
+            {/* 순서: 화면 테마 · 알림 · 프로필(계정 메뉴) · 설정 (테마는 알림 옆, 모바일에서도 겹치지 않게 같은 줄 간격) */}
             <div className={styles.tools}>
               <ThemeMenu />
               <NotificationBell />

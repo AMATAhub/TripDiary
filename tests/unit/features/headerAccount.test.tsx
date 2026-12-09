@@ -17,7 +17,7 @@ vi.mock('@/data/supabase/config', async (importOriginal) => {
 });
 vi.mock('@/data/hooks', () => ({ usePreferences: () => ({ name: fake.name }) }));
 
-const { FirstRunGate, HeaderAccount, ProfileEntry } = await import('@/features/auth/HeaderAccount');
+const { FirstRunGate, ProfileEntry } = await import('@/features/auth/HeaderAccount');
 const { ToastProvider } = await import('@/ui');
 const { AccountCard } = await import('@/features/profile/AccountCard');
 
@@ -67,86 +67,89 @@ afterEach(() => {
   setNarrow(null);
 });
 
-describe('HeaderAccount — 로고 옆 계정 자리', () => {
-  it.each(['disabled', 'loading'] as const)('%s: 아무것도 그리지 않아요', (status) => {
+describe('ProfileEntry — 오른쪽 프로필 아이콘 = 계정 메뉴', () => {
+  it.each(['disabled', 'loading'] as const)('%s: 메뉴 없이 프로필로 가는 아이콘이에요', (status) => {
     setAuthState({ status });
-    const { container } = open('/trips', <HeaderAccount />);
-    expect(container.querySelector('a')).toBeNull();
+    open('/trips', <ProfileEntry />);
+    expect(screen.getByRole('link', { name: '프로필' }).getAttribute('href')).toBe('/profile');
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('로그인 전: "로그인" → /auth, 누르면 지금 주소를 돌아갈 경로로 저장해요', () => {
-    open('/plan?trip=t1', <HeaderAccount />);
-    const link = screen.getByRole('link', { name: '로그인' });
-    expect(link.getAttribute('href')).toBe('/auth');
-    expect(link.textContent).toBe('로그인');
-    fireEvent.click(link);
+  it('/auth(첫 실행 포함)에서는 로그인 메뉴 없이 프로필 아이콘이에요', () => {
+    open('/auth?welcome=1', <ProfileEntry />);
+    expect(screen.getByRole('link', { name: '프로필' })).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it.each([true, false])('로그인 전(좁은 화면 %s): 메뉴 = 로그인 · 프로필, "로그인"은 지금 주소를 돌아갈 경로로 저장해요', (narrow) => {
+    setNarrow(narrow);
+    open('/plan?trip=t1', <ProfileEntry />);
+    const button = screen.getByRole('button', { name: '계정 메뉴, 로그인 전' });
+    expect(button.getAttribute('aria-haspopup')).toBe('menu');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    const items = screen.getAllByRole('menuitem') as [HTMLElement, HTMLElement, ...HTMLElement[]];
+    expect(items.map((item) => item.textContent)).toEqual(['로그인', '프로필']);
+    expect(document.activeElement).toBe(items[0]);
+    expect(items[1].getAttribute('href')).toBe('/profile');
+    fireEvent.click(items[0]);
     expect(where()).toBe('/auth');
     expect(localStorage.getItem(LOGIN_RETURN_KEY)).toContain('/plan?trip=t1');
     expect(consumeReturnPath()).toBe('/plan?trip=t1');
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('/auth(첫 실행 포함)에서는 숨겨요', () => {
-    const { container } = open('/auth?welcome=1', <HeaderAccount />);
-    expect(container.querySelector('a')).toBeNull();
-  });
-
-  it('로그인 뒤: 제공자와 이름을 말하는 연두 알약 → 설정 › 계정·보안. 이름이 없으면 "내 계정", 이메일은 보이지 않아요', () => {
+  it('로그인 뒤: 제공자 표시가 붙고, 메뉴에 이름·제공자 · 계정·보안 · 프로필 · 로그아웃. 이메일은 보이지 않아요', () => {
     setAuthState({ status: 'signed-in', user: { id: 'u1', email: 'secret@example.com', provider: 'kakao' } });
-    open('/trips', <HeaderAccount />);
-    const link = screen.getByRole('link', { name: '계정: 내 계정, 카카오로 로그인됨' });
-    expect(link.getAttribute('href')).toBe('/settings?tab=security');
-    expect(link.textContent).toBe('내 계정');
-    expect(link.getAttribute('title')).toBe('내 계정');
+    const { container } = open('/trips', <ProfileEntry />);
+    expect(container.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '계정 메뉴, 카카오로 로그인됨' }));
+    const menu = screen.getByRole('menu', { name: '계정' });
+    expect(menu.textContent).toContain('내 계정');
+    expect(menu.textContent).toContain('카카오로 로그인됨');
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['계정·보안', '프로필', '로그아웃']);
+    expect(screen.getByRole('menuitem', { name: '계정·보안' }).getAttribute('href')).toBe('/settings?tab=security');
     expect(screen.queryByText(/secret@example.com/)).toBeNull();
   });
 
-  it('로그인 뒤: 계정 알약 옆에 "로그아웃" 버튼이 있고, 누르면 그때 로그아웃 코드를 불러 로그아웃해요', async () => {
+  it('로그인 뒤: 메뉴 머리에 프로필 이름을 먼저 써요', () => {
+    fake.name = '민지';
+    setAuthState({ status: 'signed-in', user: { id: 'u1', email: null, provider: 'apple' } });
+    open('/', <ProfileEntry />);
+    fireEvent.click(screen.getByRole('button', { name: '계정 메뉴, Apple로 로그인됨' }));
+    expect(screen.getByRole('menu').textContent).toContain('민지');
+  });
+
+  it('"로그아웃"을 누르면 그때 로그아웃 코드를 불러 로그아웃하고 메뉴를 닫아요', async () => {
     fake.signOut.mockClear();
     setAuthState({ status: 'signed-in', user: { id: 'u1', email: null, provider: 'google' } });
-    open('/trips', <HeaderAccount />);
-    const button = screen.getByRole('button', { name: '로그아웃' });
-    expect(button.getAttribute('type')).toBe('button');
+    open('/trips', <ProfileEntry />);
+    fireEvent.click(screen.getByRole('button', { name: '계정 메뉴, 구글로 로그인됨' }));
     expect(fake.signOut).not.toHaveBeenCalled();
     await act(async () => {
-      fireEvent.click(button);
+      fireEvent.click(screen.getByRole('menuitem', { name: '로그아웃' }));
     });
     expect(fake.signOut).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('로그아웃했어요.')).toBeTruthy();
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('로그인 전에는 로그아웃 버튼이 없어요', () => {
-    open('/trips', <HeaderAccount />);
-    expect(screen.queryByRole('button', { name: '로그아웃' })).toBeNull();
-  });
-
-  it('로그인 뒤: 프로필 이름을 먼저 써요', () => {
-    fake.name = '민지';
-    setAuthState({ status: 'signed-in', user: { id: 'u1', email: null, provider: 'apple' } });
-    open('/', <HeaderAccount />);
-    expect(screen.getByRole('link', { name: '계정: 민지, Apple로 로그인됨' }).textContent).toBe('민지');
-  });
-});
-
-describe('ProfileEntry — 오른쪽 프로필 아이콘', () => {
-  it('로그인 전에는 그대로 "프로필"이에요', () => {
-    setNarrow(true);
-    open('/', <ProfileEntry />);
-    expect(screen.getByRole('link', { name: '프로필' }).getAttribute('href')).toBe('/profile');
-  });
-
-  it('휴대폰 폭 + 로그인: 이름표가 "프로필, 구글로 로그인됨"이 되고 제공자 표시가 붙어요', () => {
-    setNarrow(true);
-    setAuthState({ status: 'signed-in', user: { id: 'u1', email: 'a@example.com', provider: 'google' } });
-    const { container } = open('/', <ProfileEntry />);
-    expect(screen.getByRole('link', { name: '프로필, 구글로 로그인됨' }).getAttribute('href')).toBe('/profile');
-    expect(container.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
-  });
-
-  it('넓은 화면 + 로그인: 이름표는 "프로필" 그대로예요(계정은 로고 옆 자리가 말해요)', () => {
-    setNarrow(false);
-    setAuthState({ status: 'signed-in', user: { id: 'u1', email: 'a@example.com', provider: 'google' } });
-    open('/', <ProfileEntry />);
-    expect(screen.getByRole('link', { name: '프로필' })).toBeTruthy();
+  it('키보드: ↓로 열고 ↑↓로 옮기고 Esc로 닫으면 아이콘으로 돌아와요. 바깥을 누르면 닫혀요', () => {
+    setAuthState({ status: 'signed-in', user: { id: 'u1', email: null, provider: 'google' } });
+    open('/trips', <ProfileEntry />);
+    const button = screen.getByRole('button', { name: '계정 메뉴, 구글로 로그인됨' });
+    fireEvent.keyDown(button, { key: 'ArrowDown' });
+    const items = screen.getAllByRole('menuitem') as [HTMLElement, HTMLElement, HTMLElement];
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(items[0], { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(items[2]);
+    fireEvent.keyDown(items[2], { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });
 

@@ -441,9 +441,21 @@
     min-height: 44px;
   }
 }
+/* 768px 이상: 로고 → 메뉴 → 아이콘(테마·알림·프로필·설정)을 왼쪽부터 붙이고, "새 여행 계획"만 오른쪽 끝에 둬요
+   (소유자 피드백 2026-12-09: 로고 옆 계정 버튼을 프로필 메뉴로 옮기고 빈 자리를 채움) */
 @media (min-width: 768px) {
+  .topbar {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
   .navHolder {
-    justify-self: center;
+    justify-self: start;
+  }
+  .actions {
+    justify-self: stretch;
+    min-width: 0;
+  }
+  .cta {
+    margin-left: auto;
   }
 }
 /* 가로로 누운 휴대폰: 하단 메뉴를 낮게 */
