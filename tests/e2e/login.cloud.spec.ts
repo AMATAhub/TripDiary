@@ -185,14 +185,12 @@ test.describe('계정 입구', () => {
     await expect(page.getByRole('menuitem', { name: '로그인' })).toBeVisible();
   });
 
-  test('로그인 뒤: 메뉴의 "계정·보안" → 설정 › 계정·보안, "프로필" → 프로필', async ({ page, context }) => {
+  test('로그인 뒤: 메뉴는 프로필 · 로그아웃만(계정·보안은 설정에서), "프로필" → 프로필', async ({ page, context }) => {
     await mockCloud(context, { signedIn: true, provider: 'kakao' });
     await page.goto('/trips');
     const header = page.getByRole('banner');
     await header.getByRole('button', { name: '계정 메뉴, 카카오로 로그인됨' }).click();
-    await page.getByRole('menuitem', { name: '계정·보안' }).click();
-    await expect(page).toHaveURL(/\/settings\?tab=security$/);
-    await header.getByRole('button', { name: '계정 메뉴, 카카오로 로그인됨' }).click();
+    await expect(page.getByRole('menuitem')).toHaveText(['프로필', '로그아웃']);
     await page.getByRole('menuitem', { name: '프로필' }).click();
     await expect(page).toHaveURL(/\/profile$/);
     await expect(page.locator('[aria-labelledby="profile-account"]')).toContainText(`카카오 · ${USER_EMAIL}`);

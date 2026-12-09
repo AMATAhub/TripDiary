@@ -171,6 +171,10 @@
   flex: none;
   min-height: 40px;
 }
+/* 새 여행 계획: 768px 이상은 로고 옆(ctaWide), 폰은 오른쪽 끝(ctaNarrow) */
+.cta.ctaNarrow {
+  display: none;
+}
 /* 저장 상태 (SaveIndicator): 평소엔 점 하나, 오래 걸리면 "저장 중…", 실패하면 경고 링크 */
 .save {
   flex: none;
@@ -347,6 +351,12 @@
 
 /* 모바일: 메뉴 5개는 하단 고정 유리 메뉴로 */
 @media (max-width: 767px) {
+  .cta.ctaWide {
+    display: none;
+  }
+  .cta.ctaNarrow {
+    display: inline-flex;
+  }
   .topbar {
     grid-template-columns: 1fr auto;
     gap: 8px;
@@ -441,21 +451,21 @@
     min-height: 44px;
   }
 }
-/* 768px 이상: 로고 → 메뉴 → 아이콘(테마·알림·프로필·설정)을 왼쪽부터 붙이고, "새 여행 계획"만 오른쪽 끝에 둬요
-   (소유자 피드백 2026-12-09: 로고 옆 계정 버튼을 프로필 메뉴로 옮기고 빈 자리를 채움) */
+/* 768px 이상: 로고 → 새 여행 계획 → 메뉴를 왼쪽부터 붙이고, 아이콘(테마·알림·프로필·설정)은 오른쪽 끝에 둬요
+   (소유자 피드백 2026-12-10: 스크린샷의 화살표대로 새 여행 계획을 로고 옆으로, 아이콘을 오른쪽 끝으로) */
 @media (min-width: 768px) {
   .topbar {
     grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .brandSlot {
+    gap: 12px;
   }
   .navHolder {
     justify-self: start;
   }
   .actions {
-    justify-self: stretch;
+    justify-self: end;
     min-width: 0;
-  }
-  .cta {
-    margin-left: auto;
   }
 }
 /* 가로로 누운 휴대폰: 하단 메뉴를 낮게 */

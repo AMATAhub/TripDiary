@@ -5,7 +5,7 @@
  */
 import { type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { LogIn, LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import { LogIn, LogOut, UserRound } from 'lucide-react';
 import { usePreferences } from '@/data/hooks';
 import { type AuthState, getAuthState, subscribeAuth } from '@/data/supabase/authState';
 import { isCloudConfigured } from '@/data/supabase/config';
@@ -66,7 +66,7 @@ const ITEM = '[role="menuitem"]';
  * 오른쪽 "프로필" 아이콘 = 계정 메뉴 (모든 폭에서 같아요. 예전 로고 옆 "내 계정"·"로그아웃" 자리를 여기로 옮겼어요).
  * - 클라우드 없는 빌드·상태 확인 중: 메뉴 없이 프로필(/profile)로 가는 아이콘
  * - 로그인 전: 메뉴 = 로그인(→ /auth, 지금 주소를 돌아갈 경로로 저장) · 프로필
- * - 로그인 뒤: 아이콘에 제공자 작은 표시, 메뉴 = 계정 이름(제공자) · 계정·보안(설정) · 프로필 · 로그아웃
+ * - 로그인 뒤: 아이콘에 제공자 작은 표시, 메뉴 = 계정 이름(제공자) · 프로필 · 로그아웃 (계정·보안은 설정에서)
  * 키보드: Enter·Space·↓로 열고, ↑↓·Home·End로 옮기고, Esc로 닫아요. 바깥을 누르거나 Tab이면 닫혀요.
  */
 export function ProfileEntry() {
@@ -161,12 +161,8 @@ export function ProfileEntry() {
               </span>
             </div>
           ) : null}
-          {signedIn ? (
-            <Link role="menuitem" tabIndex={-1} to="/settings?tab=security" className={styles.menuItem} onClick={() => setOpen(false)}>
-              <Icon icon={ShieldCheck} size={16} />
-              계정·보안
-            </Link>
-          ) : (
+          {/* 로그인 뒤 메뉴는 프로필·로그아웃만(계정·보안은 설정에서). 로그인 전에는 로그인이 먼저 */}
+          {signedIn ? null : (
             <Link
               role="menuitem"
               tabIndex={-1}
