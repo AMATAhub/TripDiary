@@ -186,16 +186,28 @@ test.describe('탐색 (F31)', () => {
 });
 
 test.describe('설정 (F39·F40·F44, X04·X05·X06)', () => {
-  test('F39·X04: 권한 탭 — 위치·사진·알림을 필요한 순간에만 묻고, 사진 연결 기준(거리·시간)을 바꾸고 기본값으로 돌려요', async ({ page }) => {
+  test('F39·X04: 권한 탭 — 위치·사진·알림을 필요한 순간에만 묻고, 사진 연결 기준(거리·시간)을 칩으로 고르거나 직접 입력해요', async ({ page }) => {
     await openWith(page, 0, '/settings?tab=permissions');
     const main = page.getByRole('main');
     for (const name of ['위치', '사진', '알림']) await expect(main.getByRole('heading', { name, exact: true })).toBeVisible();
-    await expect(main).toContainText('150m · 90분');
+    const distance = main.getByRole('group', { name: '장소와의 거리' });
+    const minutes = main.getByRole('group', { name: '촬영 시각 차이' });
+    // 기본값(150m·90분)이 고른 상태로 보여요
+    await expect(distance.getByRole('button', { name: '150m' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(minutes.getByRole('button', { name: '90분' })).toHaveAttribute('aria-pressed', 'true');
+    // 미리 정한 값 고르기
+    await distance.getByRole('button', { name: '500m' }).click();
+    await expect(distance.getByRole('button', { name: '500m' })).toHaveAttribute('aria-pressed', 'true');
+    // 직접 입력: 숫자 칸이 열리고 값이 저장돼요
+    await distance.getByRole('button', { name: '직접' }).click();
     await main.getByLabel('장소와의 거리 (m)').fill('300');
     await main.getByLabel('장소와의 거리 (m)').press('Enter');
-    await expect(main).toContainText('300m');
-    await main.getByRole('button', { name: /기본값으로/ }).click();
-    await expect(main).toContainText('150m · 90분');
+    await expect(distance.getByRole('button', { name: '직접' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(main.getByLabel('장소와의 거리 (m)')).toHaveValue('300');
+    // 다시 150m를 고르면 기본값으로 돌아와요
+    await distance.getByRole('button', { name: '150m' }).click();
+    await expect(distance.getByRole('button', { name: '150m' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(main.getByLabel('장소와의 거리 (m)')).toHaveCount(0);
   });
 
   test('F40·X05: 알림 설정 — 알림 시점(출발 며칠 전)과 방해 금지 시간, 알림이 꺼져 있을 때 알림 화면 안내', async ({ page }) => {
