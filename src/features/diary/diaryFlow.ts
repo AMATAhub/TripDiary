@@ -43,6 +43,10 @@ export function flowInputFromMeta(photo: PhotoMeta): FlowPhotoInput {
     // 흐름 밖에서 저장한 사진(예전 가져오기·사진 가져오기): 저장한 날짜를 그대로 지켜요 — 앨범과 사진 동선이 같은 날에 보여요
     input.saved = { day: photo.date };
   }
+  // 도시 좌표로 대신한 핀: 거리로 묶지 않고 같은 장소(또는 같은 "어딘가")끼리 한 머문 곳으로 둬요 — 좌표 없는 다른 장소가 한 곳으로 합쳐지지 않게
+  if ((photo.lat === undefined || photo.lng === undefined) && photo.routePin?.approx && !input.saved?.stopId) {
+    input.saved = { ...input.saved, stopId: `pin~${photo.routePin.placeId ?? 'city'}` };
+  }
   return input;
 }
 
@@ -70,7 +74,7 @@ export function flowTripKey(trip: FlowTrip): string {
 export interface RouteStop {
   stop: FlowStop;
   /** 앞 머문 곳에서 온 이동 "약 0.4 km · 50분 · 걸어서(추정)" (전날 마지막 곳에서 온 것도) */
-  move?: { text: string; flight: boolean; mode: MoveMode; km: number; minutes: number };
+  move?: { text: string; flight: boolean; mode: MoveMode; km: number; minutes: number; /** 한쪽이 도시 좌표로 대신한 곳이라 거리를 몰라요 */ approx?: boolean };
   /** "09:10–09:40", 새벽이면 "다음 날 01:10" */
   time: string;
   name: string;
@@ -120,6 +124,13 @@ export function routeDay(flow: TripFlow, trip: Trip, photos: readonly PhotoMeta[
   const byId = new Map(photos.map((photo) => [photo.id, photo]));
   const visits = trip.visits.filter((visit) => visit.date === date);
   const visitIds = new Set(trip.visits.map((visit) => visit.id));
+  // 도시 좌표로 대신한 사진만 든 곳 (전날 곳도 포함해 이동 거리를 믿을 수 없는 곳)
+  const approxStops = new Set(
+    flow.days
+      .flatMap((item) => item.stops)
+      .filter((stop) => stop.photoIds.every((id) => { const photo = byId.get(id); return !!photo && (photo.lat === undefined || photo.lng === undefined) && !!photo.routePin?.approx; }))
+      .map((stop) => stop.id),
+  );
   const stops = day.stops.map((stop): RouteStop => {
     const place = savedPlace(stop, byId, trip) ?? stop.place;
     const time = stopTimeText(stop, flow);
@@ -131,9 +142,12 @@ export function routeDay(flow: TripFlow, trip: Trip, photos: readonly PhotoMeta[
     const move: FlowMove | undefined = day.moves.find((item) => item.toStopId === stop.id);
     const pinned = stop.photoIds.map((id) => byId.get(id)).filter((photo) => !!photo && (photo.lat === undefined || photo.lng === undefined) && !!photo.routePin);
     const drawn = pinned.length === 0 ? undefined : pinned.some((photo) => photo?.routePin?.source === 'manual') ? 'manual' : 'auto';
+    const roughMove = !!move && (approxStops.has(move.fromStopId) || approxStops.has(stop.id));
     return {
       stop,
-      ...(move ? { move: { text: moveText(move), flight: move.mode === 'flight', mode: move.mode, km: move.km, minutes: move.minutes } } : {}),
+      ...(move
+        ? { move: roughMove ? { text: '이동 (위치를 추정한 곳이라 거리는 몰라요)', flight: false, mode: 'unknown' as MoveMode, km: move.km, minutes: move.minutes, approx: true } : { text: moveText(move), flight: move.mode === 'flight', mode: move.mode, km: move.km, minutes: move.minutes } }
+        : {}),
       time,
       name: place?.name ?? '이름 없는 곳',
       ...(place ? { placeId: place.id } : {}),
