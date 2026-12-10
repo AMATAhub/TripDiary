@@ -46,6 +46,7 @@
 4. **커밋 메시지 머리말**: `웹:` / `앱:` / `공용:`(공용 계약) + 기존처럼 기능 이름. 예: `공용: 동기화 — 사진 메타 필드 추가`.
 5. **배포는 main에서만**: 웹 운영 배포(`vercel deploy --prod`든 API 업로드든)는 main에 합친 커밋으로만 해요. 앱 스토어 빌드(`eas build --profile production`)와 제출(`eas submit`)도 main의 태그(`app-v1.0.0`)에서 해요. 무선 업데이트(`eas update`)도 main에서만 운영 채널로 보내요. 브랜치 상태로 운영에 올리지 않아요.
 6. push·main 반영·운영 배포·스토어 제출은 소유자가 요청했을 때만 해요.
+7. **프리뷰는 하나만** (2026-12-10 소유자 결정): Vercel은 `main`(운영)과 `preview` 브랜치만 배포해요(`vercel.json` `git.deploymentEnabled`). PR별 프리뷰는 없어요. `.github/workflows/preview-combine.yml`이 PR이 열리거나 바뀌거나 닫힐 때와 main이 바뀔 때마다 "최신 main + 열린 PR 전부"를 합쳐 `preview` 브랜치에 덮어쓰고, 고정 주소 하나에서 함께 봐요. 충돌하는 PR은 건너뛰고 실행 요약에 적어요. `preview` 브랜치에는 직접 커밋하지 않아요.
 
 ## 5. 진행 중 작업 (시작할 때 한 줄 추가, main에 합치면 지우기)
 

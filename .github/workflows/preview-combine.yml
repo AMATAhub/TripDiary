@@ -1,0 +1,68 @@
+# 프리뷰 하나로 모으기 (2026-12-10 소유자 요청)
+# - Vercel은 main(운영)과 preview 브랜치만 배포해요(vercel.json git.deploymentEnabled). 작업 브랜치·PR별 프리뷰는 만들지 않아요.
+# - 이 워크플로가 "최신 main + main을 향한 열린 PR 전부"를 PR 번호 순서로 합쳐 preview 브랜치에 덮어써요.
+#   그러면 Vercel이 preview 브랜치를 배포하고, 고정 주소 하나에서 모든 작업을 함께 볼 수 있어요.
+# - 다른 PR과 충돌하는 PR은 건너뛰고 실행 요약(Summary)에 적어요. 그 PR은 main을 받아 충돌을 풀면 다음 실행에 들어가요.
+# - preview 브랜치는 매번 새로 만들어지니 직접 커밋하지 않아요.
+name: 프리뷰 모으기
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed, ready_for_review, converted_to_draft]
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: preview-combine
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  combine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: 열린 PR을 main 위에 합치기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B preview origin/main
+
+          # 같은 저장소에서 main을 향한 열린 PR만(포크 PR은 제외), 번호 순서
+          gh api "repos/$REPO/pulls?state=open&base=main&per_page=100" \
+            --jq "sort_by(.number) | .[] | select(.head.repo.full_name == \"$REPO\") | \"\(.number) \(.head.ref)\"" > prs.txt
+
+          merged=""; skipped=""
+          while read -r num ref; do
+            [ -z "$num" ] && continue
+            git fetch -q origin "refs/heads/$ref"
+            if git merge --no-ff --no-edit -m "프리뷰: #$num ($ref) 합치기" FETCH_HEAD >/dev/null 2>&1; then
+              merged="$merged #$num"
+            else
+              git merge --abort || true
+              skipped="$skipped #$num"
+            fi
+          done < prs.txt
+          rm -f prs.txt
+
+          git push -f origin preview
+
+          {
+            echo "## 프리뷰 모으기"
+            echo "- 기준: main $(git rev-parse --short origin/main)"
+            echo "- 합친 PR:${merged:- 없음}"
+            echo "- 충돌로 건너뛴 PR:${skipped:- 없음}"
+          } >> "$GITHUB_STEP_SUMMARY"
