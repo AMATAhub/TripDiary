@@ -139,25 +139,14 @@ describe('TutorialGate', () => {
   it('다음·이전으로 단계를 옮기고, 마지막 단계에서 "첫 여행 만들기"는 새 여행 화면으로 가요', () => {
     setAuthState({ status: 'signed-in' });
     open('/');
-    fireEvent.click(screen.getByRole('button', { name: '사용법 계속 보기' }));
+    fireEvent.click(screen.getByRole('button', { name: '다음' }));
     expect(title()).toBe('일정 짜기');
     fireEvent.click(screen.getByRole('button', { name: '이전' }));
     expect(title()).toBe('여행 만들기');
-    fireEvent.click(screen.getByRole('button', { name: '사용법 계속 보기' }));
-    for (let i = 0; i < 2; i++) fireEvent.click(screen.getByRole('button', { name: '다음' }));
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: '다음' }));
     expect(title()).toBe('어디서든 이어 쓰기');
     expect(screen.queryByRole('button', { name: '건너뛰기' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '첫 여행 만들기' }));
-    expect(isOpen()).toBe(false);
-    expect(isTutorialDone()).toBe(true);
-    expect(screen.getByTestId('where').textContent).toBe('/trips/new');
-  });
-
-  it('첫 단계의 주 버튼 "내 여행 만들기"는 바로 빈 새 여행 화면으로 가요', () => {
-    setAuthState({ status: 'signed-in' });
-    open('/');
-    expect(screen.queryByRole('button', { name: '다음' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '내 여행 만들기' }));
     expect(isOpen()).toBe(false);
     expect(isTutorialDone()).toBe(true);
     expect(screen.getByTestId('where').textContent).toBe('/trips/new');

@@ -117,15 +117,15 @@ export function DayTimeline({ trip, date, today, photos, overlay, onOpenPhotos, 
   const future = diffDays(today, date) > 0;
   const rows = overlay ? timeline.rows : timeline.rows.filter((row) => row.visits.length > 0 || row.photos.length > 0);
   const empty = rows.length === 0 && timeline.loose.length === 0;
-  // 감상만 저장한 날: 하루 전체가 비었다고 하지 않고, 다녀온 곳·사진이 없다는 것만 말해요
+  // 감상만 저장한 날: 같은 상자에 글만 바꿔요 (하루 전체가 비었다고 하지 않아요)
   const noteSaved = hasDayNote(trip, date);
 
   if (empty) {
     return (
       <EmptyState
         icon={PenLine}
-        title={!overlay && timeline.plannedCount > 0 ? '이 날 다녀온 기록이 아직 없어요' : future ? '아직 오지 않은 날이에요' : noteSaved ? '다녀온 곳과 사진은 아직 없어요' : '오늘의 순간을 남겨 볼까요?'}
-        body={future ? '여행이 시작되면 다녀온 곳과 사진이 여기에 쌓여요. 감상은 미리 적어 둘 수 있어요.' : noteSaved ? '감상은 저장돼 있어요. 다녀온 곳이나 사진도 더할 수 있어요.' : '다녀온 곳을 적거나, 사진을 가져오거나, 한 줄 감상만 남겨도 좋아요.'}
+        title={!overlay && timeline.plannedCount > 0 ? '이 날 다녀온 기록이 아직 없어요' : future ? '아직 오지 않은 날이에요' : noteSaved ? '다녀온 곳과 사진' : '오늘의 순간을 남겨 볼까요?'}
+        body={future ? '여행이 시작되면 다녀온 곳과 사진이 여기에 쌓여요. 감상은 미리 적어 둘 수 있어요.' : noteSaved ? '이날 다녀온 곳이나 사진은 아직 없어요. 감상은 위에 저장돼 있어요.' : '다녀온 곳을 적거나, 사진을 가져오거나, 한 줄 감상만 남겨도 좋아요.'}
         actions={
           <>
             <Button size="sm" icon={Plus} onClick={() => onWriteVisit({ date, title: '', memo: '' })}>
@@ -134,11 +134,9 @@ export function DayTimeline({ trip, date, today, photos, overlay, onOpenPhotos, 
             <Button size="sm" icon={ImagePlus} onClick={onImport}>
               사진 가져오기
             </Button>
-            {noteSaved ? null : (
-              <Button size="sm" variant="quiet" onClick={onWriteNote}>
-                감상 쓰기
-              </Button>
-            )}
+            <Button size="sm" variant="quiet" onClick={onWriteNote}>
+              감상 쓰기
+            </Button>
           </>
         }
       />

@@ -28,7 +28,7 @@ export function syncStepBody(cloud: boolean, status: AuthStatus): string {
 
 export function tutorialSteps(cloud: boolean, status: AuthStatus): TutorialStep[] {
   return [
-    { icon: MapPinned, title: '여행 만들기', body: '‘내 여행 만들기’에서 도시와 날짜만 고르면 여행장이 생겨요. 나머지는 천천히 채워도 돼요. 홈과 위쪽 ＋ 버튼에서도 언제든 만들 수 있어요.' },
+    { icon: MapPinned, title: '여행 만들기', body: '위쪽 ＋(새 여행 계획) 버튼에서 도시와 날짜만 고르면 여행장이 생겨요. 나머지는 천천히 채워도 돼요.' },
     { icon: CalendarDays, title: '일정 짜기', body: '가고 싶은 장소를 담으면 날짜별 일정과 이동 시간을 추천해 줘요. 지도에서 하루 동선도 한눈에 봐요.' },
     { icon: Camera, title: '사진으로 다이어리', body: '여행 사진을 고르면 찍은 시각과 위치로 그날 일정에 붙여 줘요. 사진은 이 기기 안에서만 읽어요.' },
     { icon: Cloud, title: '어디서든 이어 쓰기', body: syncStepBody(cloud, status) },
@@ -84,23 +84,12 @@ export function TutorialGate() {
       onClose={close}
       title={current.title}
       actions={
-        step === 0 ? (
-          // 첫 단계: 바로 내 여행을 만들 수 있게 주 버튼을 "내 여행 만들기"로 둬요(빈 /trips/new 폼, 아무것도 미리 만들지 않아요)
+        step < last ? (
           <>
             <Button variant="quiet" onClick={close} className={styles.skip}>
               건너뛰기
             </Button>
-            <Button onClick={() => setStep(1)}>사용법 계속 보기</Button>
-            <Button variant="primary" onClick={startTrip}>
-              내 여행 만들기
-            </Button>
-          </>
-        ) : step < last ? (
-          <>
-            <Button variant="quiet" onClick={close} className={styles.skip}>
-              건너뛰기
-            </Button>
-            <Button onClick={() => setStep(step - 1)}>이전</Button>
+            {step > 0 ? <Button onClick={() => setStep(step - 1)}>이전</Button> : null}
             <Button variant="primary" onClick={() => setStep(step + 1)}>
               다음
             </Button>

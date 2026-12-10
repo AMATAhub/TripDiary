@@ -489,7 +489,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                       </Button>
                     </div>
                   ) : null}
-                  {needsManual ? null : <FlowPreview edited={edited} trip={trip} firstDate={firstDate} dates={dates} thumbs={session.thumbs} visits={session.visits} onVisit={session.setVisit} onOp={session.addOp} onlyDate={onlyDate} />}
+                  <FlowPreview edited={edited} trip={trip} firstDate={firstDate} dates={dates} thumbs={session.thumbs} visits={session.visits} onVisit={session.setVisit} onOp={session.addOp} onlyDate={onlyDate} />
                 </>
               ) : (
                 <FlowReview
@@ -643,10 +643,12 @@ interface ManualTripPanelProps {
 
 /** 촬영 시각이 없어 기간을 찾지 못한 사진으로 새 여행: 고른 사진은 그대로 두고 기간·도시·사진마다 날짜를 직접 정해요 */
 function ManualTripPanel({ draft, errors, dates, photoIds, picked, saveCount, thumbs, names, bulkDate, ownDates, skipped, onOpen, onDraft, onBulkDate, onPhotoDate }: ManualTripPanelProps) {
+  // 적용 전 화면(경고 문구)을 그대로 두고, 그 아래에 직접 정하기 버튼(누르면 입력 칸)을 더해요
+  const warning = <Note tone="warn">사진에 촬영 시각이 없어 여행 기간을 알 수 없어요. 여행을 먼저 만든 뒤 사진을 가져와 주세요.</Note>;
   if (!draft) {
     return (
       <div className={styles.manualIntro}>
-        <Note tone="warn">사진에 촬영 시각이 없어 여행 기간을 알 수 없어요. 고른 사진 {photoIds.length}장은 그대로 두고, 날짜와 도시를 직접 정해서 여행을 만들 수 있어요.</Note>
+        {warning}
         <Button variant="primary" icon={CalendarDays} onClick={onOpen}>
           날짜와 도시를 직접 정하기
         </Button>
@@ -657,6 +659,8 @@ function ManualTripPanel({ draft, errors, dates, photoIds, picked, saveCount, th
   const dateOf = (id: string): LocalDate | '' => (id in ownDates ? (ownDates[id] ?? '') : bulkDate);
   const undated = photoIds.filter((id) => !dateOf(id)).length;
   return (
+    <>
+    {warning}
     <section className={styles.newTrip} aria-labelledby="flow-manual-trip">
       <h3 className={styles.sectionTitle} id="flow-manual-trip">
         날짜와 도시를 직접 정하기
@@ -705,5 +709,6 @@ function ManualTripPanel({ draft, errors, dates, photoIds, picked, saveCount, th
         </ul>
       ) : null}
     </section>
+    </>
   );
 }
