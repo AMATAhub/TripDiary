@@ -1651,3 +1651,42 @@
   font-weight: 600;
   color: var(--ink-2);
 }
+/* 사진 동선 직접·자동 그리기 */
+.routeDraw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.routeDrawn {
+  color: var(--muted);
+  font-weight: 400;
+}
+.drawList {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.drawRow {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.drawThumb {
+  display: block;
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.drawFields {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.drawMeta {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}

@@ -22,6 +22,12 @@ export function flowInputFromMeta(photo: PhotoMeta): FlowPhotoInput {
   if (photo.lat !== undefined && photo.lng !== undefined) {
     input.lat = photo.lat;
     input.lng = photo.lng;
+  } else if (photo.routePin) {
+    // EXIF 위치가 없을 때만: 직접·자동 그리기로 정한 추정 위치 (EXIF가 생기면 EXIF가 이겨요)
+    input.lat = photo.routePin.lat;
+    input.lng = photo.routePin.lng;
+    // 촬영 시각도 없으면 사진 날짜 + 그린 시각을 벽시계로 써요
+    if (!photo.takenAt && photo.instant === undefined && photo.routePin.time && photo.date) input.takenAt = `${photo.date}T${photo.routePin.time}:00`;
   }
   if (photo.device) input.device = photo.device;
   if (photo.instant !== undefined && photo.timeSource && photo.timeSource !== 'none') {
@@ -74,6 +80,8 @@ export interface RouteStop {
   lodging: boolean;
   /** 이미 방문 기록이 있는 곳 */
   recorded: boolean;
+  /** 위치를 직접·자동으로 그린 사진이 든 곳 (추정) — 직접 그린 사진이 하나라도 있으면 manual */
+  drawn?: 'manual' | 'auto';
   /**
    * 고칠 방문 기록 id: 사진에 연결한 기록이거나 같은 장소의 기록일 때만이에요.
    * 시간대만 겹치는 다른 장소 기록은 "기록됨" 표시에만 쓰고 고치기 창으로 열지 않아요(엉뚱한 기록을 열지 않게).
@@ -92,7 +100,9 @@ export interface RouteDay {
 function savedPlace(stop: FlowStop, photos: ReadonlyMap<string, PhotoMeta>, trip: Trip): { id: string; name: string; meters?: number } | undefined {
   const counts = new Map<string, number>();
   for (const id of stop.photoIds) {
-    const placeId = photos.get(id)?.placeId;
+    const photo = photos.get(id);
+    // 사진에 연결한 장소가 먼저, 없으면 그릴 때 고른 장소 (EXIF 위치가 없을 때만)
+    const placeId = photo?.placeId ?? (photo && (photo.lat === undefined || photo.lng === undefined) ? photo.routePin?.placeId : undefined);
     if (placeId) counts.set(placeId, (counts.get(placeId) ?? 0) + 1);
   }
   let best: { id: string; count: number } | undefined;
@@ -119,6 +129,8 @@ export function routeDay(flow: TripFlow, trip: Trip, photos: readonly PhotoMeta[
       stop.photoIds.map((id) => byId.get(id)?.visitId).find((id): id is string => !!id && visitIds.has(id)) ?? visits.find((visit) => !!place && visit.placeId === place.id)?.id;
     const recorded = !!visitId || visits.some((visit) => sameDayTimes && !!visit.time && visit.time >= stop.start && visit.time <= stop.end);
     const move: FlowMove | undefined = day.moves.find((item) => item.toStopId === stop.id);
+    const pinned = stop.photoIds.map((id) => byId.get(id)).filter((photo) => !!photo && (photo.lat === undefined || photo.lng === undefined) && !!photo.routePin);
+    const drawn = pinned.length === 0 ? undefined : pinned.some((photo) => photo?.routePin?.source === 'manual') ? 'manual' : 'auto';
     return {
       stop,
       ...(move ? { move: { text: moveText(move), flight: move.mode === 'flight', mode: move.mode, km: move.km, minutes: move.minutes } } : {}),
@@ -128,6 +140,7 @@ export function routeDay(flow: TripFlow, trip: Trip, photos: readonly PhotoMeta[
       ...(place?.meters !== undefined ? { meters: place.meters } : {}),
       lodging: stop.kind === 'lodging',
       recorded,
+      ...(drawn ? { drawn } : {}),
       ...(visitId ? { visitId } : {}),
     };
   });
