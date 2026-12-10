@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, Image as ImageIcon, MapPin } from 'lucide-react';
+import { Bell, Check, ChevronRight, Hand, Image as ImageIcon, Inbox, Info, LayoutGrid, Lock, MapPin, PlaneTakeoff, RefreshCw, Search, Settings, ShieldCheck, Smartphone, Target } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { usePreferences, useStore } from '@/data/hooks';
 import type { PermissionState } from '@/domain/types';
 import { CameraCheckButton } from '@/features/photocheck/CameraCheckEntry';
-import { Button, Card, CardHead, LinkButton, Note, useToast } from '@/ui';
+import { getNativeApp } from '@/platform/native/bridge';
+import { Button, Card, CardHead, Icon, IconButton, LinkButton, Note, useToast } from '@/ui';
 import { type PermissionKind, queryPermission, requestPermission, watchPermission } from './permissionsWeb';
 import { StateChip } from './parts';
 import { PhotoMatchCard } from './PhotoMatchCard';
@@ -14,8 +15,9 @@ interface Spec {
   kind: PermissionKind;
   title: string;
   icon: LucideIcon;
-  use: string;
-  when: string;
+  /** ⓘ를 누르면 펼쳐지는 아이콘 짧은 줄 (긴 문단 대신) */
+  points: readonly { icon: LucideIcon; text: string }[];
+  /** 거절했을 때 토스트에 붙이는 한 줄 */
   declined: string;
   action: string;
 }
@@ -25,8 +27,11 @@ const SPECS: readonly Spec[] = [
     kind: 'location',
     title: '위치',
     icon: MapPin,
-    use: '지금 있는 곳에서 가까운 장소를 찾고, 길찾기의 출발점을 정하는 데만 써요. 사진의 촬영 위치로는 쓰지 않아요.',
-    when: '‘내 위치에서 출발’ 같은 버튼을 누르는 순간에만 물어봐요.',
+    points: [
+      { icon: Target, text: '가까운 장소·길찾기 출발점' },
+      { icon: Hand, text: '‘내 위치에서 출발’을 누를 때만' },
+      { icon: Search, text: '꺼져 있어도 검색으로 골라요' },
+    ],
     declined: '거절해도 장소를 검색하거나 지도에서 직접 골라 쓸 수 있어요.',
     action: '지금 위치 허용 요청',
   },
@@ -34,8 +39,10 @@ const SPECS: readonly Spec[] = [
     kind: 'photos',
     title: '사진',
     icon: ImageIcon,
-    use: '다이어리에 넣으려고 고른 사진만 읽어요. 촬영 시각·위치(GPS)·기기 이름(카메라·휴대폰 기종)으로 알맞은 일정을 찾는 일은 이 기기 안에서만 해요. 카메라 확인하기로 고른 사진 1장은 시간·위치 기록 여부만 보고 저장하지 않아요.',
-    when: '웹에서는 사진을 고를 때마다 파일 선택창이 열려요. 따로 허용을 묻지 않아요.',
+    points: [
+      { icon: ImageIcon, text: '고른 사진만 읽어요' },
+      { icon: Smartphone, text: '시각·위치는 이 기기 안에서만' },
+    ],
     declined: '사진 없이도 메모와 방문 기록으로 여행을 남길 수 있어요.',
     action: '사진 고르러 가기',
   },
@@ -43,17 +50,72 @@ const SPECS: readonly Spec[] = [
     kind: 'notifications',
     title: '알림',
     icon: Bell,
-    use: '출발 전 알림과 오늘의 첫 일정을 기기 알림으로 받을 때 써요.',
-    when: '설정 › 알림 설정에서 ‘여행 알림 받기’를 켜는 순간에 물어봐요.',
+    points: [
+      { icon: PlaneTakeoff, text: '출발 전·오늘 첫 일정' },
+      { icon: Inbox, text: '꺼도 앱 안 알림에서 봐요' },
+    ],
     declined: '거절해도 앱 안 알림 화면에서 같은 내용을 확인할 수 있어요.',
     action: '알림 허용 요청',
   },
 ];
 
-function PermissionCard({ spec, state, onResult }: { spec: Spec; state: PermissionState; onResult: (state: PermissionState) => void }) {
+interface FixStep {
+  icon: LucideIcon;
+  label: string;
+}
+
+/** 이미 거절된 권한을 다시 켜는 길. 브라우저는 주소창 왼쪽 사이트 설정, 앱은 휴대폰 설정이에요. */
+function fixSteps(spec: Pick<Spec, 'kind' | 'title' | 'icon'>): FixStep[] {
+  const app = getNativeApp();
+  if (app?.platform === 'ios') {
+    return [
+      { icon: Settings, label: '설정' },
+      { icon: Smartphone, label: 'TripDiary' },
+      { icon: spec.icon, label: spec.title },
+    ];
+  }
+  if (app?.platform === 'android') {
+    return [
+      { icon: Settings, label: '설정' },
+      { icon: LayoutGrid, label: '앱' },
+      { icon: Smartphone, label: 'TripDiary' },
+      spec.kind === 'notifications' ? { icon: Bell, label: '알림' } : { icon: ShieldCheck, label: '권한' },
+    ];
+  }
+  return [
+    { icon: Lock, label: '사이트 설정' },
+    { icon: spec.icon, label: spec.title },
+    { icon: Check, label: '허용' },
+  ];
+}
+
+function FixSteps({ steps }: { steps: FixStep[] }) {
+  return (
+    <ol className={styles.fixSteps} aria-label="허용하는 방법">
+      {steps.map((step, index) => (
+        <li key={step.label} className={styles.fixStep}>
+          {index > 0 ? (
+            <span className={styles.fixArrow} aria-hidden="true">
+              <Icon icon={ChevronRight} size={14} />
+            </span>
+          ) : null}
+          <span className={styles.fixChip}>
+            <Icon icon={step.icon} size={14} />
+            {step.label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function PermissionCard({ spec, state, onResult, onRecheck }: { spec: Spec; state: PermissionState; onResult: (state: PermissionState) => void; onRecheck: () => Promise<PermissionState> }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   const id = `perm-${spec.kind}`;
+  const moreId = `${id}-more`;
+  const moreLabel = `${spec.title} 자세히`;
 
   const request = async () => {
     if (busy) return;
@@ -66,23 +128,42 @@ function PermissionCard({ spec, state, onResult }: { spec: Spec; state: Permissi
     else if (result.message) toast.show({ message: result.message });
   };
 
+  // 거절된 뒤에는 브라우저·휴대폰이 다시 묻지 않아요. 설정에서 바꾸고 돌아와 상태만 다시 읽어요.
+  const recheck = async () => {
+    if (busy) return;
+    setBusy(true);
+    const next = await onRecheck();
+    setBusy(false);
+    if (next === 'granted') toast.show({ message: `${spec.title} 권한을 허용했어요.` });
+    else if (next === 'denied') toast.show({ message: '아직 꺼져 있어요.' });
+  };
+  const denied = state === 'denied' && spec.kind !== 'photos';
+
   return (
     <Card labelledBy={id}>
-      <CardHead icon={spec.icon} title={spec.title} id={id} right={<StateChip state={state} />} />
+      <CardHead
+        icon={spec.icon}
+        title={spec.title}
+        id={id}
+        right={
+          <span className={styles.headRight}>
+            <IconButton icon={Info} label={moreLabel} variant="bare" className={styles.infoButton} aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((v) => !v)} />
+            <StateChip state={state} />
+          </span>
+        }
+      />
       <div className={styles.stack}>
-        <div className={styles.rowText}>
-          <p className={styles.label}>어디에 써요</p>
-          <p className={styles.desc}>{spec.use}</p>
-        </div>
-        <div className={styles.rowText}>
-          <p className={styles.label}>언제 물어봐요</p>
-          <p className={styles.desc}>{spec.when}</p>
-        </div>
-        <div className={styles.rowText}>
-          <p className={styles.label}>거절하면</p>
-          <p className={styles.desc}>{spec.declined}</p>
-        </div>
-        {state === 'denied' ? <Note tone="warn">브라우저가 이미 거절했어요. 주소창 왼쪽의 사이트 설정에서 바꿀 수 있어요.</Note> : null}
+        {open ? (
+          <ul className={styles.points} id={moreId} aria-label={moreLabel}>
+            {spec.points.map((point) => (
+              <li key={point.text}>
+                <Icon icon={point.icon} size={15} />
+                {point.text}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {denied ? <FixSteps steps={fixSteps(spec)} /> : null}
         {state === 'unsupported' ? <Note>이 기기의 브라우저에서는 쓸 수 없어요. 앱은 계속 쓸 수 있어요.</Note> : null}
         <div className={styles.actions}>
           {spec.kind === 'photos' ? (
@@ -92,6 +173,10 @@ function PermissionCard({ spec, state, onResult }: { spec: Spec; state: Permissi
               </LinkButton>
               <CameraCheckButton />
             </>
+          ) : denied ? (
+            <Button icon={RefreshCw} onClick={() => void recheck()} disabled={busy}>
+              {busy ? '확인 중…' : '다시 확인'}
+            </Button>
           ) : (
             <Button variant="primary" onClick={() => void request()} disabled={busy || state === 'unsupported' || state === 'granted'}>
               {busy ? '확인 중…' : state === 'granted' ? '허용돼 있어요' : spec.action}
@@ -134,7 +219,17 @@ export function PermissionsTab() {
         <Note>필요한 순간에만 물어보고, 거절해도 기록과 일정은 모두 쓸 수 있어요.</Note>
       </div>
       {SPECS.map((spec) => (
-        <PermissionCard key={spec.kind} spec={spec} state={permissions[spec.kind]} onResult={(state) => record(spec.kind, state)} />
+        <PermissionCard
+          key={spec.kind}
+          spec={spec}
+          state={permissions[spec.kind]}
+          onResult={(state) => record(spec.kind, state)}
+          onRecheck={async () => {
+            const state = await queryPermission(spec.kind);
+            record(spec.kind, state);
+            return state;
+          }}
+        />
       ))}
       <PhotoMatchCard />
     </>
