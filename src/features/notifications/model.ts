@@ -35,7 +35,7 @@ export function badgeText(unread: number): string {
   return unread > 9 ? '9+' : String(unread);
 }
 
-/** 종 버튼의 접근 이름: 안 읽은 알림이 있으면 개수도 말해요 */
+/** 계정 메뉴 "알림" 줄의 접근 이름: 안 읽은 알림이 있으면 개수도 말해요 */
 export function bellLabel(unread: number): string {
   return unread > 0 ? `알림 (안 읽음 ${unread}개)` : '알림';
 }

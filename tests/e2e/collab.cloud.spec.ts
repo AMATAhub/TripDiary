@@ -6,7 +6,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
-import { expect, flushStore, openDebug, openWith, test } from './fixtures';
+import { accountButton, accountMenuItem, expect, flushStore, openDebug, openWith, test } from './fixtures';
 import { SECOND_USER, USER_EMAIL, USER_ID, createCloudServer, mockCloud, type CloudMock, type CloudServer, type MockUser } from './cloud-mock';
 
 const TRIP_ID = 'demo-paris';
@@ -372,12 +372,12 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
     await expect(member.page.getByText(`${OWNER_NAME}님이 초대했어요`)).toBeVisible();
     await expect(member.page.getByRole('button', { name: `${TRIP_NAME} 참여하기` })).toBeVisible();
     await expect(member.page.getByRole('button', { name: `${TRIP_NAME} 초대 거절` })).toBeVisible();
-    await expect(member.page.getByRole('link', { name: /^알림 \(안 읽음 [1-9]\d*개\)/ })).toBeVisible();
+    await expect(accountButton(member.page)).toHaveAccessibleName(/안 읽은 알림 [1-9]\d*개$/);
     // 설정 › 계정·보안에도 같은 초대
     await gotoInApp(member, '/settings?tab=security');
     await expect(member.page.getByRole('heading', { name: '받은 초대' })).toBeVisible();
     await expect(member.page.getByRole('button', { name: `${TRIP_NAME} 참여하기` })).toBeVisible();
-    await member.page.getByRole('link', { name: /^알림/ }).click();
+    await (await accountMenuItem(member.page, /^알림/)).click();
     await member.page.getByRole('button', { name: `${TRIP_NAME} 참여하기` }).click();
     await expect(member.page).toHaveURL(new RegExp(`/plan\\?trip=${TRIP_ID}$`));
     await expect(member.page.getByText(`'${TRIP_NAME}'에 참여했어요.`)).toBeVisible();
@@ -421,7 +421,7 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
     await openDebug(member.page, '/');
     await expect(member.page.getByText('함께 편집 초대가 1개 있어요.')).toBeVisible();
     await expect(member.page.getByRole('button', { name: '보기' })).toBeVisible();
-    await expect(member.page.getByRole('link', { name: /^알림/ })).toHaveAccessibleName(/안 읽음 1개/);
+    await expect(accountButton(member.page)).toHaveAccessibleName(/안 읽은 알림 1개$/);
   });
 
   // ───────────── 5. 편집자 제한과 나가기 ─────────────
@@ -465,7 +465,7 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
     await expect(member.page.getByRole('main').getByText(COPY_NAME).first()).toBeVisible();
     await expect(member.page.getByRole('main').getByText('함께 편집', { exact: true })).toHaveCount(0);
     // 알림 화면의 "함께 편집" 카드에도 남아요 (확인을 누를 때까지)
-    await member.page.getByRole('link', { name: /^알림/ }).click();
+    await (await accountMenuItem(member.page, /^알림/)).click();
     await expect(member.page.locator('#collab-notices')).toHaveText('함께 편집');
     await expect(member.page.getByText(`'${TRIP_NAME}'에서 나왔어요`)).toBeVisible();
     await expect(member.page.getByRole('button', { name: '내 계정에 올리기' }).first()).toBeVisible();
@@ -612,7 +612,7 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
     await member.page.getByRole('button', { name: `${TRIP_NAME}에서 나가기` }).click();
     await member.page.getByRole('dialog', { name: '이 여행에서 나갈까요?' }).getByRole('button', { name: '나가기' }).click();
     await expect(member.page.getByText(COPY_NAME).first()).toBeVisible();
-    await member.page.getByRole('link', { name: /^알림/ }).click();
+    await (await accountMenuItem(member.page, /^알림/)).click();
     await expect(member.page.locator('section[aria-labelledby="collab-notices"]').getByRole('listitem')).toHaveCount(1);
   });
 

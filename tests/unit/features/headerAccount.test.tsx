@@ -68,20 +68,47 @@ afterEach(() => {
 });
 
 describe('ProfileEntry — 오른쪽 프로필 아이콘 = 계정 메뉴', () => {
-  it.each(['disabled', 'loading'] as const)('%s: 메뉴 없이 프로필로 가는 아이콘이에요', (status) => {
+  it.each(['disabled', 'loading'] as const)('%s: 메뉴 = 알림 · 프로필 (머리·회원가입 없음)', (status) => {
     setAuthState({ status });
     open('/trips', <ProfileEntry />);
-    expect(screen.getByRole('link', { name: '프로필' }).getAttribute('href')).toBe('/profile');
-    expect(screen.queryByRole('button')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '계정 메뉴' }));
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map((item) => item.textContent)).toEqual(['알림', '프로필']);
+    expect(items.map((item) => item.getAttribute('href'))).toEqual(['/notifications', '/profile']);
+    expect(screen.getByRole('menu').textContent).not.toContain('로그인 전');
   });
 
-  it('/auth(첫 실행 포함)에서는 로그인 메뉴 없이 프로필 아이콘이에요', () => {
+  it('/auth(첫 실행 포함)에서는 회원가입 없이 알림 · 프로필이에요', () => {
     open('/auth?welcome=1', <ProfileEntry />);
-    expect(screen.getByRole('link', { name: '프로필' })).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '계정 메뉴, 로그인 전' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['알림', '프로필']);
   });
 
-  it.each([true, false])('로그인 전(좁은 화면 %s): 메뉴 = 프로필 · 회원가입, "회원가입"은 지금 주소를 돌아갈 경로로 저장해요', (narrow) => {
+  it('안 읽은 알림: 프로필 버튼에 배지 하나, 메뉴 맨 위 "알림"에 개수. 9개 넘으면 9+', () => {
+    const { rerender } = open('/trips', <ProfileEntry unread={3} />);
+    const button = screen.getByRole('button', { name: '계정 메뉴, 로그인 전, 안 읽은 알림 3개' });
+    expect(screen.getByTestId('bell-badge').textContent).toBe('3');
+    fireEvent.click(button);
+    const first = screen.getAllByRole('menuitem')[0]!;
+    expect(first.getAttribute('aria-label')).toBe('알림 (안 읽음 3개)');
+    expect(first.getAttribute('href')).toBe('/notifications');
+    rerender(
+      <MemoryRouter initialEntries={['/trips']}>
+        <ToastProvider>
+          <ProfileEntry unread={12} />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('bell-badge').textContent).toBe('9+');
+  });
+
+  it('안 읽은 알림이 없으면 배지가 없어요', () => {
+    open('/trips', <ProfileEntry unread={0} />);
+    expect(screen.queryByTestId('bell-badge')).toBeNull();
+    expect(screen.getByRole('button', { name: '계정 메뉴, 로그인 전' })).toBeTruthy();
+  });
+
+  it.each([true, false])('로그인 전(좁은 화면 %s): 메뉴 = 알림 · 프로필 · 회원가입, "회원가입"은 지금 주소를 돌아갈 경로로 저장해요', (narrow) => {
     setNarrow(narrow);
     open('/plan?trip=t1', <ProfileEntry />);
     const button = screen.getByRole('button', { name: '계정 메뉴, 로그인 전' });
@@ -90,19 +117,18 @@ describe('ProfileEntry — 오른쪽 프로필 아이콘 = 계정 메뉴', () =>
     fireEvent.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');
     const items = screen.getAllByRole('menuitem') as [HTMLElement, HTMLElement, ...HTMLElement[]];
-    expect(items.map((item) => item.textContent)).toEqual(['프로필', '회원가입']);
+    expect(items.map((item) => item.textContent)).toEqual(['알림', '프로필', '회원가입']);
     expect(document.activeElement).toBe(items[0]);
-    expect(items[0].getAttribute('href')).toBe('/profile');
-    expect(items[1].getAttribute('href')).toBe('/auth');
+    expect(items.map((item) => item.getAttribute('href'))).toEqual(['/notifications', '/profile', '/auth']);
     expect(screen.queryByRole('menuitem', { name: '로그아웃' })).toBeNull();
-    fireEvent.click(items[1]);
+    fireEvent.click(items[2]!);
     expect(where()).toBe('/auth');
     expect(localStorage.getItem(LOGIN_RETURN_KEY)).toContain('/plan?trip=t1');
     expect(consumeReturnPath()).toBe('/plan?trip=t1');
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('로그인 뒤: 제공자 표시가 붙고, 메뉴에 이름·제공자 · 프로필 · 로그아웃(계정·보안은 설정에서). 이메일은 보이지 않아요', () => {
+  it('로그인 뒤: 제공자 표시가 붙고, 메뉴에 이름·제공자 · 알림 · 프로필 · 로그아웃(계정·보안은 설정에서). 이메일은 보이지 않아요', () => {
     setAuthState({ status: 'signed-in', user: { id: 'u1', email: 'secret@example.com', provider: 'kakao' } });
     const { container } = open('/trips', <ProfileEntry />);
     expect(container.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
@@ -110,7 +136,7 @@ describe('ProfileEntry — 오른쪽 프로필 아이콘 = 계정 메뉴', () =>
     const menu = screen.getByRole('menu', { name: '계정' });
     expect(menu.textContent).toContain('내 계정');
     expect(menu.textContent).toContain('카카오로 로그인됨');
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['프로필', '로그아웃']);
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['알림', '프로필', '로그아웃']);
     expect(screen.queryByText(/secret@example.com/)).toBeNull();
   });
 
@@ -141,11 +167,13 @@ describe('ProfileEntry — 오른쪽 프로필 아이콘 = 계정 메뉴', () =>
     open('/trips', <ProfileEntry />);
     const button = screen.getByRole('button', { name: '계정 메뉴, 구글로 로그인됨' });
     fireEvent.keyDown(button, { key: 'ArrowDown' });
-    const items = screen.getAllByRole('menuitem') as [HTMLElement, HTMLElement];
+    const items = screen.getAllByRole('menuitem') as [HTMLElement, HTMLElement, HTMLElement];
     expect(document.activeElement).toBe(items[0]);
     fireEvent.keyDown(items[0], { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(items[1]);
-    fireEvent.keyDown(items[1], { key: 'Escape' });
+    expect(document.activeElement).toBe(items[2]);
+    fireEvent.keyDown(items[2], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(items[0], { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(button);
     fireEvent.click(button);

@@ -22,7 +22,11 @@ vi.mock('@/data/supabase/sync', async (importOriginal) => ({
 const { CollabNoticeCard, CollabNoticeNote, redirectFor } = await import('@/features/collab/CollabNoticeHost');
 const { InviteInbox } = await import('@/features/collab/InviteInbox');
 const { RealtimeChip, OFFLINE_CHIP_DELAY_MS } = await import('@/features/collab/chips');
-const { NotificationBell } = await import('@/features/notifications/NotificationBell');
+const { useUnreadNotifications } = await import('@/features/notifications/NotificationBell');
+
+function UnreadProbe() {
+  return <span data-testid="unread">{useUnreadNotifications()}</span>;
+}
 
 const NOTICE: CollabNotice = {
   id: 'detached:copy',
@@ -163,12 +167,11 @@ describe('받은 이메일 초대', () => {
     expect(await screen.findByText(/참여했어요. 그런데 이 기기에 같은 여행 번호를/)).toBeTruthy();
   });
 
-  it('상단 종: 안 읽은 알림 수에 받은 초대 수를 더해요', async () => {
+  it('계정 메뉴 알림 수: 안 읽은 알림 수에 받은 초대 수를 더해요', async () => {
     act(() => setEmailInvites({ status: 'ready', list: [INVITE] }));
     const store = await makeStore();
-    renderUi(<NotificationBell />, { store });
-    expect(screen.getByRole('link', { name: '알림 (안 읽음 1개)' })).toBeTruthy();
-    expect(screen.getByTestId('bell-badge').textContent).toBe('1');
+    renderUi(<UnreadProbe />, { store });
+    expect(screen.getByTestId('unread').textContent).toBe('1');
   });
 });
 

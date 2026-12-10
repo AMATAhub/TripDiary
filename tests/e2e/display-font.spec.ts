@@ -1,4 +1,4 @@
-import { test, expect, flushStore, openWith } from './fixtures';
+import { accountMenuItem, expect, flushStore, openWith, test } from './fixtures';
 
 /** 이름 서체(디스플레이 서체) 선택: 설정 > 화면·데이터. 고른 서체의 CSS만 받고, 새로고침해도 남아요. */
 const CASES = [
@@ -61,7 +61,7 @@ test.describe('이름 서체 고르기', () => {
   test('설정을 떠나면 고르지 않은 서체 CSS는 문서에서 떼요', async ({ page }) => {
     await openWith(page, 0, '/settings?tab=general');
     await pick(page, /^주아/);
-    await page.getByRole('link', { name: '프로필', exact: true }).click();
+    await (await accountMenuItem(page, '프로필')).click();
     await expect(page.locator('link[rel="stylesheet"][href="/fonts/gamja-flower.css"]')).toHaveCount(0);
     await expect(page.locator('link[rel="stylesheet"][href="/fonts/jua.css"]')).toHaveCount(1);
   });

@@ -8,7 +8,7 @@ import { useHideOnScroll } from './useHideOnScroll';
 import { useAppState } from '@/data/hooks';
 import { FirstRunGate, LoginToast, ProfileEntry } from '@/features/auth/HeaderAccount';
 import { CollabNoticeHost, CollabNoticeNote } from '@/features/collab/CollabNoticeHost';
-import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { useUnreadNotifications } from '@/features/notifications/NotificationBell';
 import { TutorialGate } from '@/features/tutorial/TutorialGate';
 import { ThemeMenu } from '@/features/profile/ThemeMenu';
 import { Icon, IconLink, LinkButton, Note, cx, useSlidingThumb } from '@/ui';
@@ -168,11 +168,10 @@ export function Shell({ children }: { children?: ReactNode }) {
           <NavTrack />
           <div className={styles.actions}>
             <SaveIndicator />
-            {/* 순서: 화면 테마 · 알림 · 프로필(계정 메뉴) · 설정 (테마는 알림 옆, 모바일에서도 겹치지 않게 같은 줄 간격) */}
+            {/* 순서: 프로필(계정 메뉴, 맨 위에 알림) · 화면 테마 · 설정 (소유자 결정 2026-12-10: 종 버튼은 프로필 메뉴 안으로) */}
             <div className={styles.tools}>
+              <HeaderProfile />
               <ThemeMenu />
-              <NotificationBell />
-              <ProfileEntry />
               <IconLink to="/settings" icon={Settings} label="설정" />
             </div>
             <NewTripButton className={styles.ctaNarrow} />
@@ -187,6 +186,11 @@ export function Shell({ children }: { children?: ReactNode }) {
       </div>
     </>
   );
+}
+
+/** 상단 바 프로필(계정 메뉴). 안 읽은 알림 수는 여기서 세어 넘겨요(계정 메뉴 코드는 저장소를 읽지 않게 가볍게 둬요). */
+function HeaderProfile() {
+  return <ProfileEntry unread={useUnreadNotifications()} />;
 }
 
 /** 상단 바의 "새 여행 계획" (넓은 화면은 글자 포함, 1024px 미만·폰은 + 아이콘만) */

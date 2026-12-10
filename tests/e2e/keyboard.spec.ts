@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { debugReady, expect, nextFrames, openWith, settleLayout, test } from './fixtures';
+import { accountButton, debugReady, expect, nextFrames, openWith, settleLayout, test } from './fixtures';
 import { setFakeNow } from './prd-helpers';
 
 /**
@@ -192,8 +192,9 @@ const NAV = [
   { name: '다이어리', url: /\/diary/, heading: '내 다이어리' },
   { name: '탐색', url: /\/explore/, heading: '탐색' },
   { name: '통계', url: /\/stats/, heading: '통계' },
-  { name: '알림', url: /\/notifications$/, heading: '알림' },
-  { name: '프로필', url: /\/profile$/, heading: '프로필' },
+  // 알림·프로필은 프로필 버튼(계정 메뉴) 안: menu = 메뉴에서 몇 번째 줄인지(맨 위 0 = 알림)
+  { name: '알림', url: /\/notifications$/, heading: '알림', menu: 0 },
+  { name: '프로필', url: /\/profile$/, heading: '프로필', menu: 1 },
   { name: '설정', url: /\/settings$/, heading: '설정' },
   { name: '새 여행 계획', url: /\/trips\/new/, heading: '여행 만들기' },
 ];
@@ -234,7 +235,14 @@ test('키보드: 건너뛰기 링크와 상단 메뉴 항목에 모두 닿고 En
   for (const item of NAV) {
     // 메뉴 항목마다 맨 앞부터 다시 Tab해서 닿는지 확인해요
     await fromTop(page);
-    await tabTo(page, topLink(page, item.name), { label: `상단 메뉴 "${item.name}"`, max: 30 });
+    if (item.menu === undefined) await tabTo(page, topLink(page, item.name), { label: `상단 메뉴 "${item.name}"`, max: 30 });
+    else {
+      // Enter로 메뉴를 열면 맨 위 줄에 포커스가 가고, ↓로 내려가요
+      await tabTo(page, accountButton(page), { label: '프로필(계정 메뉴) 버튼', max: 30 });
+      await page.keyboard.press('Enter');
+      for (let step = 0; step < item.menu; step++) await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('menu', { name: '계정' }).getByRole('menuitem').nth(item.menu)).toBeFocused();
+    }
     const before = page.url();
     await page.keyboard.press('Enter');
     if (item.name !== '홈' || before !== page.url()) await expect(page).toHaveURL(item.url);
