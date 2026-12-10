@@ -308,6 +308,51 @@
 .tabs [role="tab"] {
   min-height: 44px;
 }
+/* 좁은 화면(375px 등)에서도 다섯 탭이 한 줄에 다 보이게 옆 여백만 줄여요 */
+@media (max-width: 420px) {
+  .tabs [role="tab"] {
+    padding-inline: 11px;
+  }
+}
+
+/* 거절된 권한을 다시 켜는 길: 글 대신 아이콘 칩 단계 */
+.fixSteps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 2px;
+  margin: 0;
+  padding: 10px 12px;
+  list-style: none;
+  border-radius: var(--radius-field);
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+.fixStep {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.fixArrow {
+  display: inline-flex;
+  opacity: 0.7;
+}
+.fixChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fixChip svg {
+  color: var(--warn-ink);
+}
 .fontPicker {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -349,4 +394,36 @@
 .fontName {
   font-size: calc(13px * var(--text-scale, 1));
   font-weight: 700;
+}
+
+/* 권한 카드 머리: ⓘ 버튼 + 상태 칩 */
+.headRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* ⓘ 버튼 터치 영역 44px */
+.infoButton {
+  width: 44px;
+  height: 44px;
+  margin: -4px 0;
+}
+/* ⓘ를 누르면 펼쳐지는 아이콘 짧은 줄 */
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: calc(14px * var(--text-scale, 1));
+  color: var(--muted);
+}
+.points li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.points svg {
+  flex: none;
 }
