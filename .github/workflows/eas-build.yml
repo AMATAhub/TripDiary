@@ -1,0 +1,106 @@
+# EAS 빌드 자동화 (클라우드 빌드는 Expo 서버에서, 이 워크플로는 요청만 보내요)
+# - main의 태그 app-v* 를 푸시하면: 운영(production) 빌드를 iOS·안드로이드 모두 요청해요.
+#   태그 커밋이 main에 없으면 멈춰요(docs/PLATFORMS.md §4 "배포는 main에서만").
+# - Actions 탭에서 직접 실행하면: 플랫폼·프로필을 골라 빌드해요.
+#   production 프로필은 main 브랜치나 app-v* 태그에서만 돌아가요.
+#   "스토어 제출"을 켜면 빌드가 끝난 뒤 EAS가 바로 제출해요(iOS는 TestFlight, 안드로이드는 Play 내부 테스트).
+# - 필요한 비밀 값: GitHub Secrets의 EXPO_TOKEN (expo.dev → Account settings → Access tokens).
+#   서명 인증서·프로비저닝·Play 서비스 계정은 EAS 서버(eas credentials)에 있어야 해요.
+# - 빌드는 --no-wait로 요청만 하고 끝나요. 진행 상황은 expo.dev 프로젝트 Builds 화면에서 봐요.
+name: EAS 빌드
+
+on:
+  push:
+    tags: ['app-v*']
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: '플랫폼'
+        type: choice
+        options: [all, ios, android]
+        default: all
+      profile:
+        description: '빌드 프로필 (mobile/eas.json)'
+        type: choice
+        options: [preview, development, production]
+        default: preview
+      submit:
+        description: '빌드 뒤 스토어 제출 (production만)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eas-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: EAS 빌드 요청
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLATFORM: ${{ github.event_name == 'push' && 'all' || github.event.inputs.platform }}
+      PROFILE: ${{ github.event_name == 'push' && 'production' || github.event.inputs.profile }}
+      SUBMIT: ${{ github.event_name == 'push' && 'false' || github.event.inputs.submit }}
+    steps:
+      - name: EXPO_TOKEN 확인
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::GitHub Secrets에 EXPO_TOKEN이 없어요. Settings → Secrets and variables → Actions에서 추가해 주세요."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 운영 빌드는 main에서만
+        if: env.PROFILE == 'production'
+        run: |
+          git fetch origin main --quiet
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::production 빌드는 main에 들어간 커밋(main 브랜치나 app-v* 태그)에서만 해요."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: 패키지 설치
+        working-directory: mobile
+        run: npm ci
+
+      - name: 타입 검사
+        working-directory: mobile
+        run: npx tsc --noEmit
+
+      - name: 테스트
+        working-directory: mobile
+        run: npm test
+
+      - name: 빌드 요청
+        working-directory: mobile
+        run: |
+          args=(--platform "$PLATFORM" --profile "$PROFILE" --non-interactive --no-wait)
+          if [ "$SUBMIT" = "true" ]; then
+            if [ "$PROFILE" != "production" ]; then
+              echo "::error::스토어 제출은 production 프로필에서만 해요."
+              exit 1
+            fi
+            args+=(--auto-submit)
+          fi
+          echo "eas build ${args[*]}"
+          eas build "${args[@]}"
