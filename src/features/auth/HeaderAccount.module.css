@@ -41,6 +41,34 @@
 }
 /* 휴대폰: 프로필 아이콘은 오른쪽 아이콘 줄의 맨 앞(뒤에 화면 테마 · 설정 · 새 여행 계획)이라,
    메뉴 오른쪽 끝을 줄 오른쪽 끝(새 여행 계획 버튼 끝)에 맞춰요: 44px 버튼 세 개 + 4px 간격 세 개 */
+/* 768px 이상: 프로필이 아이콘 줄 맨 앞(뒤에 화면 테마 · 설정)이라, 아이콘 오른쪽 끝에 맞추면 메뉴가 왼쪽으로 펼쳐져
+   메뉴 탭(통계)을 덮어요. 메뉴 오른쪽 끝을 줄 오른쪽 끝(설정 버튼 끝)에 맞춰요: 36px 버튼 두 개 + 8px 간격 두 개
+   (소유자 피드백 2026-12-10) */
+@media (min-width: 768px) {
+  /* 너비도 아이콘 줄(프로필 · 화면 테마 · 설정 = 36px 세 개 + 8px 간격 두 개)에 맞춰요 (소유자 피드백 2026-12-10).
+     글자를 키운 기기에서는 글자가 잘리지 않게 내용만큼 넓어져요 */
+  .menu {
+    right: -88px;
+    min-width: 124px;
+    width: max-content;
+    padding: 4px;
+  }
+  .menuHead {
+    gap: 8px;
+    padding: 6px 6px 8px;
+  }
+  .menuHead > :first-child {
+    display: none;
+  }
+  .menuName {
+    max-width: 140px;
+  }
+  .menuItem {
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 8px;
+  }
+}
 .menuNarrow {
   right: -144px;
 }
