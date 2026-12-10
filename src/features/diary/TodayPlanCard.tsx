@@ -46,7 +46,7 @@ export function TodayPlanCard({ trip, today, now, photos, onOrganizePhotos }: { 
         {places.length > 0 ? ` · ${places.length}곳 중 ${done}곳 다녀옴` : ''}
       </p>
       {items.length === 0 ? (
-        <p className={styles.todayPlanEmpty}>오늘은 정해 둔 일정이 없어요. 일정 고치기에서 가고 싶은 곳을 넣어 보세요.</p>
+        <p className={styles.todayPlanEmpty}>오늘은 정해 둔 일정이 없어요. 일정 고치기에서 장소를 넣어 보세요.</p>
       ) : (
         <ol className={styles.todayPlanList} aria-label="오늘 일정 목록">
           {items.map((item, index) => {

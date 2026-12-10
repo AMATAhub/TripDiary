@@ -285,13 +285,15 @@ const PHOTO_INSTANT_RANGE = { min: -2_208_988_800_000, max: 32_503_680_000_000 }
 
 /**
  * 사진 동선에 직접·자동으로 그린 위치 (2026-12 추가). EXIF 위치가 없는 사진만 써요 — EXIF lat·lng·takenAt은 그대로 두고, 이 칸은 추정이에요.
- * time은 촬영 시각이 없는 사진에만 넣어요(사진 날짜 + 이 시각으로 동선에 놓아요).
+ * time은 촬영 시각이 없는 사진에만 넣어요(사진 날짜 + 이 시각으로 동선에 놓아요). 위치·시각이 모두 없는 사진도 그릴 수 있어요.
  */
 export const photoRoutePinSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   time: zTime.optional(),
   placeId: zId.optional(),
+  /** 장소 좌표가 없어 여행지 도시 좌표로 대신했어요 (동선의 거리·이동 수단을 믿을 수 없어요) */
+  approx: z.boolean().optional(),
   source: z.enum(['manual', 'auto']),
 });
 export type PhotoRoutePin = z.infer<typeof photoRoutePinSchema>;

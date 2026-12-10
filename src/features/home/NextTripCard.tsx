@@ -80,7 +80,7 @@ function TodayCard({ trip, now }: { trip: Trip; now: Date }) {
             )}
           </li>
         ))}
-        {items.length === 0 ? <li className={styles.todayItem}>오늘은 정해 둔 일정이 없어요. 가고 싶은 곳을 담아 볼까요?</li> : null}
+        {items.length === 0 ? <li className={styles.todayItem}>오늘은 정해 둔 일정이 없어요. 장소를 담아 볼까요?</li> : null}
       </ol>
       <div className={styles.todayActions}>
         <LinkButton to={`/plan?trip=${trip.id}&date=${today}`} size="sm" icon={MapPinned}>
@@ -197,7 +197,7 @@ export function NextTripCard() {
           ))}
           {places.length === 0 ? (
             <Chip variant="dashed" to={`/plan?trip=${trip.id}`}>
-              가고 싶은 곳 담기
+              장소 담기
             </Chip>
           ) : null}
         </div>

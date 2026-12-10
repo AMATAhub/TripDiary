@@ -29,7 +29,7 @@ export function syncStepBody(cloud: boolean, status: AuthStatus): string {
 export function tutorialSteps(cloud: boolean, status: AuthStatus): TutorialStep[] {
   return [
     { icon: MapPinned, title: '여행 만들기', body: '위쪽 ＋(새 여행 계획) 버튼에서 도시와 날짜만 고르면 여행장이 생겨요. 나머지는 천천히 채워도 돼요.' },
-    { icon: CalendarDays, title: '일정 짜기', body: '가고 싶은 장소를 담으면 날짜별 일정과 이동 시간을 추천해 줘요. 지도에서 하루 동선도 한눈에 봐요.' },
+    { icon: CalendarDays, title: '일정 짜기', body: '장소를 담으면 날짜별 일정과 이동 시간을 추천해 줘요. 지도에서 하루 동선도 한눈에 봐요.' },
     { icon: Camera, title: '사진으로 다이어리', body: '여행 사진을 고르면 찍은 시각과 위치로 그날 일정에 붙여 줘요. 사진은 이 기기 안에서만 읽어요.' },
     { icon: Cloud, title: '어디서든 이어 쓰기', body: syncStepBody(cloud, status) },
   ];

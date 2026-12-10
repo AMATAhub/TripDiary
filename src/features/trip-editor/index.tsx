@@ -49,7 +49,6 @@ const FIELD_ID: Record<FormField, string> = {
   destinations: 'tf-dest',
   dates: 'tf-dates',
   timezone: 'tf-tz',
-  dayTime: 'tf-daystart',
   budget: 'tf-budget',
   lodging: 'tf-lodging',
   companions: 'tf-companion',
@@ -254,7 +253,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
         toast.show({ message: '여행을 만들었어요. 그날의 이야기를 남겨 보세요.' });
         navigate(`/diary?trip=${idRef.current}`);
       } else {
-        toast.show({ message: '여행을 만들었어요. 가고 싶은 곳을 골라 보세요.' });
+        toast.show({ message: '여행을 만들었어요. 일정을 채워 보세요.' });
         navigate(`/plan?trip=${idRef.current}`);
       }
       if (pendingInvites.length > 0) void inviteAfterCreate(collab, idRef.current, pendingInvites, (message) => toast.show({ message }));
@@ -440,11 +439,6 @@ function EditorForm({ trip }: { trip: Trip | null }) {
                 <TextField id={FIELD_ID.lodging} label="숙소 이름" value={form.lodging} onChange={(value) => update({ lodging: value })} placeholder="숙소 이름이나 동네" autoComplete="off" error={errors.lodging} />
               </div>
 
-              <div className={styles.twoCol}>
-                <TextField id={FIELD_ID.dayTime} label="하루 시작" type="time" value={form.dayStart} onChange={(value) => update({ dayStart: value })} error={errors.dayTime} />
-                <TextField label="하루 마무리" type="time" value={form.dayEnd} onChange={(value) => update({ dayEnd: value })} />
-              </div>
-
               <SelectField
                 id={FIELD_ID.timezone}
                 label="여행지 시간대"
@@ -475,7 +469,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
           {errors.form ? <Note tone="error">{errors.form}</Note> : null}
 
           <p className={styles.settingsLine}>
-            {[form.companionStyle || '동행 미정', `${form.dayStart}–${form.dayEnd}`, timezoneSummary(form.timezone, form.destinations, form.startDate)].join(' · ')}
+            {[form.companionStyle || '동행 미정', timezoneSummary(form.timezone, form.destinations, form.startDate)].join(' · ')}
           </p>
           <div className={styles.actions}>
             {trip && editorRole ? (

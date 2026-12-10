@@ -47,20 +47,32 @@ test.describe('날짜별 일정: 내가 정한 일정만', () => {
     await expect(empty).toContainText('아직 정한 일정이 없어요');
     await empty.getByRole('button', { name: '일정 만들기에서 시간 정하기' }).click();
     await expect(page.getByRole('tab', { name: /^일정 만들기/ })).toHaveAttribute('aria-selected', 'true');
+    // 그날(11.4)로 맞춰 열려요
+    const picker = page.getByRole('region', { name: /시간 정하기/ });
+    await expect(picker.getByRole('group', { name: '시간표 날짜' }).getByRole('button', { name: /11\.4/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('날짜 옆 24시간 막대: 일정마다 색 칸이 있고, 마우스를 올리면 무엇이 몇 시부터 몇 시까지인지 보여요', async ({ page }) => {
+  test('날짜 옆 24시간 막대: 일정마다 색 칸이 있고, 마우스를 올리면 설명이 보이고, 누르면 그날 일정 만들기로 가요', async ({ page }) => {
     await openPlan(page);
-    const bar = page.getByRole('group', { name: '11월 3일 24시간 일정 막대' });
-    const segments = bar.getByRole('button');
+    const bar = day(page, /11월 3일/).getByRole('button', { name: /^11월 3일 일정 만들기로 가기/ });
+    await expect(bar).toHaveAccessibleName(/09:00–10:00 · 관광·활동 · 센소지/);
+    const segments = bar.locator('[data-kind]');
     await expect(segments).toHaveCount(4);
-    const first = segments.first();
-    await expect(first).toHaveAccessibleName(/^09:00–10:00 · 관광·활동 · 센소지$/);
-    await first.hover();
+    await segments.first().hover();
     await expect(page.getByText('09:00–10:00 · 관광·활동 · 센소지', { exact: true })).toBeVisible();
-    // 막대는 보기 전용이에요: 눌러도 일정이 바뀌지 않아요
-    await first.click();
-    await expect(day(page, /11월 3일/).getByRole('list', { name: '11월 3일 하루 목록' }).getByRole('listitem').filter({ hasText: '센소지' })).toContainText('09:00');
+    // 누르면 일정은 그대로, 그날(11.3)로 맞춘 일정 만들기 ① 시간 정하기로 가요
+    await segments.first().click();
+    await expect(page.getByRole('tab', { name: /^일정 만들기/ })).toHaveAttribute('aria-selected', 'true');
+    const picker = page.getByRole('region', { name: /시간 정하기/ });
+    await expect(picker.getByRole('group', { name: '시간표 날짜' }).getByRole('button', { name: /11\.3/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(picker.getByRole('group', { name: '11월 3일 24시간 일정 막대' }).getByRole('button')).toHaveCount(4);
+  });
+
+  test('일정 없는 날의 막대도 키보드로 눌러 그날 일정 만들기로 가요', async ({ page }) => {
+    await openPlan(page);
+    await day(page, /11월 4일/).getByRole('button', { name: /^11월 4일 일정 만들기로 가기/ }).press('Enter');
+    const picker = page.getByRole('region', { name: /시간 정하기/ });
+    await expect(picker.getByRole('group', { name: '시간표 날짜' }).getByRole('button', { name: /11\.4/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('여행 요약: 고정 하루(09–21) 대신 현지 시간대와 내 시간과의 시차', async ({ page }, testInfo) => {
@@ -112,17 +124,25 @@ test.describe('숙소: 머무는 날짜를 따로', () => {
     await expect(page.getByText('1-2-3 Asakusa, Taito City, Tokyo')).toBeVisible();
     await stayToggle.click();
     await expect(page.getByRole('textbox', { name: '숙소 주소' })).toHaveValue('1-2-3 Asakusa, Taito City, Tokyo');
-    // 담은 장소의 시각 칩에는 "고정" 글자가 없고, 누르면 바로 시각을 바꿔요 (체크인 15:00 → 16:00)
+    // 담은 장소의 숙소 칩에는 "고정" 글자가 없고 체크인·체크아웃이 붙어요
     await page.getByRole('tab', { name: /^일정 만들기/ }).click();
     const card = page.getByRole('list', { name: '담은 장소' }).getByRole('listitem').filter({ hasText: '하루 료칸' });
     await expect(card).not.toContainText('고정');
-    // 숙소 시각 칩에는 체크인·체크아웃이 붙어요
-    await expect(card.getByRole('button', { name: '11월 5일 11:00 체크아웃 시각 바꾸기' })).toBeVisible();
-    await card.getByRole('button', { name: '11월 4일 15:00 체크인 시각 바꾸기' }).click();
-    const label = '11월 4일 하루 료칸 시작 시각';
-    await card.getByRole('group', { name: `${label} 시` }).getByRole('button', { name: '4시', exact: true }).click();
-    await card.getByRole('button', { name: '적용', exact: true }).click();
-    await expect(card.getByRole('button', { name: '11월 4일 16:00 체크인 시각 바꾸기' })).toBeVisible();
+    await expect(card.getByRole('button', { name: '11월 4일 15:00 체크인 날짜·시각 바꾸기' })).toBeVisible();
+    // 체크아웃 날짜를 잘못 넣었을 때: 칩을 누르면 체크인·체크아웃 날짜와 시각을 함께 고쳐요
+    await card.getByRole('button', { name: '11월 5일 11:00 체크아웃 날짜·시각 바꾸기' }).click();
+    const editor = card.getByRole('group', { name: '하루 료칸 체크인·체크아웃 바꾸기' });
+    await editor.getByLabel('체크아웃 날짜').selectOption('2026-11-04');
+    // 같은 날 11:00 체크아웃은 15:00 체크인보다 이르니 저장을 막아요
+    await expect(editor).toContainText('같은 날이면 체크아웃 시각이 체크인보다 늦어야 해요.');
+    await expect(editor.getByRole('button', { name: '저장', exact: true })).toBeDisabled();
+    await editor.getByLabel('체크인 날짜').selectOption('2026-11-03');
+    await expect(editor).toContainText('1박');
+    await editor.getByRole('button', { name: '저장', exact: true }).click();
+    await expect(editor).toHaveCount(0);
+    await expect(card.getByRole('button', { name: '11월 3일 15:00 체크인 날짜·시각 바꾸기' })).toBeVisible();
+    await expect(card.getByRole('button', { name: '11월 4일 11:00 체크아웃 날짜·시각 바꾸기' })).toBeVisible();
+    await expect(card.getByRole('button', { name: /11월 5일/ })).toHaveCount(0);
   });
 });
 
@@ -159,8 +179,8 @@ test.describe('일정 만들기 ① 시간 정하기', () => {
     await expect(sampleToggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('list', { name: '검색 결과' })).toHaveCount(0);
     await sampleToggle.click();
-    const adder = page.getByRole('button', { name: /가고 싶은 곳에 담기$/ }).first();
-    const name = ((await adder.getAttribute('aria-label')) ?? '').replace(/ 가고 싶은 곳에 담기$/, '');
+    const adder = page.getByRole('button', { name: /내 장소에 담기$/ }).first();
+    const name = ((await adder.getAttribute('aria-label')) ?? '').replace(/ 내 장소에 담기$/, '');
     await adder.click();
     await expect(table.getByRole('listitem').filter({ hasText: name })).toContainText('10:00–11:00');
     await expect(picker.getByRole('status')).toHaveCount(0);
@@ -181,7 +201,9 @@ test.describe('일정 만들기 ① 시간 정하기', () => {
 
     // 막대의 센소지 칸을 한 번 누르면 그 일정의 시간을 다시 고르는 중이 돼요 (손잡이가 생겨요)
     await bar.getByRole('button', { name: /센소지/ }).click();
-    await expect(picker.getByRole('status')).toContainText('센소지 시간 바꾸는 중 · 11월 3일 09:00–10:00');
+    // "시간 바꾸는 중 · 완료" 확인 칸은 없어요: 바꾸는 즉시 저장돼요
+    await expect(picker.getByText(/시간 바꾸는 중/)).toHaveCount(0);
+    await expect(picker.getByRole('button', { name: '완료', exact: true })).toHaveCount(0);
     await expect(picker.getByRole('slider', { name: '시작 시각 끌어서 바꾸기' })).toHaveAttribute('aria-valuetext', '09:00');
     // 시작 칸으로 06:00 → 길이 1시간 그대로 06:00–07:00, 바로 일정에 들어가요
     await pickTime(picker, '시작', '오전', '6시', '00분');
@@ -199,29 +221,16 @@ test.describe('일정 만들기 ① 시간 정하기', () => {
     await page.mouse.up();
     await expect(senso).toContainText('07:00–10:00');
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await picker.getByRole('button', { name: '완료', exact: true }).click();
-    await expect(picker.getByRole('status')).toHaveCount(0);
 
-    // 시간표의 시간을 눌러도 다시 골라요
-    await table.getByRole('button', { name: '센소지 07:00–10:00 시간 다시 고르기' }).click();
-    await expect(picker.getByRole('status')).toContainText('센소지 시간 바꾸는 중');
-    // 다시 고르는 중에 ② 에서 할 일을 고르면 새로 넣지 않고, "~에서 ~로 변경됩니다" 팝업 뒤 그 일정의 할 일만 바꿔요
+    // 다시 고르는 중은 다른 곳을 누를 때까지 이어져요 (시간표의 시간 단추가 눌린 상태)
+    await expect(table.getByRole('button', { name: '센소지 07:00–10:00 시간 다시 고르기' })).toHaveAttribute('aria-pressed', 'true');
+    // 다시 고르는 중에 ② 에서 할 일을 고르면 새로 넣지 않고, 확인 팝업 없이 바로 그 일정의 할 일만 바꿔요 (알림에서 되돌리기)
     await page.getByRole('searchbox', { name: '장소 검색' }).fill('아침 산책');
     await page.getByRole('button', { name: '‘아침 산책’ 이 일정 추가하기' }).click();
-    const swap = page.getByRole('dialog', { name: '할 일을 바꿀까요?' });
-    await expect(swap).toContainText('‘센소지’에서 ‘아침 산책’으로 변경됩니다');
-    await swap.getByRole('button', { name: '바꾸기' }).click();
-    await expect(swap).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(table.getByRole('listitem')).toHaveCount(4);
     await expect(table.getByRole('listitem').filter({ hasText: '아침 산책' })).toContainText('07:00–10:00');
     await expect(table.getByRole('listitem').filter({ hasText: '센소지' })).toHaveCount(0);
-    // 취소하면 그대로예요
-    await page.getByRole('searchbox', { name: '장소 검색' }).fill('낮잠');
-    await page.getByRole('button', { name: '‘낮잠’ 이 일정 추가하기' }).click();
-    await expect(page.getByRole('dialog', { name: '할 일을 바꿀까요?' })).toContainText('‘아침 산책’에서 ‘낮잠’으로 변경됩니다');
-    await page.getByRole('dialog', { name: '할 일을 바꿀까요?' }).getByRole('button', { name: '취소' }).click();
-    await expect(table.getByRole('listitem').filter({ hasText: '낮잠' })).toHaveCount(0);
-    await picker.getByRole('button', { name: '완료', exact: true }).click();
     // 고정은 그대로예요
     const fixed = await page.evaluate(() => (window as unknown as { __ttotteona: { store: { getTrip: (id: string) => { schedule: { id: string; fixed?: boolean; start: string }[] } } } }).__ttotteona.store.getTrip('prd-tokyo').schedule.find((item) => item.id === 's1'));
     expect(fixed).toMatchObject({ fixed: true, start: '07:00' });

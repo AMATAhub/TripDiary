@@ -205,7 +205,7 @@ test.describe('P15 저장 용량', () => {
       // 샘플 정보는 기본으로 접혀 있어요
       await page.getByRole('button', { name: /^샘플 정보/ }).click();
       for (const name of SAMPLE_PLACES) {
-        await page.getByRole('button', { name: `${name} 가고 싶은 곳에 담기` }).click();
+        await page.getByRole('button', { name: `${name} 내 장소에 담기` }).click();
       }
       await expect(page.getByRole('tab', { name: new RegExp(`일정 만들기 ${SAMPLE_PLACES.length}`) })).toBeVisible();
       // 다음 바퀴는 page.goto(새로고침)로 시작해요. 화면은 낙관적으로 먼저 바뀌니, 저장이 끝나기 전에
@@ -366,7 +366,7 @@ test.describe('P17 다른 도시의 샘플 장소', () => {
     await createTripViaForm(page, '베를린 테스트', '독일 베를린');
     await expect(page.getByText(/베를린 장소 정보는 아직 준비 중이에요/)).toBeVisible();
     await expect(page.getByRole('list', { name: '검색 결과' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /기요미즈데라 가고 싶은 곳에 담기/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /기요미즈데라 내 장소에 담기/ })).toHaveCount(0);
     // 별도 "맵 검색" 버튼 없이, 검색창에 이름을 적으면 지도에서 찾을 수 있어요
     await expect(page.getByRole('button', { name: '맵 검색' })).toHaveCount(0);
     await page.getByRole('searchbox', { name: '장소 검색' }).fill('Brandenburger Tor');
@@ -381,7 +381,7 @@ test.describe('P17 다른 도시의 샘플 장소', () => {
     for (const name of SAMPLE_KYOTO_PLACES) {
       await page.getByLabel('장소 검색').fill('교토');
       const others = page.getByRole('button', { name: /다른 도시 샘플 장소 보기/ });
-      const add = page.getByRole('button', { name: `${name} 가고 싶은 곳에 담기` });
+      const add = page.getByRole('button', { name: `${name} 내 장소에 담기` });
       await expect(others.or(add).first()).toBeVisible();
       if (await others.isVisible()) await others.click();
       await add.click();

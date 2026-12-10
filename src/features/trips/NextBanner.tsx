@@ -15,7 +15,7 @@ export function NextBanner({ trip, ongoing, now, photoCover }: { trip: Trip | nu
       <Card variant="strong" labelledBy="trips-next" className={styles.banner}>
         <CardHead title="곧 떠나는 여행" id="trips-next" />
         <div className={styles.bannerEmpty}>
-          <p>예정된 여행이 없어요. 가고 싶은 곳이 생기면 하나 만들어 둘까요?</p>
+          <p>예정된 여행이 없어요. 다음 여행을 하나 만들어 둘까요?</p>
           <LinkButton to="/trips/new" variant="primary" size="sm" icon={Plus}>
             새 여행
           </LinkButton>

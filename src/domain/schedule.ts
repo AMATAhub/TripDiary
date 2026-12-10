@@ -26,11 +26,6 @@ const NEW_DAY_COST = 30;
 /** 하루에 장소가 쌓일수록 커지는 비용 (load² × 계수) */
 const LOAD_COST = 3;
 
-const PRIORITY_LABEL: Record<1 | 2 | 3, string> = { 1: '꼭 가요', 2: '가고 싶어요', 3: '시간이 남으면' };
-export function priorityLabel(priority: 1 | 2 | 3): string {
-  return PRIORITY_LABEL[priority];
-}
-
 // ───────────────────────── 작은 도우미 ─────────────────────────
 
 /** 받침 유무로 조사를 골라요. 한글이 아니면 "을(를)" 식으로 둘 다 적어요. */
@@ -54,12 +49,15 @@ export interface MinuteRange {
   end: number;
 }
 
-/** 하루 활동 시간(분). 끝이 시작보다 이르면(자정 넘김) 그날 23:59까지만 써요. */
-export function dayWindow(trip: Pick<Trip, 'dayStart' | 'dayEnd'>): MinuteRange {
-  const start = toMin(trip.dayStart);
-  let end = toMin(trip.dayEnd);
-  if (end <= start) end = LAST_MINUTE;
-  return { start, end: Math.min(end, LAST_MINUTE) };
+/**
+ * 추천이 빈 일정을 놓는 기본 시간 범위(분): 09:00–21:00.
+ * 여행마다 정하던 "하루 시작·마무리"는 없앴어요(소유자 결정 2026-12-10). 저장된 dayStart·dayEnd 값은 옛 버전 호환으로 남지만 쓰지 않아요.
+ * 사용자가 직접 정한 시각은 이 범위 밖이어도 그대로 두고, 경고도 띄우지 않아요.
+ */
+export const DEFAULT_DAY_WINDOW: MinuteRange = { start: 9 * 60, end: 21 * 60 };
+
+export function dayWindow(): MinuteRange {
+  return { ...DEFAULT_DAY_WINDOW };
 }
 
 /** 영업시간(분). 정보가 없으면 null. 자정을 넘겨 닫으면 그날 23:59까지로 봐요. */
@@ -260,7 +258,7 @@ export function autoSchedule(trip: Trip, now?: Date, options: AutoScheduleOption
   const makeId = options.makeId ?? (() => newId('si'));
   const stamp = options.stamp ?? now?.toISOString() ?? trip.updatedAt;
   const cap = options.dailyCap ?? DAILY_CAP;
-  const window = dayWindow(trip);
+  const window = dayWindow();
   const places = placeMap(trip);
   const today = nowInTrip(trip, now);
   const days = eachDate(trip.startDate, trip.endDate);
@@ -460,14 +458,14 @@ function unplacedReason(
     if (start < window.start || start + place.stayMinutes > Math.min(window.end, LAST_MINUTE)) {
       return {
         reason: 'reservation-time-outside-day',
-        message: `${name} 예약 시각(${reservation.time})에 체류 시간을 더하면 하루 활동 시간을 벗어나요. 예약 시각이나 하루 활동 시간을 확인해 주세요.`,
+        message: `${name} 예약 시각(${reservation.time})에 체류 시간을 더하면 추천 시간(09:00–21:00)을 벗어나요. 일정 만들기에서 시각을 직접 정해 주세요.`,
       };
     }
   }
   if (place.stayMinutes > window.end - window.start) {
     return {
       reason: 'too-long-for-day',
-      message: `${name} 체류 시간이 하루 활동 시간보다 길어요. 체류 시간을 줄이거나 하루 활동 시간을 늘려 주세요.`,
+      message: `${name} 체류 시간이 추천 시간(09:00–21:00)보다 길어요. 체류 시간을 줄이거나 일정 만들기에서 시각을 직접 정해 주세요.`,
     };
   }
   if (hours) {
@@ -534,7 +532,6 @@ export function requiredTravel(trip: Trip, prev: ScheduleItem, item: ScheduleIte
 
 export function detectConflicts(trip: Trip): Conflict[] {
   const places = placeMap(trip);
-  const window = dayWindow(trip);
   const out: Conflict[] = [];
   const add = (conflict: Omit<Conflict, 'key'>) => out.push({ ...conflict, key: `${conflict.code}:${conflict.itemIds.join(',') || conflict.placeIds.join(',')}` });
   const nameOf = (item: ScheduleItem) => places.get(item.placeId)?.name ?? '장소 없는 일정';
@@ -556,19 +553,6 @@ export function detectConflicts(trip: Trip): Conflict[] {
     }
     const start = toMin(item.start);
     const end = toMin(item.end);
-    // 고정 일정(항공편·체크인 등)과, 운영 시간 안에 직접 정한 이른 아침·늦은 밤 활동은 하루 활동 시간 밖이어도 알리지 않아요
-    const placeHours = openingWindow(place);
-    const intended = item.fixed || place?.providerId?.startsWith('flight:') || (item.timeSource === 'user' && placeHours !== null && placeHours !== undefined && start >= placeHours.start && end <= placeHours.end);
-    if (!intended && (start < window.start || end > window.end)) {
-      add({
-        code: 'outside-day',
-        severity: 'warn',
-        itemIds: [item.id],
-        placeIds: place ? [place.id] : [],
-        date: item.date,
-        message: `${name} 일정이 하루 활동 시간(${trip.dayStart}–${trip.dayEnd}) 밖이에요.`,
-      });
-    }
     const hours = openingWindow(place);
     if (place && hours && (start < hours.start || end > hours.end)) {
       add(
@@ -762,7 +746,7 @@ export function reorderDay(trip: Trip, date: LocalDate, orderedIds: readonly str
   while (first < movable.length && movable[first]?.id === requested[first]?.id) first += 1;
   if (first >= movable.length) return { trip, changed: [] };
   const firstChanged = movable[first];
-  const base = firstChanged ? Math.min(...requested.slice(first).map((item) => toMin(item.start))) : dayWindow(trip).start;
+  const base = firstChanged ? Math.min(...requested.slice(first).map((item) => toMin(item.start))) : dayWindow().start;
   const frozen = [...day.filter((item) => item.fixed), ...requested.slice(0, first)];
   const placed = flow(trip, date, frozen, requested.slice(first), base, stamp);
   const { real, before } = changedFrom(trip, placed);
@@ -789,7 +773,7 @@ export function moveItem(trip: Trip, itemId: string, direction: 'up' | 'down', o
 export function findSlot(trip: Trip, date: LocalDate, placeId: string, stayMinutes: number, excludeId?: string): { start: number; travel: number; fits: boolean } {
   const places = placeMap(trip);
   const place = places.get(placeId);
-  const window = dayWindow(trip);
+  const window = dayWindow();
   const hours = openingWindow(place);
   const items = sortItems(trip.schedule.filter((item) => item.date === date && item.id !== excludeId));
   const candidates: { from: number; prev?: ScheduleItem }[] = [{ from: window.start }];
