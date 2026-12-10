@@ -103,6 +103,14 @@
   min-height: 28px;
   margin: -4px 0 6px;
 }
+.editBarCreate {
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 var(--gap-card);
+}
+.createTrip {
+  min-height: 36px;
+}
 .editStart {
   min-height: 28px;
   padding: 0 10px;

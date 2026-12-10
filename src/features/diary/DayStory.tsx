@@ -5,7 +5,7 @@ import type { PhotoMeta, Trip, Visit } from '@/domain/types';
 import { PresenceScope } from '@/features/collab-presence';
 import { Button, EmptyState, Icon, cx } from '@/ui';
 import { DayTimeline, PendingActions, StatusChip, VisitEntry } from './DayTimeline';
-import { type TimelineRow, buildDayTimeline, photoLinkLabel, photoTime, timelineRowStatus } from './model';
+import { type TimelineRow, buildDayTimeline, hasDayNote, photoLinkLabel, photoTime, timelineRowStatus } from './model';
 import { NotesCard } from './NotesCard';
 import { PhotoThumb } from './PhotoThumb';
 import type { VisitDraft } from './useDiaryActions';
@@ -165,7 +165,10 @@ function DayStoryBody({ trip, date, today, photos, compare, notStarted, notesRef
   const future = diffDays(today, date) > 0;
   // 시작 전인 여행은 계획 줄을 보여 주지 않아요(계획은 내 여행·일정에서). 이미 남긴 기록만 보여 줘요.
   const rows = notStarted ? timeline.rows.filter((row) => row.visits.length > 0 || row.photos.length > 0) : timeline.rows;
-  const empty = rows.length === 0 && dayPhotos.length === 0;
+  // 하루 전체가 비었는지는 저장한 감상까지 보고 정해요 (감상만 남긴 날은 "비어 있어요"가 아니에요)
+  const nothingElse = rows.length === 0 && dayPhotos.length === 0;
+  const noteSaved = hasDayNote(trip, date);
+  const empty = nothingElse && !noteSaved;
   const listId = useId();
 
   const notes = <NotesCard key={`${trip.id}|${date}`} trip={trip} date={date} textareaRef={notesRef} notStarted={notStarted} />;
@@ -220,6 +223,27 @@ function DayStoryBody({ trip, date, today, photos, compare, notStarted, notesRef
                 </>
               }
             />
+          ) : nothingElse ? (
+            // 감상만 있는 날: 사진·다녀온 곳이 없다는 말은 그 자리에서만 해요
+            <section className={styles.storySection} aria-labelledby={listId}>
+              <div className={styles.storyHead}>
+                <h3 className={styles.storyHeading} id={listId}>
+                  <Icon icon={Clock3} size={15} />
+                  다녀온 곳과 사진
+                </h3>
+              </div>
+              <p className={styles.storyEmpty}>{future ? '여행이 시작되면 다녀온 곳과 사진이 여기에 쌓여요.' : '이날 다녀온 곳이나 사진은 아직 없어요. 감상은 위에 저장돼 있어요.'}</p>
+              {future ? null : (
+                <div className={styles.storyRowTools}>
+                  <Button size="sm" icon={Plus} onClick={() => onWriteVisit({ date, title: '', memo: '' })}>
+                    방문 기록
+                  </Button>
+                  <Button size="sm" icon={ImagePlus} onClick={onImport}>
+                    사진 가져오기
+                  </Button>
+                </div>
+              )}
+            </section>
           ) : (
             <>
               <DayPhotos trip={trip} photos={dayPhotos} onOpen={onOpenPhotos} onImport={onImport} onShowAlbum={onShowAlbum} />

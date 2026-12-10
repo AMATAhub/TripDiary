@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHELF_SEARCH_MIN, buildDiaryShelf, diaryView, filterShelf, plannedCount, shelfEntry, shelfSize } from '@/features/diary/model';
+import { SHELF_SEARCH_MIN, buildDiaryShelf, diaryView, filterShelf, hasDayNote, plannedCount, recordedDates, shelfEntry, shelfSize } from '@/features/diary/model';
 import { makeItem, makePhoto, makePlace, makeTrip } from '../helpers/factories';
 
 const STAMP = '2026-01-01T00:00:00.000Z';
@@ -108,5 +108,19 @@ describe('plannedCount', () => {
     });
     expect(plannedCount(trip, '2026-11-20')).toBe(2);
     expect(plannedCount(trip, '2026-11-22')).toBe(0);
+  });
+});
+
+describe('감상만 저장한 날 (하루 상세와 책장이 같은 기준)', () => {
+  it('글이 있는 감상만 기록으로 쳐요 (공백만은 빈 날)', () => {
+    const trip = makeTrip({ startDate: '2026-11-01', endDate: '2026-11-02', notes: [note('2026-11-01'), note('2026-11-02', '   ')] });
+    expect(hasDayNote(trip, '2026-11-01')).toBe(true);
+    expect(hasDayNote(trip, '2026-11-02')).toBe(false);
+    expect([...recordedDates(trip, [])]).toEqual(['2026-11-01']);
+  });
+
+  it('이틀 모두 글만 남기면 책장에서 이틀 모두 기록한 날이에요', () => {
+    const trip = makeTrip({ startDate: '2026-11-01', endDate: '2026-11-02', notes: [note('2026-11-01'), note('2026-11-02')] });
+    expect(shelfEntry(trip, [], NOW).recordedDays).toBe(2);
   });
 });

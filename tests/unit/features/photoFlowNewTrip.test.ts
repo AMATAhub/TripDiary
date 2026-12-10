@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPhotoFlow } from '@/domain/photoFlow';
 import { progressStep } from '@/features/photoflow/flowEdit';
-import { type SuggestedTrip, defaultDraft, keptSuggestions, possibleOrigin, removeSuggested, suggestedDestinations, tripFromSuggestion } from '@/features/photoflow/newTrip';
+import { type SuggestedTrip, defaultDraft, emptyManualDraft, manualDates, setManualCity, tripFromManual, keptSuggestions, possibleOrigin, removeSuggested, suggestedDestinations, tripFromSuggestion } from '@/features/photoflow/newTrip';
 
 const suggested: SuggestedTrip = {
   startDate: '2026-12-10',
@@ -66,5 +66,38 @@ describe('progressStep — 진행률 알림은 10% 단위', () => {
     expect([...steps]).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
     expect(progressStep(3, 0)).toBe(0);
     expect(progressStep(7, 5)).toBe(100);
+  });
+});
+
+describe('촬영 시각 없는 사진: 날짜와 도시를 직접 정하기', () => {
+  it('도시를 적으면 이름을 "OO 여행"으로 채우고, 이름을 고친 뒤에는 그대로 둬요', () => {
+    const draft = setManualCity(emptyManualDraft(), '서울');
+    expect(draft.name).toBe('서울 여행');
+    const named = setManualCity({ ...draft, name: '주말 산책', nameTouched: true }, '부산');
+    expect(named.name).toBe('주말 산책');
+  });
+
+  it('기간이 맞을 때만 날짜 목록을 줘요', () => {
+    expect(manualDates({ startDate: '', endDate: '' })).toEqual([]);
+    expect(manualDates({ startDate: '2026-12-03', endDate: '2026-12-01' })).toEqual([]);
+    expect(manualDates({ startDate: '2026-12-01', endDate: '2026-12-02' })).toEqual(['2026-12-01', '2026-12-02']);
+  });
+
+  it('여행 만들기 규칙을 그대로 거쳐요: 도시·날짜가 없으면 오류, 있으면 그 기간의 여행', () => {
+    const missing = tripFromManual(emptyManualDraft(), META);
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) {
+      expect(missing.errors.destinations).toBeTruthy();
+      expect(missing.errors.dates).toBeTruthy();
+    }
+    const result = tripFromManual({ ...setManualCity(emptyManualDraft(), '서울'), startDate: '2026-12-01', endDate: '2026-12-02' }, META);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.trip.name).toBe('서울 여행');
+      expect(result.trip.startDate).toBe('2026-12-01');
+      expect(result.trip.endDate).toBe('2026-12-02');
+      expect(result.trip.destinations[0]?.city).toBe('서울');
+      expect(result.trip.isSample).toBe(false);
+    }
   });
 });

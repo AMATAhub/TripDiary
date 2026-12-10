@@ -2,10 +2,10 @@
  * 사진으로 여행 만들기: 엔진이 사진에서 제안한 기간·여행지(suggestedTrip)를 여행 만들기 폼 값으로 바꿔
  * 기존 여행 만들기 규칙(trip-editor/model: 이름 자동, 시간대, 120일 한도, 스키마 검사)을 그대로 써요.
  */
-import type { LocalDate } from '@/domain/date';
+import { type LocalDate, countDays, eachDate, isValidDate } from '@/domain/date';
 import { countryByCode, resolveDestination } from '@/domain/countries';
 import type { TripFlow } from '@/domain/photoFlow';
-import type { Destination, Trip } from '@/domain/types';
+import { type Destination, LIMITS, type Trip } from '@/domain/types';
 import { type FormErrors, applyDestinations, autoName, emptyForm, parseDestinationInput, parseTrip, validateForm } from '@/features/trip-editor/model';
 
 export type SuggestedTrip = NonNullable<TripFlow['suggestedTrip']>;
@@ -74,6 +74,48 @@ export function tripFromSuggestion(suggested: SuggestedTrip, draft: NewTripDraft
   }
   let form = applyDestinations({ ...emptyForm(meta.today), startDate: suggested.startDate, endDate: suggested.endDate }, destinations);
   form = { ...form, name: draft.name.trim() || autoName(destinations), nameTouched: true, timezone: suggested.timezone || form.timezone, tzTouched: true };
+  const errors = validateForm(form);
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return parseTrip(form, null, { id: meta.id, nowIso: meta.nowIso });
+}
+
+/**
+ * 촬영 시각이 없어 사진으로 기간을 찾지 못했을 때: 사용자가 직접 정하는 여행 기간·도시·이름.
+ * 고른 사진은 그대로 두고, 이 값으로 여행 만들기 규칙(trip-editor/model)을 똑같이 거쳐 여행을 만들어요.
+ */
+export interface ManualTripDraft {
+  name: string;
+  /** 사용자가 이름을 직접 고쳤는지 (아니면 도시로 "OO 여행"을 채워요) */
+  nameTouched: boolean;
+  city: string;
+  startDate: LocalDate | '';
+  endDate: LocalDate | '';
+}
+
+export function emptyManualDraft(): ManualTripDraft {
+  return { name: '', nameTouched: false, city: '', startDate: '', endDate: '' };
+}
+
+/** 도시를 바꾸면 이름을 직접 고치기 전까지 "OO 여행"으로 채워요 */
+export function setManualCity(draft: ManualTripDraft, city: string): ManualTripDraft {
+  if (draft.nameTouched) return { ...draft, city };
+  const dest = parseDestinationInput(city);
+  return { ...draft, city, name: dest ? autoName([dest]) : '' };
+}
+
+/** 정한 기간의 날짜들 (기간이 아직 맞지 않으면 빈 목록) */
+export function manualDates(draft: Pick<ManualTripDraft, 'startDate' | 'endDate'>): LocalDate[] {
+  const { startDate, endDate } = draft;
+  if (!startDate || !endDate || !isValidDate(startDate) || !isValidDate(endDate) || endDate < startDate) return [];
+  if (countDays(startDate, endDate) > LIMITS.maxTripDays) return [];
+  return eachDate(startDate, endDate);
+}
+
+/** 직접 정한 값 → Trip (폼 검사까지 통과해야 해요) */
+export function tripFromManual(draft: ManualTripDraft, meta: { id: string; nowIso: string; today: LocalDate }): { ok: true; trip: Trip } | { ok: false; errors: FormErrors } {
+  const dest = parseDestinationInput(draft.city);
+  let form = applyDestinations({ ...emptyForm(meta.today), startDate: draft.startDate as LocalDate, endDate: draft.endDate as LocalDate }, dest ? [dest] : []);
+  form = { ...form, name: draft.name.trim() || autoName(dest ? [dest] : []), nameTouched: true };
   const errors = validateForm(form);
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return parseTrip(form, null, { id: meta.id, nowIso: meta.nowIso });

@@ -49,7 +49,9 @@ export function PhotoFlowHost({ trips, now }: { trips: readonly Trip[]; now: Dat
   const fromDiary = (location.state as { photoFlowBack?: boolean } | null)?.photoFlowBack === true;
   const autoPick = (location.state as { autoPick?: boolean } | null)?.autoPick === true;
 
-  const close = useCallback(() => {
+  const close = useCallback((discarded?: boolean) => {
+    // 정리한 흐름을 버리고 닫았으면 아무것도 저장하지 않았다고 알려요 (여행·사진이 일부만 남지 않아요)
+    if (discarded) toast.show({ message: tripId ? '저장하지 않았어요. 이 여행의 기록은 그대로예요.' : '저장하지 않았어요. 여행과 사진은 만들지 않았어요.', key: 'photo-flow-discarded' });
     if (fromDiary) navigate(-1);
     else {
       const next = new URLSearchParams(params);
@@ -58,7 +60,7 @@ export function PhotoFlowHost({ trips, now }: { trips: readonly Trip[]; now: Dat
       navigate(`/diary${next.size > 0 ? `?${next.toString()}` : ''}`, { replace: true });
     }
     focusMainSoon();
-  }, [fromDiary, navigate, params]);
+  }, [fromDiary, navigate, params, toast, tripId]);
 
   const onSaved = useCallback(
     (result: SaveResult, stillOpen: boolean) => {

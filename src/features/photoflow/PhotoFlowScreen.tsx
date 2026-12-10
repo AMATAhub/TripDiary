@@ -1,5 +1,5 @@
 import { type DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, ImagePlus, RotateCcw, Undo2, Upload, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Check, ImagePlus, RotateCcw, Undo2, Upload, X } from 'lucide-react';
 import { FolderOpen } from 'lucide-react';
 import { usePreferences, useStore } from '@/data/hooks';
 import { type LocalDate, eachDate, formatMonthDayWeek, formatRange } from '@/domain/date';
@@ -18,7 +18,7 @@ import { FlowPreview } from './FlowPreview';
 import { FlowReview } from './FlowReview';
 import { PhotoPrivacyNote } from './PhotoPrivacyNote';
 import { SampleBoard } from './SampleBoard';
-import { type NewTripDraft, type SuggestedTrip, defaultDraft, keptSuggestions, possibleOrigin, removeSuggested, tripFromSuggestion } from './newTrip';
+import { type ManualTripDraft, type NewTripDraft, type SuggestedTrip, defaultDraft, emptyManualDraft, keptSuggestions, manualDates, possibleOrigin, removeSuggested, setManualCity, tripFromManual, tripFromSuggestion } from './newTrip';
 import { type SaveResult, saveFlow } from './saveFlow';
 import { type FlowPhase, useFlowSession } from './useFlowSession';
 import styles from './photoflow.module.css';
@@ -35,7 +35,8 @@ export interface PhotoFlowScreenProps {
   autoPick?: boolean;
   /** 기기 기준 오늘 (새 여행 폼의 기본값) */
   today: LocalDate;
-  onClose: () => void;
+  /** discarded: 정리한 흐름을 저장하지 않고 닫았어요 (아무것도 만들거나 바꾸지 않았다고 알려요) */
+  onClose: (discarded?: boolean) => void;
   /** 저장을 마쳤어요. stillOpen이 false면 저장 중에 화면이 닫혔어요(브라우저 뒤로 가기 등) → 다른 곳으로 옮기지 않아요 */
   onSaved: (result: SaveResult, stillOpen: boolean) => void;
 }
@@ -71,6 +72,10 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
   const [includeOthers, setIncludeOthers] = useState(false);
   const [noTimeDate, setNoTimeDate] = useState<LocalDate | ''>('');
   const [draft, setDraft] = useState<NewTripDraft | null>(null);
+  /** 촬영 시각이 없어 기간을 못 찾은 새 여행: 날짜·도시를 직접 정해요 (null이면 아직 열지 않음) */
+  const [manual, setManual] = useState<ManualTripDraft | null>(null);
+  /** 시각 없는 사진마다 고른 날 (빈 값 = 담지 않기). 없는 사진은 위의 "모든 사진을 담을 날"을 따라요 */
+  const [noTimeDates, setNoTimeDates] = useState<Record<string, LocalDate | ''>>({});
   const [tripErrors, setTripErrors] = useState<Record<string, string | undefined>>({});
   const [saved, setSaved] = useState(0);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -106,15 +111,26 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
   }, [trip, suggested, draft]);
 
   const onlyDate = scopeDate && !includeOthers ? scopeDate : undefined;
+  /** 새 여행인데 모든 사진에 촬영 시각이 없어 기간을 찾지 못했어요 → 날짜와 도시를 직접 정해요 */
+  const needsManual = !trip && !!flow && !suggested && flow.noTimePhotoIds.length > 0;
+  const manualOn = needsManual && manual !== null;
   const firstDate = trip?.startDate ?? suggested?.startDate ?? flow?.days[0]?.date ?? today;
   const dates = useMemo<LocalDate[]>(() => {
     if (trip) return tripDates(trip);
+    if (manualOn) return manualDates(manual);
     if (suggested && suggested.startDate <= suggested.endDate) return eachDate(suggested.startDate, suggested.endDate).slice(0, 120);
     return (flow?.days ?? []).map((day) => day.date);
-  }, [trip, suggested, flow]);
+  }, [trip, suggested, flow, manualOn, manual]);
+  // 직접 정한 기간이 바뀌면 기간 밖 날짜는 버리고, 아직 안 고른 사진은 첫날에 담아요(사용자가 사진마다 바꿀 수 있어요)
+  const bulkNoTimeDate: LocalDate | '' = manualOn ? (noTimeDate && dates.includes(noTimeDate) ? noTimeDate : (dates[0] ?? '')) : noTimeDate;
+  const ownNoTimeDates = useMemo(() => {
+    const out: Record<string, LocalDate | ''> = {};
+    for (const [id, date] of Object.entries(noTimeDates)) if (date === '' || dates.includes(date)) out[id] = date;
+    return out;
+  }, [noTimeDates, dates]);
 
   const review = useMemo(() => (edited ? pendingReview(edited, { answered: session.answered, lateNightMode: session.lateNightMode, deviceOffsets: session.deviceOffsets }) : []), [edited, session.answered, session.lateNightMode, session.deviceOffsets]);
-  const plan = useMemo(() => (edited ? buildSavePlan(edited, trip, { visits: session.visits, noTimeDate: noTimeDate || undefined, onlyDate }) : null), [edited, trip, session.visits, noTimeDate, onlyDate]);
+  const plan = useMemo(() => (edited ? buildSavePlan(edited, trip, { visits: session.visits, noTimeDate: bulkNoTimeDate || undefined, noTimeDates: ownNoTimeDates, onlyDate }) : null), [edited, trip, session.visits, bulkNoTimeDate, ownNoTimeDates, onlyDate]);
   const hints = useMemo(() => new Map((flow?.deviceHints ?? []).map((hint) => [hint.device, hint.evidence])), [flow]);
   const firstPhotoOf = useCallback((stopId: string) => edited?.flow.days.flatMap((day) => day.stops).find((stop) => stop.id === stopId)?.photoIds[0], [edited]);
 
@@ -196,7 +212,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
       setConfirmClose(true);
       return;
     }
-    onClose();
+    onClose(hasWork);
   };
 
   // ───── 저장 ─────
@@ -204,12 +220,14 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
     if (savingRef.current || !plan || !edited) return;
     let newTrip: Trip | undefined;
     if (!trip) {
-      if (!suggested || !draft) return;
-      const result = tripFromSuggestion(suggested, draft, { id: newId('tr'), nowIso: getNow().toISOString(), today });
+      const meta = { id: newId('tr'), nowIso: getNow().toISOString(), today };
+      const result = manualOn ? tripFromManual(manual, meta) : suggested && draft ? tripFromSuggestion(suggested, draft, meta) : null;
+      if (!result) return;
       if (!result.ok) {
         setTripErrors(result.errors);
         setPhase('preview');
-        requestAnimationFrame(() => document.getElementById('flow-trip-name')?.focus());
+        const field = manualOn ? (result.errors.destinations ? 'flow-manual-city' : result.errors.dates ? 'flow-manual-start' : 'flow-trip-name') : 'flow-trip-name';
+        requestAnimationFrame(() => document.getElementById(field)?.focus());
         return;
       }
       newTrip = result.trip;
@@ -254,7 +272,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
       </Button>
     ) : phase === 'analysing' ? (
       <>
-        <Button variant="quiet" onClick={onClose}>
+        <Button variant="quiet" onClick={() => onClose()}>
           취소
         </Button>
         <Button onClick={session.stopAnalysis}>여기까지만 보기</Button>
@@ -406,7 +424,36 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
 
               {phase === 'preview' ? (
                 <>
-                  {!trip ? <NewTripPanel suggested={suggested} draft={draft} errors={tripErrors} onDraft={(next) => { setDraft(next); setTripErrors({}); }} /> : null}
+                  {!trip && needsManual ? (
+                    <ManualTripPanel
+                      draft={manual}
+                      errors={tripErrors}
+                      dates={dates}
+                      photoIds={flow.noTimePhotoIds}
+                      picked={session.items.length}
+                      saveCount={saveCount}
+                      thumbs={session.thumbs}
+                      names={new Map(session.items.map((item) => [item.id, item.fileName]))}
+                      bulkDate={bulkNoTimeDate}
+                      ownDates={ownNoTimeDates}
+                      skipped={{ failed: failed.length, duplicates: duplicates.length }}
+                      onOpen={() => {
+                        setManual(emptyManualDraft());
+                        requestAnimationFrame(() => document.getElementById('flow-manual-city')?.focus());
+                      }}
+                      onDraft={(next) => {
+                        setManual(next);
+                        setTripErrors({});
+                      }}
+                      onBulkDate={(date) => {
+                        setNoTimeDate(date);
+                        setNoTimeDates({});
+                      }}
+                      onPhotoDate={(id, date) => setNoTimeDates((current) => ({ ...current, [id]: date }))}
+                    />
+                  ) : !trip ? (
+                    <NewTripPanel suggested={suggested} draft={draft} errors={tripErrors} onDraft={(next) => { setDraft(next); setTripErrors({}); }} />
+                  ) : null}
                   {failed.length > 0 ? (
                     <Note tone="warn">
                       열지 못한 사진: {failed.slice(0, 3).map((item) => item.fileName).join(', ')}
@@ -426,7 +473,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                       </span>
                     </Note>
                   ) : null}
-                  {flow.noTimePhotoIds.length > 0 && dates.length > 0 ? (
+                  {flow.noTimePhotoIds.length > 0 && dates.length > 0 && !needsManual ? (
                     <SelectField
                       label={`촬영 시각 없는 사진 ${flow.noTimePhotoIds.length}장을 담을 날`}
                       value={noTimeDate}
@@ -442,7 +489,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                       </Button>
                     </div>
                   ) : null}
-                  <FlowPreview edited={edited} trip={trip} firstDate={firstDate} dates={dates} thumbs={session.thumbs} visits={session.visits} onVisit={session.setVisit} onOp={session.addOp} onlyDate={onlyDate} />
+                  {needsManual ? null : <FlowPreview edited={edited} trip={trip} firstDate={firstDate} dates={dates} thumbs={session.thumbs} visits={session.visits} onVisit={session.setVisit} onOp={session.addOp} onlyDate={onlyDate} />}
                 </>
               ) : (
                 <FlowReview
@@ -485,7 +532,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
             <Button autoFocus onClick={keepEditing}>
               계속 정리하기
             </Button>
-            <Button variant="danger" onClick={onClose}>
+            <Button variant="danger" onClick={() => onClose(true)}>
               저장하지 않고 닫기
             </Button>
           </div>
@@ -568,6 +615,95 @@ function NewTripPanel({ suggested, draft, errors, onDraft }: { suggested: Sugges
       ) : null}
       {errors.dates ? <Note tone="error">{errors.dates}</Note> : null}
       {errors.timezone || errors.form ? <Note tone="error">{errors.timezone ?? errors.form}</Note> : null}
+    </section>
+  );
+}
+
+interface ManualTripPanelProps {
+  draft: ManualTripDraft | null;
+  errors: Record<string, string | undefined>;
+  /** 직접 정한 기간의 날짜 (기간이 아직 맞지 않으면 빈 목록) */
+  dates: readonly LocalDate[];
+  /** 촬영 시각 없는 사진 */
+  photoIds: readonly string[];
+  /** 고른 사진 수 (열지 못한 사진·이미 가져온 사진 포함) */
+  picked: number;
+  /** 저장하면 담을 사진 수 */
+  saveCount: number;
+  thumbs: ReadonlyMap<string, string>;
+  names: ReadonlyMap<string, string>;
+  bulkDate: LocalDate | '';
+  ownDates: Readonly<Record<string, LocalDate | ''>>;
+  skipped: { failed: number; duplicates: number };
+  onOpen: () => void;
+  onDraft: (draft: ManualTripDraft) => void;
+  onBulkDate: (date: LocalDate | '') => void;
+  onPhotoDate: (id: string, date: LocalDate | '') => void;
+}
+
+/** 촬영 시각이 없어 기간을 찾지 못한 사진으로 새 여행: 고른 사진은 그대로 두고 기간·도시·사진마다 날짜를 직접 정해요 */
+function ManualTripPanel({ draft, errors, dates, photoIds, picked, saveCount, thumbs, names, bulkDate, ownDates, skipped, onOpen, onDraft, onBulkDate, onPhotoDate }: ManualTripPanelProps) {
+  if (!draft) {
+    return (
+      <div className={styles.manualIntro}>
+        <Note tone="warn">사진에 촬영 시각이 없어 여행 기간을 알 수 없어요. 고른 사진 {photoIds.length}장은 그대로 두고, 날짜와 도시를 직접 정해서 여행을 만들 수 있어요.</Note>
+        <Button variant="primary" icon={CalendarDays} onClick={onOpen}>
+          날짜와 도시를 직접 정하기
+        </Button>
+      </div>
+    );
+  }
+  const options = [{ value: '', label: '담지 않기' }, ...dates.map((date) => ({ value: date, label: formatMonthDayWeek(date) }))];
+  const dateOf = (id: string): LocalDate | '' => (id in ownDates ? (ownDates[id] ?? '') : bulkDate);
+  const undated = photoIds.filter((id) => !dateOf(id)).length;
+  return (
+    <section className={styles.newTrip} aria-labelledby="flow-manual-trip">
+      <h3 className={styles.sectionTitle} id="flow-manual-trip">
+        날짜와 도시를 직접 정하기
+      </h3>
+      <p className={styles.small}>사진에 촬영 시각이 없어서 여행 기간과 사진마다 담을 날을 직접 골라 주세요. 저장하기 전에는 아무것도 만들지 않아요.</p>
+      <div className={styles.newTripFields}>
+        <TextField id="flow-manual-city" label="여행지 (도시)" value={draft.city} onChange={(city) => onDraft(setManualCity(draft, city))} error={errors.destinations} placeholder="예: 서울" autoComplete="off" />
+        <TextField
+          id="flow-manual-start"
+          label="떠나는 날"
+          type="date"
+          value={draft.startDate}
+          onChange={(startDate) => onDraft({ ...draft, startDate, endDate: draft.endDate && draft.endDate >= startDate ? draft.endDate : startDate })}
+          error={errors.dates}
+        />
+        <TextField id="flow-manual-end" label="돌아오는 날" type="date" value={draft.endDate} min={draft.startDate || undefined} onChange={(endDate) => onDraft({ ...draft, endDate })} />
+        <TextField id="flow-trip-name" label="여행 이름" value={draft.name} onChange={(name) => onDraft({ ...draft, name, nameTouched: true })} error={errors.name} placeholder="예: 서울 여행" autoComplete="off" />
+      </div>
+      {dates.length > 0 ? (
+        <>
+          <SelectField label={`사진 ${photoIds.length}장을 담을 날 (한꺼번에)`} value={bulkDate} options={options} onChange={(value) => onBulkDate(value)} className={styles.inlineSelect} />
+          <ul className={styles.manualPhotos} aria-label="사진마다 담을 날">
+            {photoIds.map((id, index) => {
+              const name = names.get(id) ?? `사진 ${index + 1}`;
+              const thumb = thumbs.get(id);
+              return (
+                <li key={id} className={styles.manualPhoto}>
+                  {thumb ? <img src={thumb} alt="" className={styles.manualThumb} /> : <span className={styles.manualThumb} aria-hidden="true" />}
+                  <SelectField label={`${name} 담을 날`} value={dateOf(id)} options={options} onChange={(value) => onPhotoDate(id, value)} className={styles.manualSelect} />
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : (
+        <p className={styles.small}>떠나는 날과 돌아오는 날을 고르면 사진마다 담을 날을 정할 수 있어요.</p>
+      )}
+      <p className={styles.manualCount} aria-live="polite">
+        고른 사진 {picked}장 · 날짜를 정해 담을 사진 {saveCount}장
+      </p>
+      {picked !== saveCount ? (
+        <ul className={styles.manualReasons}>
+          {undated > 0 ? <li>날짜를 정하지 않은 {undated}장은 이번에 담지 않아요.</li> : null}
+          {skipped.duplicates > 0 ? <li>이미 가져온 {skipped.duplicates}장은 다시 담지 않아요.</li> : null}
+          {skipped.failed > 0 ? <li>열지 못한 {skipped.failed}장은 담을 수 없어요.</li> : null}
+        </ul>
+      ) : null}
     </section>
   );
 }

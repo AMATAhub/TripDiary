@@ -129,6 +129,11 @@ export function photoTime(photo: PhotoMeta, timeZone: string): string | undefine
   return photoLocalMoment(photo, timeZone)?.time;
 }
 
+/** 그날 저장한 감상이 있는지 (빈칸·공백만은 없는 것으로). 책장의 기록 판정(recordedDates)과 같은 기준이에요 */
+export function hasDayNote(trip: Pick<Trip, 'notes'>, date: LocalDate): boolean {
+  return trip.notes.some((note) => note.date === date && note.text.trim() !== '');
+}
+
 /** 기록(감상·방문·사진)이 있는 날짜 */
 export function recordedDates(trip: Trip, photos: readonly PhotoMeta[]): Set<LocalDate> {
   const out = new Set<LocalDate>();
