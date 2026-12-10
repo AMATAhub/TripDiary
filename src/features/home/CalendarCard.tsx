@@ -112,7 +112,7 @@ export function CalendarCard() {
     }
     return [...set].sort((a, b) => a - b);
   }, [trips, todayYm.y, year]);
-  const yearOptions = useMemo(() => years.map((value) => ({ value: String(value), label: String(value) })), [years]);
+  const yearOptions = useMemo(() => years.map((value) => ({ value: String(value), label: `${value}년` })), [years]);
 
   const move = (months: number) => {
     setDirection(months > 0 ? 'next' : 'prev');

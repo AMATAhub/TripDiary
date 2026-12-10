@@ -416,13 +416,21 @@
   flex: none;
   min-width: 0;
 }
+/* 연도 선택: 둥근 알약 버튼("달력 접기" 등)과 구분되게, 테두리 있는 네모난 입력칸 모양 + "2026년"으로 보여요 (소유자 피드백 2026-12-10) */
 .headSelect select {
   min-height: 34px;
   max-width: 150px;
   padding: 4px 30px 4px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline-strong);
+  background-color: transparent;
   font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
   background-position: right 10px center;
   background-size: 14px;
+}
+.headSelect select:focus-visible {
+  border-radius: 10px;
 }
 @media (max-width: 767px) {
   .headSelect select {
@@ -450,6 +458,10 @@
 /* 펼치기·접기 버튼은 늘 오른쪽 끝 같은 자리에 있어요(접힌 줄의 요약 글이 없어져도 왼쪽으로 가지 않게, 소유자 피드백 2026-12-10) */
 .calendarSummary > button {
   margin-left: auto;
+}
+/* 펼친 뒤: 접기 버튼과 아래 기간 줄(연도 선택)이 붙어 보이지 않게 띄워요 */
+.calendarSummary[data-collapsed='false'] {
+  margin-bottom: 10px;
 }
 .calendarSummaryText {
   margin: 0;
