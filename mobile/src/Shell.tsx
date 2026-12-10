@@ -1,8 +1,9 @@
 /**
  * 앱 껍데기 v1: 운영 웹(https://tripdiary-ashy.vercel.app)을 WebView로 띄워요(docs/PLATFORMS.md §1).
- * - 안전 영역은 여기서 네이티브 여백으로 처리해요. WebView가 상태바·내비게이션 바와 겹치지 않으니
- *   웹의 env(safe-area-inset-*)는 0이 돼서 여백이 두 번 들어가지 않아요
- *   (Android WebView M136+는 겹칠 때만 값을 줘요, iOS는 contentInsetAdjustmentBehavior="never").
+ * - 안전 영역: 위·왼쪽·오른쪽은 네이티브 여백으로 처리해요(WebView가 상태바와 겹치지 않아 웹의 env 값은 0).
+ *   아래는 WebView를 화면 맨 끝까지 늘리고, 높이를 웹에 --app-safe-bottom으로 넘겨 웹 하단 메뉴가 그만큼 안쪽을 띄워요
+ *   (하단 메뉴가 화면 아래에 붙어 보이게, 소유자 피드백 2026-12-10. safeArea.ts).
+ *   Android WebView M136+·iOS는 겹치면 env(safe-area-inset-bottom)도 주는데, 웹은 둘 중 큰 값을 써서 두 번 들어가지 않아요.
  * - 이동 규칙은 navigation.ts의 순수 함수 하나가 정해요. 이미 시작된 맨 위 화면 이동은 gateTopFrame으로 한 번 더 봐요
  *   (Android는 onShouldStartLoadWithRequest의 JS 답이 늦으면 그냥 열어요).
  * - 제3자 쿠키는 꺼요(Supabase는 fetch 헤더로 로그인해서 쿠키가 필요 없어요).
@@ -15,7 +16,7 @@ import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WebViewMessageEvent, WebViewNavigation } from 'react-native-webview';
 import type {
   ShouldStartLoadRequest,
@@ -31,6 +32,7 @@ import { copy } from './copy';
 import { classifyLoadError, isServerError } from './loadError';
 import { decideNavigation, gateTopFrame, type NavigationDecision } from './navigation';
 import { PhotoPermissionSheets, usePhotoPermissionPrompt } from './photoPermission';
+import { safeBottomScript } from './safeArea';
 import { StatusScreen } from './StatusScreen';
 import { Sheet } from './Sheet';
 import { usePalette } from './theme';
@@ -86,6 +88,13 @@ export function Shell() {
   const stableTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const crashStreak = useRef(0);
   const photo = usePhotoPermissionPrompt(status === 'ready');
+  const insets = useSafeAreaInsets();
+  const insetBottom = insets.bottom;
+
+  // 아래 안전 영역 높이를 웹에 알려요: 화면이 열릴 때마다(onLoad)와 높이가 바뀔 때(회전·내비게이션 방식 변경)
+  useEffect(() => {
+    webRef.current?.injectJavaScript(safeBottomScript(insetBottom));
+  }, [insetBottom]);
 
   const setStatus = useCallback((next: Status) => {
     statusRef.current = next;
@@ -153,6 +162,7 @@ export function Shell() {
   };
 
   const onLoad = () => {
+    webRef.current?.injectJavaScript(safeBottomScript(insetBottom));
     if (statusRef.current !== 'loading') return;
     if (readyTimer.current) clearTimeout(readyTimer.current);
     readyTimer.current = setTimeout(() => {
@@ -310,7 +320,7 @@ export function Shell() {
   return (
     <View style={[styles.root, { backgroundColor: palette.background }]}>
       <StatusBar style={palette.statusBar} />
-      <SafeAreaView style={[styles.root, { backgroundColor: palette.background }]} edges={['top', 'right', 'bottom', 'left']}>
+      <SafeAreaView style={[styles.root, { backgroundColor: palette.background }]} edges={['top', 'right', 'left']}>
         {/* Expo 앱은 edge-to-edge라 Android 창이 키보드에 맞춰 줄지 않아요. WebView를 키보드 위까지 줄여요. */}
         <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'padding' : undefined}>
           <View style={styles.root}>
