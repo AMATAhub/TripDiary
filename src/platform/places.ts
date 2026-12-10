@@ -6,6 +6,7 @@
  * 기본 구현은 원본 앱의 교토 샘플 카탈로그(docs/reference/legacy/sample-data.json)예요.
  * 결과는 전부 `source: 'sample'`이고 영업시간은 "확인 안 됨"이에요.
  */
+import { isFramePlace } from '@/domain/dayPlan';
 import { type LatLng, haversineKm } from '@/domain/geo';
 import { type Place, type PlaceCategory, PLACE_CATEGORIES, newId } from '@/domain/types';
 import { CITY_SAMPLE_CATALOG } from './citySamples';
@@ -207,6 +208,8 @@ export function placeNameKey(value: string): string {
 
 /**
  * 이미 담은 장소인지.
+ * 0) 일정 뼈대용 장소(항공편, 빠른 채우기, "이 일정 추가하기"로 직접 적은 일정)는 "담은 장소" 목록에 없어서 비교하지 않아요.
+ *    이름이 같은 일정이 있어도(그 일정을 지운 뒤 장소만 남아 있어도) 지도에서 찾은 장소를 담을 수 있어야 해요.
  * 1) 둘 다 공급자 id가 있으면 id가 같을 때만 같은 장소(다르면 이름이 같아도 다른 장소)
  * 2) 없으면 띄어쓰기·문장부호를 뺀 이름이 같고, 둘 다 좌표가 있으면 150m 안일 때 같은 장소.
  *    좌표가 한쪽이라도 없으면 이름만 봐요. 이름만 같고 먼 곳은 합치지 않아요.
@@ -214,6 +217,7 @@ export function placeNameKey(value: string): string {
 export function isSaved(candidate: PlaceCandidate, places: readonly Place[]): Place | undefined {
   const key = placeNameKey(candidate.name);
   return places.find((place) => {
+    if (isFramePlace(place)) return false;
     const savedId = place.providerId;
     if (savedId && candidate.providerId && !candidate.providerId.startsWith('manual:')) return savedId === candidate.providerId;
     if (placeNameKey(place.name) !== key) return false;
