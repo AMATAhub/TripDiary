@@ -56,8 +56,8 @@ describe('기본 배치', () => {
     expect(placed.rows[0]!.some((item) => item.tall)).toBe(false);
   });
 
-  it('모바일 기본은 다음 여행이 맨 위, 캘린더가 둘째예요', () => {
-    expect(visibleWidgets(defaultHomeLayout(), 'mobile').slice(0, 2)).toEqual(['next', 'calendar']);
+  it('모바일 기본은 여행자(계정) 카드가 맨 위, 다음 여행이 둘째예요', () => {
+    expect(visibleWidgets(defaultHomeLayout(), 'mobile')).toEqual(['account', 'next', 'calendar', 'region', 'map']);
   });
 
   it('기본 배치와 같으면 저장하지 않아요(undefined → 다음 버전의 기본을 따라가요)', () => {
@@ -86,7 +86,7 @@ describe('normalizeHomeLayout (저장값 옮기기)', () => {
     expect(layout.desktop[0]).toEqual({ id: 'map', visible: false, size: 'L' });
     // 붙인 카드는 기본 크기, 보임
     expect(layout.desktop.find((item) => item.id === 'region')).toEqual({ id: 'region', visible: true, size: 'S' });
-    expect(ids(layout, 'mobile')).toEqual(['next', 'calendar', 'region', 'map', 'account']);
+    expect(ids(layout, 'mobile')).toEqual(['next', 'account', 'calendar', 'region', 'map']);
     expect(layout.mobile[0]).toEqual({ id: 'next', visible: false });
   });
 
@@ -107,7 +107,7 @@ describe('normalizeHomeLayout (저장값 옮기기)', () => {
     const saved = { version: 1, desktop: [{ id: 'account', visible: true, size: 'S' }, { id: 'photos', visible: true, size: 'L' }], mobile: [{ id: 'photos', visible: true }, { id: 'next', visible: true }] };
     const layout = normalizeHomeLayout(saved);
     expect(ids(layout, 'desktop')).not.toContain('photos');
-    expect(ids(layout, 'mobile')).toEqual(['next', 'calendar', 'region', 'map', 'account']);
+    expect(ids(layout, 'mobile')).toEqual(['next', 'account', 'calendar', 'region', 'map']);
   });
 
   it('같은 id가 두 번 있으면 앞의 것만, 형식이 틀린 항목만 빼요', () => {
@@ -175,8 +175,8 @@ describe('차례 바꾸기', () => {
   });
 
   it('모바일과 데스크톱 차례는 따로예요', () => {
-    const moved = moveWidget(defaultHomeLayout(), 'mobile', 'account', -1);
-    expect(visibleWidgets(moved, 'mobile').slice(-2)).toEqual(['account', 'map']);
+    const moved = moveWidget(defaultHomeLayout(), 'mobile', 'map', -1);
+    expect(visibleWidgets(moved, 'mobile').slice(-2)).toEqual(['map', 'region']);
     expect(ids(moved, 'desktop')).toEqual(ids(defaultHomeLayout(), 'desktop'));
   });
 
