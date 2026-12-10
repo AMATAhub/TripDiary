@@ -447,6 +447,10 @@
   gap: 8px;
   flex: none;
 }
+/* 펼치기·접기 버튼은 늘 오른쪽 끝 같은 자리에 있어요(접힌 줄의 요약 글이 없어져도 왼쪽으로 가지 않게, 소유자 피드백 2026-12-10) */
+.calendarSummary > button {
+  margin-left: auto;
+}
 .calendarSummaryText {
   margin: 0;
   min-width: 0;
