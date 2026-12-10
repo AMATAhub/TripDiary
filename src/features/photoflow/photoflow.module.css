@@ -116,7 +116,7 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  padding: 10px 16px max(10px, var(--safe-bottom));
   border-top: 1px solid var(--hairline);
   background: var(--solid-card);
 }
@@ -708,7 +708,7 @@
 .confirm {
   position: fixed;
   left: 50%;
-  bottom: max(16px, env(safe-area-inset-bottom));
+  bottom: max(16px, var(--safe-bottom));
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;

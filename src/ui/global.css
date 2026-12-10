@@ -7,6 +7,9 @@
 }
 
 html {
+  /* 화면 아래 안전 영역(홈 표시줄·안드로이드 내비게이션 바). 브라우저는 env() 값을 쓰고, 앱(WebView)은 네이티브가
+     --app-safe-bottom을 넣어 줘요(env를 주지 않는 옛 Android WebView 대비). 둘 다 없으면 0이에요(옛 앱은 네이티브 여백 그대로). */
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--app-safe-bottom, 0px));
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
