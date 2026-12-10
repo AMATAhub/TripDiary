@@ -54,11 +54,13 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
+| 웹 다이어리 사진 동선 직접·자동 그리기 | `claude/project-thread-v40vtu` | `src/domain/types.ts`(`PhotoMeta.routePin` 선택 칸 추가만) | PR 검토 중 |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 
 | 날짜 | 커밋 | 바뀐 것 | 다른 쪽이 할 일 |
 |---|---|---|---|
+| 2026-12-10 | `claude/project-thread-v40vtu` | 사진 동선 직접·자동 그리기: `src/domain/types.ts`에 `photoRoutePinSchema`·`PhotoRoutePin`, `PhotoMeta.routePin?`(`{lat,lng,time?,placeId?,source:'manual'\|'auto'}`, `.optional().catch(undefined)`) 추가만. EXIF 칸(`lat`·`lng`·`takenAt`)은 그대로 두고, 흐름 입력(`diaryFlow.flowInputFromMeta`)이 EXIF 위치가 없을 때만 핀을 써요. 서버·동기화 변경 없음(사진은 기기에만). **§3 주의**: 새 칸을 모르는 옛 번들이 `updatePhoto`를 부르면 `routePin`이 지워져요 → 사진은 "위치 없음"으로 돌아갈 뿐 EXIF·파일은 안전하고 다시 그리면 돼요 | 앱도 같은 웹 코드라 할 일 없음. 배포 직후 열려 있던 탭은 새로고침 권장 |
 | 2026-12-09 | `web/text-size` (#15, main 반영) | 설정 글자 크기: `src/domain/types.ts` `preferences.textSize` 추가만(optional, 틀린 값은 버림). CSS 글자 크기는 `calc(Npx * var(--text-scale, 1))`로 써요(`tests/unit/app/textSize.test.ts`가 고정 px를 막아요) | 앱도 같은 웹 코드라 할 일 없음. 새 CSS에 고정 px `font-size`를 쓰지 않기 |
 | 2026-12-02 | `feat/apple-revoke` (main 반영) | 회원탈퇴 때 Apple 토큰 철회 (심사 5.1.1(v)): `src/data/supabase/auth.ts`(탈퇴 함수에 선택 인자·Apple 확인 함수 추가만)·`authState.ts`(`AuthUser.providers?` 선택 칸)·새 `appleRevoke.ts`, 연결 메시지 추가만: 기능 이름 `auth.appleCode_v1`(iOS), `auth.appleNative_v1` 요청에 선택 칸 `withCode`·응답에 선택 칸 `authorizationCode`. 새 서버 함수 `api/apple-revoke.ts`(본문 8KB 넘으면 413 `too_large` 추가). 확인이 끝나면 `refreshSession()`으로 세션의 provider 토큰을 지워요. `GET /api/apple-revoke` → `{ configured }` 추가, 확인 표시(`ttotteona:apple-confirm`)에 세션 표지 `session` 칸 추가(옛 표시는 확인 안 한 것으로 봐요) | 서버 함수 `/api/apple-revoke`는 Vercel 환경 변수(APPLE_*)가 있어야 동작, 없으면 화면이 Apple 확인 단계를 숨겨요. iOS 앱의 code 경로는 새 iOS 빌드부터 |
 | 2026-12-02 | feat/collab-2 (main 반영) | 같이 편집 남은 조각("○○님의 여행", 편집자 공개 막기): `src/data/hooks.tsx`에 `useTripOwnerName` 추가만(서버 호출·스키마 변경 없음). 리뷰 반영: `src/data/supabase/collab.ts`에 `refreshMembersQueued`·`MEMBERS_FETCH_LIMIT`(멤버 목록 동시 2개 대기열) 추가만, `membersApi.ts`가 `MEMBER_NAME_FALLBACK` 내보냄(값 그대로) | 앱도 같은 웹 코드라 할 일 없음 |

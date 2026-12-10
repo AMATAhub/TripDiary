@@ -283,6 +283,19 @@ const isGpsUtc = (value: string) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:[0-5]\dZ$/.t
 /** 1900-01-01 ~ 3000-01-01 (epoch ms) */
 const PHOTO_INSTANT_RANGE = { min: -2_208_988_800_000, max: 32_503_680_000_000 } as const;
 
+/**
+ * 사진 동선에 직접·자동으로 그린 위치 (2026-12 추가). EXIF 위치가 없는 사진만 써요 — EXIF lat·lng·takenAt은 그대로 두고, 이 칸은 추정이에요.
+ * time은 촬영 시각이 없는 사진에만 넣어요(사진 날짜 + 이 시각으로 동선에 놓아요).
+ */
+export const photoRoutePinSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  time: zTime.optional(),
+  placeId: zId.optional(),
+  source: z.enum(['manual', 'auto']),
+});
+export type PhotoRoutePin = z.infer<typeof photoRoutePinSchema>;
+
 export const photoMetaSchema = z.object({
   id: zId,
   tripId: zId,
@@ -323,6 +336,8 @@ export const photoMetaSchema = z.object({
   localTimezone: zTimeZone.optional().catch(undefined),
   /** 사진 흐름에서 묶인 머문 곳 id */
   stopId: zId.optional().catch(undefined),
+  /** 사진 동선 직접·자동 그리기로 정한 추정 위치 (위 photoRoutePinSchema). 형식이 틀리면 이 칸만 버려요 */
+  routePin: photoRoutePinSchema.optional().catch(undefined),
   createdAt: zIso,
 });
 export type PhotoMeta = z.infer<typeof photoMetaSchema>;

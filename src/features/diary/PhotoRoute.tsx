@@ -1,13 +1,15 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { BedDouble, Check, ChevronDown, Footprints, Images, MapPin, PenLine, Plane, Plus } from 'lucide-react';
+import { BedDouble, Check, ChevronDown, Footprints, Images, MapPin, PenLine, Plane, Plus, Route, Wand2 } from 'lucide-react';
 import { usePreferences } from '@/data/hooks';
 import { formatMonthDayWeek } from '@/domain/date';
 import { thresholdsFromPreferences } from '@/domain/photoMatch';
-import type { PhotoMeta, Trip } from '@/domain/types';
-import { Button, Card, CardHead, Chip, Cover, Icon, cx } from '@/ui';
+import { autoRoutePins, lacksGps } from '@/domain/photoRoutePin';
+import type { PhotoMeta, PhotoRoutePin, Trip } from '@/domain/types';
+import { Button, Card, CardHead, Chip, Cover, Icon, Note, cx } from '@/ui';
 import { boardDayLabel, boardMove } from '@/features/photoflow/boardMove';
 import { type BoardMove, type BoardStop, TravelBoardMap } from '@/ui/TravelBoardMap';
 import { type RouteStop, diaryFlow, flowTripKey, routeDay } from './diaryFlow';
+import { RouteDrawDialog } from './RouteDrawDialog';
 import { type StopNameTarget, StopNameDialog } from './StopNameDialog';
 import type { VisitDraft } from './useDiaryActions';
 import styles from './diary.module.css';
@@ -32,6 +34,11 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
   const day = useMemo(() => routeDay(flow, trip, deferredPhotos, date), [flow, trip, deferredPhotos, date]);
   const [selected, setSelected] = useState<string | null>(null);
   const [naming, setNaming] = useState<StopNameTarget | null>(null);
+  /** 직접 그리기(suggested 없음) / 자동 그리기(제안으로 채움) 창 */
+  const [drawing, setDrawing] = useState<{ suggested?: Record<string, PhotoRoutePin> } | null>(null);
+  const [autoReason, setAutoReason] = useState<string | null>(null);
+  // 그 날 EXIF 위치가 없는 사진 (이미 그린 사진도 고치거나 되돌릴 수 있게 함께)
+  const targets = useMemo(() => photos.filter((photo) => photo.date === date && lacksGps(photo)), [photos, date]);
   const startDate = trip.startDate;
   const board = useMemo(() => {
     const items = day?.stops ?? [];
@@ -41,12 +48,41 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
     return { stops, moves };
   }, [day, date, startDate]);
 
+  const drawTools =
+    targets.length > 0 ? (
+      <>
+        <div className={styles.routeDraw}>
+          <Button size="sm" variant="quiet" icon={Route} onClick={() => { setAutoReason(null); setDrawing({}); }} aria-label={`위치 없는 사진 ${targets.length}장 직접 그리기`}>
+            직접 그리기
+          </Button>
+          <Button
+            size="sm"
+            variant="quiet"
+            icon={Wand2}
+            onClick={() => {
+              const result = autoRoutePins(targets, trip, date);
+              if (result.ok) {
+                setAutoReason(null);
+                setDrawing({ suggested: result.pins });
+              } else setAutoReason(result.reason);
+            }}
+            aria-label={`위치 없는 사진 ${targets.length}장 자동 그리기`}
+          >
+            자동 그리기
+          </Button>
+        </div>
+        {autoReason ? <Note tone="warn">{autoReason}</Note> : null}
+        {drawing ? <RouteDrawDialog trip={trip} date={date} targets={targets} suggested={drawing.suggested} onClose={() => setDrawing(null)} /> : null}
+      </>
+    ) : null;
+
   if (!day) {
-    const withoutGps = photos.filter((photo) => photo.date === date && (photo.lat === undefined || photo.lng === undefined)).length;
+    const withoutGps = targets.length;
     return withoutGps > 0 ? (
       <Card className={styles.routeCard} labelledBy="diary-route">
         <CardHead id="diary-route" icon={Footprints} title="사진 동선" level={2} />
-        <p className={styles.summaryLine}>이 날 사진 {withoutGps}장에 위치 정보가 없어요. 휴대폰 카메라의 위치 태그를 켜고 찍으면 머문 곳이 자동으로 정리돼요.</p>
+        <p className={styles.summaryLine}>이 날 사진 {withoutGps}장에 위치 정보가 없어요. 직접 그리기로 찍은 곳을 고르거나, 자동 그리기로 그 날 일정 순서대로 그릴 수 있어요.</p>
+        {drawTools}
       </Card>
     ) : null;
   }
@@ -105,10 +141,11 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
             </span>
             <div className={styles.routeBody}>
               {item.placeId ? (
-                <button type="button" className={styles.routeName} onClick={() => onOpenPhotos(item.stop.photoIds, 0)} aria-label={`${item.name}${item.lodging ? ' 숙소(추정)' : ''} 사진 ${item.stop.photoIds.length}장 보기`}>
+                <button type="button" className={styles.routeName} onClick={() => onOpenPhotos(item.stop.photoIds, 0)} aria-label={`${item.name}${item.lodging ? ' 숙소(추정)' : ''}${item.drawn ? ` ${drawnLabel(item.drawn)}` : ''} 사진 ${item.stop.photoIds.length}장 보기`}>
                   <Icon icon={item.lodging ? BedDouble : MapPin} size={13} />
                   {item.name}
                   {item.lodging ? <span className={styles.routeLodging}>· 숙소(추정)</span> : null}
+                  {item.drawn ? <span className={styles.routeDrawn}>· {drawnLabel(item.drawn)}</span> : null}
                   <span className={styles.routeMeta}>
                     · 사진 {item.stop.photoIds.length}장{item.meters !== undefined ? ` · ${item.meters}m 안` : ''}
                   </span>
@@ -149,8 +186,14 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
       <p className={styles.routeNote}>
         &lsquo;사진으로 흐름 채우기&rsquo;와 같은 규칙으로 사진의 위치·촬영 시각(찍은 곳 현지)을 머문 곳으로 묶었어요. 이동 수단은 거리·시간으로 추정했어요.
         {day.dayOnly > 0 ? ` 위치 없는 사진 ${day.dayOnly}장은 이 날에만 담았어요.` : ''}
+        {day.stops.some((item) => item.drawn) ? ' 직접·자동으로 그린 곳은 사진에 위치가 없어 고른 장소로 추정했어요.' : ''}
       </p>
+      {drawTools}
       {naming ? <StopNameDialog trip={trip} stop={naming} photos={photos} onClose={() => setNaming(null)} /> : null}
     </Card>
   );
+}
+
+function drawnLabel(drawn: 'manual' | 'auto'): string {
+  return drawn === 'manual' ? '직접 그림' : '자동 그림';
 }
