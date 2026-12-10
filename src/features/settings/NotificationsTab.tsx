@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Bell, BellRing, Inbox, Moon } from "lucide-react";
+import { useCallback, useEffect } from "react";
+import { Bell, Inbox, Lock, Moon } from "lucide-react";
 import { useNow, usePreferences, useStore, useTrips } from "@/data/hooks";
 import {
   DAYS_BEFORE_OPTIONS,
@@ -9,7 +9,6 @@ import {
 import type { PermissionState } from "@/domain/types";
 import { selectHome } from "@/domain/trip";
 import {
-  Button,
   Card,
   CardHead,
   Icon,
@@ -66,8 +65,10 @@ function useDevicePermission(): [
  */
 function PolicyCard({
   onPermission,
+  permission,
 }: {
   onPermission: (state: PermissionState) => void;
+  permission: PermissionState;
 }) {
   const preferences = usePreferences();
   const store = useStore();
@@ -88,7 +89,7 @@ function PolicyCard({
       enabled &&
       store.getState().preferences.permissions.notifications === "unknown"
     ) {
-      // 켜는 순간이 기기 알림 권한을 물을 때예요. 결과는 아래 "기기 알림 권한"에 따로 보여요.
+      // 켜는 순간이 기기 알림 권한을 물을 때예요. 결과는 아래 "기기 알림" 줄과 권한 탭에 보여요.
       const result = await requestPermission("notifications");
       onPermission(result.state);
       if (result.state !== "granted")
@@ -220,75 +221,29 @@ function PolicyCard({
             받은 알림 보기
           </LinkButton>
         </div>
+        <DevicePermissionLine state={permission} />
       </div>
     </Card>
   );
 }
 
-const PERMISSION_TEXT: Record<PermissionState, string> = {
-  granted:
-    "이 브라우저가 기기 알림을 허용했어요. 끄려면 주소창 왼쪽의 사이트 설정에서 바꿔요.",
-  denied:
-    "이 브라우저가 기기 알림을 거절했어요. 앱 안 알림은 그대로 받을 수 있고, 주소창 왼쪽의 사이트 설정에서 바꿀 수 있어요.",
-  unknown:
-    "아직 묻지 않았어요. 여행 알림을 켜거나 아래 버튼을 누를 때 물어봐요.",
-  unsupported:
-    "이 브라우저는 기기 알림을 지원하지 않아요. 앱 안 알림은 그대로 받을 수 있어요.",
-};
-
-/** 기기(OS·브라우저) 알림 권한. 앱 안 스위치와 따로 보여 줘요 — 스위치를 켰다고 허용된 것처럼 보이지 않게. */
-function DevicePermissionCard({
-  state,
-  onResult,
-}: {
-  state: PermissionState;
-  onResult: (state: PermissionState) => void;
-}) {
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-
-  const request = async () => {
-    if (busy) return;
-    setBusy(true);
-    const result = await requestPermission("notifications");
-    onResult(result.state);
-    setBusy(false);
-    if (result.state === "granted")
-      toast.show({ message: "기기 알림을 허용했어요." });
-    else if (result.state === "denied")
-      toast.show({
-        message: "기기 알림을 거절했어요. 앱 안 알림은 그대로 받을 수 있어요.",
-      });
-    else if (result.message) toast.show({ message: result.message });
-  };
-
+/**
+ * 기기(OS·브라우저) 알림 권한은 권한 탭 한 곳에서 다뤄요(소유자 결정 2026-12-10). 여기서는 상태 한 줄과 권한 탭 링크만 보여 줘요.
+ * 앱 안 스위치와 따로 보여 줘야 스위치를 켰다고 허용된 것처럼 보이지 않아요.
+ */
+function DevicePermissionLine({ state }: { state: PermissionState }) {
   return (
-    <Card labelledBy="set-notif-permission">
-      <CardHead
-        icon={BellRing}
-        title="기기 알림 권한"
-        id="set-notif-permission"
-        right={<StateChip state={state} />}
-      />
-      <div className={styles.stack}>
-        <p className={styles.desc}>
-          휴대폰·브라우저가 정하는 권한이에요. 위의 여행 알림 스위치와는
-          따로예요. 스위치를 켠다고 기기 알림이 허용되지는 않아요.
-        </p>
-        {state === "denied" ? (
-          <Note tone="warn">{PERMISSION_TEXT.denied}</Note>
-        ) : (
-          <p className={styles.desc}>{PERMISSION_TEXT[state]}</p>
-        )}
-        {state === "unknown" ? (
-          <div className={styles.actions}>
-            <Button onClick={() => void request()} disabled={busy}>
-              {busy ? "확인 중…" : "기기 알림 허용 요청"}
-            </Button>
-          </div>
-        ) : null}
+    <div className={styles.stack} data-testid="set-notif-permission">
+      <hr className={styles.divider} />
+      <Row title="기기 알림" desc="휴대폰·브라우저가 정하는 권한이에요. 허용하거나 바꾸려면 권한에서 해요.">
+        <StateChip state={state} />
+      </Row>
+      <div className={styles.actions}>
+        <LinkButton to="/settings?tab=permissions" size="sm" icon={Lock}>
+          권한에서 바꾸기
+        </LinkButton>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -296,8 +251,7 @@ export function NotificationsTab() {
   const [permission, record] = useDevicePermission();
   return (
     <>
-      <PolicyCard onPermission={record} />
-      <DevicePermissionCard state={permission} onResult={record} />
+      <PolicyCard onPermission={record} permission={permission} />
     </>
   );
 }
