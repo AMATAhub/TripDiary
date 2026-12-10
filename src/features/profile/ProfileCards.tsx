@@ -5,6 +5,7 @@ import { getNow } from '@/platform/clock';
 import { PROFILE_PHOTO_TRIP_ID, type PhotoMeta, newId } from '@/domain/types';
 import { Button, Card, Cover, Dialog, Icon, Note, TextField, cx, useToast } from '@/ui';
 import { ProfileImageError, resizeProfileImage } from '@/features/settings/imageResize';
+import { useGuestName } from '@/features/auth/guestName';
 import styles from './profile.module.css';
 
 const DEFAULT_COVER = 'asset:/img/kyoto-a.webp';
@@ -16,6 +17,7 @@ type PendingPhoto = { kind: 'new'; full: Blob; thumb: Blob; width: number; heigh
  * 프로필: 배경 사진 + 이름을 한 장의 카드에. 화면 테마·데이터 관리는 설정(화면·데이터)에 있어요.
  * 이름과 사진은 고쳐도 바로 저장하지 않고, "변경 적용"을 눌러야 저장돼요("취소"는 되돌려요).
  * 사진을 누르면 팝업에서 "새 사진 고르기"·"기본 사진으로"를 골라요.
+ * 로그인 전이고 이름을 정하지 않았으면 이름 칸에 게스트 이름("게스트-4821")이 보여요(표시만, 저장하지 않아요).
  */
 export function ProfileCard() {
   const preferences = usePreferences();
@@ -23,6 +25,8 @@ export function ProfileCard() {
   const toast = useToast();
   const trips = useTrips();
   const photos = useAppState().photos;
+  const guestName = useGuestName();
+  const placeholder = guestName ?? '여행자';
 
   const [name, setName] = useState(preferences.name);
   const composing = useRef(false);
@@ -166,7 +170,7 @@ export function ProfileCard() {
           {pending?.kind === 'new' ? (
             <img src={pending.url} alt="" className={styles.avatarImg} />
           ) : (
-            <Cover src={pending?.kind === 'default' ? DEFAULT_COVER : (avatar ?? DEFAULT_COVER)} seed={name.trim() || '여행자'} />
+            <Cover src={pending?.kind === 'default' ? DEFAULT_COVER : (avatar ?? DEFAULT_COVER)} seed={name.trim() || placeholder} />
           )}
           <span className={styles.avatarBadge} aria-hidden="true">
             <Icon icon={Camera} size={15} />
@@ -177,7 +181,7 @@ export function ProfileCard() {
             label="이름"
             value={name}
             maxLength={20}
-            placeholder="여행자"
+            placeholder={placeholder}
             autoComplete="nickname"
             hint={`${name.length}/20 · 홈 계정 카드에 표시돼요`}
             onChange={setName}

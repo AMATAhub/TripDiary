@@ -149,7 +149,7 @@ test.describe('로그인 화면 /auth', () => {
     } else {
       await page.goto('/stats');
       await page.getByRole('banner').getByRole('button', { name: '계정 메뉴, 로그인 전' }).click();
-      await page.getByRole('menuitem', { name: '로그인' }).click();
+      await page.getByRole('menuitem', { name: '회원가입' }).click();
     }
     await expect(page).toHaveURL(/\/auth$/);
     await page.getByRole('button', { name: '구글로 계속하기' }).click();
@@ -160,20 +160,21 @@ test.describe('로그인 화면 /auth', () => {
 });
 
 test.describe('계정 입구', () => {
-  test('로고 옆에는 계정 버튼이 없고, 로그아웃이면 프로필 아이콘 메뉴의 "로그인" → /auth', async ({ page, context }) => {
+  test('로고 옆에는 계정 버튼이 없고, 로그아웃이면 프로필 아이콘 메뉴 머리에 게스트 이름, "회원가입" → /auth', async ({ page, context }) => {
     await mockCloud(context);
     await page.goto('/trips');
     const header = page.getByRole('banner');
     await expect(header.getByRole('link', { name: '로그인', exact: true })).toHaveCount(0);
     await header.getByRole('button', { name: '계정 메뉴, 로그인 전' }).click();
     const menu = page.getByRole('menu', { name: '계정' });
-    await expect(menu.getByRole('menuitem')).toHaveText(['로그인', '프로필']);
-    await menu.getByRole('menuitem', { name: '로그인' }).click();
+    await expect(menu).toContainText(/게스트-\d{4}/);
+    await expect(menu.getByRole('menuitem')).toHaveText(['프로필', '회원가입']);
+    await menu.getByRole('menuitem', { name: '회원가입' }).click();
     await expect(page).toHaveURL(/\/auth$/);
     await expect(page.getByRole('banner').getByRole('link', { name: '프로필', exact: true })).toBeVisible(); // /auth에서는 메뉴 없이 프로필 아이콘
   });
 
-  test('로그인 뒤: 프로필 아이콘 메뉴의 "로그아웃"을 누르면 로그아웃되고 메뉴가 "로그인"으로 바뀌어요', async ({ page, context }) => {
+  test('로그인 뒤: 프로필 아이콘 메뉴의 "로그아웃"을 누르면 로그아웃되고 메뉴가 "회원가입"으로 바뀌어요', async ({ page, context }) => {
     await mockCloud(context, { signedIn: true, provider: 'google' });
     await page.goto('/trips');
     const header = page.getByRole('banner');
@@ -182,7 +183,7 @@ test.describe('계정 입구', () => {
     await expect(page.getByRole('menu', { name: '계정' })).toContainText('구글로 로그인됨');
     await page.getByRole('menuitem', { name: '로그아웃' }).click();
     await header.getByRole('button', { name: '계정 메뉴, 로그인 전' }).click();
-    await expect(page.getByRole('menuitem', { name: '로그인' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: '회원가입' })).toBeVisible();
   });
 
   test('로그인 뒤: 메뉴는 프로필 · 로그아웃만(계정·보안은 설정에서), "프로필" → 프로필', async ({ page, context }) => {
