@@ -5,13 +5,14 @@
  */
 import { type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { LogIn, LogOut, UserRound } from 'lucide-react';
+import { LogOut, UserPlus, UserRound } from 'lucide-react';
 import { usePreferences } from '@/data/hooks';
 import { type AuthState, getAuthState, subscribeAuth } from '@/data/supabase/authState';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { deferLogin, isLoginDeferred, saveReturnPath, shouldOfferLogin } from '@/data/supabase/loginFlow';
 import { Icon, IconButton, IconLink, cx, useToast } from '@/ui';
 import { accountDisplayName, viaProvider } from './account';
+import { useGuestName } from './guestName';
 import { ProviderMark } from './ProviderMark';
 import styles from './HeaderAccount.module.css';
 
@@ -65,7 +66,7 @@ const ITEM = '[role="menuitem"]';
 /**
  * 오른쪽 "프로필" 아이콘 = 계정 메뉴 (모든 폭에서 같아요. 예전 로고 옆 "내 계정"·"로그아웃" 자리를 여기로 옮겼어요).
  * - 클라우드 없는 빌드·상태 확인 중: 메뉴 없이 프로필(/profile)로 가는 아이콘
- * - 로그인 전: 메뉴 = 로그인(→ /auth, 지금 주소를 돌아갈 경로로 저장) · 프로필
+ * - 로그인 전: 메뉴 머리 = 게스트 이름("게스트-4821", 프로필 이름을 정했으면 그 이름) · 메뉴 = 프로필 · 회원가입(→ /auth, 지금 주소를 돌아갈 경로로 저장)
  * - 로그인 뒤: 아이콘에 제공자 작은 표시, 메뉴 = 계정 이름(제공자) · 프로필 · 로그아웃 (계정·보안은 설정에서)
  * 키보드: Enter·Space·↓로 열고, ↑↓·Home·End로 옮기고, Esc로 닫아요. 바깥을 누르거나 Tab이면 닫혀요.
  */
@@ -73,6 +74,7 @@ export function ProfileEntry() {
   const auth = useAuthState();
   const location = useLocation();
   const profileName = usePreferences().name;
+  const guestName = useGuestName();
   const narrow = useNarrow();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLSpanElement>(null);
@@ -104,7 +106,8 @@ export function ProfileEntry() {
     );
   }
 
-  const name = accountDisplayName(profileName);
+  // 로그인 전에는 프로필 이름 → 게스트 이름, 로그인 뒤에는 프로필 이름 → "내 계정"
+  const name = (!signedIn && !profileName.trim() && guestName) || accountDisplayName(profileName);
   const label = signedIn ? (provider ? `계정 메뉴, ${viaProvider(provider)} 로그인됨` : '계정 메뉴, 로그인됨') : '계정 메뉴, 로그인 전';
   const close = (refocus: boolean) => {
     setOpen(false);
@@ -146,22 +149,24 @@ export function ProfileEntry() {
       {provider ? <ProviderMark provider={provider} size={14} ring className={styles.profileBadge} /> : null}
       {open ? (
         <div className={cx(styles.menu, narrow && styles.menuNarrow)} role="menu" id={menuId} aria-label="계정" onKeyDown={onMenuKey}>
-          {signedIn ? (
-            <div className={styles.menuHead}>
-              {provider ? (
-                <ProviderMark provider={provider} size={24} />
-              ) : (
-                <span className={styles.noMark} aria-hidden="true">
-                  <Icon icon={UserRound} size={14} />
-                </span>
-              )}
-              <span className={styles.menuWho}>
-                <span className={styles.menuName}>{name}</span>
-                <span className={styles.menuVia}>{provider ? `${viaProvider(provider)} 로그인됨` : '로그인됨'}</span>
+          <div className={styles.menuHead}>
+            {provider ? (
+              <ProviderMark provider={provider} size={24} />
+            ) : (
+              <span className={styles.noMark} aria-hidden="true">
+                <Icon icon={UserRound} size={14} />
               </span>
-            </div>
-          ) : null}
-          {/* 로그인 뒤 메뉴는 프로필·로그아웃만(계정·보안은 설정에서). 로그인 전에는 로그인이 먼저 */}
+            )}
+            <span className={styles.menuWho}>
+              <span className={styles.menuName}>{name}</span>
+              <span className={styles.menuVia}>{signedIn ? (provider ? `${viaProvider(provider)} 로그인됨` : '로그인됨') : '로그인 전'}</span>
+            </span>
+          </div>
+          {/* 로그인 뒤 메뉴는 프로필·로그아웃(계정·보안은 설정에서), 로그인 전에는 프로필·회원가입 */}
+          <Link role="menuitem" tabIndex={-1} to="/profile" className={styles.menuItem} onClick={() => setOpen(false)}>
+            <Icon icon={UserRound} size={16} />
+            프로필
+          </Link>
           {signedIn ? null : (
             <Link
               role="menuitem"
@@ -173,14 +178,10 @@ export function ProfileEntry() {
                 setOpen(false);
               }}
             >
-              <Icon icon={LogIn} size={16} />
-              로그인
+              <Icon icon={UserPlus} size={16} />
+              회원가입
             </Link>
           )}
-          <Link role="menuitem" tabIndex={-1} to="/profile" className={styles.menuItem} onClick={() => setOpen(false)}>
-            <Icon icon={UserRound} size={16} />
-            프로필
-          </Link>
           {signedIn ? (
             <button
               type="button"
