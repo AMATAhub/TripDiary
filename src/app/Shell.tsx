@@ -11,6 +11,7 @@ import { CollabNoticeHost, CollabNoticeNote } from '@/features/collab/CollabNoti
 import { useUnreadNotifications } from '@/features/notifications/NotificationBell';
 import { TutorialGate } from '@/features/tutorial/TutorialGate';
 import { ThemeMenu } from '@/features/profile/ThemeMenu';
+import { ProfileSync } from '@/features/profile/ProfileSync';
 import { Icon, IconLink, LinkButton, Note, cx, useSlidingThumb } from '@/ui';
 import { Logo } from '@/ui/Logo';
 import styles from './Shell.module.css';
@@ -151,6 +152,7 @@ export function Shell({ children }: { children?: ReactNode }) {
       <TutorialGate />
       <LoginToast />
       <CollabNoticeHost />
+      <ProfileSync />
       <a href="#main" className={styles.skip}>
         본문으로 건너뛰기
       </a>
