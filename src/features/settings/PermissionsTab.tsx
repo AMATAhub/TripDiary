@@ -5,7 +5,7 @@ import { usePreferences, useStore } from '@/data/hooks';
 import type { PermissionState } from '@/domain/types';
 import { CameraCheckButton } from '@/features/photocheck/CameraCheckEntry';
 import { getNativeApp } from '@/platform/native/bridge';
-import { Button, Card, CardHead, Icon, IconButton, LinkButton, Note, useToast } from '@/ui';
+import { Button, Card, Icon, IconButton, LinkButton, useToast } from '@/ui';
 import { type PermissionKind, queryPermission, requestPermission, watchPermission } from './permissionsWeb';
 import { StateChip } from './parts';
 import { PhotoMatchCard } from './PhotoMatchCard';
@@ -109,7 +109,12 @@ function FixSteps({ steps }: { steps: FixStep[] }) {
   );
 }
 
-function PermissionCard({ spec, state, onResult, onRecheck }: { spec: Spec; state: PermissionState; onResult: (state: PermissionState) => void; onRecheck: () => Promise<PermissionState> }) {
+/**
+ * 권한 한 줄 (docs/design/settings-permissions.md 4장). 머리 줄 = 아이콘 · 이름 · 상태 칩 · ⓘ (최소 64px, 부제 없음).
+ * 줄 아래에는 상태에 따라 ① ⓘ 짧은 줄 ② 거절 시 단계 칩 ③ 버튼 순서로만 붙어요.
+ * 허용됨·지원 안 함은 칩이 말해 주니 머리 줄만 남아요.
+ */
+function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state: PermissionState; onResult: (state: PermissionState) => void; onRecheck: () => Promise<PermissionState> }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -137,54 +142,58 @@ function PermissionCard({ spec, state, onResult, onRecheck }: { spec: Spec; stat
     if (next === 'granted') toast.show({ message: `${spec.title} 권한을 허용했어요.` });
     else if (next === 'denied') toast.show({ message: '아직 꺼져 있어요.' });
   };
-  const denied = state === 'denied' && spec.kind !== 'photos';
+  const photos = spec.kind === 'photos';
+  const denied = state === 'denied' && !photos;
+  const ask = state === 'unknown' && !photos;
+  const hasBody = open || denied || ask || photos;
 
   return (
-    <Card labelledBy={id}>
-      <CardHead
-        icon={spec.icon}
-        title={spec.title}
-        id={id}
-        right={
-          <span className={styles.headRight}>
-            <IconButton icon={Info} label={moreLabel} variant="bare" className={styles.infoButton} aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((v) => !v)} />
-            <StateChip state={state} />
-          </span>
-        }
-      />
-      <div className={styles.stack}>
-        {open ? (
-          <ul className={styles.points} id={moreId} aria-label={moreLabel}>
-            {spec.points.map((point) => (
-              <li key={point.text}>
-                <Icon icon={point.icon} size={15} />
-                {point.text}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+    <section className={styles.permRow} aria-labelledby={id}>
+      <div className={styles.permHead}>
+        <span className={styles.permIcon} aria-hidden="true">
+          <Icon icon={spec.icon} size={20} />
+        </span>
+        <div className={styles.permNameRow}>
+          <h2 className={styles.permName} id={id}>
+            {spec.title}
+          </h2>
+          <StateChip state={state} />
+        </div>
+        <IconButton icon={Info} label={moreLabel} variant="bare" className={styles.infoButton} aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((v) => !v)} />
+      </div>
+      <div className={styles.permBody} hidden={!hasBody}>
+        {/* 접혀 있어도 그려 두고 hidden으로 숨겨요(aria-controls가 있는 id를 가리키게) */}
+        <ul className={styles.points} id={moreId} aria-label={moreLabel} hidden={!open}>
+          {spec.points.map((point) => (
+            <li key={point.text}>
+              <Icon icon={point.icon} size={15} />
+              {point.text}
+            </li>
+          ))}
+        </ul>
         {denied ? <FixSteps steps={fixSteps(spec)} /> : null}
-        {state === 'unsupported' ? <Note>이 기기의 브라우저에서는 쓸 수 없어요. 앱은 계속 쓸 수 있어요.</Note> : null}
-        <div className={styles.actions}>
-          {spec.kind === 'photos' ? (
-            <>
-              <LinkButton to="/diary" variant="primary">
-                {spec.action}
-              </LinkButton>
-              <CameraCheckButton />
-            </>
-          ) : denied ? (
+        {photos ? (
+          <div className={styles.actions}>
+            <LinkButton to="/diary" variant="primary">
+              {spec.action}
+            </LinkButton>
+            <CameraCheckButton />
+          </div>
+        ) : denied ? (
+          <div className={styles.actions}>
             <Button icon={RefreshCw} onClick={() => void recheck()} disabled={busy}>
               {busy ? '확인 중…' : '다시 확인'}
             </Button>
-          ) : (
-            <Button variant="primary" onClick={() => void request()} disabled={busy || state === 'unsupported' || state === 'granted'}>
-              {busy ? '확인 중…' : state === 'granted' ? '허용돼 있어요' : spec.action}
+          </div>
+        ) : ask ? (
+          <div className={styles.actions}>
+            <Button variant="primary" onClick={() => void request()} disabled={busy}>
+              {busy ? '확인 중…' : spec.action}
             </Button>
-          )}
-        </div>
+          </div>
+        ) : null}
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -215,22 +224,22 @@ export function PermissionsTab() {
 
   return (
     <>
-      <div className={styles.span2}>
-        <Note>필요한 순간에만 물어보고, 거절해도 기록과 일정은 모두 쓸 수 있어요.</Note>
-      </div>
-      {SPECS.map((spec) => (
-        <PermissionCard
-          key={spec.kind}
-          spec={spec}
-          state={permissions[spec.kind]}
-          onResult={(state) => record(spec.kind, state)}
-          onRecheck={async () => {
-            const state = await queryPermission(spec.kind);
-            record(spec.kind, state);
-            return state;
-          }}
-        />
-      ))}
+      {/* 세 권한은 카드 하나 안의 큰 줄 목록이에요. 맨 위 안내 문장은 두지 않아요(설명은 줄마다 ⓘ) */}
+      <Card as="div" flush className={styles.permList}>
+        {SPECS.map((spec) => (
+          <PermissionRow
+            key={spec.kind}
+            spec={spec}
+            state={permissions[spec.kind]}
+            onResult={(state) => record(spec.kind, state)}
+            onRecheck={async () => {
+              const state = await queryPermission(spec.kind);
+              record(spec.kind, state);
+              return state;
+            }}
+          />
+        ))}
+      </Card>
       <PhotoMatchCard />
     </>
   );

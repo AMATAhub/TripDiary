@@ -97,7 +97,10 @@ describe('거절된 권한 카드', () => {
     fireEvent.click(within(card).getByRole('button', { name: '다시 확인' }));
     await act(async () => undefined);
     expect(within(card).queryByRole('list', { name: '허용하는 방법' })).toBeNull();
-    expect(within(card).getByRole('button', { name: '허용돼 있어요' })).toBeTruthy();
+    // 허용되면 머리 줄(이름 · 칩 · ⓘ)만 남아요. 칩과 같은 말인 비활성 버튼은 두지 않아요
+    expect(within(card).getByText('허용됨')).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: '다시 확인' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: /허용 요청|허용돼 있어요/ })).toBeNull();
   });
 
   it('iOS 앱: 주소창 안내 없이 설정 › TripDiary › 위치', async () => {
@@ -127,6 +130,9 @@ describe('거절된 권한 카드', () => {
 
     fireEvent.click(info);
     expect(within(card).queryByRole('list', { name: '위치 자세히' })).toBeNull();
+    // 접혀 있어도 목록은 그려 두고 hidden으로 숨겨요(aria-controls가 있는 id를 가리키게)
+    const more = document.getElementById(info.getAttribute('aria-controls') ?? '');
+    expect(more?.hidden).toBe(true);
   });
 
   it('사진·알림 카드에도 ⓘ 버튼이 있어요', async () => {
@@ -141,5 +147,42 @@ describe('거절된 권한 카드', () => {
     const card = await openLocationCard();
     expect(within(card).getByRole('button', { name: '지금 위치 허용 요청' })).toBeTruthy();
     expect(within(card).queryByRole('list', { name: '허용하는 방법' })).toBeNull();
+  });
+
+  it('큰 줄 목록: 세 권한은 카드 하나 안의 줄이고, 맨 위 안내 문장은 없어요', async () => {
+    render(wrap(<PermissionsTab />));
+    await act(async () => undefined);
+    const rows = ['위치', '사진', '알림'].map((name) => screen.getByRole('region', { name }));
+    const list = rows[0]!.parentElement;
+    expect(rows.every((row) => row.parentElement === list)).toBe(true);
+    expect(list?.tagName).toBe('DIV');
+    expect(document.body.textContent).not.toContain('필요한 순간에만 물어보고');
+  });
+
+  it('머리 줄 읽는 순서: 이름 → 상태 칩 → ⓘ', async () => {
+    const card = await openLocationCard();
+    const name = within(card).getByRole('heading', { name: '위치' });
+    const chip = within(card).getByText('거절됨');
+    const info = within(card).getByRole('button', { name: '위치 자세히' });
+    expect(name.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chip.compareDocumentPosition(info) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('지원 안 함: 칩만 보이고 안내 문장·비활성 버튼이 없어요', async () => {
+    fake.states.location = 'unsupported';
+    const card = await openLocationCard();
+    expect(within(card).getByText('이 기기에서 지원 안 함')).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: /허용 요청|다시 확인/ })).toBeNull();
+    expect(card.textContent).not.toContain('쓸 수 없어요');
+  });
+
+  it('ⓘ를 펼치면 짧은 줄 → 단계 칩 → 버튼 순서예요', async () => {
+    const card = await openLocationCard();
+    fireEvent.click(within(card).getByRole('button', { name: '위치 자세히' }));
+    const points = within(card).getByRole('list', { name: '위치 자세히' });
+    const fix = within(card).getByRole('list', { name: '허용하는 방법' });
+    const recheck = within(card).getByRole('button', { name: '다시 확인' });
+    expect(points.compareDocumentPosition(fix) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(fix.compareDocumentPosition(recheck) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
