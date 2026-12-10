@@ -2039,6 +2039,23 @@ button.resultText:hover {
 .dayBarTrackPickable {
   cursor: pointer;
 }
+/* 날짜별 일정: 막대 전체가 "이날 일정 만들기" 버튼 */
+.dayBarTrackOpen {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+.dayBarTrackOpen:hover {
+  box-shadow: 0 0 0 2px var(--hairline-strong);
+}
+.dayBarTrackOpen:focus-visible {
+  outline: 2px solid var(--focus, currentColor);
+  outline-offset: 2px;
+}
 .dayBarTick,
 .dayBarPick {
   pointer-events: none;
@@ -2358,6 +2375,17 @@ button.resultText:hover {
 .savedTimeEdit {
   max-width: 320px;
   margin-top: 6px;
+}
+.savedRename {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.savedStayEdit {
+  display: grid;
+  gap: 8px;
+  max-width: 520px;
+  margin-top: 8px;
 }
 
 /* 일정 이름 바꾸기: 이름 옆 연필 → 그 자리에서 고치는 칸 */

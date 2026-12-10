@@ -1,5 +1,5 @@
 import { type CSSProperties, useState } from 'react';
-import { ArrowDown, CalendarClock, Check, Pencil, X } from 'lucide-react';
+import { ArrowDown, CalendarClock, Pencil, X } from 'lucide-react';
 import { type LocalDate, addDays, eachDate, formatMonthDay, parseDate, weekdayKo } from '@/domain/date';
 import { itemDisplayName } from '@/domain/dayPlan';
 import { sortItems } from '@/domain/schedule';
@@ -306,24 +306,13 @@ export function SlotPicker({
             hint={!current ? undefined : current.to === '24:00' ? '자정' : toMin(current.to) <= toMin(current.from) ? '다음 날' : undefined}
           />
         </div>
+        {/* 이미 넣은 일정의 시간을 바꿀 때는 놓는 즉시 저장돼요: "완료" 확인 칸 없이, 겹칠 때만 한 줄로 알려요 */}
         {edit && editItem ? (
-          <div className={styles.slotStatus}>
-            <CalendarClock size={15} strokeWidth={1.8} aria-hidden="true" />
-            <span role="status">
-              <strong>{itemDisplayName(trip, editItem)}</strong> 시간 바꾸는 중 · {slotText(edit.slot)}
-              {clashNow.length > 0 ? (
-                <>
-                  {' '}
-                  · <span className={styles.slotClash}>이미 일정이 있어요</span>
-                </>
-              ) : null}
-            </span>
-            <span className={styles.slotActions}>
-              <Button size="sm" variant="primary" icon={Check} onClick={endEdit}>
-                완료
-              </Button>
-            </span>
-          </div>
+          clashNow.length > 0 ? (
+            <p className={styles.slotClash} role="status">
+              {itemDisplayName(trip, editItem)} · 이미 일정이 있는 시간과 겹쳐요
+            </p>
+          ) : null
         ) : current ? (
           <div className={styles.slotStatus}>
             <CalendarClock size={15} strokeWidth={1.8} aria-hidden="true" />

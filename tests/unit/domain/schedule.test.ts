@@ -92,9 +92,9 @@ describe('josa', () => {
 });
 
 describe('dayWindow', () => {
-  it('끝이 시작보다 이르면(자정 넘김) 그날 23:59까지만 써요', () => {
-    expect(dayWindow({ dayStart: '09:00', dayEnd: '21:00' })).toEqual({ start: 540, end: 1260 });
-    expect(dayWindow({ dayStart: '18:00', dayEnd: '02:00' })).toEqual({ start: 1080, end: LAST_MINUTE });
+  it('하루 시작·마무리 설정은 없어졌어요: 추천은 늘 09:00–21:00 안에서 빈 자리를 찾아요', () => {
+    expect(dayWindow()).toEqual({ start: 540, end: 1260 });
+    expect(dayWindow().end).toBeLessThan(LAST_MINUTE);
   });
 });
 
@@ -127,9 +127,8 @@ describe('autoSchedule', () => {
   it('우선순위 1이 먼저 자리를 잡아요 (공간이 하루뿐일 때 3이 빠져요)', () => {
     const t = trip({
       endDate: '2026-11-22',
-      dayStart: '09:00',
-      dayEnd: '12:00',
-      places: [place('low', { priority: 3, stayMinutes: 120 }), place('high', { priority: 1, stayMinutes: 120 })],
+      // 추천 범위는 09:00–21:00(12시간): 7시간짜리 두 곳은 하루에 다 못 들어가요
+      places: [place('low', { priority: 3, stayMinutes: 420 }), place('high', { priority: 1, stayMinutes: 420 })],
     });
     const result = autoSchedule(t, undefined, { makeId });
     expect(result.schedule.map((entry) => entry.placeId)).toEqual(['high']);
@@ -176,17 +175,12 @@ describe('autoSchedule', () => {
 
   it('넣을 수 없는 장소는 조용히 버리지 않고 이유와 함께 돌려줘요', () => {
     const t = trip({
-      dayEnd: '20:00',
       places: [
-        place('long', { stayMinutes: 720 }),
         place('short-hours', { openTime: '10:00', closeTime: '10:30', stayMinutes: 60 }),
       ],
     });
     const result = autoSchedule(t, undefined, { makeId });
-    expect(result.unplaced.map((u) => [u.placeId, u.reason])).toEqual([
-      ['long', 'too-long-for-day'],
-      ['short-hours', 'hours-too-short'],
-    ]);
+    expect(result.unplaced.map((u) => [u.placeId, u.reason])).toEqual([['short-hours', 'hours-too-short']]);
     expect(result.unplaced.every((u) => u.message.endsWith('요.'))).toBe(true);
   });
 
@@ -264,12 +258,13 @@ describe('autoSchedule', () => {
     expect(schedule.every((entry) => entry.date === '2026-12-31' || entry.date === '2027-01-01')).toBe(true);
   });
 
-  it('하루 활동 시간이 자정을 넘겨도 일정은 23:59를 넘지 않아요', () => {
+  it('예전에 저장한 하루 시작·마무리(22:00–02:00)는 쓰지 않고 09:00–21:00 안에 넣어요', () => {
     const t = trip({ endDate: '2026-11-22', dayStart: '22:00', dayEnd: '02:00', places: [place('a', { stayMinutes: 60 }), place('b', { stayMinutes: 60 })] });
     const result = autoSchedule(t, undefined, { makeId });
-    expect(result.schedule).toHaveLength(1);
-    expect(minutes(result.schedule[0]!.end)).toBeLessThanOrEqual(LAST_MINUTE);
-    expect(result.unplaced).toHaveLength(1);
+    expect(result.schedule).toHaveLength(2);
+    expect(Math.min(...result.schedule.map((entry) => minutes(entry.start)))).toBeGreaterThanOrEqual(9 * 60);
+    expect(Math.max(...result.schedule.map((entry) => minutes(entry.end)))).toBeLessThanOrEqual(Math.min(21 * 60, LAST_MINUTE));
+    expect(result.unplaced).toHaveLength(0);
   });
 });
 
@@ -299,7 +294,7 @@ describe('detectConflicts', () => {
     expect(user[0]?.message).toContain('직접 입력 30분');
   });
 
-  it('하루 활동 시간 밖 · 여행 기간 밖 · 끝이 시작보다 빠름 · 장소 없음', () => {
+  it('여행 기간 밖 · 끝이 시작보다 빠름 · 장소 없음 (하루 활동 시간 밖은 더 이상 알리지 않아요)', () => {
     const t = trip({
       places: EAST,
       schedule: [
@@ -309,7 +304,7 @@ describe('detectConflicts', () => {
         item('ghost', 'nope', '2026-11-24', '10:00', '11:00'),
       ],
     });
-    expect(codes(t).sort()).toEqual(['invalid-time', 'missing-place', 'outside-day', 'outside-trip'].sort());
+    expect(codes(t).sort()).toEqual(['invalid-time', 'missing-place', 'outside-trip'].sort());
   });
 
   it('영업시간 밖: 확인 안 된 영업시간이면 따로 표시해요', () => {

@@ -217,12 +217,12 @@ export interface TripForm {
   cover: string;
 }
 
-export type FormField = 'name' | 'destinations' | 'dates' | 'timezone' | 'budget' | 'lodging' | 'dayTime' | 'companions' | 'form';
+export type FormField = 'name' | 'destinations' | 'dates' | 'timezone' | 'budget' | 'lodging' | 'companions' | 'form';
 
 /** 세부 설정(접힌 영역)에 있는 필드 */
-export const DETAIL_FIELDS: readonly FormField[] = ['timezone', 'budget', 'lodging', 'dayTime', 'companions'];
+export const DETAIL_FIELDS: readonly FormField[] = ['timezone', 'budget', 'lodging', 'companions'];
 
-export const FIELD_ORDER: readonly FormField[] = ['destinations', 'name', 'dates', 'timezone', 'dayTime', 'budget', 'lodging', 'companions', 'form'];
+export const FIELD_ORDER: readonly FormField[] = ['destinations', 'name', 'dates', 'timezone', 'budget', 'lodging', 'companions', 'form'];
 
 export function defaultDates(today: LocalDate): DateRange {
   return { start: addDays(today, 8), end: addDays(today, 10) };
@@ -385,8 +385,7 @@ export function validateForm(form: TripForm, opts: { picking?: boolean } = {}): 
 
   if (form.lodging.trim().length > LIMITS.placeName) errors.lodging = `숙소 이름은 ${LIMITS.placeName}자까지 쓸 수 있어요.`;
 
-  if (!/^\d{2}:\d{2}$/.test(form.dayStart) || !/^\d{2}:\d{2}$/.test(form.dayEnd)) errors.dayTime = '하루 시작과 끝 시각을 골라 주세요.';
-  else if (form.dayEnd <= form.dayStart) errors.dayTime = '하루가 끝나는 시각은 시작보다 늦게 정해 주세요.';
+  // 하루 시작·마무리는 더 이상 고르지 않아요(소유자 결정 2026-12-10). 저장된 값은 그대로 넘겨요.
 
   return errors;
 }
@@ -406,7 +405,7 @@ export function parseTrip(form: TripForm, existing: Trip | null, meta: { id: str
       : head === 'timezone' ? 'timezone'
       : head === 'budget' ? 'budget'
       : head === 'lodging' ? 'lodging'
-      : head === 'dayStart' || head === 'dayEnd' ? 'dayTime'
+      : head === 'dayStart' || head === 'dayEnd' ? 'form'
       : head === 'companions' ? 'companions'
       : 'form';
     errors[field] ??= field === 'form' ? '입력한 내용을 저장할 수 없어요. 항목을 다시 확인해 주세요.' : '입력한 값을 확인해 주세요.';
