@@ -167,14 +167,15 @@ describe('폼 ↔ Trip', () => {
     expect(validateForm({ ...form, name: '   ' }).name).toMatch(/입력/);
   });
 
-  it('도시 없음·기간 120일 초과·거꾸로·선택 중·시간 오류', () => {
+  it('도시 없음·기간 120일 초과·거꾸로·선택 중·시간대 오류', () => {
     const form = filled();
     expect(validateForm({ ...form, destinations: [] }).destinations).toBeTruthy();
     expect(validateForm({ ...form, startDate: '2026-01-01', endDate: '2026-04-30' }).dates).toBeUndefined();
     expect(validateForm({ ...form, startDate: '2026-01-01', endDate: '2026-05-01' }).dates).toMatch(/120일/);
     expect(validateForm({ ...form, startDate: '2026-05-01', endDate: '2026-04-01' }).dates).toBeTruthy();
     expect(validateForm(form, { picking: true }).dates).toMatch(/돌아오는 날/);
-    expect(validateForm({ ...form, dayStart: '21:00', dayEnd: '09:00' }).dayTime).toBeTruthy();
+    // 하루 시작·마무리는 더 이상 검사하지 않아요(설정 없앰)
+    expect(validateForm({ ...form, dayStart: '21:00', dayEnd: '09:00' })).toEqual({});
     expect(validateForm({ ...form, timezone: 'Mars/Base' }).timezone).toBeTruthy();
   });
 

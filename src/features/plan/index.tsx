@@ -1,5 +1,5 @@
 import { ClashDialog, type Slot, type SlotEdit, SlotPicker, slotClashes, slotText } from './SlotPicker';
-import { type BlockKind, isFramePlace, itemDisplayName } from '@/domain/dayPlan';
+import { type BlockKind, isFramePlace } from '@/domain/dayPlan';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CalendarDays, CalendarPlus, MapPinned, Plus, RefreshCw, Sparkles, Wallet } from 'lucide-react';
 import { ExpensesTab } from '@/features/expenses/ExpensesTab';
@@ -8,12 +8,12 @@ import { SaveTripButton } from './SaveTripButton';
 import { useAppState, useSharedTripIds, useStore } from '@/data/hooks';
 import { type LocalDate, dateInTimeZone } from '@/domain/date';
 import { placesFarFromDestinations } from '@/domain/destinationFit';
-import { type AutoScheduleResult, type Conflict, type RecommendationReport, autoSchedule, conflictsByItem, detectConflicts, josa, recommendationReport } from '@/domain/schedule';
+import { type AutoScheduleResult, type Conflict, type RecommendationReport, autoSchedule, conflictsByItem, detectConflicts, recommendationReport } from '@/domain/schedule';
 import { tripStatus } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import type { PlaceCandidate } from '@/platform/places';
-import { Button, Card, Chip, Dialog, EmptyState, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, useToast } from '@/ui';
+import { Button, Card, Chip, EmptyState, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, useToast } from '@/ui';
 import { useDayCollapse } from './dayCollapse';
 import { PlaceSearch } from './PlaceSearch';
 import { PlanMap } from './PlanMap';
@@ -53,7 +53,7 @@ function scrollToId(id: string) {
   });
 }
 
-/** 여행 계획: 가고 싶은 곳 담기 → 추천 일정(미리 보고 적용) → 날짜별 일정 다듬기 → 충돌 확인 */
+/** 여행 계획: 장소 담기 → 추천 일정(미리 보고 적용) → 날짜별 일정 다듬기 → 충돌 확인 */
 export default function PlanPage() {
   const { status } = useAppState();
   const plan = usePlanTrip();
@@ -79,7 +79,7 @@ export default function PlanPage() {
           <EmptyState
             icon={MapPinned}
             title="어디로 떠날까요?"
-            body="먼저 여행 날짜와 도시를 정하면 가고 싶은 곳을 담고 일정을 짤 수 있어요."
+            body="먼저 여행 날짜와 도시를 정하면 장소를 담고 일정을 짤 수 있어요."
             actions={
               <LinkButton to="/trips/new" variant="primary" icon={Plus}>
                 새 여행 만들기
@@ -143,10 +143,11 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
   // ① 에서 다시 고르는 중인 일정: 이때 ② 에서 고른 할 일은 새로 넣지 않고 그 일정의 할 일을 바꿔요(확인 팝업 뒤)
   const [editing, setEditing] = useState<SlotEdit | null>(null);
   const editingItem = editing ? trip.schedule.find((item) => item.id === editing.id) : undefined;
-  const [swap, setSwap] = useState<{ itemId: string; fromName: string; toName: string; next: { placeId: string } | { block: BlockKind; title?: string } } | null>(null);
+  /** ① 에서 다시 고르는 중인 일정의 할 일을 바로 바꿔요 (확인 팝업 없이, 알림에서 되돌리기) */
   const askSwap = (toName: string, next: { placeId: string } | { block: BlockKind; title?: string }) => {
     if (!editingItem) return false;
-    setSwap({ itemId: editingItem.id, fromName: itemDisplayName(trip, editingItem), toName, next });
+    actions.swapItemPlace(editingItem.id, next, toName);
+    setEditing(null);
     return true;
   };
   /** 공용 일정·새 일정을 ① 에서 고른 시간에 넣어요. 고른 시간이 없으면 ① 로 올려 보내요. */
@@ -322,31 +323,6 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                   onCustom={(name) => putInSlot('free', name)}
                 />
                 {clashes ? <ClashDialog trip={trip} clashes={clashes} onClose={() => setClashes(null)} /> : null}
-                <Dialog
-                  open={swap !== null}
-                  onClose={() => setSwap(null)}
-                  title="할 일을 바꿀까요?"
-                  actions={
-                    <>
-                      <Button onClick={() => setSwap(null)}>취소</Button>
-                      <Button
-                        variant="primary"
-                        onClick={() => {
-                          if (swap) actions.swapItemPlace(swap.itemId, swap.next, swap.toName);
-                          setSwap(null);
-                        }}
-                      >
-                        바꾸기
-                      </Button>
-                    </>
-                  }
-                >
-                  {swap ? (
-                    <p>
-                      ‘{swap.fromName}’에서 ‘{swap.toName}’{josa(swap.toName, '으로/로').slice(swap.toName.length)} 변경됩니다. 시간은 그대로예요.
-                    </p>
-                  ) : null}
-                </Dialog>
                 <section aria-labelledby="plan-saved-title" className={styles.savedBlock}>
                   <h3 id="plan-saved-title" className={styles.blockTitle}>
                     내가 담은 장소 <span className={styles.count}>{wishCount}</span>
@@ -365,6 +341,14 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                 onSelect={(id) => select(id, false)}
                 onRecommend={recommend}
                 onGoPlaces={() => setTab('places')}
+                onMakeDay={(day) => {
+                  // 날짜별 일정의 하루 막대를 누르면: 그날로 맞춘 일정 만들기(① 시간 정하기)로 가요
+                  setSlotDate(day);
+                  setSlot(null);
+                  setEditing(null);
+                  setTab('places');
+                  window.requestAnimationFrame(() => document.getElementById('slot-title')?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+                }}
                 collapse={collapse}
               />
             )}

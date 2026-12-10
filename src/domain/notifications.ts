@@ -84,7 +84,7 @@ function todayReminder(trip: Trip, today: LocalDate): Reminder {
     kind: 'today',
     tripId: trip.id,
     title: first && place ? `오늘 첫 일정 · ${formatTimeKo(first.start)} ${place.name}` : '오늘은 정해 둔 일정이 없어요',
-    body: first ? `${trip.name} · ${formatMonthDay(today)}` : `${trip.name} · 가고 싶은 곳을 일정에 넣어 볼까요?`,
+    body: first ? `${trip.name} · ${formatMonthDay(today)}` : `${trip.name} · 담은 장소를 일정에 넣어 볼까요?`,
     date: today,
     to: `/plan?trip=${trip.id}&date=${today}`,
   };

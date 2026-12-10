@@ -353,7 +353,7 @@ export function PlaceSearch({
                     ) : (
                       <IconButton
                         icon={Plus}
-                        label={`${candidate.name} 가고 싶은 곳에 담기`}
+                        label={`${candidate.name} 내 장소에 담기`}
                         className={styles.resultAdd}
                         onClick={() => {
                           const place = actions.addCandidate(candidate);

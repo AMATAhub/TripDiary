@@ -141,7 +141,7 @@ function TripsList({ hold }: { hold: boolean }) {
         <EmptyState
           icon={Compass}
           title="아직 여행이 없어요"
-          body="가고 싶은 곳과 날짜만 정하면 여행장이 열려요. 어디로 갈지 모르겠다면 다른 사람의 일정을 구경해 보세요."
+          body="여행지와 날짜만 정하면 여행장이 열려요. 어디로 갈지 모르겠다면 다른 사람의 일정을 구경해 보세요."
           actions={
             <>
               <LinkButton to="/trips/new" variant="primary" icon={Plus}>
@@ -157,7 +157,7 @@ function TripsList({ hold }: { hold: boolean }) {
         <EmptyState
           icon={Compass}
           title="다가오는 여행이 없어요"
-          body={counts.past > 0 ? '다녀온 여행은 다이어리에 모여 있어요. 다음에 가고 싶은 곳이 생기면 새 여행을 계획해 보세요.' : '가고 싶은 곳과 날짜만 정하면 여행장이 열려요.'}
+          body={counts.past > 0 ? '다녀온 여행은 다이어리에 모여 있어요. 다음 여행이 생기면 새 여행을 계획해 보세요.' : '여행지와 날짜만 정하면 여행장이 열려요.'}
           actions={
             <>
               <LinkButton to="/trips/new" variant="primary" icon={Plus}>

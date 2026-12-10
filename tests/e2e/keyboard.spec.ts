@@ -311,10 +311,10 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await tabTo(page, samples, { label: '샘플 정보 펴기', max: 40 });
   await page.keyboard.press('Enter');
   await expect(samples).toHaveAttribute('aria-expanded', 'true');
-  const adders = page.getByRole('button', { name: /가고 싶은 곳에 담기$/ });
+  const adders = page.getByRole('button', { name: /내 장소에 담기$/ });
   await expect(adders.first()).toBeVisible();
   for (let n = 0; n < 3; n += 1) {
-    const next = page.getByRole('button', { name: /가고 싶은 곳에 담기$/ }).first();
+    const next = page.getByRole('button', { name: /내 장소에 담기$/ }).first();
     await tabTo(page, next, { label: `장소 담기 ${n + 1}`, max: 40 });
     await page.keyboard.press('Enter');
     await expect(page.getByRole('list', { name: '담은 장소' }).getByRole('button', { name: / 지우기$/ })).toHaveCount(n + 1);

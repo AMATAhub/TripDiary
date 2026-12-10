@@ -66,7 +66,11 @@ function StayRow({ trip, placeId, name, address, items, actions }: { trip: Trip;
   };
   return (
     <li className={styles.frameStay}>
-      <button type="button" className={styles.frameStayToggle} aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={() => setOpen((value) => !value)}>
+      <button type="button" className={styles.frameStayToggle} aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={() => {
+          // 펼 때는 지금 저장된 날짜·시각으로 다시 채워요 (다른 곳에서 바꿨을 수 있어요)
+          if (!open && saved) setStay(saved);
+          setOpen((value) => !value);
+        }}>
         <BedDouble size={16} strokeWidth={1.7} aria-hidden="true" />
         <span className={styles.frameName}>{name}</span>
         <span className={styles.frameMeta}>

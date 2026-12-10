@@ -53,7 +53,7 @@ export function DayTimeline({
   /** 접힌 날은 한 줄 요약만 보여요 (일정은 그대로 있어요) */
   collapsed: boolean;
   onToggle: () => void;
-  /** 일정이 없는 날: "일정 만들기"로 가요 */
+  /** 그날로 맞춘 "일정 만들기"로 가요 (하루 막대를 누르거나, 일정이 없는 날의 링크) */
   onMake?: () => void;
   /** 일정 줄을 누르면 팝업을 열어요 */
   onOpen: (id: string) => void;
@@ -120,8 +120,8 @@ export function DayTimeline({
           {formatMonthDayWeek(date)}
           <span className={styles.dayCount}>{items.length > 0 ? `${items.length}곳` : ''}</span>
         </h3>
-        {/* 날짜 옆 24시간 막대: 보기 전용, 마우스·터치로 어떤 일정이 몇 시부터 몇 시까지인지 봐요 */}
-        <DayBar trip={trip} date={date} items={items} />
+        {/* 날짜 옆 24시간 막대: 마우스를 올리면 어떤 일정이 몇 시부터 몇 시까지인지 보이고, 누르면 그날 일정 만들기로 가요 */}
+        <DayBar trip={trip} date={date} items={items} onOpenDay={onMake} />
         <IconButton icon={ChevronDown} size="sm" variant="bare" label={`${formatMonthDay(date)} 일정 ${collapsed ? '펴기' : '접기'}`} aria-expanded={!collapsed} aria-controls={bodyId} className={cx(styles.chevron, !collapsed && styles.chevronOpen)} onClick={onToggle} />
       </div>
       {collapsed ? (

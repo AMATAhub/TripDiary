@@ -24,10 +24,12 @@ interface Props {
   onSelect: (placeId: string) => void;
   onRecommend: () => void;
   onGoPlaces: () => void;
+  /** 하루 막대·빈 날 링크: 그날로 맞춘 일정 만들기로 가요 */
+  onMakeDay: (date: LocalDate) => void;
   collapse: DayCollapse;
 }
 
-export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPlaceId, onSelect, onRecommend, onGoPlaces, collapse }: Props) {
+export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPlaceId, onSelect, onRecommend, onGoPlaces, onMakeDay, collapse }: Props) {
   const days = eachDate(trip.startDate, trip.endDate);
   const shownDays = date ? [date] : days;
   const outside = sortItems(trip.schedule.filter((item) => item.date < trip.startDate || item.date > trip.endDate));
@@ -130,7 +132,7 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
                 onSelect={onSelect}
                 collapsed={collapse.isCollapsed(day)}
                 onToggle={() => collapse.toggle(day)}
-                onMake={onGoPlaces}
+                onMake={() => onMakeDay(day)}
                 onOpen={setOpenId}
               />
             </Fragment>

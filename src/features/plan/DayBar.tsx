@@ -37,6 +37,7 @@ export function DayBar({
   onPickItem,
   onPickChange,
   onPickCommit,
+  onOpenDay,
   large,
 }: {
   trip: Trip;
@@ -53,6 +54,8 @@ export function DayBar({
   onPickChange?: (from: number, to: number, edge: 'from' | 'to' | 'move') => void;
   /** 손잡이를 놓았을 때 (겹치는지 확인해요) */
   onPickCommit?: () => void;
+  /** 날짜별 일정에서: 막대 전체가 버튼이 되어, 누르면 그날 일정 만들기로 가요 (칸은 마우스를 올리면 설명만 보여요) */
+  onOpenDay?: () => void;
   large?: boolean;
 }) {
   const [active, setActive] = useState<string | null>(null);
@@ -164,6 +167,31 @@ export function DayBar({
     <div className={cx(styles.dayBar, large && styles.dayBarLarge)}>
       {/* 키보드·화면 읽기는 아래 시작·완료 시각으로 정해요. 막대의 빈 곳 누르기는 마우스·터치 지름길이에요. */}
       <div className={styles.dayBarTrackWrap}>
+        {onOpenDay ? (
+          // 막대 전체를 한 버튼으로: 안에 다른 버튼을 두지 않아요(칸은 마우스를 올리면 설명만)
+          <button
+            type="button"
+            className={cx(styles.dayBarTrack, styles.dayBarTrackOpen)}
+            aria-label={`${formatMonthDay(date)} 일정 만들기로 가기${segments.length > 0 ? ` · ${segments.map((segment) => segment.text).join(', ')}` : ''}`}
+            title="눌러서 이날 일정 만들기"
+            onMouseLeave={() => setActive(null)}
+            onClick={onOpenDay}
+          >
+            {ticks.map((hour) => (
+              <span key={hour} className={styles.dayBarTick} style={{ left: `${(hour / 24) * 100}%` }} aria-hidden="true" />
+            ))}
+            {segments.map((segment) => (
+              <span
+                key={segment.id}
+                aria-hidden="true"
+                className={cx(styles.dayBarSeg, segment.id === active && styles.dayBarSegActive)}
+                data-kind={segment.kind}
+                style={{ left: `${(segment.start / DAY) * 100}%`, width: `${((segment.end - segment.start) / DAY) * 100}%`, '--kind': colors.get(segment.id) } as CSSProperties}
+                onMouseEnter={() => setActive(segment.id)}
+              />
+            ))}
+          </button>
+        ) : (
         <div ref={trackRef} className={cx(styles.dayBarTrack, onPickHour && styles.dayBarTrackPickable)} role="group" aria-label={`${formatMonthDay(date)} 24시간 일정 막대`} onMouseLeave={() => setActive(null)} onClick={onTrack}>
           {ticks.map((hour) => (
             <span key={hour} className={styles.dayBarTick} style={{ left: `${(hour / 24) * 100}%` }} aria-hidden="true" />
@@ -187,6 +215,7 @@ export function DayBar({
             />
           ))}
         </div>
+        )}
         {pick && pick.to > pick.from ? (
           // 고른 칸은 막대 위에 겹쳐 그려요(막대 밖으로 손잡이가 나오도록 막대와 따로). 양 끝 좌우 화살표 손잡이를 끌어 시각을 바꿔요.
           // 가운데를 잡고 끌면 길이 그대로 통째로 옮겨요(마우스·터치 지름길. 키보드는 손잡이·시작·완료 칸으로).
@@ -254,7 +283,9 @@ export function DayBar({
         {shown
           ? shown.text
           : segments.length > 0
-            ? `칸에 마우스를 올리거나 누르면 일정이 보여요${large ? ' · 회색은 아직 일정이 없는 시간이에요' : ''}`
+            ? onOpenDay
+              ? '칸에 마우스를 올리면 일정이 보여요 · 막대를 누르면 이날 일정 만들기로 가요'
+              : `칸에 마우스를 올리거나 누르면 일정이 보여요${large ? ' · 회색은 아직 일정이 없는 시간이에요' : ''}`
             : stays.length > 0
               ? `숙소 ${stays.map((span) => span.name).join(', ')}에 머무는 날이에요 · 아직 다른 일정은 없어요`
               : large

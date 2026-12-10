@@ -2,9 +2,9 @@ import { type MutableRefObject, useLayoutEffect, useRef, useState } from 'react'
 import { CalendarPlus, ChevronDown, CornerUpRight, Repeat2, EyeOff, Lock, MapPin, Trash2, TriangleAlert } from 'lucide-react';
 import { type LocalDate, eachDate, formatMonthDay, parseDate, weekdayKo, formatDayNumber } from '@/domain/date';
 import { fieldPath } from '@/data/hooks';
-import { isFramePlace, stayRoleOf } from '@/domain/dayPlan';
+import { type StayDates, isFramePlace, stayDatesOf, stayRoleOf } from '@/domain/dayPlan';
 import { FAR_PLACE_CHIP, placesFarFromDestinations } from '@/domain/destinationFit';
-import { type UnplacedPlace, priorityLabel } from '@/domain/schedule';
+import { type UnplacedPlace } from '@/domain/schedule';
 import { sortSchedule } from '@/domain/trip';
 import type { Place, Trip } from '@/domain/types';
 import { PresenceCell, PresenceScope, usePresenceRow } from '@/features/collab-presence';
@@ -12,6 +12,8 @@ import { Button, Chip, EmptyState, IconButton, SelectField, TimePicker, cx } fro
 import { CopyButton } from './CopyButton';
 import { DateField, MemoField, NumberDraftField, TextDraftField, TimeField } from './fields';
 import { LocalNameLine, PlaceTranslations } from './PlaceTranslations';
+import { RenameField } from './RenameField';
+import { StayFields, stayError } from './StayFields';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
 
@@ -71,6 +73,12 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
   const [targetDate, setTargetDate] = useState<LocalDate>(defaultDate);
   // 시각을 바꾸는 중인 일정 (칩을 누르면 열려요)
   const [editing, setEditing] = useState<{ id: string; start: string } | null>(null);
+  // 숙소의 체크인·체크아웃 칩을 누르면: 날짜와 시각을 함께 고쳐요 (체크아웃 날짜를 잘못 넣었을 때)
+  const [stayEdit, setStayEdit] = useState<StayDates | null>(null);
+  // 이름을 누르면 그 자리에서 이름을 바꿔요 (지도에서도 이 장소를 골라 줘요)
+  const [renaming, setRenaming] = useState(false);
+  const stayDates = place.category === '숙소' ? stayDatesOf(trip, place.id) : null;
+  const stayEditError = stayEdit ? stayError(stayEdit) : undefined;
   const items = sortSchedule(trip.schedule.filter((item) => item.placeId === place.id));
   const hasHours = !!place.openTime && !!place.closeTime;
   const reserved = place.reservedDate || place.reservedTime;
@@ -92,26 +100,66 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
   return (
     <li ref={presence.ref} id={`place-${place.id}`} className={cx(styles.savedCard, selected && styles.savedCardSelected, presence.className)} style={presence.style} {...presence.props}>
       <div className={styles.savedHead}>
-        <button type="button" className={styles.savedName} onClick={() => onSelect(place.id)} aria-pressed={selected} title="지도에서 보기">
-          <span className={styles.priorityDot} data-priority={place.priority} aria-hidden="true" />
-          <span>{place.name}</span>
-        </button>
+        {renaming ? (
+          <span className={styles.savedRename}>
+            <RenameField
+              value={place.name}
+              label={`${place.name} 이름`}
+              presencePath={path('name')}
+              onSave={(name) => {
+                actions.updatePlace(place.id, { name });
+                setRenaming(false);
+              }}
+              onCancel={() => setRenaming(false)}
+            />
+          </span>
+        ) : (
+          <button
+            type="button"
+            className={styles.savedName}
+            onClick={() => {
+              onSelect(place.id);
+              setRenaming(true);
+            }}
+            aria-pressed={selected}
+            aria-description="눌러서 이름 바꾸기"
+            title="눌러서 이름 바꾸기"
+          >
+            <span className={styles.priorityDot} data-priority={place.priority} aria-hidden="true" />
+            <span>{place.name}</span>
+          </button>
+        )}
         <IconButton icon={ChevronDown} size="sm" variant="bare" label={open ? `${place.name} 접기` : `${place.name} 자세히`} aria-expanded={open} aria-controls={detailsId} className={cx(styles.chevron, open && styles.chevronOpen)} onClick={() => setOpen((value) => !value)} />
         <IconButton icon={Trash2} size="sm" variant="bare" label={`${place.name} 지우기`} onClick={() => actions.removePlace(place.id)} />
       </div>
       <LocalNameLine local={place.local} />
       <div className={styles.savedChips}>
         <Chip>{place.category}</Chip>
-        <Chip>{priorityLabel(place.priority)}</Chip>
         <Chip>{place.stayMinutes}분</Chip>
         {items.length > 0 ? (
           // 일정 시각 칩: 누르면 바로 아래에서 시각을 바꿔요 (분홍 = 고정한 일정)
           items.map((item) => (
-            <Chip key={item.id} variant={item.fixed ? 'pink' : 'lime'} onClick={() => setEditing(editing?.id === item.id ? null : { id: item.id, start: item.start })} pressed={editing?.id === item.id} title="눌러서 시각 바꾸기">
-              {formatMonthDay(item.date)} {item.start}
-              {stayRoleOf(trip, item) ? ` ${stayRoleOf(trip, item)}` : ''}
-              <span className="sr-only"> 시각 바꾸기</span>
-            </Chip>
+            stayDates && item.fixed && stayRoleOf(trip, item) ? (
+              <Chip
+                key={item.id}
+                variant="pink"
+                onClick={() => {
+                  setEditing(null);
+                  setStayEdit(stayEdit ? null : stayDates);
+                }}
+                pressed={!!stayEdit}
+                title="눌러서 체크인·체크아웃 날짜와 시각 바꾸기"
+              >
+                {formatMonthDay(item.date)} {item.start} {stayRoleOf(trip, item)}
+                <span className="sr-only"> 날짜·시각 바꾸기</span>
+              </Chip>
+            ) : (
+              <Chip key={item.id} variant={item.fixed ? 'pink' : 'lime'} onClick={() => { setStayEdit(null); setEditing(editing?.id === item.id ? null : { id: item.id, start: item.start }); }} pressed={editing?.id === item.id} title="눌러서 시각 바꾸기">
+                {formatMonthDay(item.date)} {item.start}
+                {stayRoleOf(trip, item) ? ` ${stayRoleOf(trip, item)}` : ''}
+                <span className="sr-only"> 시각 바꾸기</span>
+              </Chip>
+            )
           ))
         ) : (
           <Chip variant="dashed">일정 없음</Chip>
@@ -155,6 +203,27 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
           />
         </div>
       ) : null}
+      {stayEdit ? (
+        <div className={styles.savedStayEdit} role="group" aria-label={`${place.name} 체크인·체크아웃 바꾸기`}>
+          <StayFields trip={trip} value={stayEdit} onChange={setStayEdit} placeId={place.id} />
+          <div className={styles.frameStayActions}>
+            <Button size="sm" variant="quiet" onClick={() => setStayEdit(null)}>
+              취소
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={!!stayEditError}
+              onClick={() => {
+                actions.addStay(place.id, stayEdit);
+                setStayEdit(null);
+              }}
+            >
+              저장
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {unplaced ? <p className={styles.unplacedInline}>{unplaced.message}</p> : null}
       {first ? <p className={styles.fineNote}>이미 일정에 있어요: {where}</p> : null}
       <div className={styles.savedQuick}>
@@ -186,14 +255,6 @@ function SavedPlaceCard({ trip, place, actions, selected, onSelect, defaultDate,
           <div className={styles.fieldRow}>
             <PresenceCell path={path('stayMinutes')}>
               <NumberDraftField label="머무는 시간" suffix="분" value={place.stayMinutes} min={10} max={720} step={10} onCommit={(value) => actions.updatePlace(place.id, { stayMinutes: value })} />
-            </PresenceCell>
-            <PresenceCell path={path('priority')}>
-              <SelectField
-                label="우선순위"
-                value={String(place.priority)}
-                onChange={(value) => actions.updatePlace(place.id, { priority: Number(value) as 1 | 2 | 3 })}
-                options={[1, 2, 3].map((value) => ({ value: String(value), label: priorityLabel(value as 1 | 2 | 3) }))}
-              />
             </PresenceCell>
           </div>
           <fieldset className={styles.fieldset}>

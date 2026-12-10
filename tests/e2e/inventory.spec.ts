@@ -87,12 +87,13 @@ test.describe('계획 (F12·F15·F22)', () => {
     const stay = page.getByLabel('머무는 시간').first();
     await stay.fill('120');
     await stay.press('Enter');
-    await page.getByLabel('우선순위').first().selectOption({ index: 2 });
     await expect(page.getByLabel('예약 날짜').first()).toBeVisible();
     await expect(page.getByLabel('예약 시각').first()).toBeVisible();
     const saved = page.getByRole('list', { name: '담은 장소', exact: true }).locator('li').filter({ hasText: '몽마르트르' }).first();
     await expect(saved).toContainText('120분');
-    await expect(saved).toContainText('시간이 남으면');
+    // 우선순위("꼭 가요·가고 싶어요·시간이 남으면")는 없앴어요
+    await expect(saved).not.toContainText('가고 싶어요');
+    await expect(page.getByLabel('우선순위')).toHaveCount(0);
     await page.getByRole('button', { name: '몽마르트르 지우기' }).click();
     await expect(page.getByRole('list', { name: '담은 장소', exact: true })).not.toContainText('몽마르트르');
     await page.getByRole('button', { name: '되돌리기' }).click();
