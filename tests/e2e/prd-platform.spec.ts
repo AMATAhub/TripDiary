@@ -88,7 +88,7 @@ test.describe('P-02·P-12 계정 이동·탈퇴 — 로컬 대체', () => {
   test('P-02: 서버가 없으면 클라우드 동기화는 켤 수 없다고 말하고, 기록은 이 기기에 있다고 알려요', async ({ page }) => {
     await openWith(page, 1, '/settings?tab=security');
     await expect(page.getByText('이 기기만 사용')).toBeVisible();
-    await expect(page.getByText('이 앱에는 아직 서버가 연결되어 있지 않아서 켤 수 없어요')).toBeVisible();
+    await expect(page.getByText('동기화는 이 버전에서 제공하지 않아요. 기록은 이 기기에만 저장돼요.')).toBeVisible();
     await expect(page.getByRole('switch', { name: /클라우드/ }).or(page.getByRole('checkbox', { name: /클라우드/ })).first()).toBeDisabled();
   });
 

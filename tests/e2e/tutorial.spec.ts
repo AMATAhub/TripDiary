@@ -37,7 +37,8 @@ test('키보드로 끝까지 넘기고 "첫 여행 만들기"로 새 여행 화�
 test('건너뛰면 홈에서 글자로 된 "내 여행 만들기" 버튼으로 시작해요', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('dialog').getByRole('button', { name: '건너뛰기' }).click();
-  const create = page.getByRole('main').getByRole('link', { name: '내 여행 만들기' });
+  // 맨 위 편집 줄의 버튼(샘플 카드에도 같은 바로 가기가 있어요)
+  const create = page.getByRole('main').getByRole('link', { name: '내 여행 만들기' }).first();
   await expect(create).toBeVisible();
   await create.click();
   await expect(page).toHaveURL(/\/trips\/new$/);

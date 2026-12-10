@@ -635,7 +635,7 @@ test.describe('P25 플랫폼 순환', () => {
 
   test('P25: 로그인 화면은 연결되지 않은 기능을 되는 척하지 않고 이 기기 저장만으로 쓸 수 있다고 알려요', async ({ page }) => {
     await page.goto('/auth?debug=1');
-    await expect(page.getByText('이 버전은 이 기기에만 저장해요. 로그인 없이 모든 기능을 쓸 수 있어요.')).toBeVisible();
+    await expect(page.getByText(/이 기기에서 로그인 없이 여행을 계획하고 기록할 수 있어요\. 동기화와 함께 편집은 이 버전에서 제공하지 않아요\./)).toBeVisible();
     await expect(page.getByText(/Supabase 연결이 필요합니다|아직 연결되지 않았습니다/)).toHaveCount(0);
     await page.goto('/shared/abc?debug=1');
     await expect(page.getByText(/더 이상 볼 수 없|찾을 수 없|열 수 없/).first()).toBeVisible();

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { BookOpen, MapPinned, Settings } from 'lucide-react';
-import { useNow, usePhotos, useTrips } from '@/data/hooks';
+import { BookOpen, MapPinned, Plus, Settings, Trash2 } from 'lucide-react';
+import { useNow, usePhotos, useStore, useTrips } from '@/data/hooks';
 import { countDays, dateInTimeZone, deviceTimeZone, formatDday, formatRange, formatTimeKo, parseDate, zonedNow } from '@/domain/date';
 import { isFramePlace } from '@/domain/dayPlan';
 import { pickGuide } from '@/domain/destinations';
 import { placeById, routePoints, scheduleForDate, selectHome, topPlaces, tripDayNumber, tripTitlePlace, tripToday, visitedScheduleItems } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
-import { Button, Card, Chip, Cover, IconLink, LinkButton, RouteMap, cx } from '@/ui';
+import { Button, Card, Chip, Cover, IconLink, LinkButton, RouteMap, cx, useToast } from '@/ui';
 import styles from './home.module.css';
 import { SharedTripChipFor } from '@/features/collab/chips';
 
@@ -40,6 +40,37 @@ function useCitySamplePhoto(city: string | undefined, needed: boolean): SamplePh
     };
   }, [city, needed]);
   return photo;
+}
+
+/** 체험용 샘플 지우기 (설정 › 화면·데이터의 '샘플 여행 지우기'와 같은 동작, 되돌리기 가능) */
+function useRemoveSamples(): () => void {
+  const store = useStore();
+  const toast = useToast();
+  return () => {
+    const samples = store.getState().trips.filter((trip) => trip.isSample);
+    const undos = samples.map((trip) => store.removeTrip(trip.id));
+    const before = store.getState().preferences.sampleDismissed;
+    store.updatePreferences((p) => ({ ...p, sampleDismissed: true }));
+    toast.undo('체험용 샘플을 지웠어요. 내 여행은 그대로예요.', () => {
+      undos.forEach((undo) => undo());
+      store.updatePreferences((p) => ({ ...p, sampleDismissed: before }));
+    });
+  };
+}
+
+/** 샘플 카드 바로 아래: 샘플 지우기 · 내 여행 만들기 */
+function SampleActions() {
+  const removeSamples = useRemoveSamples();
+  return (
+    <div className={styles.sampleActions}>
+      <Button size="sm" variant="quiet" icon={Trash2} onClick={removeSamples}>
+        샘플 지우기
+      </Button>
+      <LinkButton to="/trips/new" size="sm" variant="primary" icon={Plus}>
+        내 여행 만들기
+      </LinkButton>
+    </div>
+  );
 }
 
 const won = (value: number) => `₩${value.toLocaleString('ko-KR')}`;
@@ -108,7 +139,7 @@ function SuggestionCard({ now }: { now: Date }) {
           </h2>
         </div>
         <p className={styles.nextMeta}>
-          {today.m}월에 가기 좋아요 · 추천 {guide.days}일 · 샘플 정보
+          {today.m}월에 가기 좋아요 · 추천 {guide.days}일 · 날짜는 다음 화면에서 선택해요
         </p>
         <div className={styles.nextRow}>
           <div className={styles.tags} style={{ justifyContent: 'flex-start' }}>
@@ -129,7 +160,7 @@ function SuggestionCard({ now }: { now: Date }) {
           </p>
         </div>
         <Button variant="primary" className={styles.suggestCta} onClick={() => navigate(`/trips/new?city=${encodeURIComponent(guide.city)}`)}>
-          이곳으로 계획
+          {guide.city} 여행 만들기
         </Button>
       </div>
     </Card>
@@ -169,6 +200,7 @@ export function NextTripCard() {
               {tripTitlePlace(trip)}
             </Link>
           </h2>
+          {trip.isSample ? <span className={styles.sampleChip}>체험용 샘플</span> : null}
           {dday ? <span className={styles.dday}>{dday}</span> : null}
           <SharedTripChipFor tripId={trip.id} />
         </div>
@@ -177,8 +209,9 @@ export function NextTripCard() {
       <p className={styles.nextMeta}>
         {formatRange(trip.startDate, trip.endDate)}
         {trip.budget ? ` · ${won(trip.budget)}` : ''}
-        {trip.isSample ? ' · 샘플 여행' : ''}
+        {trip.isSample ? ' · 내 여행에는 세지 않아요' : ''}
       </p>
+      {trip.isSample ? <SampleActions /> : null}
       <div className={styles.nextRow}>
         {trip.companions.length > 0 ? (
           <div className={styles.avatars} role="img" aria-label={`동행 ${trip.companions.map((companion) => companion.name).join(', ')}`}>

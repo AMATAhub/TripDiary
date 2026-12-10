@@ -2423,3 +2423,38 @@ button.resultText:hover {
   outline: 2px solid var(--lime-ink);
   outline-offset: -2px;
 }
+
+/* 장소를 담은 직후: 담은 장소·일정 개수와 '일정에 넣기' */
+.justAdded {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-card);
+  background: var(--lime-soft);
+}
+.justAddedHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.justAddedTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 800;
+  color: var(--on-lime);
+}
+.justAddedCounts,
+.justAddedDone {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink);
+}
+.justAddedRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

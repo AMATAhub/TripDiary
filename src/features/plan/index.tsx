@@ -20,6 +20,7 @@ import { PlanMap } from './PlanMap';
 import { RecommendBanner } from './RecommendBanner';
 import { RecommendDialog } from './RecommendDialog';
 import { SavedPlaces } from './SavedPlaces';
+import { JustAddedBar } from './JustAddedBar';
 import { ScheduleTab } from './ScheduleTab';
 import { ConflictPanel, UnplacedPanel } from './SidePanels';
 import { TripSummary } from './TripSummary';
@@ -131,6 +132,8 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
   const [applied, setApplied] = useState<AppliedRecommendation | null>(null);
   // 일정 만들기: 시간표에서 고른 날짜와 빈 시간 (고르면 담는 장소가 그 시간에 들어가요)
   const [slotDate, setSlotDate] = useState<LocalDate | null>(null);
+  /** 방금 담은 장소 (검색칸 아래에 '일정에 넣기'를 보여 줘요) */
+  const [justAdded, setJustAdded] = useState<string | null>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
   // 이미 일정이 있는 시간에 넣으려 하면 팝업으로 알려요
   const [clashes, setClashes] = useState<ScheduleItem[] | null>(null);
@@ -312,6 +315,12 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                     if (slot && added && added.category !== '숙소' && !clashing(slot)) {
                       actions.placeInSlot(placeId, slot.date, slot.from, slot.to);
                       setSlot(null);
+                      setJustAdded(null);
+                    } else if (added && added.category !== '숙소') {
+                      // 담기만 했으면 검색칸 바로 아래의 '일정에 넣기'를 보여 주고, 화면은 그 자리에 둬요
+                      setJustAdded(placeId);
+                      select(placeId, false);
+                      return;
                     }
                     select(placeId, true);
                   }}
@@ -321,6 +330,20 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                   onCommon={(item) => putInSlot(item.kind, item.name)}
                   onCustom={(name) => putInSlot('free', name)}
                 />
+                {justAdded ? (
+                  <JustAddedBar
+                    key={justAdded}
+                    trip={trip}
+                    placeId={justAdded}
+                    date={slotDate ?? defaultDate}
+                    onDate={(day) => {
+                      setSlotDate(day);
+                      setSlot(null);
+                    }}
+                    onAdd={(placeId, day) => actions.addToSchedule(placeId, day)}
+                    onClose={() => setJustAdded(null)}
+                  />
+                ) : null}
                 {clashes ? <ClashDialog trip={trip} clashes={clashes} onClose={() => setClashes(null)} /> : null}
                 <Dialog
                   open={swap !== null}

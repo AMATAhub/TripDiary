@@ -951,6 +951,27 @@
   border-radius: var(--radius-pill);
   background: var(--lime-soft);
 }
+.sampleChip {
+  flex: none;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 800;
+  color: var(--ink);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px dashed var(--ink-3, currentColor);
+}
+.sampleActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  flex: none;
+}
+.regionNow {
+  margin: -4px 0 8px;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
 .nextMeta {
   margin-top: 2px;
   font-size: calc(13px * var(--text-scale, 1));
