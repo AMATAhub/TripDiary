@@ -1,6 +1,8 @@
-import { useId, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, PlaneLanding, PlaneTakeoff, Search } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, PlaneLanding, PlaneTakeoff, ScanText, Search } from 'lucide-react';
 import { hasFlightLookup, lookupFlight } from '@/platform/flights';
+import { readImageText } from '@/platform/ocr';
+import { type TicketLeg, airportLabel, parseTicketText } from '@/domain/ticketParse';
 import { eachDate, formatMonthDay } from '@/domain/date';
 import { flightInputOf, flightLegs, type FlightInput } from '@/domain/dayPlan';
 import type { Trip } from '@/domain/types';
@@ -45,6 +47,56 @@ export function RoundTripDialog({ trip, onClose, onSave, dateRange, saveLabel = 
   const leg = LEGS[step];
   const draft = drafts[leg.key];
   const patch = (key: LegKey, change: Partial<Draft>) => setDrafts((current) => ({ ...current, [key]: { ...current[key], ...change } }));
+
+  // 항공권 캡처로 채우기 (AC-FLTOCR): 이 기기 안에서만 읽고, 읽은 칸만 바로 채워요. 저장은 원래 버튼으로.
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [scanning, setScanning] = useState<string | null>(null);
+  const [scanNote, setScanNote] = useState('');
+  const fillFrom = (key: LegKey, read: TicketLeg) => {
+    const change: Partial<Draft> = {};
+    if (read.number) change.number = read.number;
+    if (read.from) change.from = airportLabel(read.from).slice(0, 20);
+    if (read.to) change.to = airportLabel(read.to).slice(0, 20);
+    if (read.depDate) change.depDate = read.depDate;
+    if (read.depTime) change.depTime = read.depTime;
+    // 도착 날짜를 못 읽었으면 출발 날짜와 같은 날로 둬요(도착 시각이 더 이르면 해석기가 이미 다음 날로 정했어요)
+    if (read.arrDate) change.arrDate = read.arrDate;
+    else if (read.depDate) change.arrDate = read.depDate;
+    if (read.arrTime) change.arrTime = read.arrTime;
+    const missing = [
+      !read.from && '출발 공항',
+      !read.to && '도착 공항',
+      !read.depDate && '출발 날짜',
+      !read.depTime && '출발 시각',
+      !read.arrDate && !read.depDate && '도착 날짜',
+      !read.arrTime && '도착 시각',
+    ].filter(Boolean);
+    const route = [read.from && `${read.from} ${read.depTime}`.trim(), read.to && `${read.to} ${read.arrTime}`.trim()].filter(Boolean).join(' → ');
+    change.found = `캡처에서 읽었어요 · ${read.number}${route ? ` · ${route}` : ''}${missing.length > 0 ? ` · 못 읽은 칸(${missing.join('·')})은 직접 적어 주세요` : ' · 맞는지 보고 저장해 주세요'}`;
+    patch(key, change);
+  };
+  const scan = async (file: File) => {
+    setError('');
+    setScanNote('');
+    setScanning('읽을 준비 중…');
+    try {
+      const text = await readImageText(file, (stage, progress) => setScanning(stage === 'read' ? `캡처 읽는 중… ${Math.round(progress * 100)}%` : '처음 한 번 판독 도구를 받는 중…'));
+      const result = parseTicketText(text, { near: dateRange?.start || trip.startDate });
+      const [first, second] = result.legs;
+      if (result.tooMany) setScanNote('편이 셋 이상 보여요. 경유 항공권은 편마다 직접 적어 주세요.');
+      else if (!first) setScanNote('캡처에서 항공편을 찾지 못했어요. 편명·시각이 잘 보이게 다시 캡처하거나 직접 적어 주세요. 적어 둔 칸은 그대로예요.');
+      else if (second) {
+        fillFrom('out', first);
+        fillFrom('back', second);
+        setScanNote('가는 편과 오는 편을 함께 채웠어요. 위 단계를 눌러 확인해 주세요.');
+      } else fillFrom(leg.key, first);
+    } catch {
+      setScanNote('캡처를 읽지 못했어요. 직접 적어 주세요. 적어 둔 칸은 그대로예요.');
+    } finally {
+      setScanning(null);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
 
   const goTo = (next: 0 | 1) => {
     setError('');
@@ -144,6 +196,28 @@ export function RoundTripDialog({ trip, onClose, onSave, dateRange, saveLabel = 
             );
           })}
         </ol>
+        <div className={styles.ticketScan}>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            aria-label="항공권 캡처 고르기"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void scan(file);
+            }}
+          />
+          <Button size="sm" icon={ScanText} onClick={() => fileRef.current?.click()} disabled={scanning !== null}>
+            {scanning ?? '항공권 캡처로 채우기'}
+          </Button>
+          <p className={styles.legHint}>예약 확인 화면을 캡처해 올리면 편명·공항·날짜·시각을 이 기기 안에서 읽어 채워요. 사진은 어디로도 보내지 않아요.</p>
+          {scanNote ? (
+            <p className={styles.legHint} role="status">
+              {scanNote}
+            </p>
+          ) : null}
+        </div>
         <LegFields key={leg.key} trip={trip} dateRange={dateRange} label={leg.label} draft={draft} onChange={(change) => patch(leg.key, change)} onError={setError} />
         {leg.key === 'back' ? <p className={styles.legHint}>오는 편을 아직 모르면 비워 두고 가는 편만 넣어도 돼요. 나중에 이 버튼으로 다시 열어 채우면 돼요.</p> : null}
         {error ? (

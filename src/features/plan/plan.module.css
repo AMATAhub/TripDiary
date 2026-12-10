@@ -2376,6 +2376,12 @@ button.resultText:hover {
   max-width: 320px;
   margin-top: 6px;
 }
+/* 왕복 항공편: 항공권 캡처로 채우기 */
+.ticketScan {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
 .savedRename {
   flex: 1;
   min-width: 0;

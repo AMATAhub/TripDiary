@@ -59,6 +59,7 @@
 
 | 날짜 | 커밋 | 바뀐 것 | 다른 쪽이 할 일 |
 |---|---|---|---|
+| 2026-12-11 | `web/flight-ticket-ocr` (PR #50, main 반영) | 항공권 캡처로 왕복 항공편 채우기(기기 안 OCR): 루트 `package.json`에 런타임 의존성 `tesseract.js` 추가(소유자 결정 2026-12-10, 캡처를 고른 뒤에만 동적 로드)·devDependency `@tesseract.js-data/eng`. `vite.config.ts` `ocrAssets`가 worker·wasm·영어 글자 데이터를 `/ocr/`로 내줘요(외부 CDN 없음). `vercel.json` CSP `script-src`에 `'wasm-unsafe-eval'`. 데이터·서버 변경 없음 | 앱도 같은 웹 코드라 할 일 없음. 앱 WebView에서 파일 고르기 창이 뜨는지 실기기 확인 필요 |
 | 2026-12-10 | `claude/project-thread-v40vtu` (위치·시각 모두 없는 사진) | `src/domain/types.ts` `photoRoutePinSchema`에 선택 칸 `approx?: boolean` 추가만(좌표 없는 장소·"장소 모름"을 여행지 도시 좌표로 대신했다는 표시). 흐름 입력은 approx 핀을 장소별로 묶고(`saved.stopId = pin~<placeId 또는 city>`) 그 사이 이동은 거리 없이 보여요 | 앱도 같은 웹 코드라 할 일 없음 |
 | 2026-12-10 | `claude/project-thread-v40vtu` (PR #46, main 반영) | 사진 동선 직접·자동 그리기: `src/domain/types.ts`에 `photoRoutePinSchema`·`PhotoRoutePin`, `PhotoMeta.routePin?`(`{lat,lng,time?,placeId?,source:'manual'\|'auto'}`, `.optional().catch(undefined)`) 추가만. EXIF 칸(`lat`·`lng`·`takenAt`)은 그대로 두고, 흐름 입력(`diaryFlow.flowInputFromMeta`)이 EXIF 위치가 없을 때만 핀을 써요. 서버·동기화 변경 없음(사진은 기기에만). **§3 주의**: 새 칸을 모르는 옛 번들이 `updatePhoto`를 부르면 `routePin`이 지워져요 → 사진은 "위치 없음"으로 돌아갈 뿐 EXIF·파일은 안전하고 다시 그리면 돼요 | 앱도 같은 웹 코드라 할 일 없음. 배포 직후 열려 있던 탭은 새로고침 권장 |
 | 2026-12-09 | `web/text-size` (#15, main 반영) | 설정 글자 크기: `src/domain/types.ts` `preferences.textSize` 추가만(optional, 틀린 값은 버림). CSS 글자 크기는 `calc(Npx * var(--text-scale, 1))`로 써요(`tests/unit/app/textSize.test.ts`가 고정 px를 막아요) | 앱도 같은 웹 코드라 할 일 없음. 새 CSS에 고정 px `font-size`를 쓰지 않기 |
