@@ -48,8 +48,9 @@ describe('Content-Security-Policy (vercel.json)', () => {
     expect([...csp.keys()].filter((name) => !known.has(name))).toEqual([]);
   });
 
-  it('스크립트: self + 구글 지도(키가 있을 때만 불러요). unsafe-inline · unsafe-eval · 와일드카드 · http: · data: 없음', () => {
-    expect(csp.get('script-src')).toEqual(["'self'", ...GOOGLE_SCRIPT]);
+  it('스크립트: self + WebAssembly(항공권 캡처 글자 인식) + 구글 지도(키가 있을 때만 불러요). unsafe-inline · unsafe-eval · 와일드카드 · http: · data: 없음', () => {
+    // 'wasm-unsafe-eval'은 WebAssembly 컴파일만 허용해요(문자열 eval·new Function은 여전히 막혀요). 판독 파일은 우리 도메인 /ocr/ 에서만 와요.
+    expect(csp.get('script-src')).toEqual(["'self'", "'wasm-unsafe-eval'", ...GOOGLE_SCRIPT]);
     for (const name of ['default-src', 'script-src', 'connect-src', 'worker-src', 'font-src', 'img-src']) {
       const list = csp.get(name) ?? [];
       expect(list, name).not.toContain("'unsafe-eval'");

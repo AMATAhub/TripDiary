@@ -209,7 +209,7 @@ describe('외부 주소', () => {
 describe('런타임 의존성', () => {
   it('AGENT_GUIDE가 허용한 목록 밖의 런타임 의존성이 없어요', () => {
     const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { dependencies: Record<string, string> };
-    const allowed = new Set(['react', 'react-dom', 'react-router', 'zod', 'idb', 'leaflet', 'exifr', '@supabase/supabase-js', 'lucide-react', 'd3-geo', 'topojson-client']);
+    const allowed = new Set(['react', 'react-dom', 'react-router', 'zod', 'idb', 'leaflet', 'exifr', '@supabase/supabase-js', 'lucide-react', 'd3-geo', 'topojson-client', 'tesseract.js']);
     expect(Object.keys(pkg.dependencies).filter((name) => !allowed.has(name))).toEqual([]);
   });
 

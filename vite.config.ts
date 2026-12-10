@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 import { type Connect, type Plugin, build as viteBuild, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { flightResponseHeaders, handleFlightRequest } from './src/platform/flightData';
 
@@ -97,6 +98,41 @@ function bootPreload(): Plugin {
  * 개발·미리보기 서버에서도 `/api/flight`(항공편 조회)가 동작하게 해요. 배포에서는 api/flight.ts 서버 함수가 맡아요.
  * 키는 서버 쪽에서만 읽어요: `.env.local`의 `FLIGHT_API_KEY`(예전 이름 `VITE_FLIGHT_API_KEY`도 읽어요). 브라우저 코드는 키를 몰라요.
  */
+/**
+ * 항공권 캡처 글자 인식(src/platform/ocr.ts)에 쓰는 파일을 우리 도메인 /ocr/ 에서 내줘요 (외부 CDN 없음).
+ * 개발 서버는 node_modules에서 바로 읽고, 빌드는 dist/ocr/ 로 복사해요. LSTM 판독만 쓰니 lstm 코어 세 가지(기기 지원에 따라 하나만 받아요)만 넣어요.
+ */
+const OCR_FILES: Record<string, string> = {
+  'ocr/worker.min.js': 'node_modules/tesseract.js/dist/worker.min.js',
+  'ocr/core/tesseract-core-lstm.wasm.js': 'node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js',
+  'ocr/core/tesseract-core-simd-lstm.wasm.js': 'node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
+  'ocr/core/tesseract-core-relaxedsimd-lstm.wasm.js': 'node_modules/tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js',
+  'ocr/lang/eng.traineddata.gz': 'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+};
+
+function ocrAssets(): Plugin {
+  const read = (name: string) => readFileSync(fileURLToPath(new URL(`./${OCR_FILES[name]}`, import.meta.url)));
+  const serve: Connect.NextHandleFunction = (req, res, next) => {
+    const name = (req.url ?? '').split('?')[0]?.replace(/^\//, '') ?? '';
+    if (!OCR_FILES[name]) return next();
+    res.setHeader('Content-Type', name.endsWith('.gz') ? 'application/gzip' : 'text/javascript');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.end(read(name));
+  };
+  return {
+    name: 'ocr-assets',
+    configureServer(server) {
+      server.middlewares.use(serve);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(serve);
+    },
+    generateBundle() {
+      for (const fileName of Object.keys(OCR_FILES)) this.emitFile({ type: 'asset', fileName, source: read(fileName) });
+    },
+  };
+}
+
 function flightApi(): Plugin {
   let key: string | undefined;
   const handle: Connect.NextHandleFunction = (req, res, next) => {
@@ -123,7 +159,7 @@ function flightApi(): Plugin {
   };
 }
 export default defineConfig({
-  plugins: [react(), bootPreload(), flightApi()],
+  plugins: [react(), bootPreload(), flightApi(), ocrAssets()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: { host: true, port: 5173, allowedHosts: true, headers: securityHeaders },
   preview: { host: true, port: 4173, allowedHosts: true, headers: securityHeaders },

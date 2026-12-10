@@ -54,6 +54,7 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
+| 항공권 캡처로 항공편 채우기(기기 안 OCR) | `web/flight-ticket-ocr` | 루트 `package.json`·`package-lock.json`(런타임 의존성 `tesseract.js` 추가, 소유자 결정 2026-12-10), `vite.config.ts`(`/ocr/` 파일 내주기), `vercel.json` CSP `'wasm-unsafe-eval'` | PR 검토 중 |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 
