@@ -34,10 +34,10 @@
 }
 @media (max-width: 767px) {
   .toggle {
-    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(92px + var(--safe-bottom));
   }
   .panel {
-    bottom: calc(144px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(144px + var(--safe-bottom));
     max-height: 60vh;
   }
 }

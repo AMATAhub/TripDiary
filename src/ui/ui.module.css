@@ -639,7 +639,7 @@ a.chip {
 .toasts {
   position: fixed;
   left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(24px + var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 60;
   display: flex;
@@ -678,7 +678,7 @@ a.chip {
 @media (max-width: 767px) {
   /* 하단 메뉴가 토스트를 가리지 않게 */
   .toasts {
-    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(84px + var(--safe-bottom));
   }
 }
 
