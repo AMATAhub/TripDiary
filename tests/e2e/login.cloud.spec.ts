@@ -168,10 +168,12 @@ test.describe('계정 입구', () => {
     await header.getByRole('button', { name: '계정 메뉴, 로그인 전' }).click();
     const menu = page.getByRole('menu', { name: '계정' });
     await expect(menu).toContainText(/게스트-\d{4}/);
-    await expect(menu.getByRole('menuitem')).toHaveText(['프로필', '회원가입']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['알림', '프로필', '회원가입']);
     await menu.getByRole('menuitem', { name: '회원가입' }).click();
     await expect(page).toHaveURL(/\/auth$/);
-    await expect(page.getByRole('banner').getByRole('link', { name: '프로필', exact: true })).toBeVisible(); // /auth에서는 메뉴 없이 프로필 아이콘
+    // /auth에서도 프로필 버튼은 메뉴예요. 같은 화면으로 가는 "회원가입"만 빠져요
+    await header.getByRole('button', { name: '계정 메뉴, 로그인 전' }).click();
+    await expect(page.getByRole('menu', { name: '계정' }).getByRole('menuitem')).toHaveText(['알림', '프로필']);
   });
 
   test('로그인 뒤: 프로필 아이콘 메뉴의 "로그아웃"을 누르면 로그아웃되고 메뉴가 "회원가입"으로 바뀌어요', async ({ page, context }) => {
@@ -186,12 +188,12 @@ test.describe('계정 입구', () => {
     await expect(page.getByRole('menuitem', { name: '회원가입' })).toBeVisible();
   });
 
-  test('로그인 뒤: 메뉴는 프로필 · 로그아웃만(계정·보안은 설정에서), "프로필" → 프로필', async ({ page, context }) => {
+  test('로그인 뒤: 메뉴는 알림 · 프로필 · 로그아웃만(계정·보안은 설정에서), "프로필" → 프로필', async ({ page, context }) => {
     await mockCloud(context, { signedIn: true, provider: 'kakao' });
     await page.goto('/trips');
     const header = page.getByRole('banner');
     await header.getByRole('button', { name: '계정 메뉴, 카카오로 로그인됨' }).click();
-    await expect(page.getByRole('menuitem')).toHaveText(['프로필', '로그아웃']);
+    await expect(page.getByRole('menuitem')).toHaveText(['알림', '프로필', '로그아웃']);
     await page.getByRole('menuitem', { name: '프로필' }).click();
     await expect(page).toHaveURL(/\/profile$/);
     await expect(page.locator('[aria-labelledby="profile-account"]')).toContainText(`카카오 · ${USER_EMAIL}`);

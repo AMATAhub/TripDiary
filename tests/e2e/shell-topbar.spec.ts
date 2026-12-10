@@ -1,8 +1,8 @@
 /**
- * 상단 바(화면 테마 · 알림 · 프로필 · 설정), 독립 프로필·알림 화면, 알림 설정 스위치, 모바일 하단 메뉴 글자 (4.5회차 §1·§6).
+ * 상단 바(프로필(계정 메뉴, 맨 위 알림) · 화면 테마 · 설정), 독립 프로필·알림 화면, 알림 설정 스위치, 모바일 하단 메뉴 글자 (4.5회차 §1·§6).
  */
 import type { Page } from '@playwright/test';
-import { expect, flushStore, openWith, test } from './fixtures';
+import { accountButton, accountMenuItem, expect, flushStore, openWith, test } from './fixtures';
 
 const isMobile = (name: string) => name === 'mobile';
 
@@ -14,8 +14,9 @@ function themeButton(page: Page) {
   return page.getByRole('button', { name: /^(다크|라이트) 모드로 바꾸기$/ });
 }
 
+/** 계정 메뉴 맨 위 "알림" (메뉴가 닫혀 있으면 열어요) */
 function bell(page: Page) {
-  return page.getByRole('link', { name: /^알림( \(안 읽음 \d+개\))?$/ });
+  return accountMenuItem(page, /^알림( \(안 읽음 \d+개\))?$/);
 }
 
 type Box = { name: string; x: number; y: number; w: number; h: number };
@@ -45,31 +46,32 @@ function overlaps(boxes: Box[]): string[] {
 }
 
 test.describe('상단 바', () => {
-  test('순서는 화면 테마 · 알림 · 프로필 · 설정이고, 서로 겹치지 않아요', async ({ page }, testInfo) => {
+  test('순서는 프로필 · 화면 테마 · 설정이고(알림 종은 프로필 메뉴 안), 서로 겹치지 않아요', async ({ page }, testInfo) => {
     const widths = isMobile(testInfo.project.name) ? [390, 360] : [1280, 1024, 800];
     await openWith(page, 4, '/');
     for (const width of widths) {
       await page.setViewportSize({ width, height: 800 });
+      const profile = await accountButton(page).boundingBox();
       const theme = await themeButton(page).boundingBox();
-      const alarm = await bell(page).boundingBox();
-      const profile = await page.getByRole('link', { name: '프로필', exact: true }).boundingBox();
       const settings = await page.getByRole('link', { name: '설정', exact: true }).boundingBox();
-      expect([theme, alarm, profile, settings].every(Boolean), `${width}px: 네 버튼이 모두 보여요`).toBe(true);
-      const xs = [theme!, alarm!, profile!, settings!].map((b) => b.x);
+      expect([profile, theme, settings].every(Boolean), `${width}px: 세 버튼이 모두 보여요`).toBe(true);
+      await expect(page.getByRole('banner').getByRole('link', { name: /^알림/ }), `${width}px: 따로 있는 종 버튼은 없어요`).toHaveCount(0);
+      const xs = [profile!, theme!, settings!].map((b) => b.x);
       expect(xs, `${width}px 순서`).toEqual([...xs].sort((a, b) => a - b));
       expect(overlaps(await topBoxes(page)), `${width}px 겹침`).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px 가로 스크롤`).toBeLessThanOrEqual(width);
-      if (isMobile(testInfo.project.name)) for (const box of [theme!, alarm!, profile!, settings!]) expect(box.height, `${width}px 터치 영역`).toBeGreaterThanOrEqual(44);
+      if (isMobile(testInfo.project.name)) for (const box of [profile!, theme!, settings!]) expect(box.height, `${width}px 터치 영역`).toBeGreaterThanOrEqual(44);
     }
   });
 
-  test('프로필 버튼은 /profile, 알림 버튼은 /notifications 로 가요', async ({ page }) => {
+  test('프로필 버튼 메뉴: 맨 위 "알림"은 /notifications, "프로필"은 /profile 로 가요', async ({ page }) => {
     await openWith(page, 4, '/');
-    await page.getByRole('link', { name: '프로필', exact: true }).click();
+    await expect((await accountMenuItem(page, /.+/)).first()).toHaveAccessibleName(/^알림/);
+    await (await accountMenuItem(page, '프로필')).click();
     await expect(page).toHaveURL(/\/profile$/);
     await expect(page.getByRole('heading', { level: 1, name: '프로필' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: '이름', exact: true })).toBeVisible();
-    await bell(page).click();
+    await (await bell(page)).click();
     await expect(page).toHaveURL(/\/notifications$/);
     await expect(page.getByRole('heading', { level: 1, name: '알림' })).toBeVisible();
   });
@@ -120,7 +122,7 @@ test.describe('화면 테마 버튼', () => {
     await radios.getByRole('radio', { name: '다크' }).click();
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.getByRole('link', { name: '프로필', exact: true }).click();
+    await (await accountMenuItem(page, '프로필')).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
@@ -228,11 +230,12 @@ test.describe('알림 설정과 받은 알림', () => {
     await expect(page.getByRole('main').getByRole('switch', { name: '여행 알림 받기' })).toHaveAttribute('aria-checked', 'false');
   });
 
-  test('알림이 꺼져 있으면 알림 화면이 알림 설정으로 안내하고, 종에는 배지가 없어요', async ({ page }) => {
+  test('알림이 꺼져 있으면 알림 화면이 알림 설정으로 안내하고, 프로필 버튼에는 배지가 없어요', async ({ page }) => {
     await openWith(page, 4, '/notifications');
     await expect(page.getByRole('main')).toContainText('여행 알림이 꺼져 있어요');
-    await expect(bell(page)).toHaveAccessibleName('알림');
     await expect(page.locator('[data-testid="bell-badge"]')).toHaveCount(0);
+    await expect(await bell(page)).toHaveAccessibleName('알림');
+    await page.keyboard.press('Escape');
     await page.getByRole('main').getByRole('link', { name: '알림 설정 열기' }).click();
     await expect(page).toHaveURL(/\/settings\?tab=notifications$/);
   });
@@ -246,13 +249,15 @@ test.describe('알림 설정과 받은 알림', () => {
     });
     const badge = page.locator('[data-testid="bell-badge"]');
     await expect(badge).toHaveCount(1);
-    const unreadName = /^알림 \(안 읽음 (\d+)개\)$/;
-    await expect(bell(page)).toHaveAccessibleName(unreadName);
-    const total = Number(unreadName.exec((await bell(page).getAttribute('aria-label')) ?? '')?.[1] ?? 0);
+    // 안 읽은 수는 프로필 버튼 이름과 배지, 메뉴 맨 위 "알림" 줄에 같이 나와요
+    const unreadName = /안 읽은 알림 (\d+)개$/;
+    await expect(accountButton(page)).toHaveAccessibleName(unreadName);
+    const total = Number(unreadName.exec((await accountButton(page).getAttribute('aria-label')) ?? '')?.[1] ?? 0);
     expect(total).toBeGreaterThan(0);
     await expect(badge).toHaveText(total > 9 ? '9+' : String(total));
+    await expect(await bell(page)).toHaveAccessibleName(`알림 (안 읽음 ${total}개)`);
 
-    await bell(page).click();
+    await (await bell(page)).click();
     await expect(page).toHaveURL(/\/notifications$/);
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { name: '출발 알림' })).toBeVisible();
@@ -262,11 +267,12 @@ test.describe('알림 설정과 받은 알림', () => {
     expect(titles.length).toBe(total);
 
     await main.getByRole('button', { name: /읽음으로 표시$/ }).first().click();
-    await expect(bell(page)).toHaveAccessibleName(total > 1 ? `알림 (안 읽음 ${total - 1}개)` : '알림');
+    if (total > 1) await expect(accountButton(page)).toHaveAccessibleName(new RegExp(`안 읽은 알림 ${total - 1}개$`));
+    else await expect(accountButton(page)).not.toHaveAccessibleName(/안 읽은 알림/);
     await expect(main.getByRole('button', { name: /읽음으로 표시$/ })).toHaveCount(total - 1);
     // 남은 것은 "모두 읽음"으로 (데모 데이터의 알림이 하나뿐이면 이미 다 읽었어요)
     if (total > 1) await main.getByRole('button', { name: '모두 읽음' }).click();
-    await expect(bell(page)).toHaveAccessibleName('알림');
+    await expect(accountButton(page)).not.toHaveAccessibleName(/안 읽은 알림/);
     await expect(badge).toHaveCount(0);
     await expect(main.getByRole('button', { name: '모두 읽음' })).toBeDisabled();
 

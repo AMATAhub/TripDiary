@@ -1,16 +1,16 @@
-import { expect, openDebug, test, waitPastLoad } from './fixtures';
+import { accountMenuItem, expect, openDebug, test, waitPastLoad } from './fixtures';
 
 const isMobile = (name: string) => name === 'mobile';
 
 test.describe('앱 셸', () => {
-  test('상단 바에 로고·메뉴 5개·화면 테마·알림·프로필·설정·새 여행 CTA가 보여요', async ({ page }) => {
+  test('상단 바에 로고·메뉴 5개·프로필(계정 메뉴: 알림·프로필)·화면 테마·설정·새 여행 CTA가 보여요', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('link', { name: 'TripDiary 홈' })).toBeVisible();
     const nav = page.getByRole('navigation', { name: '주 메뉴' });
     await expect(nav.getByRole('link')).toHaveText(['홈', '내 여행', '다이어리', '탐색', '통계']);
     await expect(page.getByRole('button', { name: /모드로 바꾸기$/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /^알림/ })).toHaveAttribute('href', '/notifications');
-    await expect(page.getByRole('link', { name: '프로필', exact: true })).toHaveAttribute('href', '/profile');
+    await expect(await accountMenuItem(page, /^알림/)).toHaveAttribute('href', '/notifications');
+    await expect(await accountMenuItem(page, '프로필')).toHaveAttribute('href', '/profile');
     await expect(page.getByRole('link', { name: '설정', exact: true })).toBeVisible();
     const cta = page.getByRole('link', { name: '새 여행 계획' });
     await expect(cta).toBeVisible();

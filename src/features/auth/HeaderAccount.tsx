@@ -5,12 +5,13 @@
  */
 import { type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { LogOut, UserPlus, UserRound } from 'lucide-react';
+import { Bell, LogOut, UserPlus, UserRound } from 'lucide-react';
 import { usePreferences } from '@/data/hooks';
 import { type AuthState, getAuthState, subscribeAuth } from '@/data/supabase/authState';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { deferLogin, isLoginDeferred, saveReturnPath, shouldOfferLogin } from '@/data/supabase/loginFlow';
-import { Icon, IconButton, IconLink, cx, useToast } from '@/ui';
+import { badgeText, bellLabel } from '@/features/notifications/model';
+import { Icon, IconButton, cx, useToast } from '@/ui';
 import { accountDisplayName, viaProvider } from './account';
 import { useGuestName } from './guestName';
 import { ProviderMark } from './ProviderMark';
@@ -63,14 +64,25 @@ export function useLogout(): { busy: boolean; logout: () => void } {
 
 const ITEM = '[role="menuitem"]';
 
+/** 프로필 버튼의 접근 이름: 로그인 상태 + 안 읽은 알림 수 */
+function entryLabel(auth: AuthState, unread: number): string {
+  const provider = auth.status === 'signed-in' ? (auth.user?.provider ?? null) : null;
+  const signedIn = provider ? `계정 메뉴, ${viaProvider(provider)} 로그인됨` : '계정 메뉴, 로그인됨';
+  const base = auth.status === 'signed-in' ? signedIn : auth.status === 'signed-out' ? '계정 메뉴, 로그인 전' : '계정 메뉴';
+  return unread > 0 ? `${base}, 안 읽은 알림 ${unread}개` : base;
+}
+
 /**
  * 오른쪽 "프로필" 아이콘 = 계정 메뉴 (모든 폭에서 같아요. 예전 로고 옆 "내 계정"·"로그아웃" 자리를 여기로 옮겼어요).
- * - 클라우드 없는 빌드·상태 확인 중: 메뉴 없이 프로필(/profile)로 가는 아이콘
- * - 로그인 전: 메뉴 머리 = 게스트 이름("게스트-4821", 프로필 이름을 정했으면 그 이름) · 메뉴 = 프로필 · 회원가입(→ /auth, 지금 주소를 돌아갈 경로로 저장)
- * - 로그인 뒤: 아이콘에 제공자 작은 표시, 메뉴 = 계정 이름(제공자) · 프로필 · 로그아웃 (계정·보안은 설정에서)
+ * 메뉴 맨 위는 언제나 "알림"(→ /notifications)이에요. 따로 있던 종 버튼을 여기로 옮겨서(소유자 결정 2026-12-10),
+ * 안 읽은 알림이 있으면 프로필 아이콘에 배지 하나를 달고 "알림" 줄에 개수를 보여요. 수는 셸이 세어 넘겨요(unread).
+ * - 클라우드 없는 빌드·상태 확인 중: 머리 없이 알림 · 프로필
+ * - 로그인 전: 메뉴 머리 = 게스트 이름("게스트-4821", 프로필 이름을 정했으면 그 이름) · 알림 · 프로필 · 회원가입
+ *   (→ /auth, 지금 주소를 돌아갈 경로로 저장. 로그인 화면 자신에서는 같은 화면으로 가는 줄이 되지 않게 빼요)
+ * - 로그인 뒤: 아이콘에 제공자 작은 표시, 메뉴 = 계정 이름(제공자) · 알림 · 프로필 · 로그아웃 (계정·보안은 설정에서)
  * 키보드: Enter·Space·↓로 열고, ↑↓·Home·End로 옮기고, Esc로 닫아요. 바깥을 누르거나 Tab이면 닫혀요.
  */
-export function ProfileEntry() {
+export function ProfileEntry({ unread = 0 }: { unread?: number }) {
   const auth = useAuthState();
   const location = useLocation();
   const profileName = usePreferences().name;
@@ -95,20 +107,12 @@ export function ProfileEntry() {
   useEffect(() => setOpen(false), [location.pathname]);
 
   const signedIn = auth.status === 'signed-in';
-  const hasMenu = signedIn || (auth.status === 'signed-out' && !isAuthPath(location.pathname));
+  const signedOut = auth.status === 'signed-out';
   const provider = signedIn ? (auth.user?.provider ?? null) : null;
-
-  if (!hasMenu) {
-    return (
-      <span className={styles.profile}>
-        <IconLink to="/profile" icon={UserRound} label="프로필" />
-      </span>
-    );
-  }
 
   // 로그인 전에는 프로필 이름 → 게스트 이름, 로그인 뒤에는 프로필 이름 → "내 계정"
   const name = (!signedIn && !profileName.trim() && guestName) || accountDisplayName(profileName);
-  const label = signedIn ? (provider ? `계정 메뉴, ${viaProvider(provider)} 로그인됨` : '계정 메뉴, 로그인됨') : '계정 메뉴, 로그인 전';
+  const label = entryLabel(auth, unread);
   const close = (refocus: boolean) => {
     setOpen(false);
     if (refocus) wrapRef.current?.querySelector<HTMLButtonElement>('button[aria-haspopup]')?.focus();
@@ -147,27 +151,43 @@ export function ProfileEntry() {
         }}
       />
       {provider ? <ProviderMark provider={provider} size={14} ring className={styles.profileBadge} /> : null}
+      {unread > 0 ? (
+        <span className={styles.unreadBadge} aria-hidden="true" data-testid="bell-badge">
+          {badgeText(unread)}
+        </span>
+      ) : null}
       {open ? (
         <div className={cx(styles.menu, narrow && styles.menuNarrow)} role="menu" id={menuId} aria-label="계정" onKeyDown={onMenuKey}>
-          <div className={styles.menuHead}>
-            {provider ? (
-              <ProviderMark provider={provider} size={24} />
-            ) : (
-              <span className={styles.noMark} aria-hidden="true">
-                <Icon icon={UserRound} size={14} />
+          {signedIn || signedOut ? (
+            <div className={styles.menuHead}>
+              {provider ? (
+                <ProviderMark provider={provider} size={24} />
+              ) : (
+                <span className={styles.noMark} aria-hidden="true">
+                  <Icon icon={UserRound} size={14} />
+                </span>
+              )}
+              <span className={styles.menuWho}>
+                <span className={styles.menuName}>{name}</span>
+                <span className={styles.menuVia}>{signedIn ? (provider ? `${viaProvider(provider)} 로그인됨` : '로그인됨') : '로그인 전'}</span>
               </span>
-            )}
-            <span className={styles.menuWho}>
-              <span className={styles.menuName}>{name}</span>
-              <span className={styles.menuVia}>{signedIn ? (provider ? `${viaProvider(provider)} 로그인됨` : '로그인됨') : '로그인 전'}</span>
-            </span>
-          </div>
-          {/* 로그인 뒤 메뉴는 프로필·로그아웃(계정·보안은 설정에서), 로그인 전에는 프로필·회원가입 */}
+            </div>
+          ) : null}
+          {/* 맨 위는 알림. 로그인 뒤 메뉴는 알림·프로필·로그아웃(계정·보안은 설정에서), 로그인 전에는 알림·프로필·회원가입 */}
+          <Link role="menuitem" tabIndex={-1} to="/notifications" className={styles.menuItem} aria-label={bellLabel(unread)} onClick={() => setOpen(false)}>
+            <Icon icon={Bell} size={16} />
+            알림
+            {unread > 0 ? (
+              <span className={styles.menuCount} aria-hidden="true">
+                {badgeText(unread)}
+              </span>
+            ) : null}
+          </Link>
           <Link role="menuitem" tabIndex={-1} to="/profile" className={styles.menuItem} onClick={() => setOpen(false)}>
             <Icon icon={UserRound} size={16} />
             프로필
           </Link>
-          {signedIn ? null : (
+          {signedOut && !isAuthPath(location.pathname) ? (
             <Link
               role="menuitem"
               tabIndex={-1}
@@ -181,7 +201,7 @@ export function ProfileEntry() {
               <Icon icon={UserPlus} size={16} />
               회원가입
             </Link>
-          )}
+          ) : null}
           {signedIn ? (
             <button
               type="button"

@@ -207,3 +207,18 @@ export async function showCalendar(page: Page): Promise<void> {
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
+
+/** 상단 바 프로필 버튼(계정 메뉴). 이름은 로그인 상태와 안 읽은 알림 수에 따라 달라요("계정 메뉴, 로그인 전, 안 읽은 알림 2개"). */
+export function accountButton(page: Page) {
+  return page.getByRole('banner').getByRole('button', { name: /^계정 메뉴/ });
+}
+
+/**
+ * 계정 메뉴의 항목(알림 · 프로필 · 회원가입/로그아웃). 메뉴가 닫혀 있으면 프로필 버튼을 눌러 열어요.
+ * 알림 종은 따로 있지 않고 이 메뉴 맨 위에 있어요(소유자 결정 2026-12-10). "알림" 항목 이름은 "알림 (안 읽음 N개)"일 수 있어요.
+ */
+export async function accountMenuItem(page: Page, name: string | RegExp) {
+  const menu = page.getByRole('menu', { name: '계정' });
+  if (!(await menu.isVisible())) await accountButton(page).click();
+  return menu.getByRole('menuitem', { name });
+}

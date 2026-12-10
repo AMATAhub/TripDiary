@@ -105,7 +105,7 @@ describe('계정 메뉴 머리 — 게스트 이름', () => {
     expect(menu.textContent).toContain('내 계정');
     expect(menu.textContent).toContain('구글로 로그인됨');
     expect(menu.textContent).not.toContain(guest);
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['프로필', '로그아웃']);
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['알림', '프로필', '로그아웃']);
   });
 });
 
