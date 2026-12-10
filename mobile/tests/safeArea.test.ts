@@ -1,19 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { safeBottomPx, safeBottomScript } from '../src/safeArea.ts';
+import { NO_BOTTOM_GAP_SCRIPT } from '../src/safeArea.ts';
 
-test('안전 영역 값은 0~200 정수 px로 넘겨요', () => {
-  assert.equal(safeBottomPx(24.4), 24);
-  assert.equal(safeBottomPx(0), 0);
-  assert.equal(safeBottomPx(-3), 0);
-  assert.equal(safeBottomPx(Number.NaN), 0);
-  assert.equal(safeBottomPx(999), 200);
-});
-
-test('웹 문서 루트에 --app-safe-bottom을 적는 코드를 만들어요', () => {
+test('웹 문서 루트의 --safe-bottom을 0으로 덮어쓰는 코드예요', () => {
   assert.equal(
-    safeBottomScript(48),
-    "(function(){try{document.documentElement.style.setProperty('--app-safe-bottom','48px');}catch(e){}})();true;",
+    NO_BOTTOM_GAP_SCRIPT,
+    "(function(){try{document.documentElement.style.setProperty('--safe-bottom','0px');}catch(e){}})();true;",
   );
-  assert.equal(safeBottomScript(Number.POSITIVE_INFINITY).includes("'0px'"), true);
+  assert.equal(NO_BOTTOM_GAP_SCRIPT.endsWith('true;'), true);
 });
