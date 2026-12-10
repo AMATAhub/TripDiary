@@ -44,7 +44,7 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
     const items = day?.stops ?? [];
     const stops: BoardStop[] = items.map((item) => ({ id: item.stop.id, name: item.name, time: item.time, photoCount: item.stop.photoIds.length, lodging: item.lodging, day: date, ...boardDayLabel(startDate, date) }));
     // 다이어리는 한 날만 보여서 날이 바뀌는 구간이 없어요
-    const moves: (BoardMove | undefined)[] = items.slice(1).map((item) => boardMove(item.move, false));
+    const moves: (BoardMove | undefined)[] = items.slice(1).map((item) => (item.move?.approx ? undefined : boardMove(item.move, false)));
     return { stops, moves };
   }, [day, date, startDate]);
 
@@ -81,7 +81,7 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
     return withoutGps > 0 ? (
       <Card className={styles.routeCard} labelledBy="diary-route">
         <CardHead id="diary-route" icon={Footprints} title="사진 동선" level={2} />
-        <p className={styles.summaryLine}>이 날 사진 {withoutGps}장에 위치 정보가 없어요. 직접 그리기로 찍은 곳을 고르거나, 자동 그리기로 그 날 일정 순서대로 그릴 수 있어요.</p>
+        <p className={styles.summaryLine}>이 날 사진 {withoutGps}장에 위치 정보가 없어요. 촬영 시각이 없어도 괜찮아요. 직접 그리기로 찍은 곳을 고르거나, 자동 그리기로 그 날 일정 순서대로 그릴 수 있어요.</p>
         {drawTools}
       </Card>
     ) : null;

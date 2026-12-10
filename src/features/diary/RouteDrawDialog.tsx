@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useStore } from '@/data/hooks';
 import type { LocalDate } from '@/domain/date';
-import { photoClock, pinPlaceOptions } from '@/domain/photoRoutePin';
+import { CITY_PIN, importOrder, needsPinTime, photoClock, pinFor, pinPlaceOptions, placeTimeOn, spreadTime, tripCityPoint } from '@/domain/photoRoutePin';
 import type { PhotoMeta, PhotoRoutePin, Trip } from '@/domain/types';
 import { Button, Cover, Dialog, Note, SelectField, TimePicker, useToast } from '@/ui';
 import styles from './diary.module.css';
@@ -13,7 +13,7 @@ interface Row {
 }
 
 function rowOf(pin: PhotoRoutePin | undefined): Row {
-  return { placeId: pin?.placeId ?? '', time: pin?.time ?? '', source: pin?.source ?? 'manual' };
+  return { placeId: pin ? (pin.placeId ?? CITY_PIN) : '', time: pin?.time ?? '', source: pin?.source ?? 'manual' };
 }
 
 /**
@@ -40,37 +40,32 @@ export function RouteDrawDialog({
   const toast = useToast();
   const places = useMemo(() => pinPlaceOptions(trip, date), [trip, date]);
   const [rows, setRows] = useState<Record<string, Row>>(() => Object.fromEntries(targets.map((photo) => [photo.id, rowOf(suggested?.[photo.id] ?? photo.routePin)])));
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const submitting = useRef(false);
-  const options = useMemo(() => [{ value: '', label: '위치 없음' }, ...places.map((place) => ({ value: place.id, label: place.name }))], [places]);
+  const city = useMemo(() => tripCityPoint(trip), [trip]);
+  const options = useMemo(
+    () => [
+      { value: '', label: '위치 없음' },
+      ...places.map(({ place, approx }) => ({ value: place.id, label: approx ? `${place.name} (위치는 도시로 추정)` : place.name })),
+      ...(city ? [{ value: CITY_PIN, label: `장소 모름 · ${city.name} 어딘가` }] : []),
+    ],
+    [places, city],
+  );
 
   const change = (id: string, patch: Partial<Row>) => {
     setRows((current) => ({ ...current, [id]: { ...(current[id] as Row), ...patch, source: 'manual' } }));
-    setErrors((current) => {
-      const rest = { ...current };
-      delete rest[id];
-      return rest;
-    });
   };
 
   const submit = () => {
     if (submitting.current) return;
-    const nextErrors: Record<string, string> = {};
     const changes: { photo: PhotoMeta; pin: PhotoRoutePin | undefined }[] = [];
+    // 시각을 고르지 않은 시각 없는 사진: 그 장소의 그 날 일정 시각 → 없으면 가져온 순서대로 09:00~21:00에 고르게
+    const spread = targets.filter((photo) => needsPinTime(photo) && rows[photo.id]?.placeId && !rows[photo.id]?.time && !placeTimeOn(trip, rows[photo.id]?.placeId, date)).sort(importOrder);
     for (const photo of targets) {
       const row = rows[photo.id] as Row;
-      const place = places.find((item) => item.id === row.placeId);
-      const needsTime = !photoClock(photo) && photo.instant === undefined;
-      if (place && needsTime && !row.time) {
-        nextErrors[photo.id] = '촬영 시각이 없는 사진이라 시각을 골라 주세요.';
-        continue;
-      }
-      const pin: PhotoRoutePin | undefined = place ? { lat: place.lat, lng: place.lng, placeId: place.id, source: row.source, ...(needsTime && row.time ? { time: row.time } : {}) } : undefined;
+      const base = row.placeId ? pinFor(trip, row.placeId, row.source) : undefined;
+      const time = needsPinTime(photo) ? row.time || placeTimeOn(trip, row.placeId, date) || spreadTime(spread.indexOf(photo), spread.length) : undefined;
+      const pin: PhotoRoutePin | undefined = base ? { ...base, ...(time ? { time } : {}) } : undefined;
       if (JSON.stringify(pin ?? null) !== JSON.stringify(photo.routePin ?? null)) changes.push({ photo, pin });
-    }
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      return;
     }
     if (changes.length === 0) {
       onClose();
@@ -121,14 +116,14 @@ export function RouteDrawDialog({
         <Note>
           {suggested
             ? '그 날 일정·방문 기록의 시각에 맞춰 장소를 골라 두었어요. 확인하고 고친 뒤 저장해 주세요. 그린 위치는 추정이라 동선에 "자동 그림"으로 보여요.'
-            : '위치 정보가 없는 사진마다 찍은 곳을 담은 장소에서 골라 주세요. 그린 위치는 추정이라 동선에 "직접 그림"으로 보여요. 사진 파일의 위치 정보는 바꾸지 않아요.'}
+            : '위치 정보가 없는 사진마다 찍은 곳을 골라 주세요. 모르면 "장소 모름"을 골라도 돼요. 촬영 시각이 없는 사진은 시각을 비워 두면 그 장소의 일정 시각이나 순서대로 놓아요. 그린 위치는 추정이라 동선에 "직접 그림"으로 보여요. 사진 파일의 정보는 바꾸지 않아요.'}
         </Note>
-        {places.length === 0 ? <Note>좌표가 있는 담은 장소가 없어요. 계획에서 장소를 먼저 담아 주세요.</Note> : null}
+        {places.length === 0 && !city ? <Note tone="warn">고를 수 있는 장소도, 위치를 아는 여행지도 없어요. 여행 편집에서 여행지를 정하거나 계획에 장소를 담아 주세요.</Note> : null}
         <ul className={styles.drawList}>
           {targets.map((photo, index) => {
             const row = rows[photo.id] as Row;
             const clock = photoClock(photo);
-            const needsTime = !clock && photo.instant === undefined;
+            const needsTime = needsPinTime(photo);
             return (
               <li key={photo.id} className={styles.drawRow}>
                 <span className={styles.drawThumb}>
@@ -140,8 +135,7 @@ export function RouteDrawDialog({
                     {row.placeId && row.source === 'auto' ? ' · 자동 제안' : ''}
                   </span>
                   <SelectField label={`사진 ${index + 1} 찍은 곳`} hideLabel value={row.placeId} options={options} onChange={(value) => change(photo.id, { placeId: value })} />
-                  {row.placeId && needsTime ? <TimePicker label={`사진 ${index + 1} 시각`} value={row.time} onChange={(value) => change(photo.id, { time: value })} /> : null}
-                  {errors[photo.id] ? <Note tone="error">{errors[photo.id]}</Note> : null}
+                  {row.placeId && needsTime ? <TimePicker label={`사진 ${index + 1} 시각`} value={row.time} onChange={(value) => change(photo.id, { time: value })} hint="비워 두면 일정 시각이나 순서대로 놓아요" /> : null}
                 </div>
               </li>
             );

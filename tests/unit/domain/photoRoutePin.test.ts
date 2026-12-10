@@ -3,8 +3,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MATCH_THRESHOLDS } from '@/domain/photoMatch';
-import { autoRoutePins, pinPlaceOptions, routeAnchors } from '@/domain/photoRoutePin';
-import { photoMetaSchema } from '@/domain/types';
+import { CITY_PIN, autoRoutePins, pinFor, pinPlaceOptions, routeAnchors } from '@/domain/photoRoutePin';
+import { type PhotoRoutePin, photoMetaSchema } from '@/domain/types';
 import { diaryFlow, routeDay } from '@/features/diary/diaryFlow';
 import { makeItem, makePhoto, makePlace, makeTrip } from '../helpers/factories';
 
@@ -13,6 +13,7 @@ const trip = makeTrip({
   startDate: D1,
   endDate: '2026-11-06',
   timezone: 'Asia/Tokyo',
+  destinations: [{ city: '교토', country: '일본', countryCode: '392', lat: 35.0116, lng: 135.7681 }],
   places: [
     makePlace('kiyomizu', { name: '기요미즈데라', lat: 34.9949, lng: 135.785 }),
     makePlace('nishiki', { name: '니시키 시장', lat: 35.005, lng: 135.7649 }),
@@ -23,8 +24,10 @@ const trip = makeTrip({
 });
 
 describe('자동 그리기 제안', () => {
-  it('그 날 일정 중 좌표 있는 곳만 시각순 기준점이에요', () => {
-    expect(routeAnchors(trip, D1).map((anchor) => anchor.placeId)).toEqual(['kiyomizu', 'nishiki']);
+  it('그 날 일정이 시각순 기준점이에요 (좌표 없는 장소도 여행지 도시 좌표로 대신해요)', () => {
+    expect(routeAnchors(trip, D1).map((anchor) => anchor.placeId)).toEqual(['kiyomizu', 'nishiki', 'nowhere']);
+    expect(pinFor(trip, 'nowhere', 'manual')).toEqual({ lat: 35.0116, lng: 135.7681, placeId: 'nowhere', approx: true, source: 'manual' });
+    expect(pinFor({ ...trip, destinations: [] }, 'nowhere', 'manual')).toBeUndefined();
   });
 
   it('촬영 시각이 있는 사진은 시각이 가장 가까운 일정의 장소로 (시각은 넣지 않아요)', () => {
@@ -36,14 +39,13 @@ describe('자동 그리기 제안', () => {
   });
 
   it('촬영 시각이 없는 사진은 가져온 순서대로 일정에 고르게 나누고 그 일정 시작 시각을 넣어요', () => {
-    const photos = ['p1', 'p2', 'p3', 'p4'].map((id, index) => makePhoto(id, trip.id, { date: D1, createdAt: `2026-11-10T00:00:0${index}.000Z` }));
+    const photos = ['p1', 'p2', 'p3'].map((id, index) => makePhoto(id, trip.id, { date: D1, createdAt: `2026-11-10T00:00:0${index}.000Z` }));
     const result = autoRoutePins(photos, trip, D1);
     if (!result.ok) throw new Error(result.reason);
-    expect(['p1', 'p2', 'p3', 'p4'].map((id) => [result.pins[id]?.placeId, result.pins[id]?.time])).toEqual([
-      ['kiyomizu', '09:00'],
+    expect(['p1', 'p2', 'p3'].map((id) => [result.pins[id]?.placeId, result.pins[id]?.time])).toEqual([
       ['kiyomizu', '09:00'],
       ['nishiki', '12:00'],
-      ['nishiki', '12:00'],
+      ['nowhere', '15:00'],
     ]);
   });
 
@@ -53,17 +55,32 @@ describe('자동 그리기 제안', () => {
     expect(result.ok && result.pins.a?.placeId).toBe('gion');
   });
 
-  it('좌표 있는 장소가 없거나 그 날 일정·방문 기록이 없으면 이유를 알려요', () => {
-    const photo = makePhoto('a', trip.id, { date: D1 });
-    const none = autoRoutePins([photo], { ...trip, places: [makePlace('x', { name: '좌표 없음' })] }, D1);
-    expect(none.ok).toBe(false);
-    expect(!none.ok && none.reason).toMatch('좌표가 있는 담은 장소가 없어');
-    const noPlan = autoRoutePins([photo], { ...trip, schedule: [] }, D1);
-    expect(!noPlan.ok && noPlan.reason).toMatch('이 날 일정·방문 기록에');
+  it('위치·시각이 모두 없고 그 날 일정도 없으면 여행지 도시 "어딘가"에 순서대로 고르게 놓아요', () => {
+    const photos = ['a', 'b', 'c'].map((id, index) => makePhoto(id, trip.id, { date: D1, createdAt: `2026-11-10T00:00:0${index}.000Z` }));
+    const result = autoRoutePins(photos, { ...trip, schedule: [] }, D1);
+    if (!result.ok) throw new Error(result.reason);
+    expect(Object.values(result.pins).map((pin) => [pin.placeId, pin.approx, pin.time])).toEqual([
+      [undefined, true, '09:00'],
+      [undefined, true, '15:00'],
+      [undefined, true, '21:00'],
+    ]);
   });
 
-  it('직접 그리기 후보: 그 날 일정 장소 먼저, 좌표 없는 곳은 빼요', () => {
-    expect(pinPlaceOptions(trip, D1).map((place) => place.id)).toEqual(['kiyomizu', 'nishiki', 'gion']);
+  it('여행지 위치도 모르면 이유를 알려요', () => {
+    const photo = makePhoto('a', trip.id, { date: D1 });
+    const none = autoRoutePins([photo], { ...trip, schedule: [], destinations: [{ city: '어딘가모를마을', country: '', countryCode: '' }] }, D1);
+    expect(none.ok).toBe(false);
+    expect(!none.ok && none.reason).toMatch('여행지 도시의 위치를 알 수 없어');
+  });
+
+  it('직접 그리기 후보: 그 날 일정 장소 먼저, 좌표 없는 곳은 "도시로 추정"', () => {
+    expect(pinPlaceOptions(trip, D1).map(({ place, approx }) => [place.id, approx])).toEqual([
+      ['kiyomizu', false],
+      ['nishiki', false],
+      ['nowhere', true],
+      ['gion', false],
+    ]);
+    expect(pinFor(trip, CITY_PIN, 'manual')).toEqual({ lat: 35.0116, lng: 135.7681, approx: true, source: 'manual' });
   });
 });
 
@@ -87,6 +104,19 @@ describe('routePin 저장 칸', () => {
     expect(day?.dayOnly).toBe(0);
     expect(pinned.lat).toBeUndefined();
     expect(pinned.takenAt).toBeUndefined();
+  });
+
+  it('위치·시각이 모두 없는 사진도 그리면 동선에 나와요. 좌표 없는 서로 다른 장소는 합쳐지지 않고, 그 사이 이동은 거리를 몰라요', () => {
+    const a = makePhoto('a', trip.id, { date: D1, routePin: { ...(pinFor(trip, 'nowhere', 'manual') as PhotoRoutePin), time: '10:00' } });
+    const otherTrip = { ...trip, places: [...trip.places, makePlace('market', { name: '좌표 없는 시장', city: '교토' })] };
+    const b = makePhoto('b', trip.id, { date: D1, routePin: { ...(pinFor(otherTrip, 'market', 'manual') as PhotoRoutePin), time: '13:00' } });
+    const photos = [a, b];
+    const day = routeDay(diaryFlow(otherTrip, photos, DEFAULT_MATCH_THRESHOLDS), otherTrip, photos, D1);
+    expect(day?.stops.map((item) => [item.name, item.time, item.drawn])).toEqual([
+      ['좌표 없는 곳', '10:00', 'manual'],
+      ['좌표 없는 시장', '13:00', 'manual'],
+    ]);
+    expect(day?.stops[1]?.move).toMatchObject({ approx: true, text: '이동 (위치를 추정한 곳이라 거리는 몰라요)' });
   });
 
   it('그리지 않은 위치 없는 사진은 지금처럼 동선에 나오지 않아요', () => {
