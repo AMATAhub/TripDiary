@@ -1,9 +1,8 @@
 /**
  * 앱 껍데기 v1: 운영 웹(https://tripdiary-ashy.vercel.app)을 WebView로 띄워요(docs/PLATFORMS.md §1).
  * - 안전 영역: 위·왼쪽·오른쪽은 네이티브 여백으로 처리해요(WebView가 상태바와 겹치지 않아 웹의 env 값은 0).
- *   아래는 WebView를 화면 맨 끝까지 늘리고, 높이를 웹에 --app-safe-bottom으로 넘겨 웹 하단 메뉴가 그만큼 안쪽을 띄워요
- *   (하단 메뉴가 화면 아래에 붙어 보이게, 소유자 피드백 2026-12-10. safeArea.ts).
- *   Android WebView M136+·iOS는 겹치면 env(safe-area-inset-bottom)도 주는데, 웹은 둘 중 큰 값을 써서 두 번 들어가지 않아요.
+ *   아래는 WebView를 화면 맨 끝까지 늘리고, 웹의 --safe-bottom을 0으로 덮어써서 하단 메뉴 버튼이 화면 아래 끝에 붙어요
+ *   (아래 여백 없음, 소유자 피드백 2026-12-10. safeArea.ts). 시스템 내비게이션 바가 버튼을 가리면 여기서 다시 여백을 줘요.
  * - 이동 규칙은 navigation.ts의 순수 함수 하나가 정해요. 이미 시작된 맨 위 화면 이동은 gateTopFrame으로 한 번 더 봐요
  *   (Android는 onShouldStartLoadWithRequest의 JS 답이 늦으면 그냥 열어요).
  * - 제3자 쿠키는 꺼요(Supabase는 fetch 헤더로 로그인해서 쿠키가 필요 없어요).
@@ -16,7 +15,7 @@ import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { WebViewMessageEvent, WebViewNavigation } from 'react-native-webview';
 import type {
   ShouldStartLoadRequest,
@@ -32,7 +31,7 @@ import { copy } from './copy';
 import { classifyLoadError, isServerError } from './loadError';
 import { decideNavigation, gateTopFrame, type NavigationDecision } from './navigation';
 import { PhotoPermissionSheets, usePhotoPermissionPrompt } from './photoPermission';
-import { safeBottomScript } from './safeArea';
+import { NO_BOTTOM_GAP_SCRIPT } from './safeArea';
 import { StatusScreen } from './StatusScreen';
 import { Sheet } from './Sheet';
 import { usePalette } from './theme';
@@ -88,13 +87,6 @@ export function Shell() {
   const stableTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const crashStreak = useRef(0);
   const photo = usePhotoPermissionPrompt(status === 'ready');
-  const insets = useSafeAreaInsets();
-  const insetBottom = insets.bottom;
-
-  // 아래 안전 영역 높이를 웹에 알려요: 화면이 열릴 때마다(onLoad)와 높이가 바뀔 때(회전·내비게이션 방식 변경)
-  useEffect(() => {
-    webRef.current?.injectJavaScript(safeBottomScript(insetBottom));
-  }, [insetBottom]);
 
   const setStatus = useCallback((next: Status) => {
     statusRef.current = next;
@@ -162,7 +154,7 @@ export function Shell() {
   };
 
   const onLoad = () => {
-    webRef.current?.injectJavaScript(safeBottomScript(insetBottom));
+    webRef.current?.injectJavaScript(NO_BOTTOM_GAP_SCRIPT);
     if (statusRef.current !== 'loading') return;
     if (readyTimer.current) clearTimeout(readyTimer.current);
     readyTimer.current = setTimeout(() => {
