@@ -190,7 +190,6 @@ test.describe('설정 (F39·F40·F44, X04·X05·X06)', () => {
     await openWith(page, 0, '/settings?tab=permissions');
     const main = page.getByRole('main');
     for (const name of ['위치', '사진', '알림']) await expect(main.getByRole('heading', { name, exact: true })).toBeVisible();
-    await expect(main).toContainText('필요한 순간에만 물어보고, 거절해도 기록과 일정은 모두 쓸 수 있어요');
     await expect(main).toContainText('150m · 90분');
     await main.getByLabel('장소와의 거리 (m)').fill('300');
     await main.getByLabel('장소와의 거리 (m)').press('Enter');

@@ -396,17 +396,83 @@
   font-weight: 700;
 }
 
-/* 권한 카드 머리: ⓘ 버튼 + 상태 칩 */
-.headRight {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+/* 권한 큰 줄 목록 (docs/design/settings-permissions.md 4장): 카드 하나 안에 위치·사진·알림 줄 */
+.permList {
+  overflow: hidden;
 }
-/* ⓘ 버튼 터치 영역 44px */
+.permRow {
+  position: relative;
+}
+/* 줄 묶음 사이 구분선: 이름 시작점(64px)부터 카드 끝까지 */
+.permRow + .permRow::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 64px;
+  right: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+/* 머리 줄: [아이콘 36] 12 [이름 … 칩] 4 [ⓘ 44], 최소 64px (글자가 커지면 늘어나요) */
+.permHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 0 6px 0 16px;
+}
+.permIcon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--glass-chip);
+  color: var(--ink);
+}
+/* 자리가 모자라면 칩이 이름 아래로 내려가요(칩은 줄이지 않아요) */
+.permNameRow {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-width: 0;
+  padding: 10px 0;
+}
+.permNameRow > :last-child {
+  flex: none;
+}
+.permName {
+  margin: 0;
+  font-size: calc(16px * var(--text-scale, 1));
+  font-weight: 600;
+  color: var(--ink);
+}
+/* 줄 아래: ⓘ 짧은 줄 → 단계 칩 → 버튼 */
+.permBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 16px 14px 64px;
+}
+.permBody[hidden],
+.points[hidden] {
+  display: none;
+}
+@media (max-width: 479px) {
+  .permBody {
+    padding-left: 16px;
+  }
+}
+/* ⓘ 버튼 터치 영역 44px, 칩과 4px 간격 */
 .infoButton {
+  flex: none;
   width: 44px;
   height: 44px;
-  margin: -4px 0;
+  margin-left: -8px;
 }
 /* ⓘ를 누르면 펼쳐지는 아이콘 짧은 줄 */
 .points {
