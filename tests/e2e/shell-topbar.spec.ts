@@ -220,14 +220,17 @@ test.describe('알림 설정과 받은 알림', () => {
     await expect(main.getByRole('switch', { name: '당일 일정 요약' })).toHaveAttribute('aria-checked', 'false');
   });
 
-  test('기기 알림 권한은 스위치와 따로 실제 상태를 보여 줘요 (허용된 브라우저)', async ({ page, context }) => {
+  test('기기 알림 권한은 스위치와 따로 실제 상태를 한 줄로 보여 주고, 바꾸는 곳은 권한 탭이에요 (허용된 브라우저)', async ({ page, context }) => {
     await context.grantPermissions(['notifications']);
     await openWith(page, 0, '/');
     // 빈 여행장으로 초기화(openWith)가 기록해 둔 권한 상태도 지워서, 화면에 들어올 때 다시 읽게 해요
     await page.goto('/settings?tab=notifications');
-    const permission = page.locator('section[aria-labelledby="set-notif-permission"]');
+    const permission = page.getByTestId('set-notif-permission');
     await expect(permission).toContainText('허용됨');
     await expect(page.getByRole('main').getByRole('switch', { name: '여행 알림 받기' })).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('section[aria-labelledby="set-notif-permission"]')).toHaveCount(0); // 따로 있던 카드는 없어요
+    await permission.getByRole('link', { name: '권한에서 바꾸기' }).click();
+    await expect(page).toHaveURL(/\/settings\?tab=permissions$/);
   });
 
   test('알림이 꺼져 있으면 알림 화면이 알림 설정으로 안내하고, 프로필 버튼에는 배지가 없어요', async ({ page }) => {
