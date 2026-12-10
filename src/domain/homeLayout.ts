@@ -85,8 +85,8 @@ const DEFAULT_DESKTOP: readonly HomeDesktopItem[] = [
   { id: 'region', visible: true, size: 'S' },
   { id: 'map', visible: true, size: 'M' },
 ];
-/** 모바일 기본: 다음 여행 → 캘린더 → 지역 → 지도 → 계정 */
-const DEFAULT_MOBILE: readonly HomeWidgetId[] = ['next', 'calendar', 'region', 'map', 'account'];
+/** 모바일 기본: 여행자(계정) → 다음 여행 → 캘린더 → 지역 → 지도 (소유자 결정 2026-12-10: 여행자 카드를 맨 위에) */
+const DEFAULT_MOBILE: readonly HomeWidgetId[] = ['account', 'next', 'calendar', 'region', 'map'];
 
 export function isHomeWidgetId(value: string): value is HomeWidgetId {
   return (HOME_WIDGET_IDS as readonly string[]).includes(value);

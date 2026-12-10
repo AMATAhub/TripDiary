@@ -5,7 +5,7 @@ import { addReelPhotos, freezeClock, setFaults, slotOrder, storedHomeLayout } fr
 
 // 기본 카드 차례 (사진 카드는 없앴어요)
 const DESKTOP_DEFAULT = ['account', 'calendar', 'next', 'region', 'map'];
-const MOBILE_DEFAULT = ['next', 'calendar', 'region', 'map', 'account'];
+const MOBILE_DEFAULT = ['account', 'next', 'calendar', 'region', 'map'];
 
 const isMobileProject = (name: string) => name === 'mobile';
 const editBar = (page: Page) => page.getByRole('region', { name: '홈 편집' });
