@@ -493,3 +493,11 @@
 .points svg {
   flex: none;
 }
+
+/* 설정 › 디자인: 모두 바꾸기 버튼 줄 */
+.designActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}

@@ -27,6 +27,7 @@ import { usePlanActions } from './usePlanActions';
 import { usePlanTrip } from './usePlanTrip';
 import { usePhoneWidth } from './usePhoneWidth';
 import styles from './plan.module.css';
+import { useFlag } from '@/parts';
 
 type Tab = 'places' | 'schedule' | 'expenses';
 
@@ -178,6 +179,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
   const defaultDate: LocalDate = date ?? (today >= trip.startDate && today <= trip.endDate ? today : trip.startDate);
 
   const sharedIds = useSharedTripIds();
+  const onePink = useFlag('plan.onePink');
   const tripOptions = useMemo(
     () =>
       [...trips]
@@ -249,8 +251,8 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                 { value: 'expenses', label: `여행 경비 ${trip.expenses?.length ?? 0}`, icon: Wallet, accent: true },
               ]}
             />
-            {/* 분홍(주요 행동)은 화면에 하나: 일정이 있으면 "변경 저장"이 주요 행동이라 다시 추천은 보조 버튼이에요 */}
-            <Button variant={hasSchedule ? 'ghost' : 'primary'} size="sm" icon={hasSchedule ? RefreshCw : Sparkles} onClick={recommend} disabled={wishCount === 0} title={wishCount === 0 ? '장소를 담으면 추천할 수 있어요' : undefined}>
+            {/* 분홍(주요 행동)은 화면에 하나(플래그 plan.onePink): 일정이 있으면 "변경 저장"이 주요 행동이라 다시 추천은 보조 버튼이에요 */}
+            <Button variant={hasSchedule && onePink ? 'ghost' : 'primary'} size="sm" icon={hasSchedule ? RefreshCw : Sparkles} onClick={recommend} disabled={wishCount === 0} title={wishCount === 0 ? '장소를 담으면 추천할 수 있어요' : undefined}>
               {hasSchedule ? '고정하지 않은 일정 다시 추천' : '추천 일정 적용'}
             </Button>
           </div>

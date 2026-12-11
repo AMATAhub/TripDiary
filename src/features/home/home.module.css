@@ -76,8 +76,8 @@
   .slot[data-slot-id='calendar']:has([data-view='month']) { height: auto; min-height: 380px; }
   .slot[data-slot-id='region'],
   .slot[data-slot-id='map'] { height: 360px; }
-  /* 다음 여행: 표지 + 첫날 일정이 다 보이게 높이를 내용에 맞춰요 */
-  .slot[data-slot-id='next'] { height: auto; min-height: 300px; }
+  /* 다음 여행(새 디자인): 표지 + 첫날 일정이 다 보이게 높이를 내용에 맞춰요 */
+  .slot[data-slot-id='next']:has(.nextCover) { height: auto; min-height: 300px; }
 }
 @media (max-width: 767px) {
   .grid {
@@ -86,7 +86,9 @@
   .slot,
   .slot[data-size='L'],
   .slot[data-slot-id='calendar'] { grid-column: auto; }
-  .slot[data-slot-id='next'] { height: auto; }
+  .slot[data-slot-id='next'] { height: 318px; }
+  /* 새 디자인은 표지 + 첫날 일정이 다 보이게 높이를 내용에 맞춰요 */
+  .slot[data-slot-id='next']:has(.nextCover) { height: auto; }
   .slot[data-slot-id='calendar'] { height: 400px; }
   /* 접힌 달력은 요약 한 줄만큼만 */
   .slot[data-slot-id='calendar']:has([data-collapsed='true']) { height: auto; min-height: 0; }
@@ -959,6 +961,32 @@
   min-width: 0;
   flex: none;
 }
+/* 옛 디자인(NextTripClassic) */
+.avatars {
+  display: flex;
+  flex: none;
+}
+.avatars > * {
+  flex: none;
+}
+/* 동행 아바타: 분홍은 "다녀옴·주요 행동" 뜻이라 쓰지 않아요. 중립(칩 색) 바탕에 진한 글자, 테두리는 카드 색으로 겹침을 구분해요. */
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--glass-card-strong);
+  background: var(--glass-chip);
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  color: var(--ink-2);
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 700;
+  margin-left: -8px;
+}
+.avatar:first-child {
+  margin-left: 0;
+}
 .tags {
   display: flex;
   /* 칩이 다 안 들어가면 한 줄만 보여요: 마지막 칩이 잘린 채 보이지 않고 통째로 숨어요 */
@@ -1044,6 +1072,56 @@
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 2;
+}
+/* 옛 디자인(NextTripClassic) 오늘 일정 */
+.todayList {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+.todayItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--glass-chip);
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink);
+}
+.todayItemNow {
+  outline: 2px solid var(--lime);
+}
+.todayTime {
+  flex: none;
+  width: 62px;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.todayName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+/* 오늘 일정 항목의 계획/다녀옴 칩 (다이어리와 같은 규칙, PRD AC-ID1-4) */
+.todayStatus {
+  flex: none;
+  height: 22px;
+  padding: 0 9px;
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+.todayPlanned {
+  box-shadow: inset 0 0 0 1.5px var(--lime);
+  color: var(--lime-ink);
 }
 .todayActions {
   display: flex;

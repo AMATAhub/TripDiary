@@ -3,10 +3,12 @@ import {
   Bell,
   CircleHelp,
   Lock,
+  Palette,
   ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
 import { PageHeader, PillTabs, cx, type TabItem } from "@/ui";
+import { DesignTab } from "./DesignTab";
 import { GeneralTab } from "./GeneralTab";
 import { HelpTab } from "./HelpTab";
 import { NotificationsTab } from "./NotificationsTab";
@@ -19,6 +21,7 @@ const TABS = [
   { value: "permissions", label: "권한", icon: Lock },
   { value: "notifications", label: "알림 설정", icon: Bell },
   { value: "general", label: "화면·데이터", icon: SlidersHorizontal },
+  { value: "design", label: "디자인", icon: Palette },
   { value: "security", label: "계정·보안", icon: ShieldCheck },
   { value: "help", label: "도움말", icon: CircleHelp },
 ] as const satisfies readonly TabItem<string>[];
@@ -33,6 +36,7 @@ const PANELS: Record<TabId, () => React.JSX.Element> = {
   permissions: PermissionsTab,
   notifications: NotificationsTab,
   general: GeneralTab,
+  design: DesignTab,
   security: SecurityTab,
   help: HelpTab,
 };
@@ -57,7 +61,7 @@ export default function SettingsPage() {
       <div
         role="tabpanel"
         aria-label={TABS.find((item) => item.value === tab)?.label}
-        className={cx(styles.panel, tab === "general" && styles.narrow)}
+        className={cx(styles.panel, (tab === "general" || tab === "design") && styles.narrow)}
         key={tab}
       >
         <Panel />

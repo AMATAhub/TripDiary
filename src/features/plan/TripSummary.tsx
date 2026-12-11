@@ -11,12 +11,14 @@ import { LastChangeLine, RealtimeChip, TripOwnerLine } from '@/features/collab/c
 import { TripConflictNote } from '@/features/collab/TripConflictNote';
 import { DeleteTripButton } from './DeleteTripButton';
 import { SaveTripButton } from './SaveTripButton';
+import { TripSummaryClassic } from './TripSummaryClassic';
+import { skinned } from '@/parts';
 
 /**
  * 어느 여행인지 사진 표지 한 장으로: 여행 이름 · 상태 · 기간 · 도시, 숫자 요약(기간·일정·장소·현지 시각),
  * 그 아래 날짜 바꾸기·시차 칩과 설정 버튼 (새 UI, src/ui/tripi.tsx)
  */
-export function TripSummary({ trip, now }: { trip: Trip; now: Date }) {
+function TripSummaryTripi({ trip, now }: { trip: Trip; now: Date }) {
   const status = tripStatus(trip, now);
   const home = deviceTimeZone();
   const places = trip.destinations.map((destination) => (destination.country && destination.country !== destination.city ? `${destination.city} · ${destination.country}` : destination.city));
@@ -92,3 +94,6 @@ export function TripSummary({ trip, now }: { trip: Trip; now: Date }) {
     </Card>
   );
 }
+
+/** 여행 요약: 옛 디자인/새 디자인을 고른 값대로 (조각 id plan.summary) */
+export const TripSummary = skinned('plan.summary', { classic: TripSummaryClassic, tripi: TripSummaryTripi });
