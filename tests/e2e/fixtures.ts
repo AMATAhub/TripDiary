@@ -21,11 +21,17 @@ interface Fixtures {
    * (홈의 대화상자가 다른 점검을 가리지 않게). 튜토리얼 자체를 보는 spec은 `test.use({ tutorial: true })`.
    */
   tutorial: boolean;
+  /**
+   * 화면 조각(src/parts)을 이 테스트에서 고정해요. 예: `test.use({ parts: { 'home.calendar': 'classic' } })`.
+   * 옛 디자인 전용 동작(기간 타임라인 등)을 보는 spec이 써요. 비어 있으면 앱 기본(새 디자인)이에요.
+   */
+  parts: Record<string, 'classic' | 'tripi'>;
 }
 
 export const test = base.extend<Fixtures>({
   fakeTime: [process.env.E2E_FAKE_TIME ?? '', { option: true }],
   tutorial: [false, { option: true }],
+  parts: [{}, { option: true }],
   // eslint-disable-next-line no-empty-pattern
   allowedConsole: async ({}, provide) => {
     await provide([]);
@@ -33,7 +39,17 @@ export const test = base.extend<Fixtures>({
   allowConsole: async ({ allowedConsole }, provide) => {
     await provide((pattern) => allowedConsole.push(pattern));
   },
-  page: async ({ page, context, allowedConsole, fakeTime, tutorial }, provide) => {
+  page: async ({ page, context, allowedConsole, fakeTime, tutorial, parts }, provide) => {
+    if (Object.keys(parts).length > 0) {
+      // 이동할 때마다 넣어요(테스트가 저장소를 비워도 고정이 유지돼요)
+      await context.addInitScript((skins) => {
+        try {
+          localStorage.setItem('tripi:parts', JSON.stringify({ skins, flags: {} }));
+        } catch {
+          /* 저장소를 막은 테스트는 기본 디자인 그대로예요 */
+        }
+      }, parts);
+    }
     if (!tutorial) {
       // 처음 한 번만 넣어요. 테스트가 저장소를 비우면(localStorage.clear) 다음 이동 때 다시 넣어요.
       await context.addInitScript(() => {
@@ -203,6 +219,8 @@ export async function showCalendar(page: Page): Promise<void> {
   if ((page.viewportSize()?.width ?? 1280) > 767) return;
   // 같은 화면에서 두 번 불러도 되게: 이미 펼쳐져 있으면 그대로 둬요
   const toggle = section.getByRole('button', { name: /^달력 (펼치기|접기)$/ });
+  // 새 디자인(조각 home.calendar)은 늘 펼쳐져 있어서 버튼이 없어요(카드와 같은 그리기에서 나와요)
+  if ((await toggle.count()) === 0) return;
   await expect(toggle).toBeVisible();
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');

@@ -1,4 +1,4 @@
-import { calendarTripChip, expect, openWith, test, waitPastLoad } from './fixtures';
+import { calendarTripChip, expect, openWith, showCalendar, test, waitPastLoad } from './fixtures';
 import { openWithTrips } from './prd-helpers';
 
 // 홈 카드 5장 (사진 카드는 없앴어요)
@@ -68,10 +68,29 @@ test.describe('홈 (여행 4개)', () => {
     await expect(next.locator('a[title^="보홀 여행 여행 계획 열기"]')).toHaveAttribute('title', /샘플 사진: .+위키미디어 공용/);
   });
 
-  test('캘린더 카드에 여행 칩이 올라와요', async ({ page }, testInfo) => {
+  test('캘린더 카드에 여행이 올라와요', async ({ page }) => {
     await openWith(page, 4);
-    if (testInfo.project.name === 'mobile') await card(page, 'home-calendar').getByRole('button', { name: '달력 펼치기' }).click();
+    await showCalendar(page);
     await expect(await calendarTripChip(page, /파리 가을 산책/)).toBeVisible();
+  });
+
+  test('캘린더 카드(새 디자인): 접지 않는 작은 달력과 다가오는 여행 줄 목록', async ({ page }) => {
+    await openWith(page, 4);
+    const calendar = card(page, 'home-calendar');
+    // 좁은 화면에서도 접기 버튼 없이 늘 펼쳐져 있어요
+    await expect(calendar.getByRole('button', { name: /달력 (펼치기|접기)/ })).toHaveCount(0);
+    await expect(calendar.getByRole('group', { name: /^\d{4}년 \d{1,2}월 날짜$/ })).toBeVisible();
+    const rows = calendar.getByRole('list', { name: '다가오는 여행' }).getByRole('link');
+    await expect(rows.first()).toContainText('파리 가을 산책');
+    await expect(rows.first()).toHaveAttribute('href', '/plan?trip=demo-paris');
+    await expect(rows.first()).toContainText(/D-\d+|D-DAY|여행 중/);
+    await expect(calendar.getByRole('link', { name: '모두' })).toHaveAttribute('href', '/trips?filter=upcoming');
+    await expect(calendar.getByRole('link', { name: '달력 크게' })).toHaveAttribute('href', '/calendar');
+    // 다음 달로 넘기면 머리글의 달이 바뀌어요
+    const label = calendar.locator('p[aria-live="polite"]').first();
+    const before = await label.textContent();
+    await calendar.getByRole('button', { name: '다음 달' }).click();
+    await expect(label).not.toHaveText(before ?? '');
   });
 
   test('지난 여행 카드는 홈에 없어요 (지난 여행은 다이어리 책장에서)', async ({ page }) => {
@@ -191,6 +210,8 @@ test.describe('홈 (여행 4개)', () => {
 });
 
 test.describe('홈 (4회차: 도식·달력 접기)', () => {
+  // 달력 접기는 옛 디자인 캘린더(조각 home.calendar classic)의 동작이에요
+  test.use({ parts: { 'home.calendar': 'classic' } });
   test('다음 여행 카드(새 UI): 사진 표지 위에 숫자 요약, 좁은 화면에서는 첫날 일정까지 보여요', async ({ page }, testInfo) => {
     await openWith(page, 4);
     const next = card(page, 'home-next');
@@ -240,12 +261,12 @@ test.describe('홈 (4회차: 도식·달력 접기)', () => {
 });
 
 test.describe('홈 (여행 0개)', () => {
-  test('디자인된 빈 상태: 점선 칩, 이곳으로 계획, 첫 지역 둘러보기, 0 통계', async ({ page }, testInfo) => {
+  test('디자인된 빈 상태: 점선 칩, 이곳으로 계획, 첫 지역 둘러보기, 0 통계', async ({ page }) => {
     await openWith(page, 0);
     for (const id of CARDS) await expect(card(page, id)).toBeVisible();
 
     const calendar = card(page, 'home-calendar');
-    if (testInfo.project.name === 'mobile') await calendar.getByRole('button', { name: '달력 펼치기' }).click();
+    await showCalendar(page);
     const dashed = calendar.getByRole('link', { name: '첫 여행 놓기' });
     await expect(dashed).toBeVisible();
     await expect(dashed).toHaveAttribute('href', '/trips/new');

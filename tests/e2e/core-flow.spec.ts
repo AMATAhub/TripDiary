@@ -256,6 +256,8 @@ const row = scheduleRow;
 // ───────────────────────── 핵심 흐름 ─────────────────────────
 
 test.describe('핵심 흐름 한 바퀴', () => {
+  // 지난 여행이 홈 달력에서 다이어리로 이어지는지(옛 디자인 기간 타임라인 칩) 봐요
+  test.use({ parts: { 'home.calendar': 'classic' } });
   // eslint-disable-next-line no-empty-pattern
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', '달력 두 달 보기·마우스 드래그 기준 시나리오는 데스크톱에서 돌려요');

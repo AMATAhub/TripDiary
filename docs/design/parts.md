@@ -47,11 +47,23 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 - `FEATURE_FLAGS`에 한 줄 더하고 화면에서 `useFlag('id')`로 읽어요.
 - 데이터·서버 동작을 바꾸는 기능에는 쓰지 않아요. 화면에 보이는 것만 켜고 꺼요.
 
+| id | 화면 | 켜면 |
+| --- | --- | --- |
+| `home.firstDay` | 홈 | 다음 여행 카드 아래 첫날 일정 3개 |
+| `plan.onePink` | 여행 계획 | 일정이 있으면 "다시 추천"을 흰 버튼으로 |
+| `plan.addFab` | 여행 계획 | 날짜별 일정에서 떠 있는 분홍 "일정 추가"(장소 찾기로 바로). 켜지면 "변경 저장"·"다시 추천"은 흰 버튼 |
+| `diary.summary` | 다이어리 | 책장 위 숫자 요약 |
+| `diary.tabs` | 다이어리 | 다녀온 여행·떠나기 전을 전환 버튼으로 한 칸씩 |
+| `diary.memories` | 다이어리 | 가장 최근 다녀온 여행 큰 표지 안에 마지막 감상 한 줄과 사진 4장 |
+
+E2E에서 한 조각을 옛 디자인으로 고정하려면 `test.use({ parts: { 'home.calendar': 'classic' } })`를 써요(`tests/e2e/fixtures.ts`).
+
 ## 지금 있는 조각
 
 | id | 화면 | 새 디자인 |
 | --- | --- | --- |
 | `home.next` | 홈 | 다음 여행 사진 표지 + 숫자 요약 + 첫날 일정 |
+| `home.calendar` | 홈 | 늘 펼친 작은 달력(여행 기간 색 띠) + 다가오는 여행 줄 목록 |
 | `plan.summary` | 여행 계획 | 여행 요약 사진 표지 + 숫자 요약 |
 | `diary.shelf` | 다이어리 | 숫자 요약, 다녀온 여행 먼저, 최근 여행 넓게 |
 | `trips.list` | 내 여행 | 곧 떠나는 여행 사진 표지 |

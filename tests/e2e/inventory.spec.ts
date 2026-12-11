@@ -221,7 +221,8 @@ test.describe('설정 (F39·F40·F44, X04·X05·X06)', () => {
 
   test('X06: 기기 저장 상태줄 — 설정 > 계정·보안 "저장 상태"가 이 기기에 저장 / 마지막 저장을 알려요', async ({ page }) => {
     await openWith(page, 1, '/settings?tab=security');
-    await expect(page.getByText('이 기기에 저장', { exact: true })).toBeVisible();
+    // 위쪽 "지금 설정" 알약(조각 settings.head)에도 같은 글이 있어서 계정·보안 칸 안에서 찾아요
+    await expect(page.getByRole('tabpanel', { name: '계정·보안' }).getByText('이 기기에 저장', { exact: true })).toBeVisible();
     await expect(page.getByText('모두 저장됐어요')).toBeVisible();
   });
 });

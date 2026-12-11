@@ -18,7 +18,7 @@ import { skinned } from '@/parts';
  * 어느 여행인지 사진 표지 한 장으로: 여행 이름 · 상태 · 기간 · 도시, 숫자 요약(기간·일정·장소·현지 시각),
  * 그 아래 날짜 바꾸기·시차 칩과 설정 버튼 (새 UI, src/ui/tripi.tsx)
  */
-function TripSummaryTripi({ trip, now }: { trip: Trip; now: Date }) {
+function TripSummaryTripi({ trip, now, quietSave }: { trip: Trip; now: Date; /** 떠 있는 분홍 버튼이 있으면 "변경 저장"은 흰 버튼 */ quietSave?: boolean }) {
   const status = tripStatus(trip, now);
   const home = deviceTimeZone();
   const places = trip.destinations.map((destination) => (destination.country && destination.country !== destination.city ? `${destination.city} · ${destination.country}` : destination.city));
@@ -88,7 +88,7 @@ function TripSummaryTripi({ trip, now }: { trip: Trip; now: Date }) {
             여행 설정
           </LinkButton>
           <DeleteTripButton trip={trip} />
-          <SaveTripButton trip={trip} />
+          <SaveTripButton trip={trip} variant={quietSave ? 'ghost' : 'primary'} />
         </div>
       </div>
     </Card>

@@ -5,7 +5,9 @@ import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { addMonths, dateInTimeZone, deviceTimeZone, formatDate, formatRangeShort, parseDate, startOfMonth } from '@/domain/date';
 import { defaultTimelineStart, estimateTextWidth, layoutTimeline, timelineWindow, tripCoverRef, tripStatus, visibleMonthCount } from '@/domain/trip';
 import { Button, Card, CardHead, Cover, IconButton, PillTabs, SelectField, cx } from '@/ui';
+import { skinned } from '@/parts';
 import { CalendarMonth } from './CalendarMonth';
+import { CalendarCardTripi } from './CalendarTripi';
 import styles from './home.module.css';
 
 const LANE_HEIGHT = 40;
@@ -58,7 +60,7 @@ function useLaneCapacity() {
  * ② 캘린더: 기간 가로 타임라인(폭에 맞춰 2~6개월)과 날짜별 보기. 여행 칩은 실제 시작일 위치에, 겹치면 계단식으로.
  * 처음에는 예정된 여행의 시작일을 기준으로 보여 줘요(그 달·그 날을 골라 둠). 예정된 여행이 없으면 오늘 기준이에요.
  */
-export function CalendarCard() {
+export function CalendarCardClassic() {
   const trips = useTrips();
   const photos = usePhotos();
   const now = useNow();
@@ -281,3 +283,6 @@ export function CalendarCard() {
     </Card>
   );
 }
+
+/** ② 캘린더 카드: 옛 디자인(기간 타임라인) / 새 디자인(작은 달력 + 다가오는 여행) — 조각 id home.calendar */
+export const CalendarCard = skinned('home.calendar', { classic: CalendarCardClassic, tripi: CalendarCardTripi });

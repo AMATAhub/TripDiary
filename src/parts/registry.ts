@@ -28,6 +28,7 @@ export interface UiPartInfo {
 
 export const UI_PARTS = [
   { id: 'home.next', screen: '홈', name: '다음 여행 카드', classic: '경로 도식·사진 두 칸과 장소 칩', tripi: '사진 표지 위 D-day·숫자 요약, 아래 첫날 일정' },
+  { id: 'home.calendar', screen: '홈', name: '캘린더 카드', classic: '기간 타임라인·날짜별 보기(좁은 화면에선 접힘)', tripi: '늘 펼친 작은 달력과 다가오는 여행 줄 목록' },
   { id: 'plan.summary', screen: '여행 계획', name: '여행 요약', classic: '작은 사진과 여행 정보 칩 한 줄', tripi: '사진 표지와 숫자 요약(기간·일정·장소·현지 시각)' },
   { id: 'diary.shelf', screen: '다이어리', name: '다이어리 책장', classic: '떠나기 전 → 다녀온 여행, 같은 크기 표지', tripi: '숫자 요약, 다녀온 여행 먼저·가장 최근 여행은 넓게' },
   { id: 'trips.list', screen: '내 여행', name: '곧 떠나는 여행', classic: '작은 사진 한 줄 배너', tripi: '곧 떠나는 여행 사진 표지와 숫자(기간·일정·장소)' },
@@ -56,6 +57,9 @@ export const FEATURE_FLAGS = [
   { id: 'home.firstDay', screen: '홈', name: '첫날 일정 미리 보기', description: '다음 여행 카드 아래에 첫날 일정 3개를 보여요(새 디자인일 때).', defaultOn: true },
   { id: 'plan.onePink', screen: '여행 계획', name: '분홍 버튼 하나만', description: '일정이 있으면 "다시 추천"을 흰 버튼으로 바꿔 분홍 버튼을 "변경 저장" 하나만 둬요.', defaultOn: true },
   { id: 'diary.summary', screen: '다이어리', name: '다이어리 숫자 요약', description: '책장 위에 다녀온 여행·사진·감상·떠나기 전 수를 보여요(새 디자인일 때).', defaultOn: true },
+  { id: 'diary.tabs', screen: '다이어리', name: '다녀온·떠나기 전 전환', description: '두 칸을 한 번에 하나씩 보여 주는 전환 버튼을 둬요(새 디자인일 때).', defaultOn: true },
+  { id: 'diary.memories', screen: '다이어리', name: '큰 표지 안 감상·사진 줄', description: '가장 최근 다녀온 여행 표지에 마지막 감상 한 줄과 사진 4장을 보여요(새 디자인일 때).', defaultOn: true },
+  { id: 'plan.addFab', screen: '여행 계획', name: '떠 있는 "일정 추가" 버튼', description: '날짜별 일정에서 오른쪽 아래 분홍 버튼으로 바로 장소를 찾아 넣어요. 켜면 다른 버튼은 흰색이 돼요.', defaultOn: true },
 ] as const satisfies readonly FeatureFlagInfo[];
 
 export type FeatureFlagId = (typeof FEATURE_FLAGS)[number]['id'];

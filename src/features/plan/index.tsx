@@ -13,7 +13,7 @@ import { tripStatus } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import type { PlaceCandidate } from '@/platform/places';
-import { Button, Card, Chip, EmptyState, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, useToast } from '@/ui';
+import { Button, Card, Chip, EmptyState, FloatingAction, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, useToast } from '@/ui';
 import { useDayCollapse } from './dayCollapse';
 import { PlaceSearch } from './PlaceSearch';
 import { PlanMap } from './PlanMap';
@@ -225,18 +225,30 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
   };
 
   const hasSchedule = trip.schedule.length > 0;
+  // 떠 있는 "일정 추가"(플래그 plan.addFab): 날짜별 일정에서만. 켜져 있으면 이 버튼이 화면의 분홍 하나예요
+  const addFab = useFlag('plan.addFab') && tab === 'schedule' && !inEditFlow;
+  const openPlaceSearch = () => {
+    setTab('places');
+    // 탭이 바뀐 다음 프레임에 장소 찾기 칸으로 옮기고 커서를 둬요
+    window.requestAnimationFrame(() => {
+      const section = document.querySelector<HTMLElement>('section[aria-labelledby="plan-search-title"]');
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      section?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      section?.querySelector<HTMLInputElement>('input[type="search"]')?.focus({ preventScroll: true });
+    });
+  };
 
   // 항공편·빠른 채우기(식사·이동 등)는 일정 뼈대라 "일정 만들기" 장소 수에서 빼요
   const wishCount = trip.places.filter((place) => !isFramePlace(place)).length;
   return (
-    <div className={styles.page}>
+    <div className={addFab ? `${styles.page} ${styles.pageFab}` : styles.page}>
       <PageHeader
         title="여행 계획"
         actions={<SelectField label="선택한 여행" hideLabel value={trip.id} onChange={onTrip} options={tripOptions} className={styles.tripSelect} />}
       />
       {inEditFlow ? <EditFlowBar tripId={trip.id} step={2} actions={<FlowNav trip={trip} size="sm" />} /> : null}
       {missingId ? <Note tone="warn">찾는 여행이 없어요. 지워졌거나 주소가 바뀌었을 수 있어요. 대신 {trip.name} 여행을 보여 드려요.</Note> : null}
-      <TripSummary trip={trip} now={now} />
+      <TripSummary trip={trip} now={now} quietSave={addFab} />
 
       <div className={styles.layout}>
         <Card className={styles.mainCard} label="계획">
@@ -252,7 +264,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
               ]}
             />
             {/* 분홍(주요 행동)은 화면에 하나(플래그 plan.onePink): 일정이 있으면 "변경 저장"이 주요 행동이라 다시 추천은 보조 버튼이에요 */}
-            <Button variant={hasSchedule && onePink ? 'ghost' : 'primary'} size="sm" icon={hasSchedule ? RefreshCw : Sparkles} onClick={recommend} disabled={wishCount === 0} title={wishCount === 0 ? '장소를 담으면 추천할 수 있어요' : undefined}>
+            <Button variant={(hasSchedule && onePink) || addFab ? 'ghost' : 'primary'} size="sm" icon={hasSchedule ? RefreshCw : Sparkles} onClick={recommend} disabled={wishCount === 0} title={wishCount === 0 ? '장소를 담으면 추천할 수 있어요' : undefined}>
               {hasSchedule ? '고정하지 않은 일정 다시 추천' : '추천 일정 적용'}
             </Button>
           </div>
@@ -383,6 +395,8 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
           <FlowNav trip={trip} size="md" />
         </div>
       ) : null}
+
+      {addFab ? <FloatingAction label="일정 추가" icon={Plus} onClick={openPlaceSearch} /> : null}
 
       <RecommendDialog
         trip={trip}
