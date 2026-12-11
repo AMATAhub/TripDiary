@@ -6,7 +6,8 @@ import { stayRoleOf } from '@/domain/dayPlan';
 import { type Conflict, displayTravel } from '@/domain/schedule';
 import type { Place, ScheduleItem, Trip } from '@/domain/types';
 import { usePresenceRow } from '@/features/collab-presence';
-import { Chip, Icon, cx } from '@/ui';
+import { Chip, Cover, Icon, cx } from '@/ui';
+import { useFlag } from '@/parts';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
 
@@ -48,6 +49,9 @@ export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDo
   const presence = usePresenceRow<HTMLLIElement>(fieldPath('schedule', item.id));
   // 버튼 이름: 보이는 시각·이름을 그대로 담아요(WCAG 2.5.3). 보이는 글자는 aria-hidden으로 두 번 읽지 않게 해요.
   const openLabel = `${item.start}–${item.end} ${name} 자세히 보기·고치기`;
+  // 새 UI(플래그 plan.rowPhotos): 큰 시각 · 장소 사진 · 이름과 종류·머무는 시간, 폰에서도 사이에 이동 시간
+  const photos = useFlag('plan.rowPhotos');
+  const thumb = photos ? <Cover src={place?.image} seed={name} variant="thumb" className={styles.rowThumb} /> : null;
 
   const onHandleKey = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'ArrowUp' && canUp) {
@@ -71,12 +75,27 @@ export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDo
       {presence.overlay}
       {presence.description}
       {/* 폰 요약 한 줄: 시간 · 이름만. 누르면 팝업. 데스크톱에서는 숨겨요(CSS). */}
-      <button type="button" className={styles.rowSummary} onClick={() => onOpen(item.id)} aria-haspopup="dialog">
+      {photos && travel && travel.minutes !== null ? (
+        <p className={styles.rowSummaryTravel}>
+          이동 {travel.minutes}분{travel.source === 'user' ? ' · 직접 입력' : ' · 추정'}
+        </p>
+      ) : null}
+      <button type="button" className={cx(styles.rowSummary, photos && styles.rowSummaryRich)} onClick={() => onOpen(item.id)} aria-haspopup="dialog">
         <span className="sr-only">{openLabel}</span>
         <span className={styles.rowSummaryTime} aria-hidden="true">
-          {item.start}–{item.end}
+          {photos ? item.start : `${item.start}–${item.end}`}
         </span>
-        <span className={styles.rowSummaryName} aria-hidden="true">{name}</span>
+        {thumb}
+        {photos ? (
+          <span className={styles.rowSummaryText} aria-hidden="true">
+            <span className={styles.rowSummaryName}>{name}</span>
+            <span className={styles.rowSummarySub}>
+              {place?.category ?? '장소 확인 필요'} · {formatDuration(duration)}
+            </span>
+          </span>
+        ) : (
+          <span className={styles.rowSummaryName} aria-hidden="true">{name}</span>
+        )}
         {item.fixed ? <Icon icon={Pin} size={13} className={styles.rowSummaryPin} /> : null}
         <Icon icon={ChevronRight} size={16} className={styles.rowSummaryChevron} />
       </button>
@@ -108,12 +127,13 @@ export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDo
             </button>
           )}
           {/* 줄 전체(손잡이 밖)가 팝업 여는 버튼이에요 */}
-          <button type="button" className={styles.rowOpen} onClick={() => onOpen(item.id)} aria-haspopup="dialog">
+          <button type="button" className={cx(styles.rowOpen, photos && styles.rowOpenPhoto)} onClick={() => onOpen(item.id)} aria-haspopup="dialog">
             <span className="sr-only">{openLabel}</span>
             <span className={styles.rowTime} aria-hidden="true">
               <span className={styles.rowStart}>{item.start}</span>
               <span className={styles.rowEnd}>~ {item.end}</span>
             </span>
+            {thumb}
             <span className={styles.rowText} aria-hidden="true">
               <span className={styles.rowName}>{name}</span>
               <span className={styles.rowChips}>

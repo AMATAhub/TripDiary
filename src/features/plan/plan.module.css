@@ -31,30 +31,53 @@
   margin-left: 2px;
 }
 
-/* ───── 여행 요약 (새 UI: 사진 표지 + 숫자 요약) ───── */
-.summary {
+/* ───── 여행 머리말 (새 UI, 조각 plan.summary: 한 줄 머리 + 숫자 요약) ───── */
+.head {
+  gap: 10px;
+}
+.headRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.headThumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.headText {
+  flex: 1 1 220px;
+  min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  align-items: stretch;
+  gap: 4px;
 }
-.summaryCover {
-  border-radius: 0;
-  min-height: 190px;
+.headName {
+  margin: 0;
+  font-size: var(--fs-display-1);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
 }
-.summaryBadges {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
+.headMeta {
+  margin: 0;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink-2);
 }
-.summaryBody {
-  min-width: 0;
+.headActions {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.headStats {
+  margin: 0;
 }
 .summaryFacts {
   list-style: none;
@@ -72,13 +95,6 @@
   height: auto;
   min-height: 28px;
   white-space: normal;
-}
-.summaryEdit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: auto;
 }
 
 /* ───── 배치 ───── */
@@ -1386,9 +1402,12 @@ button.resultText:hover {
     overflow-y: visible;
     overscroll-behavior: auto;
   }
-  /* 폰: 표지 위, 칩·버튼 아래 */
-  .summary {
-    grid-template-columns: minmax(0, 1fr);
+  /* 폰: 버튼은 이름 아래 줄로, 숫자 요약은 두 칸씩(긴 값이 잘리지 않게). StatStrip이 칸 수를 style로 정해서 !important */
+  .headActions {
+    margin-left: 0;
+  }
+  .headStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
   .summaryFacts > li > * {
     padding-block: 4px;
@@ -1543,6 +1562,56 @@ button.resultText:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+/* 새 UI(플래그 plan.rowPhotos): 장소 사진이 있는 시간표 줄 */
+.rowThumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.rowOpenPhoto {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: 12px;
+}
+.rowSummaryRich {
+  min-height: 64px;
+  gap: 12px;
+}
+.rowSummaryRich .rowSummaryTime {
+  min-width: 44px;
+  font-size: calc(15px * var(--text-scale, 1));
+  color: var(--ink);
+}
+.rowSummaryText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.rowSummarySub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.rowSummaryTravel {
+  display: none;
+  margin: 0;
+  padding: 2px 0 4px 70px;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+@media (max-width: 767px) {
+  .rowSummaryTravel {
+    display: block;
+  }
+  .rowSummaryRich .rowThumb {
+    width: 44px;
+    height: 44px;
+  }
 }
 @media (max-width: 767px) {
   /* 폰: 일정은 "시간 · 이름" 한 줄 요약만. 줄을 누르면 자세한 카드가 열려요 */

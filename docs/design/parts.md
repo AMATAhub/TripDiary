@@ -51,6 +51,7 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 | --- | --- | --- |
 | `home.firstDay` | 홈 | 다음 여행 카드 아래 첫날 일정 3개 |
 | `plan.onePink` | 여행 계획 | 일정이 있으면 "다시 추천"을 흰 버튼으로 |
+| `plan.rowPhotos` | 여행 계획 | 일정 줄에 큰 시각·장소 사진·종류와 머무는 시간, 폰에서도 사이에 이동 시간 |
 | `plan.addFab` | 여행 계획 | 날짜별 일정에서 떠 있는 분홍 "일정 추가"(장소 찾기로 바로). 켜지면 "변경 저장"·"다시 추천"은 흰 버튼 |
 | `diary.summary` | 다이어리 | 책장 위 숫자 요약 |
 | `diary.tabs` | 다이어리 | 다녀온 여행·떠나기 전을 전환 버튼으로 한 칸씩 |
@@ -64,7 +65,7 @@ E2E에서 한 조각을 옛 디자인으로 고정하려면 `test.use({ parts: {
 | --- | --- | --- |
 | `home.next` | 홈 | 다음 여행 사진 표지 + 숫자 요약 + 첫날 일정 |
 | `home.calendar` | 홈 | 늘 펼친 작은 달력(여행 기간 색 띠) + 다가오는 여행 줄 목록 |
-| `plan.summary` | 여행 계획 | 여행 요약 사진 표지 + 숫자 요약 |
+| `plan.summary` | 여행 계획 | 한 줄 머리말(작은 사진·이름·D-day·버튼) + 숫자 요약(일정·이동 합계·예산·현지 시각) |
 | `diary.shelf` | 다이어리 | 숫자 요약, 다녀온 여행 먼저, 최근 여행 넓게 |
 | `trips.list` | 내 여행 | 곧 떠나는 여행 사진 표지 |
 | `calendar.head` | 캘린더 | 이번 달·올해 여행, 다음 여행 D-day |
