@@ -5,7 +5,8 @@ import { useNow, useTrips, usePhotos } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
 import { barPercent, formatYearMonth, headline, onlySamples, sortCountries, topTripsByPhotos, yearSeries } from '@/domain/stats';
 import { countryStatuses, placeCategoryCounts } from '@/domain/trip';
-import { Card, CardHead, Chip, LinkButton, Note, PageHeader, Skeleton, cx } from '@/ui';
+import { Card, CardHead, Chip, LinkButton, Note, PageHeader, Skeleton, StatStrip, cx } from '@/ui';
+import { useSkin } from '@/parts';
 import styles from './stats.module.css';
 
 // 세계지도(d3-geo + 지도 데이터)는 통계 화면이 그려진 뒤에 따로 불러와요.
@@ -25,6 +26,7 @@ export default function StatsPage() {
   const categories = useMemo(() => placeCategoryCounts(trips).slice(0, 8), [trips]);
   const tripPhotos = useMemo(() => topTripsByPhotos(trips, photos, 5), [trips, photos]);
 
+  const tripi = useSkin('stats.head') === 'tripi';
   const hasReal = trips.some((trip) => !trip.isSample && !trip.archived);
   const maxDays = Math.max(0, ...years.map((row) => row.days));
   const maxCategory = Math.max(0, ...categories.map((row) => row.count));
@@ -48,14 +50,22 @@ export default function StatsPage() {
 
         <Card labelledBy="stats-numbers">
           <CardHead icon={Earth} title="한눈에" id="stats-numbers" />
-          <dl className={styles.numbers}>
-            {items.map((item) => (
-              <div key={item.label} className={styles.number}>
-                <dt className={styles.label}>{item.label}</dt>
-                <dd className={styles.big}>{item.value}</dd>
-              </div>
-            ))}
-          </dl>
+          {tripi ? (
+            // 새 디자인(조각 stats.head): 큰 숫자 세 칸 두 줄
+            <div className={styles.numbersTripi}>
+              <StatStrip variant="plain" items={items.slice(0, 3)} />
+              <StatStrip variant="plain" items={items.slice(3)} />
+            </div>
+          ) : (
+            <dl className={styles.numbers}>
+              {items.map((item) => (
+                <div key={item.label} className={styles.number}>
+                  <dt className={styles.label}>{item.label}</dt>
+                  <dd className={styles.big}>{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {!hasReal ? (
             <div className={styles.invite}>
               <span>첫 여행을 만들면 숫자가 채워져요.</span>

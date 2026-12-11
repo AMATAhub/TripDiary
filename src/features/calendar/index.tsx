@@ -8,6 +8,7 @@ import type { Trip, TripStatus } from '@/domain/types';
 import { Button, Card, IconButton, PageHeader, SelectField } from '@/ui';
 import { DayPanel } from './DayPanel';
 import { type BarTrip, MonthGrid } from './MonthGrid';
+import { CalendarHead } from './Head';
 import styles from './calendar.module.css';
 
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}월` }));
@@ -84,6 +85,7 @@ export default function CalendarPage() {
           </Button>
         }
       />
+      <CalendarHead trips={visible} today={today} now={now} />
       <div className={styles.layout}>
         <Card labelledBy="calendar-grid-title">
           <h2 className="sr-only" id="calendar-grid-title">

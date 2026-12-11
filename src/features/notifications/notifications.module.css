@@ -99,3 +99,8 @@
 .mark {
   flex: none;
 }
+
+/* 새 디자인(조각 notifications.head): 페이지 간격(.page gap)을 그대로 써요 */
+.head {
+  flex: none;
+}

@@ -10,6 +10,7 @@ import {
 import { PageHeader, PillTabs, cx, type TabItem } from "@/ui";
 import { DesignTab } from "./DesignTab";
 import { GeneralTab } from "./GeneralTab";
+import { SettingsHead } from "./Head";
 import { HelpTab } from "./HelpTab";
 import { NotificationsTab } from "./NotificationsTab";
 import { PermissionsTab } from "./PermissionsTab";
@@ -51,6 +52,7 @@ export default function SettingsPage() {
   return (
     <div className={styles.page}>
       <PageHeader title="설정" />
+      <SettingsHead />
       <PillTabs
         label="설정 메뉴"
         className={styles.tabs}

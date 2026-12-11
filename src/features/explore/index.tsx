@@ -5,6 +5,7 @@ import { CategoryMenu, DaysMenu } from './CategoryMenu';
 import { DestinationsTab } from './DestinationsTab';
 import { SharedTab } from './SharedTab';
 import styles from './explore.module.css';
+import { ExploreHead } from './Head';
 
 type Tab = 'destinations' | 'shared';
 
@@ -65,6 +66,7 @@ export default function ExplorePage() {
   return (
     <>
       <PageHeader title="탐색" />
+      <ExploreHead />
       <div className={styles.tabs}>
         <PillTabs label="탐색 메뉴" items={TABS} value={tab} onChange={changeTab} />
         <CategoryMenu selected={categories} onChange={changeCategories} />

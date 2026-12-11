@@ -33,12 +33,12 @@ function TodayCard({ trip, now }: { trip: Trip; now: Date }) {
       time: item.start,
       title: placeById(trip, item.placeId)?.name ?? '장소',
       current: index === currentIndex,
-      aside: visited.has(item.id) ? (
-        <StatusPill tone="pink">다녀옴</StatusPill>
-      ) : now ? (
-        <StatusPill tone="lime">지금</StatusPill>
-      ) : (
-        <StatusPill>계획</StatusPill>
+      // 지금 하는 일정은 "지금" + 계획/다녀옴 (옛 디자인과 같은 규칙, PRD AC-ID1-4)
+      aside: (
+        <span className={styles.todayPills}>
+          {now ? <StatusPill tone="lime">지금</StatusPill> : null}
+          {visited.has(item.id) ? <StatusPill tone="pink">다녀옴</StatusPill> : <StatusPill>계획</StatusPill>}
+        </span>
       ),
     };
   });

@@ -501,3 +501,13 @@
   gap: 6px;
   margin-top: 12px;
 }
+
+/* 새 디자인(조각 settings.head): 지금 설정 알약 줄 */
+.headPills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

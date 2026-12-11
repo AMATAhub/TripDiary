@@ -18,6 +18,7 @@ import { ProviderButton } from './ProviderButton';
 import { ProviderMark } from './ProviderMark';
 import styles from './auth.module.css';
 import providerStyles from './provider.module.css';
+import { AuthHead } from './Head';
 
 function subscribeOnline(listener: () => void): () => void {
   window.addEventListener('online', listener);
@@ -197,6 +198,7 @@ export default function AuthPage() {
             </h1>
             {configured ? <p className={styles.sub}>{heading.sub}</p> : null}
           </div>
+          {configured && !signedIn ? <AuthHead /> : null}
 
           {!configured ? (
             <>

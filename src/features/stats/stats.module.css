@@ -205,3 +205,10 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* 새 디자인(조각 stats.head) */
+.numbersTripi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

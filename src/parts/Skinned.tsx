@@ -22,3 +22,8 @@ export function skinned<P extends object>(id: UiPartId, skins: Record<Skin, Comp
 export function SkinOnly({ part, skin, children }: { part: UiPartId; skin: Skin; children: ReactNode }) {
   return useSkin(part) === skin ? <>{children}</> : null;
 }
+
+/** 옛 디자인에 해당 조각이 없을 때 쓰는 빈 조각 */
+export function Nothing(): null {
+  return null;
+}

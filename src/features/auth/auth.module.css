@@ -163,3 +163,40 @@
     min-height: 44px;
   }
 }
+
+/* 새 디자인(조각 auth.head): 로그인하면 좋은 점 */
+.benefits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.benefit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-media);
+  background: var(--glass-chip);
+}
+.benefitIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background: var(--lime-soft);
+  color: var(--on-lime);
+}
+.benefitTitle {
+  display: block;
+  font-size: calc(14px * var(--text-scale, 1));
+  color: var(--ink);
+}
+.benefitDesc {
+  display: block;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--muted);
+}

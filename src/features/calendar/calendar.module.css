@@ -419,3 +419,8 @@
 .cta {
   margin-top: 2px;
 }
+
+/* 새 디자인(조각 calendar.head) 숫자 요약 */
+.head {
+  margin-bottom: var(--gap-card);
+}

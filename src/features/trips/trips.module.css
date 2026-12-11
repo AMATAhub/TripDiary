@@ -348,3 +348,13 @@
     transition: none;
   }
 }
+
+/* 새 디자인(조각 trips.list): 곧 떠나는 여행 사진 표지 */
+.bannerTripi {
+  gap: 10px;
+}
+.bannerTripi .bannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
