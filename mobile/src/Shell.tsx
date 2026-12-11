@@ -36,6 +36,7 @@ import { StatusScreen } from './StatusScreen';
 import { Sheet } from './Sheet';
 import { usePalette } from './theme';
 import { useAuthBridge } from './useAuthBridge';
+import { useWidgetLinks } from './useWidgetLinks';
 import { usePhotoBridge } from './usePhotoBridge';
 import { resolveWebUrl } from './webUrl';
 
@@ -223,15 +224,19 @@ export function Shell() {
    * 로그인 마무리 화면(https://<앱 host>/auth?code=…)을 이 WebView에 열어요.
    * 화면이 떠 있으면 지금 문서에서 옮기고(뒤로 가기 기록에 인증 화면을 남기지 않게 replace),
    * 아직 여는 중이거나 오류 화면이면 그 주소로 새로 열어요(콜드 스타트 포함).
+   * 위젯을 눌러 연 화면은 assign으로 열어 뒤로 가기로 돌아올 수 있어요.
    */
-  const openAuthPage = (url: string) => {
+  const openAuthPage = (url: string, history: 'replace' | 'assign' = 'replace') => {
     if (statusRef.current === 'ready' && mount.alive && webRef.current) {
-      webRef.current.injectJavaScript(`window.location.replace(${JSON.stringify(url)});true;`);
+      webRef.current.injectJavaScript(`window.location.${history}(${JSON.stringify(url)});true;`);
       return;
     }
     crashStreak.current = 0;
     remount(url);
   };
+
+  // 홈 화면 위젯을 누르면 그 여행 화면을 열어요(뒤로 가기로 돌아올 수 있게 assign)
+  useWidgetLinks({ appHost: target.host, openPage: (url) => openAuthPage(url, 'assign') });
 
   const photoBridge = usePhotoBridge({
     appHost: target.host,

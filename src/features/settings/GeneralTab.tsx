@@ -7,6 +7,7 @@ import { downloadBackupOf } from './backupBridge';
 import { PhotoWipeRow } from './PhotoWipeCard';
 import { DEFAULT_TEXT_SIZE, TEXT_SIZE_OPTIONS } from '@/app/textSize';
 import { DisplayFontPicker } from './DisplayFontPicker';
+import { WidgetSettingsCard } from '@/features/widget/WidgetSettingsCard';
 import { Row, Segmented } from './parts';
 import styles from './settings.module.css';
 
@@ -155,6 +156,7 @@ export function GeneralTab() {
   return (
     <>
       <DisplayCard />
+      <WidgetSettingsCard />
       <Card labelledBy="set-data">
         <CardHead icon={Database} title="데이터" id="set-data" />
         <div className={styles.stack}>
