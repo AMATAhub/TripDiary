@@ -44,6 +44,8 @@ import {
 } from './model';
 import styles from './editor.module.css';
 import { EditorSteps } from './Head';
+import { PopularCities } from './PopularCities';
+import { useFlag, useSkin } from '@/parts';
 
 const FIELD_ID: Record<FormField, string> = {
   name: 'tf-name',
@@ -79,6 +81,7 @@ function writeDraft(key: string, value: string | null): void {
 }
 
 const dateLabel = (date: string) => `${formatFullDate(date)} ${weekdayKo(date)}`;
+const shortDate = (date: string) => `${Number(date.slice(5, 7))}.${Number(date.slice(8, 10))}`;
 
 /** 여행 만들기(/trips/new)와 수정(/trips/:id/edit) 공용 화면 */
 export default function TripEditorPage() {
@@ -177,6 +180,11 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   const errors = useMemo<FormErrors>(() => (submitted ? { ...check(), ...schemaErrors } : {}), [submitted, form, picking, datesChosen, schemaErrors]);
   const tzOptions = useMemo(() => timezoneOptions(form.timezone), [form.timezone]);
   const nights = countDays(form.startDate, form.endDate) - 1;
+  // 새 디자인(새 여행 위쪽 조각이 새 디자인일 때)에서만 인기 도시 칸·아래 고정 줄을 붙여요
+  const tripiEditor = useSkin('editor.head') === 'tripi' && !trip;
+  const showPopular = useFlag('editor.popular') && tripiEditor;
+  const stickyBar = useFlag('editor.stickyBar') && tripiEditor;
+  const popularMonth = Number((datesChosen ? form.startDate : today).slice(5, 7));
   const outside = useMemo(() => (trip ? outsideRangeCounts(trip, form.startDate, form.endDate) : null), [trip, form.startDate, form.endDate]);
   const coverOptions = useMemo(() => [...BUILTIN_COVERS, ...photos.slice(0, 8).map((photo, index) => ({ value: `photo:${photo.id}`, label: `다이어리 사진 ${index + 1}` }))], [photos]);
 
@@ -304,7 +312,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
       {trip ? <EditFlowBar tripId={trip.id} step={1} /> : null}
       {trip ? null : <EditorSteps where={form.destinations.length > 0} when={datesChosen} name={form.name.trim() !== ''} />}
       <MaybePresenceScope tripId={trip?.id ?? null}>
-      <Card variant="strong" label={trip ? '여행 수정' : '여행 만들기'} className={styles.card}>
+      <Card variant="strong" label={trip ? '여행 수정' : '여행 만들기'} className={cx(styles.card, stickyBar && styles.cardSticky)}>
         <form className={styles.form} onSubmit={submit} onKeyDown={onFormKeyDown} noValidate>
           {restored ? (
             <Note>
@@ -334,6 +342,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
             />
             </PresenceCell>
           </div>
+          {showPopular ? <PopularCities month={popularMonth} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} /> : null}
 
           {/* 항공편 한 줄: 누르면 왕복 항공편 팝업. 새 여행은 저장할 때 함께 들어가요 */}
           <FlightRow
@@ -473,7 +482,20 @@ function EditorForm({ trip }: { trip: Trip | null }) {
           <p className={styles.settingsLine}>
             {[form.companionStyle || '동행 미정', timezoneSummary(form.timezone, form.destinations, form.startDate)].join(' · ')}
           </p>
-          <div className={styles.actions}>
+          {stickyBar ? (
+            <div className={styles.cancelRow}>
+              <Button variant="quiet" size="sm" onClick={cancel}>
+                취소
+              </Button>
+            </div>
+          ) : null}
+          <div className={cx(styles.actions, stickyBar && styles.stickyBar)}>
+            {stickyBar ? (
+              <span className={styles.stickyPreview} aria-live="polite">
+                <strong>{form.name.trim() || '이름 없는 여행'}</strong>
+                <span>{datesChosen && !picking ? `${shortDate(form.startDate)} – ${shortDate(form.endDate)} · ${nights <= 0 ? '당일' : `${nights}박 ${nights + 1}일`}` : '기간을 골라 주세요'}</span>
+              </span>
+            ) : null}
             {trip && editorRole ? (
               <LeaveTripButton trip={trip} label="이 여행에서 나가기" className={styles.deleteButton} />
             ) : trip ? (
@@ -492,7 +514,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
                 }}
               />
             ) : null}
-            <Button onClick={cancel}>취소</Button>
+            {stickyBar ? null : <Button onClick={cancel}>취소</Button>}
             <Button variant="primary" type="submit" id={FIELD_ID.form} disabled={saving} icon={ArrowRight} className={cx(styles.submit)}>
               {trip ? '다음' : '여행 만들기'}
             </Button>

@@ -473,7 +473,7 @@ const FOCUS_TARGETS: FocusTarget[] = [
   },
   { area: '카드 · 홈 지역 둘러보기 다음 버튼', path: '/', find: (p) => p.getByRole('button', { name: '다음 장소' }) },
   { area: '카드 · 홈 지역 둘러보기 카드 줄', path: '/', find: (p) => p.getByRole('list', { name: /의 명소와 축제$/ }) },
-  { area: '카드 · 내 여행 필터 칩', path: '/trips', find: (p) => p.getByRole('button', { name: /^예정/ }) },
+  { area: '카드 · 내 여행 분류 전환', path: '/trips', find: (p) => p.getByRole('tab', { name: /^전체/ }) },
   { area: '카드 · 입력창', path: '/trips', find: (p) => p.getByLabel('내 여행 검색') },
   { area: '카드 · 계획 일정 버튼', path: '/plan?trip=demo-paris', find: (p) => p.getByRole('tab', { name: /날짜별 일정/ }) },
   { area: '사진 위 · 홈 지역 둘러보기 공식 사이트', path: '/', find: (p) => p.getByRole('link', { name: /공식 사이트 \(새 창\)$/ }).first() },

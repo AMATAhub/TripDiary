@@ -102,6 +102,8 @@ async function pickDates(page: Page): Promise<TripDates> {
 
 /** 마우스를 눌러 끌기: down → move(steps 10) → up */
 async function mouseDrag(page: Page, from: Locator, to: Locator, toOffset: { x?: number; y?: number } = {}): Promise<void> {
+  // 새 여행의 아래 고정 줄에 가리지 않게 끌 곳을 화면 가운데로 옮겨요
+  await from.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   const a = await from.boundingBox();
   const b = await to.boundingBox();
   if (!a || !b) throw new Error('끌 대상의 위치를 찾지 못했어요');

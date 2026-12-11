@@ -40,6 +40,8 @@ const card = (page: Page, name: string) => page.getByRole('article').filter({ ha
 const steps = (page: Page) => page.getByRole('navigation', { name: '여행 수정 단계' });
 
 test.describe('내 여행: 예정 여행 수정 2단계', () => {
+  // 옛 디자인(배너·분류 칩·버튼 카드) 동작을 지켜요. 새 디자인은 trips-tripi.spec.ts
+  test.use({ parts: { 'trips.list': 'classic' } });
   test('예정 여행 카드: D-day와 "여행 수정"(펜) 버튼, 아래 작은 펜 버튼은 없어요 (지난 여행은 다이어리에)', async ({ page }) => {
     await open(page);
     const soon = card(page, '겨울 교토');

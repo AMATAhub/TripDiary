@@ -15,7 +15,8 @@ export async function lowContrastText(page: Page): Promise<string[]> {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = (node.textContent ?? '').trim();
       const el = node.parentElement;
-      if (!text || !el || el.closest('[data-debug-root], svg, .sr-only, [aria-hidden="true"] [aria-hidden="true"]')) continue;
+      // 닫힌 <details> 안의 글자는 그려지지 않지만 상자 크기는 남아 있어요(content-visibility) — 재지 않아요
+      if (!text || !el || el.closest('[data-debug-root], svg, .sr-only, [aria-hidden="true"] [aria-hidden="true"], details:not([open]) > :not(summary)')) continue;
       const style = getComputedStyle(el);
       const range = document.createRange();
       range.selectNodeContents(node);

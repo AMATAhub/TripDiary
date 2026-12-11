@@ -31,7 +31,7 @@ export const UI_PARTS = [
   { id: 'home.calendar', screen: '홈', name: '캘린더 카드', classic: '기간 타임라인·날짜별 보기(좁은 화면에선 접힘)', tripi: '늘 펼친 작은 달력과 다가오는 여행 줄 목록' },
   { id: 'plan.summary', screen: '여행 계획', name: '여행 머리말', classic: '작은 사진과 여행 정보 칩 한 줄', tripi: '한 줄 머리말(사진·이름·D-day·버튼)과 숫자 요약(일정·이동 합계·예산·현지 시각)' },
   { id: 'diary.shelf', screen: '다이어리', name: '다이어리 책장', classic: '떠나기 전 → 다녀온 여행, 같은 크기 표지', tripi: '숫자 요약, 다녀온 여행 먼저·가장 최근 여행은 넓게' },
-  { id: 'trips.list', screen: '내 여행', name: '곧 떠나는 여행', classic: '작은 사진 한 줄 배너', tripi: '곧 떠나는 여행 사진 표지와 숫자(기간·일정·장소)' },
+  { id: 'trips.list', screen: '내 여행', name: '여행 목록', classic: '곧 떠나는 여행 배너·분류 칩·버튼 카드', tripi: '전환 버튼·사진 카드(⋯ 메뉴), 좁은 화면은 둘째부터 한 줄과 준비 막대' },
   { id: 'calendar.head', screen: '캘린더', name: '캘린더 위쪽', classic: '없음', tripi: '숫자 요약(이번 달 여행·올해 여행·다음 여행 D-day)' },
   { id: 'explore.head', screen: '탐색', name: '탐색 위쪽', classic: '없음(바로 목록)', tripi: '이번 달 추천 도시 사진 표지' },
   { id: 'stats.head', screen: '통계', name: '통계 위쪽', classic: '숫자 여섯 개 표', tripi: '큰 숫자 세 칸 두 줄' },
@@ -60,6 +60,8 @@ export const FEATURE_FLAGS = [
   { id: 'diary.tabs', screen: '다이어리', name: '다녀온·떠나기 전 전환', description: '두 칸을 한 번에 하나씩 보여 주는 전환 버튼을 둬요(새 디자인일 때).', defaultOn: true },
   { id: 'diary.memories', screen: '다이어리', name: '큰 표지 안 감상·사진 줄', description: '가장 최근 다녀온 여행 표지에 마지막 감상 한 줄과 사진 4장을 보여요(새 디자인일 때).', defaultOn: true },
   { id: 'plan.rowPhotos', screen: '여행 계획', name: '장소 사진 시간표', description: '일정 줄에 큰 시각·장소 사진·종류와 머무는 시간을 보여 주고, 폰에서도 사이에 이동 시간을 적어요.', defaultOn: true },
+  { id: 'editor.popular', screen: '새 여행', name: '인기 도시 사진 칸', description: '나라·도시 입력 아래에 이 달 가기 좋은 도시 6곳을 사진으로 보여 주고, 누르면 여행지에 넣어요(새 디자인일 때).', defaultOn: true },
+  { id: 'editor.stickyBar', screen: '새 여행', name: '아래 고정 만들기 줄', description: '여행 이름·기간 미리 보기와 "여행 만들기" 버튼을 화면 아래에 붙여 둬요(새 디자인일 때).', defaultOn: true },
   { id: 'plan.addFab', screen: '여행 계획', name: '떠 있는 "일정 추가" 버튼', description: '날짜별 일정에서 오른쪽 아래 분홍 버튼으로 바로 장소를 찾아 넣어요. 켜면 다른 버튼은 흰색이 돼요.', defaultOn: true },
 ] as const satisfies readonly FeatureFlagInfo[];
 

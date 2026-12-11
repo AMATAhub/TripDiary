@@ -8,6 +8,8 @@ import { openScheduleItem } from './plan-helpers';
 import { addPhoto, openWithTrips, tokyoDay } from './prd-helpers';
 
 test.describe('내 여행 (F04·F05·F06)', () => {
+  // 옛 디자인(배너·분류 칩·버튼 카드) 동작을 지켜요. 새 디자인은 trips-tripi.spec.ts
+  test.use({ parts: { 'trips.list': 'classic' } });
   test('F04: 필터(전체·예정·여행 중)와 검색으로 내 여행 목록을 걸러요 (지난 여행은 다이어리, 보관 칩은 보관한 예정 여행이 있을 때만)', async ({ page }) => {
     await openWith(page, 4, '/trips');
     const list = page.getByRole('main');
