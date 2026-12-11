@@ -31,40 +31,30 @@
   margin-left: 2px;
 }
 
-/* ───── 여행 요약 ───── */
+/* ───── 여행 요약 (새 UI: 사진 표지 + 숫자 요약) ───── */
 .summary {
-  flex-direction: row;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: stretch;
 }
 .summaryCover {
+  border-radius: 0;
+  min-height: 190px;
+}
+.summaryBadges {
   position: relative;
-  flex: none;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--radius-media);
-  overflow: hidden;
-}
-.summaryBody {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  /* 열을 카드 폭에 맞춰요. 기본(auto) 열은 줄바꿈 없는 긴 칩만큼 늘어나 카드 밖으로 나가요 */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.summaryTitleRow {
-  display: flex;
+  z-index: 1;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
-.summaryName {
-  margin: 0;
-  font-size: var(--fs-display-3);
-  line-height: 1.1;
-  color: var(--ink);
+.summaryBody {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
 }
 .summaryFacts {
   list-style: none;
@@ -74,13 +64,21 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+.summaryFacts > li {
+  max-width: 100%;
+  min-width: 0;
+}
+.summaryFacts > li > * {
+  height: auto;
+  min-height: 28px;
+  white-space: normal;
+}
 .summaryEdit {
-  flex: none;
-  align-self: flex-start;
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: center;
   gap: 6px;
+  margin-top: auto;
 }
 
 /* ───── 배치 ───── */
@@ -1388,33 +1386,12 @@ button.resultText:hover {
     overflow-y: visible;
     overscroll-behavior: auto;
   }
+  /* 폰: 표지 위, 칩·버튼 아래 */
   .summary {
-    flex-wrap: wrap;
-    align-items: flex-start;
-  }
-  .summaryCover {
-    width: 52px;
-    height: 52px;
-  }
-  .summaryBody {
-    flex-basis: calc(100% - 66px);
-  }
-  /* 폰에서는 버튼 줄이 카드 폭을 넘지 않게: 한 줄 전체를 쓰고 넘치면 다음 줄로 (변경 저장이 잘리지 않게) */
-  .summaryEdit {
-    flex: 1 1 100%;
-    min-width: 0;
-    align-items: center;
-  }
-  /* 긴 칩(현지 시간 · 시간대 · 시차)은 카드 밖으로 나가지 않고 줄을 바꿔요 */
-  .summaryFacts > li {
-    max-width: 100%;
-    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
   }
   .summaryFacts > li > * {
-    height: auto;
-    min-height: 28px;
     padding-block: 4px;
-    white-space: normal;
     overflow-wrap: anywhere;
   }
   .tripSelect {

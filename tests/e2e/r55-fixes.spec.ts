@@ -60,25 +60,14 @@ test.describe('계획: 담은 장소', () => {
 
 test.describe('홈: 다음 여행 카드 (768~1199)', () => {
   for (const width of [768, 900, 1100]) {
-    test(`${width}px: 동행 아바타가 찌그러지지 않고 칩이 잘린 채 보이지 않아요`, async ({ page }) => {
+    test(`${width}px: 숫자 요약이 잘리지 않고 첫날 일정이 보여요(새 UI)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1024 });
       await openWith(page, 4);
       const card = page.locator('section[aria-labelledby="home-next"]');
       await expect(card).toBeVisible();
-      const avatars = await card.locator('[role="img"] > span').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
-      expect(avatars.length).toBeGreaterThan(0);
-      for (const w of avatars) expect(w, '아바타 너비').toBeGreaterThanOrEqual(27.5);
-      const result = await card.evaluate((node) => {
-        // 장소 칩 묶음 (여행 이름도 링크라서 첫 링크가 아니라 칩 묶음을 찾아요)
-        const tags = node.querySelector('[class*="tags"]');
-        if (!tags) return null;
-        const area = tags.getBoundingClientRect();
-        const chips = [...tags.children].map((chip) => chip.getBoundingClientRect());
-        const visible = chips.filter((r) => r.top >= area.top - 0.5 && r.bottom <= area.bottom + 0.5);
-        return { total: chips.length, visible: visible.length, clipped: visible.filter((r) => r.left < area.left - 0.5 || r.right > area.right + 0.5).length };
-      });
-      expect(result?.visible, '보이는 칩').toBeGreaterThanOrEqual(1);
-      expect(result?.clipped, '잘린 채 보이는 칩').toBe(0);
+      const clipped = await card.locator('dd').evaluateAll((nodes) => nodes.filter((node) => node.scrollWidth > node.clientWidth + 1).length);
+      expect(clipped, '잘린 숫자 칸').toBe(0);
+      await expect(card.getByRole('list', { name: '첫날 일정' })).toBeVisible();
       const metrics = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
       expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
     });

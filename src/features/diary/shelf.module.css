@@ -77,6 +77,23 @@
   position: relative;
   min-width: 0;
 }
+/* 새 UI: 가장 최근 다녀온 여행은 칸 너비 전체에 넓은 표지로 */
+.itemFeature {
+  grid-column: 1 / -1;
+}
+.itemFeature .bookCover {
+  aspect-ratio: 16 / 9;
+}
+.itemFeature .bookName {
+  font-size: var(--fs-display-1);
+}
+@media (min-width: 768px) {
+  .itemFeature .bookCover {
+    aspect-ratio: auto;
+    height: 280px;
+  }
+}
+
 .book {
   display: flex;
   flex-direction: column;

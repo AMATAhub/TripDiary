@@ -170,7 +170,7 @@ test.describe('독립 프로필 화면', () => {
     await page.getByRole('link', { name: '설정', exact: true }).click();
     await expect(page).toHaveURL(/\/settings$/);
     const tabs = page.getByRole('tablist', { name: '설정 메뉴' }).getByRole('tab');
-    await expect(tabs).toHaveText(['권한', '알림 설정', '화면·데이터', '계정·보안', '도움말']);
+    await expect(tabs).toHaveText(['권한', '알림 설정', '화면·데이터', '디자인', '계정·보안', '도움말']);
     await expect(page.getByRole('tab', { selected: true })).toHaveText('권한');
   });
 });

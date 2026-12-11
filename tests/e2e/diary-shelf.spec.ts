@@ -41,7 +41,7 @@ async function openShelf(page: Page, trips: TripSeed[] = SHELF, path = '/diary')
 const dayNav = (page: Page) => page.getByRole('navigation', { name: '여행 날짜 이동' });
 
 test.describe('내 다이어리 (책장)', () => {
-  test('칸 순서: 여행 중 → 떠나기 전 → 다녀온 여행 → 보관한 여행(접힘). 기록한 날 수·이어서 쓰기 없이 사진·감상 수만', async ({ page }) => {
+  test('칸 순서(새 UI): 여행 중 → 다녀온 여행 → 떠나기 전 → 보관한 여행(접힘). 기록한 날 수·이어서 쓰기 없이 사진·감상 수만', async ({ page }) => {
     await openShelf(page);
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: '내 다이어리' })).toBeVisible();
@@ -49,8 +49,8 @@ test.describe('내 다이어리 (책장)', () => {
     await expect(main.getByRole('button', { name: '사진으로 여행 만들기' })).toBeVisible();
     await expect.poll(() => main.getByRole('heading', { level: 2 }).allInnerTexts()).toEqual([
       expect.stringMatching(/^여행 중/),
-      expect.stringMatching(/^떠나기 전\s*1/),
       expect.stringMatching(/^다녀온 여행\s*2/),
+      expect.stringMatching(/^떠나기 전\s*1/),
       expect.stringMatching(/^보관한 여행\s*1/),
     ]);
 

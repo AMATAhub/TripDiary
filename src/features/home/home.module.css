@@ -76,6 +76,8 @@
   .slot[data-slot-id='calendar']:has([data-view='month']) { height: auto; min-height: 380px; }
   .slot[data-slot-id='region'],
   .slot[data-slot-id='map'] { height: 360px; }
+  /* 다음 여행(새 디자인): 표지 + 첫날 일정이 다 보이게 높이를 내용에 맞춰요 */
+  .slot[data-slot-id='next']:has(.nextCover) { height: auto; min-height: 300px; }
 }
 @media (max-width: 767px) {
   .grid {
@@ -85,6 +87,8 @@
   .slot[data-size='L'],
   .slot[data-slot-id='calendar'] { grid-column: auto; }
   .slot[data-slot-id='next'] { height: 318px; }
+  /* 새 디자인은 표지 + 첫날 일정이 다 보이게 높이를 내용에 맞춰요 */
+  .slot[data-slot-id='next']:has(.nextCover) { height: auto; }
   .slot[data-slot-id='calendar'] { height: 400px; }
   /* 접힌 달력은 요약 한 줄만큼만 */
   .slot[data-slot-id='calendar']:has([data-collapsed='true']) { height: auto; min-height: 0; }
@@ -957,6 +961,7 @@
   min-width: 0;
   flex: none;
 }
+/* 옛 디자인(NextTripClassic) */
 .avatars {
   display: flex;
   flex: none;
@@ -1068,6 +1073,7 @@
   transform: translate(-50%, -50%);
   z-index: 2;
 }
+/* 옛 디자인(NextTripClassic) 오늘 일정 */
 .todayList {
   flex: 1;
   min-height: 0;
@@ -1122,6 +1128,56 @@
   gap: 6px;
   margin-top: 8px;
   flex: none;
+}
+
+/* 새 UI: 사진 표지 + 숫자 요약 + 첫날 일정 (src/ui/tripi.tsx) */
+.nextCard {
+  display: flex;
+  flex-direction: column;
+}
+.nextCover {
+  flex: 1 1 auto;
+  min-height: 210px;
+  border-radius: 0;
+}
+.nextBadges {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.nextPlan {
+  flex: none;
+  padding: 10px 12px 12px 4px;
+}
+.nextPlanHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 6px 14px;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.nextMore {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.todayScroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin-top: 10px;
+}
+/* 넓은 화면의 홈 격자(한 줄 높이 고정)에서는 표지와 숫자만 보여요. 두 줄 높이 칸이면 첫날 일정도 보여요 */
+@media (min-width: 1200px) {
+  .slot:not([data-tall='true']) .nextPlan {
+    display: none;
+  }
+  .nextCover {
+    min-height: 0;
+  }
 }
 
 /* ───── ④ 지역 둘러보기 ───── */
@@ -1356,4 +1412,10 @@
     gap: 8px;
     padding-bottom: 0;
   }
+}
+
+/* 새 디자인 오늘 일정: 지금 + 계획/다녀옴 알약 */
+.todayPills {
+  display: inline-flex;
+  gap: 4px;
 }

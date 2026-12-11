@@ -43,6 +43,7 @@ import {
   validateForm,
 } from './model';
 import styles from './editor.module.css';
+import { EditorSteps } from './Head';
 
 const FIELD_ID: Record<FormField, string> = {
   name: 'tf-name',
@@ -301,6 +302,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     <div className={styles.page}>
       <PageHeader title={trip ? '여행 수정' : '여행 만들기'} sub={trip ? undefined : '여행지와 날짜만 정하면 돼요. 나머지는 나중에 바꿔도 괜찮아요.'} />
       {trip ? <EditFlowBar tripId={trip.id} step={1} /> : null}
+      {trip ? null : <EditorSteps where={form.destinations.length > 0} when={datesChosen} name={form.name.trim() !== ''} />}
       <MaybePresenceScope tripId={trip?.id ?? null}>
       <Card variant="strong" label={trip ? '여행 수정' : '여행 만들기'} className={styles.card}>
         <form className={styles.form} onSubmit={submit} onKeyDown={onFormKeyDown} noValidate>

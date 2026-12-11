@@ -61,12 +61,11 @@ test.describe('홈 (여행 4개)', () => {
     await openWithTrips(page, [
       { id: 'bohol-next', name: '보홀 여행', startDate: '2026-12-14', endDate: '2026-12-17', timezone: 'Asia/Manila', destinations: [{ city: '보홀', country: '필리핀', countryCode: '608', lat: 9.85, lng: 124.14 }], places: [], schedule: [] },
     ]);
-    const media = card(page, 'home-next').locator('a[title^="보홀 여행 여행 계획 열기"]');
-    await expect(media.locator('img')).toHaveAttribute('src', /\/img\/places\/bohol-chocolate-hills\.jpg$/);
-    await expect(media).toContainText('초콜릿 힐');
-    await expect(media).toContainText('샘플 사진');
-    // 사진 출처(위키미디어 공용)를 함께 알려요
-    await expect(media).toHaveAttribute('title', /샘플 사진: .+위키미디어 공용/);
+    const next = card(page, 'home-next');
+    await expect(next.locator('img').first()).toHaveAttribute('src', /\/img\/places\/bohol-chocolate-hills\.jpg$/);
+    await expect(next).toContainText('샘플 사진: 초콜릿 힐');
+    // 사진 출처(위키미디어 공용)를 제목 링크의 툴팁으로 함께 알려요
+    await expect(next.locator('a[title^="보홀 여행 여행 계획 열기"]')).toHaveAttribute('title', /샘플 사진: .+위키미디어 공용/);
   });
 
   test('캘린더 카드에 여행 칩이 올라와요', async ({ page }, testInfo) => {
@@ -192,14 +191,18 @@ test.describe('홈 (여행 4개)', () => {
 });
 
 test.describe('홈 (4회차: 도식·달력 접기)', () => {
-  test('경로 미니 지도는 도식이라고 밝히고 가짜 길 무늬를 그리지 않아요', async ({ page }) => {
+  test('다음 여행 카드(새 UI): 사진 표지 위에 숫자 요약, 좁은 화면에서는 첫날 일정까지 보여요', async ({ page }, testInfo) => {
     await openWith(page, 4);
     const next = card(page, 'home-next');
-    const note = next.getByText('경로 도식 · 실제 길과 달라요');
-    await expect(note).toBeVisible();
-    const diagram = next.getByRole('img', { name: /경로 미리보기/ });
-    await expect(diagram).toHaveAccessibleDescription('경로 도식 · 실제 길과 달라요');
-    await expect(diagram.locator('svg')).toHaveCount(0);
+    await expect(next.locator('dt')).toHaveText(['기간', '일정', '장소', '예산']);
+    // 숫자 칸 글자가 잘리지 않아요
+    const clipped = await next.locator('dd').evaluateAll((nodes) => nodes.filter((node) => node.scrollWidth > node.clientWidth + 1).length);
+    expect(clipped).toBe(0);
+    const firstDay = next.getByRole('list', { name: '첫날 일정' });
+    if (testInfo.project.name === 'mobile') {
+      await expect(firstDay).toBeVisible();
+      await expect(firstDay.getByRole('listitem')).toHaveCount(3);
+    }
   });
 
   test('좁은 화면에서 달력은 요약으로 접혀 있고 펼치기·접기 버튼으로 바뀌어요', async ({ page }, testInfo) => {

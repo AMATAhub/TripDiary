@@ -124,3 +124,8 @@
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
+
+/* 새 디자인(조각 profile.head) */
+.head {
+  flex: none;
+}

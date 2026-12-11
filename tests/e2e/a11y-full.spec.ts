@@ -126,6 +126,7 @@ const SCREENS: Screen[] = [
   { name: '설정 (권한)', path: '/settings?tab=permissions' },
   { name: '설정 (알림 설정)', path: '/settings?tab=notifications' },
   { name: '설정 (화면·데이터)', path: '/settings?tab=general' },
+  { name: '설정 (디자인)', path: '/settings?tab=design' },
   { name: '설정 (계정·보안)', path: '/settings?tab=security' },
   { name: '설정 (도움말)', path: '/settings?tab=help' },
   { name: '로그인', path: '/auth' },
