@@ -589,7 +589,7 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
     const sample = twoStops({ id: 'prd-sample', name: '교토 샘플', isSample: true, startDate: '2026-12-20', endDate: '2026-12-22' });
     await openWithTrips(page, [sample]);
     // 홈 (다음 여행)
-    await expect(page.locator('section[aria-labelledby="home-next"]')).toContainText('샘플 여행');
+    await expect(page.locator('section[aria-labelledby="home-next"]')).toContainText('체험용 샘플');
     // 내 여행
     await page.goto('/trips?debug=1');
     await expect(page.getByRole('main')).toContainText('샘플 여행');

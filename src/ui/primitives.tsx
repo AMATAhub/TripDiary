@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
   useEffect,
@@ -247,10 +248,36 @@ export function useSlidingThumb(ref: { current: HTMLElement | null }, selector: 
 }
 
 /** 하나의 트랙 안에서 흰 알약이 미끄러지는 탭. 화살표 키로 이동해요. */
+/**
+ * 가로로 넘치는 탭 줄: 가려진 쪽이 있으면 'left' · 'right' · 'both'를 돌려줘요(그쪽 끝을 흐리게 해서 더 있다는 단서를 줘요).
+ */
+function useScrollMore(ref: RefObject<HTMLElement | null>): 'left' | 'right' | 'both' | null {
+  const [more, setMore] = useState<'left' | 'right' | 'both' | null>(null);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return undefined;
+    const update = () => {
+      const left = element.scrollLeft > 2;
+      const right = element.scrollLeft + element.clientWidth < element.scrollWidth - 2;
+      setMore(left && right ? 'both' : left ? 'left' : right ? 'right' : null);
+    };
+    update();
+    element.addEventListener('scroll', update, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(element);
+    return () => {
+      element.removeEventListener('scroll', update);
+      observer?.disconnect();
+    };
+  }, [ref]);
+  return more;
+}
+
 export function PillTabs<T extends string>({ items, value, onChange, label, className }: { items: readonly TabItem<T>[]; value: T; onChange: (value: T) => void; label: string; className?: string }) {
   const trackRef = useRef<HTMLDivElement>(null);
   // items는 부르는 쪽에서 매번 새 배열로 오는 일이 많아서(계획 화면) 내용으로 비교해요.
   const thumb = useSlidingThumb(trackRef, '[aria-selected="true"]', `${value}\u0000${items.map((item) => `${item.value}\u0001${item.label}`).join('\u0000')}`);
+  const more = useScrollMore(trackRef);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = items.findIndex((item) => item.value === value);
@@ -267,7 +294,7 @@ export function PillTabs<T extends string>({ items, value, onChange, label, clas
   };
 
   return (
-    <div className={cx(styles.track, className)} role="tablist" aria-label={label} ref={trackRef} onKeyDown={onKeyDown}>
+    <div className={cx(styles.track, className)} role="tablist" aria-label={label} ref={trackRef} onKeyDown={onKeyDown} data-more={more ?? undefined}>
       {thumb ? <span className={styles.trackThumb} style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w }} aria-hidden="true" /> : null}
       {items.map((item) => {
         const active = item.value === value;

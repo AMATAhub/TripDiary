@@ -41,7 +41,7 @@ async function openShelf(page: Page, trips: TripSeed[] = SHELF, path = '/diary')
 const dayNav = (page: Page) => page.getByRole('navigation', { name: '여행 날짜 이동' });
 
 test.describe('내 다이어리 (책장)', () => {
-  test('칸 순서: 여행 중 → 떠나기 전 → 다녀온 여행 → 보관한 여행(접힘). 기록한 날 수·이어서 쓰기 없이 사진·감상 수만', async ({ page }) => {
+  test('칸 순서: 여행 중 → 떠나기 전 → 다녀온 여행 → 보관한 여행(접힘). 지난 여행은 기록한 날 수와 사진·감상 수, 이어서 쓰기 없음', async ({ page }) => {
     await openShelf(page);
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: '내 다이어리' })).toBeVisible();
@@ -54,16 +54,17 @@ test.describe('내 다이어리 (책장)', () => {
       expect.stringMatching(/^보관한 여행\s*1/),
     ]);
 
-    // 다녀온 여행: 기록한 날 수("4일 중 3일 기록")·진행 막대·"이어서 쓰기" 없이, 표지를 누르면 열려요
+    // 다녀온 여행: 기록한 날 수("4일 중 3일 기록")를 보여 주고(2차 U10), 진행 막대·"이어서 쓰기" 없이 표지를 누르면 열려요
     const tidy = main.getByRole('link', { name: /^가을 삿포로 다이어리/ });
-    await expect(tidy).not.toContainText('일 기록');
+    await expect(tidy).toContainText('4일 중 3일 기록');
     await expect(tidy).not.toContainText('이어서 쓰기');
     await expect(tidy).toContainText('사진 1');
     await expect(tidy).toContainText('감상 1');
     await expect(tidy).toHaveAttribute('href', '/diary?trip=tidy');
-    // 모든 날을 기록한 여행도 같은 칸("완성" 표시 없음). 샘플 표시는 그대로
+    // 모든 날을 기록한 여행도 같은 칸. "기록 완성" 옆에 기록한 날 수를 보여요(2차 U10). 샘플 표시는 그대로
     const done = main.getByRole('link', { name: /^여름 오키나와 다이어리/ });
-    await expect(done).not.toContainText('완성');
+    await expect(done).toContainText('기록 완성');
+    await expect(done).toContainText('2일 중 2일 기록');
     await expect(done).toContainText('샘플 여행');
     // 여행 중: 기록한 날 수 없이 큰 "오늘 기록하기"
     const live = main.getByRole('region', { name: /^여행 중/ });

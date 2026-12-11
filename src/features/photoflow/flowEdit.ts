@@ -338,6 +338,8 @@ export interface SaveChoices {
   visits: Readonly<Record<string, boolean>>;
   /** 시각 없는 사진을 담을 날 (없으면 담지 않아요) */
   noTimeDate?: LocalDate;
+  /** 시각 없는 사진마다 고른 날 (빈 값은 담지 않기). 없는 사진은 noTimeDate를 따라요 */
+  noTimeDates?: Readonly<Record<string, LocalDate | ''>>;
   /** 이 날만 담아요 (오늘 사진 정리) */
   onlyDate?: LocalDate;
 }
@@ -382,8 +384,14 @@ export function buildSavePlan(edited: EditedFlow, trip: Pick<Trip, 'visits'> | n
     for (const id of day.dayOnlyPhotoIds) photos.push({ id, date: day.date, linkSource: 'none' });
   }
   const noTime = edited.flow.noTimePhotoIds;
-  if (choices.noTimeDate) for (const id of noTime) photos.push({ id, date: choices.noTimeDate, linkSource: 'none' });
-  return { photos, visits, skipped: { outside: edited.flow.outsidePhotoIds.length, noTime: choices.noTimeDate ? 0 : noTime.length, otherDays } };
+  let noTimeSkipped = 0;
+  for (const id of noTime) {
+    const own = choices.noTimeDates?.[id];
+    const date = own === undefined ? choices.noTimeDate : own;
+    if (date) photos.push({ id, date, linkSource: 'none' });
+    else noTimeSkipped += 1;
+  }
+  return { photos, visits, skipped: { outside: edited.flow.outsidePhotoIds.length, noTime: noTimeSkipped, otherDays } };
 }
 
 // ───────────── 보여 주기 도우미 ─────────────

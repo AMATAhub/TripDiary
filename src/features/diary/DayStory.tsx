@@ -5,7 +5,7 @@ import type { PhotoMeta, Trip, Visit } from '@/domain/types';
 import { PresenceScope } from '@/features/collab-presence';
 import { Button, EmptyState, Icon, cx } from '@/ui';
 import { DayTimeline, PendingActions, StatusChip, VisitEntry } from './DayTimeline';
-import { type TimelineRow, buildDayTimeline, photoLinkLabel, photoTime, timelineRowStatus } from './model';
+import { type TimelineRow, buildDayTimeline, hasDayNote, photoLinkLabel, photoTime, timelineRowStatus } from './model';
 import { NotesCard } from './NotesCard';
 import { PhotoThumb } from './PhotoThumb';
 import type { VisitDraft } from './useDiaryActions';
@@ -165,7 +165,10 @@ function DayStoryBody({ trip, date, today, photos, compare, notStarted, notesRef
   const future = diffDays(today, date) > 0;
   // 시작 전인 여행은 계획 줄을 보여 주지 않아요(계획은 내 여행·일정에서). 이미 남긴 기록만 보여 줘요.
   const rows = notStarted ? timeline.rows.filter((row) => row.visits.length > 0 || row.photos.length > 0) : timeline.rows;
-  const empty = rows.length === 0 && dayPhotos.length === 0;
+  // 하루 전체가 비었는지는 저장한 감상까지 보고 정해요 (감상만 남긴 날은 "비어 있어요"가 아니에요)
+  const nothingElse = rows.length === 0 && dayPhotos.length === 0;
+  const noteSaved = hasDayNote(trip, date);
+  const empty = nothingElse;
   const listId = useId();
 
   const notes = <NotesCard key={`${trip.id}|${date}`} trip={trip} date={date} textareaRef={notesRef} notStarted={notStarted} />;
@@ -207,8 +210,9 @@ function DayStoryBody({ trip, date, today, photos, compare, notStarted, notesRef
             <EmptyState
               icon={PenLine}
               className={styles.storyEmptyState}
-              title={future ? '아직 오지 않은 날이에요' : '이날은 아직 비어 있어요'}
-              body={future ? '여행이 시작되면 다녀온 곳과 사진이 여기에 쌓여요. 감상은 미리 적어 둘 수 있어요.' : '사진이나 한 줄 감상부터 남겨도 좋아요.'}
+              // 감상만 저장한 날은 같은 상자에 글만 바꿔요 (하루 전체가 비었다고 하지 않아요)
+              title={future ? '아직 오지 않은 날이에요' : noteSaved ? '다녀온 곳과 사진' : '이날은 아직 비어 있어요'}
+              body={future ? '여행이 시작되면 다녀온 곳과 사진이 여기에 쌓여요. 감상은 미리 적어 둘 수 있어요.' : noteSaved ? '이날 다녀온 곳이나 사진은 아직 없어요. 감상은 위에 저장돼 있어요.' : '사진이나 한 줄 감상부터 남겨도 좋아요.'}
               actions={
                 <>
                   <Button size="sm" icon={Plus} onClick={() => onWriteVisit({ date, title: '', memo: '' })}>

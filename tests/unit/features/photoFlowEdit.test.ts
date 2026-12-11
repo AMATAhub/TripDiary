@@ -168,6 +168,17 @@ describe('buildSavePlan — 확실한 것만 자동으로', () => {
     expect(plan.skipped).toEqual({ outside: 1, noTime: 0, otherDays: 6 });
   });
 
+  it('시각 없는 사진은 사진마다 고른 날이 먼저이고, 빈 값은 담지 않아요', () => {
+    const edited = applyOps(fixture(), []);
+    const [noTimeId] = edited.flow.noTimePhotoIds;
+    expect(noTimeId).toBeDefined();
+    const own = buildSavePlan(edited, null, { visits: {}, noTimeDate: '2026-11-21', noTimeDates: { [noTimeId!]: '2026-11-20' } });
+    expect(own.photos.find((item) => item.id === noTimeId)?.date).toBe('2026-11-20');
+    const skip = buildSavePlan(edited, null, { visits: {}, noTimeDate: '2026-11-21', noTimeDates: { [noTimeId!]: '' } });
+    expect(skip.photos.some((item) => item.id === noTimeId)).toBe(false);
+    expect(skip.skipped.noTime).toBe(edited.flow.noTimePhotoIds.length);
+  });
+
   it('숙소·이름 없는 곳은 다녀옴 기본값이 꺼져요', () => {
     const [day] = fixture().days;
     expect(day?.stops.map(defaultVisit)).toEqual([true, false, false]);

@@ -15,6 +15,16 @@ export const AUTH_COPY = {
   appleRelay: "Apple '이메일 가리기'로 로그인하면 다른 로그인 방법과 계정이 따로 생겨요.",
 } as const;
 
+/**
+ * 이 버전에서 쓸 수 있는 기능 (로그인·설정·지원 화면이 같은 문장을 써요).
+ * local: 서버가 연결되지 않은 빌드, cloud: 서버가 연결된 빌드.
+ */
+export const VERSION_COPY = {
+  local: '이 기기에서 로그인 없이 여행을 계획하고 기록할 수 있어요. 동기화와 함께 편집은 이 버전에서 제공하지 않아요.',
+  localMove: '다른 기기로 옮길 때는 설정 › 계정·보안의 기록 내려받기와 가져오기를 써요.',
+  cloud: '로그인하지 않아도 이 기기에서 여행을 계획하고 기록할 수 있어요. 여러 기기 동기화와 함께 편집은 로그인하면 쓸 수 있어요.',
+} as const;
+
 /** "카카오 로그인 화면을 여는 중이에요…" */
 export function openingMessage(provider: AuthProvider): string {
   return `${PROVIDER_LABELS[provider]} 로그인 화면을 여는 중이에요…`;

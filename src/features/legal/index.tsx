@@ -1,5 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { LoginLinkButton } from '@/features/auth/LoginLink';
+import { isCloudConfigured } from '@/data/supabase/config';
+import { VERSION_COPY } from '@/features/auth/copy';
 import { Card, LinkButton, PageHeader } from '@/ui';
 import styles from './legal.module.css';
 
@@ -245,7 +247,10 @@ function Privacy() {
               <li>절차: 보유 기간이 끝나거나 처리 목적을 이루면 지체 없이 지워요. 회원탈퇴는 누르는 즉시 처리돼요.</li>
               <li>방법: 서버의 전자 정보는 데이터베이스에서 지워 되살릴 수 없게 해요. 종이 문서로는 개인정보를 보관하지 않아요.</li>
               <li>서버 백업: 운영 중인 데이터베이스에서는 바로 지워요. 서버를 운영하는 Supabase가 장애 복구용으로 백업을 두는 경우, 지운 정보가 그 백업의 보관 주기 동안 남을 수 있어요. 백업은 장애 복구 말고는 쓰지 않고, 주기가 지나면 사라져요.</li>
-              <li>설정 › 화면·데이터의 ‘빈 여행장으로 초기화’는 이 기기의 여행·사진·설정을 지워요. 로그인 상태와 일부 임시 저장 값은 남아요. 로그인해 동기화하는 중에 초기화하면 이미 올린 여행도 클라우드에서 삭제될 수 있어요.</li>
+              <li>
+                설정 › 화면·데이터의 ‘빈 여행장으로 초기화’는 이 기기의 여행·사진·설정을 지워요. 로그인 상태와 일부 임시 저장 값은 남아요. 로그인해 동기화하는 중에 초기화하면 이미 올린 여행도 클라우드에서 삭제될 수 있어요.{' '}
+                <Link to="/settings?tab=general" className={styles.inline}>화면·데이터 열기</Link>
+              </li>
               <li>iOS 앱이 사진을 넣으려고 앱 임시 폴더에 잠시 복사한 사진은 다 읽으면 지워요.</li>
               <li>여행을 지우고 동기화하면 클라우드의 여행 내용을 비우고, 다른 기기에 알리기 위한 삭제 표시(여행 식별값과 시각)를 남겨요.</li>
               <li>같이 편집: 끝난 이메일 초대(받음·거절·끔)는 주소를 비우고, 초대한 시각과 여행만 여행이 클라우드에서 지워질 때까지 남아요. 멤버가 나가거나 빠지면 멤버 기록을 지워요.</li>
@@ -433,7 +438,10 @@ function AccountDeletion() {
             <h2 id="d-kept">4. 남는 것</h2>
             <ul>
               <li>휴대폰 앱이나 브라우저에 저장된 여행과 사진. 사진 파일은 서버에 올리지 않아 기기에만 있어요.</li>
-              <li>삭제하려고 로그인한 브라우저에도 클라우드의 여행이 내려와 남을 수 있어요. 함께 쓰는 기기라면 탈퇴를 마친 뒤 설정 › 화면·데이터의 ‘빈 여행장으로 초기화’로 지워 주세요.</li>
+              <li>
+                삭제하려고 로그인한 브라우저에도 클라우드의 여행이 내려와 남을 수 있어요. 함께 쓰는 기기라면 탈퇴를 마친 뒤 설정 › 화면·데이터의 ‘빈 여행장으로 초기화’로 지워 주세요.{' '}
+                <Link to="/settings?tab=general" className={styles.inline}>화면·데이터 열기</Link>
+              </li>
               <li>다른 사람이 이미 복사해 간 일정(원본 제목과 작성자 이름 포함)</li>
               <li>내가 만든 여행을 같이 편집하던 멤버의 기기에 남은 사본. 내가 멤버로 참여했던 여행은 소유자의 여행이라 남아요(내가 마지막으로 고친 사람 표시는 지워요).</li>
               <li>접속 기록: Vercel과 Supabase가 서비스 운영과 보안을 위해 각자 정한 기간 동안 보관해요.</li>
@@ -478,9 +486,18 @@ function Support() {
           <section className={styles.section} aria-labelledby="s-help">
             <h2 id="s-help">자주 찾는 안내</h2>
             <ul>
-              <li>로그인은 카카오·구글·Apple 계정으로 해요. 로그인하지 않아도 이 기기에서 여행을 기록할 수 있어요.</li>
+              {isCloudConfigured() ? (
+                <li>{VERSION_COPY.cloud} 로그인은 카카오·구글·Apple 계정으로 해요.</li>
+              ) : (
+                <li>
+                  {VERSION_COPY.local} {VERSION_COPY.localMove}
+                </li>
+              )}
               <li>사진은 기기에만 저장되고 서버로 올라가지 않아요. 다른 기기에서 보려면 각 기기에 사진을 넣어 주세요.</li>
-              <li>함께 편집은 여행 계획 화면의 ‘함께 편집’에서 편집 링크를 보내거나 이메일로 초대해요.</li>
+              {isCloudConfigured() ? <li>함께 편집은 여행 계획 화면의 ‘함께 편집’에서 편집 링크를 보내거나 이메일로 초대해요.</li> : null}
+              <li>
+                이 기기의 기록을 모두 지우려면 설정 › 화면·데이터의 ‘빈 여행장으로 초기화’를 써요. <Link to="/settings?tab=general" className={styles.inline}>화면·데이터 열기</Link>
+              </li>
               <li>
                 계정과 클라우드 기록을 지우려면 <Link to="/account-deletion" className={styles.inline}>계정 삭제 안내</Link>를 봐 주세요.
               </li>
