@@ -790,3 +790,45 @@
   font-size: calc(12px * var(--text-scale, 1));
   color: var(--muted);
 }
+
+/* ───── 촬영 시각 없는 사진으로 새 여행: 날짜·도시 직접 정하기 ───── */
+.manualIntro {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.manualPhotos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.manualPhoto {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.manualThumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--glass-card-strong);
+}
+.manualSelect {
+  flex: 1;
+  min-width: 0;
+}
+.manualCount {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+.manualReasons {
+  margin: 0;
+  padding-left: 18px;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink-2);
+}

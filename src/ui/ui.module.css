@@ -229,6 +229,16 @@ a.chip {
   overflow-x: auto;
   scrollbar-width: none;
 }
+/* 가로로 넘치면 가려진 쪽 끝을 흐리게 해서 탭이 더 있다는 걸 알려요 */
+.track[data-more='right'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.track[data-more='left'] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+.track[data-more='both'] {
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
 .track::-webkit-scrollbar {
   display: none;
 }

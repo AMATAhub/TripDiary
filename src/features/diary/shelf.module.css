@@ -392,3 +392,21 @@
   flex: none;
   color: var(--pink-ink);
 }
+
+/* 책장 표지: "2일 중 2일 기록" (완성 근거) */
+.bookRecorded {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.bookDone {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--lime-soft);
+  color: var(--on-lime);
+  font-weight: 800;
+}

@@ -83,8 +83,12 @@ export function CalendarCard() {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   const expanded = !narrow || open;
-  const nextStart = nextTrip ? parseDate(nextTrip.startDate) : null;
-  const summary = nextTrip && nextStart ? `다가오는 여행 ${upcoming.length}개 · 다음: ${nextTrip.name} ${nextStart.m}/${nextStart.d}` : '다가오는 여행이 없어요';
+  // 내 여행과 체험용 샘플은 따로 세요 (샘플은 내 여행 수에 넣지 않아요)
+  const ownUpcoming = upcoming.filter((trip) => !trip.isSample);
+  const sampleCount = upcoming.length - ownUpcoming.length;
+  const ownNext = ownUpcoming[0];
+  const ownStart = ownNext ? parseDate(ownNext.startDate) : null;
+  const summary = `${ownNext && ownStart ? `다가오는 내 여행 ${ownUpcoming.length}개 · 다음: ${ownNext.name} ${ownStart.m}/${ownStart.d}` : '다가오는 내 여행이 없어요'}${sampleCount > 0 ? ` · 체험용 샘플 ${sampleCount}개` : ''}`;
   const capacity = useLaneCapacity();
   const window = useMemo(() => timelineWindow(start, visibleMonthCount(capacity.width)), [start, capacity.width]);
   // 칩은 실제 시작일 위치에 놓고, 가로 길이만 남는 공간(다음 칩·오른쪽 끝까지)에 맞춰요 — 카드 폭이 바뀌면 다시 계산

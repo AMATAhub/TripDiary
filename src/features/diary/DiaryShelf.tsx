@@ -76,6 +76,13 @@ function ShelfCard({ entry, photos, tone, priority, onArchive, onRemove }: { ent
         <div className={styles.bookBody}>
           <p className={styles.bookDates}>{rangeText(entry)}</p>
           {plan ? <p className={styles.bookPlan}>{plan}</p> : null}
+          {/* 완성 근거: 감상·방문·사진 중 하나라도 남긴 날을 세요(글만 있어도 기록한 날) */}
+          {tone !== 'upcoming' && entry.days > 0 ? (
+            <p className={styles.bookRecorded}>
+              {entry.recordedDays >= entry.days ? <span className={styles.bookDone}>기록 완성</span> : null}
+              {entry.days}일 중 {entry.recordedDays}일 기록
+            </p>
+          ) : null}
           {/* 표지 전체가 다이어리를 여는 링크예요: 따로 "이어서 쓰기" 단추를 두지 않아요 */}
           <div className={styles.bookFoot}>
             <Counts entry={entry} />

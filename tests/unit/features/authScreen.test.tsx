@@ -352,7 +352,7 @@ describe('클라우드 없는 빌드', () => {
     fake.configured = false;
     setAuthState({ status: 'disabled' });
     open('/auth?welcome=1');
-    expect(screen.getByText('이 버전은 이 기기에만 저장해요.')).toBeTruthy();
+    expect(screen.getByText('이 기기에서 로그인 없이 여행을 계획하고 기록할 수 있어요. 동기화와 함께 편집은 이 버전에서 제공하지 않아요.')).toBeTruthy();
     expect(screen.queryByRole('group', { name: '로그인 방법' })).toBeNull();
     expect(screen.getByRole('link', { name: '먼저 둘러보기' }).getAttribute('href')).toBe('/');
     expect(isLoginDeferred()).toBe(false);
