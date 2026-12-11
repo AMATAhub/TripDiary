@@ -73,9 +73,12 @@ test('parseWidgetSnapshot rejects bad shapes', () => {
   for (const raw of bad) assert.equal(parseWidgetSnapshot(raw), null, JSON.stringify(raw)?.slice(0, 80));
 });
 
-test('parseWidgetSnapshot strips invisible control characters', () => {
-  const parsed = parseWidgetSnapshot(snapshot({ entries: [entry({ title: 'a‮b\u0007c' })] }));
-  assert.equal(parsed?.entries[0]?.title, 'a b c');
+test('parseWidgetSnapshot: 제어 문자는 공백으로, 보이지 않는 글자·방향 글자는 지우고 이모지 이음 글자는 둬요', () => {
+  const parsed = parseWidgetSnapshot(snapshot({ entries: [entry({ title: 'a\u202eb\u0007c\u200b', place: '👩\u200d💻\u00ad' })] }));
+  assert.equal(parsed?.entries[0]?.title, 'ab c');
+  assert.equal(parsed?.entries[0]?.place, '👩\u200d💻');
+  // 보이지 않는 글자뿐인 제목은 받지 않아요(웹은 이런 제목을 '여행'으로 바꿔 보내요)
+  assert.equal(parseWidgetSnapshot(snapshot({ entries: [entry({ title: '\u200b\u2066' })] })), null);
 });
 
 test('parseWidgetMessage reads snapshot and photo messages on iOS only', () => {

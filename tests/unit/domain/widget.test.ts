@@ -349,3 +349,38 @@ describe('widgetEntryAt', () => {
     expect(widgetEntryAt({ entries: [] }, 1)).toBeUndefined();
   });
 });
+
+describe('글자 정리 (앱 확인 규칙과 같아요)', () => {
+  it('drops invisible and direction characters, keeps emoji joiners, and falls back when nothing is left', () => {
+    const place = makePlace('p1', { name: '​‮' });
+    const trip = makeTrip({
+      id: 'z',
+      name: '​​',
+      timezone: 'Asia/Seoul',
+      startDate: '2026-11-20',
+      endDate: '2026-11-21',
+      places: [place],
+      schedule: [makeItem('s1', 'p1', '2026-11-20', '09:00', '10:00')],
+      notes: [dayNoteSchema.parse({ date: '2026-11-20', text: '👩‍💻 코딩 여행', createdAt: STAMP, updatedAt: STAMP })],
+    });
+    const snapshot = buildWidgetSnapshot({ trips: [trip], photos: [], now: d('2026-11-20T00:00:00Z'), horizonMs: HOUR });
+    const entry = snapshot.entries[0]!;
+    expect(entry.title).toBe('여행');
+    expect(entry.now?.name ?? entry.next?.name).toBe('일정');
+    const later = buildWidgetSnapshot({ trips: [trip], photos: [], now: d('2026-12-01T00:00:00Z'), horizonMs: HOUR });
+    expect(later.entries[0]!.caption).toBe('👩‍💻 코딩 여행');
+  });
+});
+
+describe('서머타임이 바뀌는 날', () => {
+  it('changes D-n at the first real instant of a day whose midnight does not exist (Santiago)', () => {
+    // 칠레는 2026-09-06 0시에 시계를 1시로 당겨요(UTC-4 → UTC-3). 그날의 첫 순간은 현지 1:00 = 04:00Z
+    const trip = makeTrip({ id: 'cl', timezone: 'America/Santiago', startDate: '2026-09-20', endDate: '2026-09-22' });
+    const snapshot = buildWidgetSnapshot({ trips: [trip], photos: [], now: d('2026-09-05T12:00:00Z'), horizonMs: 2 * 24 * HOUR });
+    const ats = snapshot.entries.map((entry) => entry.at);
+    expect([...ats].sort((a, b) => a - b)).toEqual(ats);
+    const d14 = snapshot.entries.find((entry) => entry.badge === 'D-14');
+    expect(d14 && new Date(d14.at).toISOString()).toBe('2026-09-06T04:00:00.000Z');
+    expect(widgetEntryAt(snapshot, Date.parse('2026-09-06T03:59:00Z'))?.badge).toBe('D-15');
+  });
+});

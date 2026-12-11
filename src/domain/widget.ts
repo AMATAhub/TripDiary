@@ -135,8 +135,17 @@ function shortTime(time: LocalTime): string {
   return `${Number(h)}:${m ?? '00'}`;
 }
 
+/**
+ * 위젯 글에서 고치는 글자 (앱 mobile/src/widgetBridge.ts의 text()와 같은 규칙이에요 — 앱이 거절하지 않게).
+ * 제어 문자·줄 나눔 글자는 공백으로, 보이지 않는 글자·글 방향 바꾸기 글자는 지워요. 이모지를 잇는 U+200D는 둬요.
+ */
+// eslint-disable-next-line no-control-regex
+export const WIDGET_CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
+export const WIDGET_INVISIBLE_CHARS = /[\u00ad\u061c\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
+
+/** 글을 한 줄로 정리하고 max 글자로 자르기. 남는 글이 없으면 '' */
 function clip(text: string, max: number): string {
-  const flat = text.replace(/\s+/g, ' ').trim();
+  const flat = text.replace(WIDGET_CONTROL_CHARS, ' ').replace(WIDGET_INVISIBLE_CHARS, '').replace(/\s+/g, ' ').trim();
   const chars = Array.from(flat);
   return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : flat;
 }
@@ -163,11 +172,11 @@ export const WIDGET_PHOTO_ID = /^[A-Za-z0-9_-]{1,80}$/;
 
 /** 위젯에 써도 되는 그 여행 사진: 파일이 있고, 민감한 위치(장소 또는 그 방문의 장소)가 아닌 사진 */
 function eligiblePhotos(trip: Trip, photos: readonly PhotoMeta[]): PhotoMeta[] {
+  const visitPlace = new Map(trip.visits.map((visit) => [visit.id, visit.placeId]));
   return photos.filter((photo) => {
     if (photo.tripId !== trip.id || photo.fileMissing || !WIDGET_PHOTO_ID.test(photo.id)) return false;
     if (excludedPlace(trip, photo.placeId)) return false;
-    const visit = photo.visitId ? trip.visits.find((item) => item.id === photo.visitId) : undefined;
-    return !excludedPlace(trip, visit?.placeId);
+    return !excludedPlace(trip, photo.visitId ? visitPlace.get(photo.visitId) : undefined);
   });
 }
 
@@ -189,7 +198,8 @@ export function memoryCaption(trip: Trip, photo: PhotoMeta): string | undefined 
   const visit = photo.visitId ? trip.visits.find((item) => item.id === photo.visitId) : undefined;
   const dayNote = photo.date ? trip.notes.find((note) => note.date === photo.date) : undefined;
   for (const text of [photo.note, visit?.memo, dayNote?.text]) {
-    if (text && text.trim()) return clip(text, WIDGET_LIMITS.captionChars);
+    const caption = text ? clip(text, WIDGET_LIMITS.captionChars) : '';
+    if (caption) return caption;
   }
   return undefined;
 }
@@ -203,12 +213,17 @@ export type WidgetFocus =
   | { kind: 'empty' };
 
 /** 그 순간 위젯이 볼 여행. 샘플·보관 여행은 빼요(여행이 샘플뿐이면 빈 안내예요). */
-export function widgetFocus(trips: readonly Trip[], photos: readonly PhotoMeta[], now: Date): WidgetFocus {
+export function widgetFocus(
+  trips: readonly Trip[],
+  photos: readonly PhotoMeta[],
+  now: Date,
+  photoCount: (trip: Trip) => number = (trip) => eligiblePhotos(trip, photos).length,
+): WidgetFocus {
   const real = trips.filter((trip) => !trip.isSample && !trip.archived);
   const home = selectHome(real, now);
   if (home.ongoing) return { kind: 'trip', trip: home.ongoing };
   if (home.next) return { kind: 'countdown', trip: home.next };
-  const withPhotos = home.past.find((trip) => eligiblePhotos(trip, photos).length > 0);
+  const withPhotos = home.past.find((trip) => photoCount(trip) > 0);
   const last = withPhotos ?? home.past[0];
   if (last) return { kind: 'memory', trip: last };
   return { kind: 'empty' };
@@ -217,20 +232,20 @@ export function widgetFocus(trips: readonly Trip[], photos: readonly PhotoMeta[]
 const enc = encodeURIComponent;
 
 function slotName(trip: Trip, item: ScheduleItem): string {
-  return clip(placeById(trip, item.placeId)?.name ?? '일정', WIDGET_LIMITS.nameChars);
+  return clip(placeById(trip, item.placeId)?.name ?? '', WIDGET_LIMITS.nameChars) || '일정';
 }
 
 function base(trip: Trip): Pick<WidgetEntry, 'title' | 'place'> {
-  return { title: clip(trip.name, WIDGET_LIMITS.nameChars), place: clip(tripTitlePlace(trip), WIDGET_LIMITS.nameChars) };
+  return { title: clip(trip.name, WIDGET_LIMITS.nameChars) || '여행', place: clip(tripTitlePlace(trip), WIDGET_LIMITS.nameChars) };
 }
 
 type Built = { entry: WidgetEntry; changeAt: number };
 
 /** 여행 중 화면과, 다음에 바뀌는 순간 */
-function tripEntry(trip: Trip, photos: readonly PhotoMeta[], at: number): Built {
+function tripEntry(trip: Trip, visitedOn: (date: LocalDate) => ReadonlySet<string>, at: number): Built {
   const local = zonedNow(new Date(at), trip.timezone);
   const items = scheduleForDate(trip, local.date);
-  const visited = visitedScheduleItems(trip, local.date, photos);
+  const visited = visitedOn(local.date);
   const day = tripDayNumber(trip, local.date);
   const entry: WidgetEntry = {
     at,
@@ -305,8 +320,8 @@ function memoryEntry(trip: Trip, at: number, chosen: readonly PhotoMeta[], slot:
   }
   const photo = chosen.length > 0 ? chosen[slot % chosen.length] : undefined;
   if (!photo) {
-    const note = trip.notes.find((item) => item.text.trim());
-    if (note) entry.caption = clip(note.text, WIDGET_LIMITS.captionChars);
+    const note = trip.notes.map((item) => clip(item.text, WIDGET_LIMITS.captionChars)).find(Boolean);
+    if (note) entry.caption = note;
     else entry.message = '사진을 넣으면 여기서 그때를 다시 보여 줘요';
     return entry;
   }
@@ -380,26 +395,54 @@ export function buildWidgetSnapshot(input: WidgetInput): WidgetSnapshot {
   const entries: WidgetEntry[] = [];
   /** 여행마다 한 번만 섞어요(시간표 안에서 같은 순서로 돌아요) */
   const shuffled = new Map<string, PhotoMeta[]>();
+  // 반복마다 사진 전체를 다시 훑지 않게 여행별로 한 번만 나눠 두고 결과를 기억해요(사진이 많아도 가볍게)
+  const byTrip = new Map<string, PhotoMeta[]>();
+  for (const photo of input.photos) {
+    const list = byTrip.get(photo.tripId);
+    if (list) list.push(photo);
+    else byTrip.set(photo.tripId, [photo]);
+  }
+  const photosOf = (trip: Trip): readonly PhotoMeta[] => byTrip.get(trip.id) ?? [];
+  const eligible = new Map<string, PhotoMeta[]>();
+  const eligibleOf = (trip: Trip): PhotoMeta[] => {
+    let list = eligible.get(trip.id);
+    if (!list) {
+      list = eligiblePhotos(trip, photosOf(trip));
+      eligible.set(trip.id, list);
+    }
+    return list;
+  };
+  const visitedCache = new Map<string, ReadonlySet<string>>();
+  const visitedOf = (trip: Trip) => (date: LocalDate): ReadonlySet<string> => {
+    const key = `${trip.id}|${date}`;
+    let set = visitedCache.get(key);
+    if (!set) {
+      set = visitedScheduleItems(trip, date, photosOf(trip));
+      visitedCache.set(key, set);
+    }
+    return set;
+  };
+  const focusAt = (instant: number) => widgetFocus(input.trips, input.photos, new Date(instant), (trip) => eligibleOf(trip).length);
   let at = start;
   let open = false;
 
   while (at < horizon && entries.length < maxEntries - 1) {
-    const focus = widgetFocus(input.trips, input.photos, new Date(at));
+    const focus = focusAt(at);
     let built: Built;
     if (focus.kind === 'trip') {
-      built = tripEntry(focus.trip, input.photos, at);
+      built = tripEntry(focus.trip, visitedOf(focus.trip), at);
     } else if (focus.kind === 'countdown') {
       built = countdownEntry(focus.trip, at);
     } else if (focus.kind === 'memory') {
       const trip = focus.trip;
       let chosen = shuffled.get(trip.id);
       if (!chosen) {
-        chosen = memoryPhotos(trip, input.photos, random);
+        chosen = memoryPhotos(trip, photosOf(trip), random);
         shuffled.set(trip.id, chosen);
       }
       // 사진은 고정된 3시간 칸마다 바꿔요(시간표를 다시 만들어도 같은 시각엔 같은 사진이에요)
       const slot = Math.floor(at / WIDGET_LIMITS.memoryRotateMs);
-      const entry = memoryEntry(trip, at, chosen, slot, showPrivate, eligiblePhotos(trip, input.photos).length);
+      const entry = memoryEntry(trip, at, chosen, slot, showPrivate, eligibleOf(trip).length);
       // 사진이 두 장 이상일 때만 바꿔요. 지난 여행은 시간이 지나도 다른 상태로 바뀌지 않아요.
       built = { entry, changeAt: showPrivate && chosen.length > 1 ? (slot + 1) * WIDGET_LIMITS.memoryRotateMs : Number.POSITIVE_INFINITY };
     } else {
@@ -414,7 +457,7 @@ export function buildWidgetSnapshot(input: WidgetInput): WidgetSnapshot {
 
   // 시간표가 끝난 순간부터 보일 항목: 시각에 기대는 상태(D-day·여행 중)만 시각 없는 문구로 바꿔 둬요
   if (open && Number.isFinite(at)) {
-    const tail = tailEntry(widgetFocus(input.trips, input.photos, new Date(at)), at);
+    const tail = tailEntry(focusAt(at), at);
     if (tail) entries.push(tail);
   }
 

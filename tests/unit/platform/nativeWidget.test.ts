@@ -128,18 +128,20 @@ describe('pushOnce: 시간표와 빠진 사진만 보내요', () => {
     getState: () => ({ status: 'ready', trips: [trip], photos }) as never,
     getPhotoBlob: async (id: string, variant: string) => (variant === 'thumb' ? blobs.get(id) : undefined),
   };
+  /** 테스트 환경에는 캔버스가 없어서 다시 그리기를 흉내 내요(표시를 붙인 새 JPEG) */
+  const reencode = async (blob: Blob) => new Blob(['re:', await blob.text()], { type: 'image/jpeg' });
 
   it('sends missing thumbnails once, then skips an identical snapshot', async () => {
     installApp(iosWithWidget);
     setFakeNow(new Date('2026-11-01T00:00:00Z'));
-    await pushOnce(store);
+    await pushOnce(store, reencode);
     const types = posted.map((message) => message.type);
     expect(types[0]).toBe(WIDGET_SNAPSHOT);
     expect(types.filter((type) => type === WIDGET_PHOTO)).toHaveLength(2);
     posted = [];
     // 몇 분 뒤 같은 데이터면 다시 보내지 않아요
     setFakeNow(new Date('2026-11-01T00:05:00Z'));
-    await pushOnce(store);
+    await pushOnce(store, reencode);
     expect(posted).toEqual([]);
   });
 
@@ -148,16 +150,39 @@ describe('pushOnce: 시간표와 빠진 사진만 보내요', () => {
     setFakeNow(new Date('2026-11-01T00:00:00Z'));
     writeWidgetShowPrivate(false);
     expect(readWidgetShowPrivate()).toBe(false);
-    await pushOnce(store);
+    await pushOnce(store, reencode);
     expect(posted).toHaveLength(1);
     const snapshot = posted[0]!.snapshot as { photoIds: string[]; entries: { photoId?: string; caption?: string }[] };
     expect(snapshot.photoIds).toEqual([]);
     expect(JSON.stringify(snapshot)).not.toMatch(/메모|"photoId"/);
   });
 
+  it('sends only re-encoded thumbnails (never the stored bytes as they are)', async () => {
+    installApp(iosWithWidget);
+    setFakeNow(new Date('2026-11-01T00:00:00Z'));
+    await pushOnce(store, reencode);
+    const sent = posted.filter((message) => message.type === WIDGET_PHOTO).map((message) => atob(String(message.data)));
+    expect(sent.sort()).toEqual(['re:A', 're:B']);
+  });
+
+  it('skips a photo it cannot re-encode and does not resend the same snapshot again and again', async () => {
+    installApp(iosWithWidget);
+    setFakeNow(new Date('2026-11-01T00:00:00Z'));
+    const failing = async (blob: Blob) => {
+      if ((await blob.text()) === 'A') throw new Error('decode-failed');
+      return reencode(blob);
+    };
+    await pushOnce(store, failing);
+    expect(posted.filter((message) => message.type === WIDGET_PHOTO)).toHaveLength(1);
+    posted = [];
+    setFakeNow(new Date('2026-11-01T00:05:00Z'));
+    await pushOnce(store, failing);
+    expect(posted).toEqual([]);
+  });
+
   it('does nothing outside the widget app', async () => {
     installApp(android);
-    await pushOnce(store);
+    await pushOnce(store, reencode);
     expect(posted).toEqual([]);
   });
 });

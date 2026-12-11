@@ -86,10 +86,17 @@ function isBag(value: unknown): value is Bag {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** 보이지 않는 제어·서식 문자는 빼고, 길이 한도 안의 글자만 받아요 */
+/**
+ * 길이 한도 안의 글자만 받아요. 제어 문자·줄 나눔 글자는 공백으로, 보이지 않는 글자·글 방향 바꾸기 글자는 지워요(웹 src/domain/widget.ts의 clip과 같은 규칙).
+ * 이모지를 잇는 U+200D는 둬요.
+ */
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
+const INVISIBLE_CHARS = /[\u00ad\u061c\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
+
 function text(value: unknown, max: number): string | null {
   if (typeof value !== 'string') return null;
-  const clean = value.replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g, ' ').trim();
+  const clean = value.replace(CONTROL_CHARS, ' ').replace(INVISIBLE_CHARS, '').trim();
   return Array.from(clean).length <= max ? clean : null;
 }
 

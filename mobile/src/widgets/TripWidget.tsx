@@ -6,10 +6,12 @@
  * 무엇을 보일지는 웹 src/domain/widget.ts가 정해서 보내요(시각별 시간표). 이 화면은 받은 props를 그리기만 해요.
  * - trip: N일 차 · 지금/다음 일정
  * - countdown: D-n · 첫날 첫 일정
- * - memory: 다녀온 여행 사진 한 장과 메모(사진·메모는 privacySensitive — 잠금 화면 등에서 가려져요)
+ * - memory: 다녀온 여행 사진 한 장과 메모
+ * 일정·장소 이름, 사진, 사진 설명, 메모는 privacySensitive예요(기기가 잠겨 있으면 잠금 화면·StandBy에서 가려져요).
  * - empty: 공유 일정 둘러보기 안내
  * 위젯을 누르면 props.url(`<scheme>://widget?path=…`)로 앱이 열려요(useWidgetLinks.ts).
- * 색은 웹 토큰(--solid-card, --ink, --muted, --pink-ink)과 같아요(mobile/src/theme.ts).
+ * 색은 웹 토큰 src/ui/tokens.css의 --solid-card·--ink·--muted·--pink-ink(라이트·다크)와 같아요.
+ * 위젯 함수는 바깥 값을 못 읽어서 직접 적었고, tests/unit/platform/widgetContract.test.ts가 토큰과 같은지 확인해요.
  */
 import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
@@ -60,7 +62,7 @@ export function TripWidgetLayout(props: WidgetProps, environment: WidgetEnvironm
         <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle(accent)]}>{label}</Text>
         <Text modifiers={[font({ size: 11 }), monospacedDigit(), foregroundStyle(muted), lineLimit(1)]}>{value.time}</Text>
       </HStack>
-      <Text modifiers={[font({ size: small ? 13 : 14, weight: 'semibold' }), foregroundStyle(ink), lineLimit(1)]}>{value.name}</Text>
+      <Text modifiers={[font({ size: small ? 13 : 14, weight: 'semibold' }), foregroundStyle(ink), lineLimit(1), privacySensitive()]}>{value.name}</Text>
     </VStack>
   );
   const header = (
@@ -114,7 +116,7 @@ export function TripWidgetLayout(props: WidgetProps, environment: WidgetEnvironm
       />
     ) : null;
     const photoLabel = props.photoLabel ? (
-      <Text modifiers={[font({ size: 11 }), foregroundStyle(muted), lineLimit(1)]}>{props.photoLabel}</Text>
+      <Text modifiers={[font({ size: 11 }), foregroundStyle(muted), lineLimit(1), privacySensitive()]}>{props.photoLabel}</Text>
     ) : null;
     const caption = props.caption ? (
       <Text modifiers={[font({ size: 13 }), foregroundStyle(ink), lineLimit(small ? 1 : 3), privacySensitive()]}>{props.caption}</Text>

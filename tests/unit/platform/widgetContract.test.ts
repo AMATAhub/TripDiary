@@ -9,13 +9,22 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { WIDGET_LIMITS, WIDGET_PHOTO_ID, buildWidgetSnapshot, type WidgetSnapshot } from '@/domain/widget';
+import {
+  WIDGET_CONTROL_CHARS,
+  WIDGET_INVISIBLE_CHARS,
+  WIDGET_LIMITS,
+  WIDGET_PHOTO_ID,
+  buildWidgetSnapshot,
+  type WidgetSnapshot,
+} from '@/domain/widget';
 import { WIDGET_PHOTO_MAX_BYTES } from '@/platform/native/widget';
 import { makeItem, makePhoto, makePlace, makeTrip } from '../helpers/factories';
 
 const ROOT = resolve(__dirname, '../../..');
 const FIXTURE = resolve(ROOT, 'mobile/tests/fixtures/widget-snapshots.json');
 const APP_RULES = readFileSync(resolve(ROOT, 'mobile/src/widgetBridge.ts'), 'utf8');
+const WIDGET_VIEW = readFileSync(resolve(ROOT, 'mobile/src/widgets/TripWidget.tsx'), 'utf8');
+const TOKENS = readFileSync(resolve(ROOT, 'src/ui/tokens.css'), 'utf8');
 
 function appConstant(name: string): string {
   const match = new RegExp(`export const ${name} = (.+);`).exec(APP_RULES);
@@ -66,5 +75,42 @@ describe('웹 시간표 ↔ 앱 확인 규칙', () => {
     const built = `{\n${Object.entries(representativeSnapshots()).map(([name, snap]) => ` ${JSON.stringify(name)}: ${JSON.stringify(snap)}`).join(',\n')}\n}\n`;
     if (process.env.UPDATE_WIDGET_FIXTURE === '1') writeFileSync(FIXTURE, built);
     expect(readFileSync(FIXTURE, 'utf8').replace(/\r\n/g, '\n')).toBe(built);
+  });
+});
+
+describe('웹과 앱이 같은 글자 정리 규칙을 써요', () => {
+  it('removes the same characters on both sides', () => {
+    const app = (name: string) => {
+      const match = new RegExp(`const ${name} = /(.+)/g;`).exec(APP_RULES);
+      if (!match?.[1]) throw new Error(`${name} not found in mobile/src/widgetBridge.ts`);
+      return match[1];
+    };
+    expect(app('CONTROL_CHARS')).toBe(WIDGET_CONTROL_CHARS.source);
+    expect(app('INVISIBLE_CHARS')).toBe(WIDGET_INVISIBLE_CHARS.source);
+  });
+});
+
+describe('위젯 색은 웹 토큰과 같아요', () => {
+  /** 위젯 함수는 바깥 값을 못 읽어서 색을 직접 적어요. 토큰을 바꾸면 이 테스트가 알려 줘요. */
+  const token = (block: 'light' | 'dark', name: string) => {
+    const start = block === 'light' ? TOKENS.indexOf(':root {') : TOKENS.indexOf(":root[data-theme='dark'] {");
+    const body = TOKENS.slice(start, TOKENS.indexOf('}', start));
+    const match = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6});`).exec(body);
+    if (!match?.[1]) throw new Error(`--${name} not found`);
+    return match[1].toLowerCase();
+  };
+  const widget = (name: string) => {
+    const match = new RegExp(`const ${name} = dark \\? '(#[0-9a-f]{6})' : '(#[0-9a-f]{6})';`).exec(WIDGET_VIEW);
+    if (!match) throw new Error(`${name} not found in TripWidget.tsx`);
+    return { dark: match[1], light: match[2] };
+  };
+
+  it.each([
+    ['surface', 'solid-card'],
+    ['ink', 'ink'],
+    ['muted', 'muted'],
+    ['accent', 'pink-ink'],
+  ])('%s = --%s', (name, tokenName) => {
+    expect(widget(name)).toEqual({ light: token('light', tokenName), dark: token('dark', tokenName) });
   });
 });
