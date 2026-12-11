@@ -1,0 +1,368 @@
+/* 새 UI(Tripi) 공통 부품. 색·반경은 tokens.css 변수만, 글자 크기는 --text-scale을 곱해요. */
+
+/* ───── 상태 알약 ───── */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pillChip {
+  background: var(--glass-chip);
+  color: var(--ink-2);
+}
+.pillLime {
+  background: var(--lime-soft);
+  color: var(--on-lime);
+}
+.pillPink {
+  background: var(--pink);
+  color: var(--pink-btn-text);
+}
+.pillPhoto {
+  background: var(--glass-on-photo);
+  color: var(--on-photo);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.pillWarn {
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+.pillInk {
+  background: var(--ink);
+  color: var(--glass-chip);
+}
+
+/* ───── 숫자 요약 칸 ───── */
+.stats {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 8px;
+  border-radius: var(--radius-media);
+  background: var(--glass-card);
+  text-align: center;
+}
+.statsPlain .stat {
+  background: var(--glass-chip);
+}
+.statsPhoto .stat {
+  background: var(--glass-on-photo);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.statLabel {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.statValue {
+  margin: 0;
+  font-size: calc(18px * var(--text-scale, 1));
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.statUnit {
+  margin-left: 2px;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 600;
+}
+.statsPhoto .statLabel,
+.statsPhoto .statValue {
+  color: var(--on-photo);
+}
+
+/* ───── 사진 표지 카드 ───── */
+.cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 220px;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--on-photo);
+}
+.coverMd {
+  min-height: 180px;
+}
+.coverSm {
+  min-height: 140px;
+}
+.coverMedia {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.coverScrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--photo-scrim);
+}
+.coverTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 12px 0;
+}
+.coverActions {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  gap: 6px;
+}
+.coverBottom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding: 0 14px 14px;
+}
+.coverTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-display-1);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--on-photo);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.35);
+}
+.coverLink {
+  color: inherit;
+  text-decoration: none;
+}
+/* 제목 링크를 카드 전체로 늘려요. 위의 버튼(coverActions)은 z-index로 그 위에 둬요 */
+.coverLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.coverLink:focus-visible {
+  outline: none;
+}
+.coverLink:focus-visible::after {
+  box-shadow: inset var(--focus-ring);
+}
+.coverSub {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 600;
+  opacity: 0.95;
+}
+.coverStats {
+  margin-top: 8px;
+}
+
+/* ───── 시간표 ───── */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timelineEmpty {
+  margin: 0;
+  padding: 18px 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--fs-body);
+}
+.tlRow {
+  display: grid;
+  grid-template-columns: 52px 18px minmax(0, 1fr);
+  column-gap: 6px;
+}
+.tlTime {
+  padding-top: 12px;
+  text-align: right;
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.tlTimeNone {
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 600;
+  color: var(--muted);
+}
+.tlRail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+/* 점과 점을 잇는 선. 마지막 줄은 점 아래로 선을 그리지 않아요 */
+.tlRail::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--hairline-strong);
+}
+.timeline > .tlRow:first-child .tlRail::before {
+  top: 18px;
+}
+.tlRailLast::before {
+  bottom: auto;
+  height: 18px;
+}
+.timeline > .tlRow:first-child .tlRailLast::before {
+  display: none;
+}
+.tlDot {
+  position: relative;
+  margin-top: 13px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--lime);
+  box-shadow: 0 0 0 3px var(--glass-chip);
+}
+.tlCurrent .tlDot {
+  background: var(--pink);
+  box-shadow: 0 0 0 3px var(--glass-chip), 0 0 0 6px var(--pink-soft);
+}
+.tlMain {
+  min-width: 0;
+  padding-bottom: 8px;
+}
+.tlCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-media);
+  background: var(--glass-card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.tlCurrent .tlCard {
+  background: var(--glass-card-strong);
+  box-shadow: inset 0 0 0 2px var(--pink);
+}
+.tlCardPress {
+  cursor: pointer;
+  transition: transform 120ms var(--ease);
+}
+.tlCardPress:active {
+  transform: scale(0.985);
+}
+.tlCardPress:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.tlThumb {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.tlText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.tlTitle {
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tlSub {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tlAside {
+  flex: none;
+}
+.tlMove {
+  margin: 6px 0 0 4px;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ───── 떠 있는 버튼 ───── */
+.fab {
+  position: fixed;
+  right: max(24px, env(safe-area-inset-right, 0px));
+  bottom: calc(24px + var(--safe-bottom, 0px));
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--pink);
+  color: var(--pink-btn-text);
+  font: inherit;
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgb(125 47 103 / 0.28);
+  transition: transform 120ms var(--ease);
+}
+.fab:active {
+  transform: scale(0.97);
+}
+.fab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+@media (max-width: 767px) {
+  /* 하단 메뉴(약 72px) 위에 띄워요 */
+  .fab {
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: calc(84px + var(--safe-bottom, 0px));
+  }
+  .cover:not(.coverMd, .coverSm) {
+    min-height: 200px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fab,
+  .tlCardPress {
+    transition: none;
+  }
+}
