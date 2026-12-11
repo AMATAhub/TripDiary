@@ -4,6 +4,7 @@ import { StoreProvider, usePreferences, useStore } from '@/data/hooks';
 import type { AppStore, StoreNotice } from '@/data/store';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { getFaults, subscribeFaults } from '@/debug/faults';
+import { hasCapability } from '@/platform/native/bridge';
 import { useThemeChoice } from '@/features/profile/theme';
 import { applyTheme, subscribeSystemDark } from '@/features/profile/themeSession';
 import { ToastProvider, useToast } from '@/ui';
@@ -13,6 +14,8 @@ import { DEFAULT_TEXT_SIZE, applyTextSize } from './textSize';
 import { AppRoutes } from './routes';
 
 const DebugPanel = lazy(() => import('@/debug/DebugPanel'));
+/** 홈 화면 위젯 시간표 보내기: 위젯 기능을 알리는 앱 안에서만 불러요(브라우저 첫 번들에 넣지 않아요) */
+const WidgetSync = lazy(() => import('@/features/widget/WidgetSync'));
 
 const DEBUG_KEY = 'ttotteona:debug';
 
@@ -96,6 +99,7 @@ function StoreNotices() {
 
 export function App({ store }: { store: AppStore }) {
   const [debug] = useState(debugEnabled);
+  const [widget] = useState(() => hasCapability('widget.snapshot_v1'));
   // 서체 CSS(index.html이 preload로 받아 둔 것)는 첫 화면이 DOM에 들어간 뒤, 칠하기 전에 정해요 (src/app/fonts.ts).
   useLayoutEffect(() => scheduleFontStylesheets(), []);
   // 화면 밖·덜 중요한 사진(lazy Cover)과 배경 사진은 첫 화면 사진을 칠한 뒤에 받아요 (./idle.ts).
@@ -110,6 +114,11 @@ export function App({ store }: { store: AppStore }) {
           <TextSizeSync />
           <StoreNotices />
           <AppRoutes />
+          {widget ? (
+            <Suspense fallback={null}>
+              <WidgetSync />
+            </Suspense>
+          ) : null}
           {debug ? (
             <Suspense fallback={null}>
               <DebugPanel />

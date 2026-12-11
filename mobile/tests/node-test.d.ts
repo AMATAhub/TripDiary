@@ -10,7 +10,12 @@ declare module 'node:assert/strict' {
   type Assert = {
     equal(actual: unknown, expected: unknown, message?: string): void;
     deepEqual(actual: unknown, expected: unknown, message?: string): void;
+    ok(value: unknown, message?: string): asserts value;
   };
   const assert: Assert;
   export default assert;
+}
+
+declare module 'node:fs' {
+  export function readFileSync(path: string, encoding: 'utf8'): string;
 }
