@@ -212,3 +212,36 @@
   flex-direction: column;
   gap: 6px;
 }
+
+/* 새 디자인(기능 stats.plannedYears): 계획한 날은 연두로 위에 쌓아요 */
+.pillarPlan {
+  background: var(--lime);
+}
+.pillarPlan + .pillar {
+  border-radius: 0;
+}
+.yearLegend {
+  display: flex;
+  gap: 14px;
+  margin: 8px 0 0;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.yearLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatchDone,
+.swatchPlan {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--pink);
+}
+.swatchPlan {
+  background: var(--lime);
+}
+.pillarPlan + .pillar {
+  margin-top: -4px;
+}

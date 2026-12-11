@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barPercent, countedTrips, formatYearMonth, headline, onlySamples, photoCountsByTrip, sortCountries, topTripsByPhotos, yearSeries } from '@/domain/stats';
+import { barPercent, countedTrips, formatYearMonth, headline, onlySamples, photoCountsByTrip, plannedDaysByYear, sortCountries, topTripsByPhotos, yearSeries, yearSeriesWithPlan } from '@/domain/stats';
 import { type PhotoMeta, type Trip, photoMetaSchema, tripSchema } from '@/domain/types';
 import type { CountryInfo } from '@/domain/trip';
 
@@ -72,6 +72,28 @@ describe('yearSeries', () => {
   it('최근 maxYears개만', () => {
     const list = [trip('a', '2010-01-01', '2010-01-01'), trip('b', '2026-01-01', '2026-01-01')];
     expect(yearSeries(list, NOW, 2026, 5).map((row) => row.year)).toEqual([2022, 2023, 2024, 2025, 2026]);
+  });
+});
+
+describe('plannedDaysByYear · yearSeriesWithPlan', () => {
+  // NOW = 2026-11-14 12:00 (서울)
+  it('아직 오지 않은 날만 해마다 세요 (여행 중이면 내일부터, 해를 넘기면 나눠요)', () => {
+    const list = [trip('on', '2026-11-13', '2026-11-16'), trip('next', '2026-12-30', '2027-01-02'), trip('past', '2026-01-01', '2026-01-03')];
+    expect(plannedDaysByYear(list, NOW)).toEqual([{ year: 2026, days: 4 }, { year: 2027, days: 2 }]);
+  });
+  it('샘플·보관 여행은 빼요', () => {
+    expect(plannedDaysByYear([trip('s', '2027-01-01', '2027-01-03', { isSample: true }), trip('a', '2027-02-01', '2027-02-02', { archived: true })], NOW)).toEqual([]);
+  });
+  it('다녀온 날과 계획한 날을 한 줄에: 계획만 있는 해도 막대로', () => {
+    const list = [trip('past', '2025-05-01', '2025-05-03'), trip('next', '2027-03-01', '2027-03-05')];
+    expect(yearSeriesWithPlan(list, NOW, 2026)).toEqual([
+      { year: 2025, days: 3, planned: 0 },
+      { year: 2026, days: 0, planned: 0 },
+      { year: 2027, days: 0, planned: 5 },
+    ]);
+  });
+  it('아무것도 없으면 올해까지 0인 3개 해', () => {
+    expect(yearSeriesWithPlan([], NOW, 2026)).toEqual([2024, 2025, 2026].map((year) => ({ year, days: 0, planned: 0 })));
   });
 });
 

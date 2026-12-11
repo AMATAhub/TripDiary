@@ -3,10 +3,10 @@ import { Camera, CalendarDays, Earth, Tags } from 'lucide-react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { useNow, useTrips, usePhotos } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
-import { barPercent, formatYearMonth, headline, onlySamples, sortCountries, topTripsByPhotos, yearSeries } from '@/domain/stats';
+import { barPercent, formatYearMonth, headline, onlySamples, sortCountries, topTripsByPhotos, yearSeries, yearSeriesWithPlan } from '@/domain/stats';
 import { countryStatuses, placeCategoryCounts } from '@/domain/trip';
 import { Card, CardHead, Chip, LinkButton, Note, PageHeader, Skeleton, StatStrip, cx } from '@/ui';
-import { useSkin } from '@/parts';
+import { useFlag, useSkin } from '@/parts';
 import styles from './stats.module.css';
 
 // 세계지도(d3-geo + 지도 데이터)는 통계 화면이 그려진 뒤에 따로 불러와요.
@@ -20,15 +20,17 @@ export default function StatsPage() {
   const currentYear = parseDate(dateInTimeZone(now, deviceTimeZone())).y;
 
   const numbers = useMemo(() => headline(trips, photos, now), [trips, photos, now]);
-  const years = useMemo(() => yearSeries(trips, now, currentYear), [trips, now, currentYear]);
+  const tripi = useSkin('stats.head') === 'tripi';
+  // 새 디자인: 계획한 날(아직 오지 않은 날)도 연두 막대로 함께 (기능 stats.plannedYears)
+  const withPlan = useFlag('stats.plannedYears') && tripi;
+  const years = useMemo(() => (withPlan ? yearSeriesWithPlan(trips, now, currentYear) : yearSeries(trips, now, currentYear).map((row) => ({ ...row, planned: 0 }))), [trips, now, currentYear, withPlan]);
   const countries = useMemo(() => countryStatuses(trips, now), [trips, now]);
   const countryRows = useMemo(() => sortCountries(countries), [countries]);
   const categories = useMemo(() => placeCategoryCounts(trips).slice(0, 8), [trips]);
   const tripPhotos = useMemo(() => topTripsByPhotos(trips, photos, 5), [trips, photos]);
 
-  const tripi = useSkin('stats.head') === 'tripi';
   const hasReal = trips.some((trip) => !trip.isSample && !trip.archived);
-  const maxDays = Math.max(0, ...years.map((row) => row.days));
+  const maxDays = Math.max(0, ...years.map((row) => row.days + row.planned));
   const maxCategory = Math.max(0, ...categories.map((row) => row.count));
   const maxPhotos = Math.max(0, ...tripPhotos.map((row) => row.count));
   const yearsEmpty = maxDays === 0;
@@ -111,8 +113,9 @@ export default function StatsPage() {
               <div className={cx(styles.chart, yearsEmpty && styles.chartEmpty)} aria-hidden="true">
                 {years.map((row) => (
                   <div key={row.year} className={styles.column}>
-                    <span className={styles.value}>{row.days}</span>
-                    <div className={styles.pillar} style={{ height: `${(barPercent(row.days, maxDays) / 100) * 126}px` }} />
+                    <span className={styles.value}>{row.planned > 0 ? (row.days > 0 ? `${row.days}+${row.planned}` : `계획 ${row.planned}`) : row.days}</span>
+                    {row.planned > 0 ? <div className={cx(styles.pillar, styles.pillarPlan)} style={{ height: `${(barPercent(row.planned, maxDays) / 100) * 126}px` }} /> : null}
+                    {row.days > 0 || row.planned === 0 ? <div className={styles.pillar} style={{ height: `${(barPercent(row.days, maxDays) / 100) * 126}px` }} /> : null}
                   </div>
                 ))}
               </div>
@@ -123,12 +126,23 @@ export default function StatsPage() {
                   </span>
                 ))}
               </div>
+              {withPlan && years.some((row) => row.planned > 0) ? (
+                <p className={styles.yearLegend} aria-hidden="true">
+                  <span>
+                    <i className={styles.swatchDone} /> 다녀온 날
+                  </span>
+                  <span>
+                    <i className={styles.swatchPlan} /> 계획한 날
+                  </span>
+                </p>
+              ) : null}
               <table className="sr-only">
                 <caption>연도별 여행 일수</caption>
                 <thead>
                   <tr>
                     <th scope="col">연도</th>
                     <th scope="col">여행한 날</th>
+                    {withPlan ? <th scope="col">계획한 날</th> : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -136,6 +150,7 @@ export default function StatsPage() {
                     <tr key={row.year}>
                       <th scope="row">{row.year}년</th>
                       <td>{row.days}일</td>
+                      {withPlan ? <td>{row.planned}일</td> : null}
                     </tr>
                   ))}
                 </tbody>

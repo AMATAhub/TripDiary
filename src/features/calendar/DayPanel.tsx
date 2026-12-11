@@ -8,6 +8,8 @@ import type { TripStatus } from '@/domain/types';
 import { Chip, EmptyState, LinkButton, Card, cx } from '@/ui';
 import styles from './calendar.module.css';
 import { SharedTripChipFor } from '@/features/collab/chips';
+import { skinned } from '@/parts';
+import { DayPanelTripi } from './DayPanelTripi';
 
 interface DayPanelProps {
   date: string | null;
@@ -20,7 +22,7 @@ interface DayPanelProps {
 }
 
 /** 고른 날짜의 여행·일정·방문 기록. 데스크톱은 옆, 모바일은 격자 아래에 놓여요. */
-export const DayPanel = memo(function DayPanel({ date, today, entry, tripsById, statusById, hasAnyTrip, filtered }: DayPanelProps) {
+const DayPanelClassic = memo(function DayPanelClassic({ date, today, entry, tripsById, statusById, hasAnyTrip, filtered }: DayPanelProps) {
   if (!date) {
     return (
       <Card as="aside" label="선택한 날짜" className={styles.panel}>
@@ -129,3 +131,6 @@ export const DayPanel = memo(function DayPanel({ date, today, entry, tripsById, 
     </Card>
   );
 });
+
+/** 고른 날짜 칸 (조각 id calendar.day) */
+export const DayPanel = skinned('calendar.day', { classic: DayPanelClassic, tripi: DayPanelTripi });

@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useNow, useSharedTripIds, useTrips } from '@/data/hooks';
+import { useNow, usePhotos, useSharedTripIds, useTrips } from '@/data/hooks';
 import { buildDateIndex, entryFor } from '@/domain/calendar';
 import { type LocalDate, addMonths, dateInTimeZone, deviceTimeZone, formatDate, formatRangeShort, parseDate, daysInMonth } from '@/domain/date';
 import { tripStatus } from '@/domain/trip';
 import type { Trip, TripStatus } from '@/domain/types';
 import { Button, Card, IconButton, PageHeader, SelectField } from '@/ui';
 import { DayPanel } from './DayPanel';
+import { MonthTrips } from './DayPanelTripi';
+import { useFlag, useSkin } from '@/parts';
 import { type BarTrip, MonthGrid } from './MonthGrid';
 import { CalendarHead } from './Head';
 import styles from './calendar.module.css';
@@ -74,6 +76,11 @@ export default function CalendarPage() {
   );
 
   const panelEntry = selected ? entryFor(index, selected) : entryFor(index, today);
+  const photos = usePhotos();
+  // 새 디자인(조각 calendar.day)일 때 날짜 칸 아래에 이 달 여행 줄 목록
+  const monthTripsOn = useFlag('calendar.monthTrips');
+  const daySkin = useSkin('calendar.day');
+  const monthTrips = monthTripsOn && daySkin === 'tripi' && visible.length > 0;
 
   return (
     <>
@@ -144,15 +151,18 @@ export default function CalendarPage() {
           </div>
         </Card>
 
-        <DayPanel
-          date={selected}
-          today={today}
-          entry={panelEntry}
-          tripsById={tripsById}
-          statusById={statusById}
-          hasAnyTrip={visible.length > 0}
-          filtered={activeFilter !== 'all'}
-        />
+        <div className={styles.side}>
+          <DayPanel
+            date={selected}
+            today={today}
+            entry={panelEntry}
+            tripsById={tripsById}
+            statusById={statusById}
+            hasAnyTrip={visible.length > 0}
+            filtered={activeFilter !== 'all'}
+          />
+          {monthTrips ? <MonthTrips trips={shown} month={cursor.slice(0, 7)} today={today} statusById={statusById} photos={photos} /> : null}
+        </div>
       </div>
     </>
   );

@@ -33,7 +33,9 @@ export const UI_PARTS = [
   { id: 'diary.shelf', screen: '다이어리', name: '다이어리 책장', classic: '떠나기 전 → 다녀온 여행, 같은 크기 표지', tripi: '숫자 요약, 다녀온 여행 먼저·가장 최근 여행은 넓게' },
   { id: 'trips.list', screen: '내 여행', name: '여행 목록', classic: '곧 떠나는 여행 배너·분류 칩·버튼 카드', tripi: '전환 버튼·사진 카드(⋯ 메뉴), 좁은 화면은 둘째부터 한 줄과 준비 막대' },
   { id: 'calendar.head', screen: '캘린더', name: '캘린더 위쪽', classic: '없음', tripi: '숫자 요약(이번 달 여행·올해 여행·다음 여행 D-day)' },
+  { id: 'calendar.day', screen: '캘린더', name: '고른 날짜 칸', classic: '여행 카드·일정·방문 기록 목록과 분홍 "새 여행" 버튼', tripi: '날짜·몇 일 차 머리말과 "일정 보기", 시각·장소 사진 줄(폰은 달력 아래 시트처럼)' },
   { id: 'explore.head', screen: '탐색', name: '탐색 위쪽', classic: '없음(바로 목록)', tripi: '이번 달 추천 도시 사진 표지' },
+  { id: 'explore.pick', screen: '탐색', name: '추천 여행지 카드', classic: '순위·점수 막대·태그 칩·버튼 두 개', tripi: '사진 위 순위·점수·도시, 아래 한 줄 이유·예산과 "여행 만들기"' },
   { id: 'stats.head', screen: '통계', name: '통계 위쪽', classic: '숫자 여섯 개 표', tripi: '큰 숫자 세 칸 두 줄' },
   { id: 'settings.head', screen: '설정', name: '설정 위쪽', classic: '없음', tripi: '저장 위치·테마·글자 크기·디자인 상태 알약' },
   { id: 'profile.head', screen: '프로필', name: '프로필 위쪽', classic: '없음(프로필 카드만)', tripi: '사진 표지 위 이름과 숫자 요약' },
@@ -62,6 +64,8 @@ export const FEATURE_FLAGS = [
   { id: 'plan.rowPhotos', screen: '여행 계획', name: '장소 사진 시간표', description: '일정 줄에 큰 시각·장소 사진·종류와 머무는 시간을 보여 주고, 폰에서도 사이에 이동 시간을 적어요.', defaultOn: true },
   { id: 'editor.popular', screen: '새 여행', name: '인기 도시 사진 칸', description: '나라·도시 입력 아래에 이 달 가기 좋은 도시 6곳을 사진으로 보여 주고, 누르면 여행지에 넣어요(새 디자인일 때).', defaultOn: true },
   { id: 'editor.stickyBar', screen: '새 여행', name: '아래 고정 만들기 줄', description: '여행 이름·기간 미리 보기와 "여행 만들기" 버튼을 화면 아래에 붙여 둬요(새 디자인일 때).', defaultOn: true },
+  { id: 'calendar.monthTrips', screen: '캘린더', name: '이 달 여행 목록', description: '날짜 칸 아래에 보고 있는 달에 걸친 여행을 작은 사진·D-day 줄로 보여요(고른 날짜 칸이 새 디자인일 때).', defaultOn: true },
+  { id: 'stats.plannedYears', screen: '통계', name: '해마다 계획한 날', description: '연도별 여행 일수에 아직 오지 않은 여행 날을 연두 막대로 함께 쌓아요(통계 위쪽이 새 디자인일 때).', defaultOn: true },
   { id: 'plan.addFab', screen: '여행 계획', name: '떠 있는 "일정 추가" 버튼', description: '날짜별 일정에서 오른쪽 아래 분홍 버튼으로 바로 장소를 찾아 넣어요. 켜면 다른 버튼은 흰색이 돼요.', defaultOn: true },
 ] as const satisfies readonly FeatureFlagInfo[];
 

@@ -54,6 +54,8 @@ test.describe('내 여행 (F04·F05·F06)', () => {
 });
 
 test.describe('여행 만들기 (F09·F11)', () => {
+  // 옛 추천 카드의 "이곳으로 여행 계획 만들기"를 지켜요. 새 카드는 stage7-tripi.spec.ts
+  test.use({ parts: { 'explore.pick': 'classic' } });
   test('F09: 쓰던 여행 만들기 폼은 새로고침해도 이 탭에 임시 저장돼 있어요', async ({ page }) => {
     await openWith(page, 0, '/trips/new');
     await page.getByLabel('여행 이름').fill('임시 저장 시험');

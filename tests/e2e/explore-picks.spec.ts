@@ -13,6 +13,8 @@ async function axeSerious(page: Page) {
 }
 
 test.describe('탐색 여행지: 월별 추천 TOP 10', () => {
+  // 옛 추천 카드(점수 막대) 동작을 지켜요. 새 사진 카드는 stage7-tripi.spec.ts
+  test.use({ parts: { 'explore.pick': 'classic' } });
   test('달을 바꾸면 그 달의 순위가 점수 내림차순으로 보여요', async ({ page }) => {
     await openWith(page, 0, '/explore');
     await page.getByRole('button', { name: '1월', exact: true }).click();
