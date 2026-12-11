@@ -13,11 +13,13 @@ import {
   parseWidgetMessage,
   parseWidgetSnapshot,
   photosToRemove,
+  placeholderWidgetProps,
   timelineFor,
   widgetCapabilitiesFor,
   widgetDeepLink,
   widgetFailReply,
   widgetOkReply,
+  widgetSchemeFor,
   widgetPageUrl,
 } from '../src/widgetBridge.ts';
 
@@ -134,4 +136,19 @@ test('timelineFor adds tap links and photo files that exist', () => {
 test('replies', () => {
   assert.deepEqual(widgetOkReply(ID, ['a']), { type: 'widget.result_v1', id: ID, ok: true, missing: ['a'] });
   assert.deepEqual(widgetFailReply(ID, 'invalid'), { type: 'widget.result_v1', id: ID, ok: false, reason: 'invalid' });
+});
+
+test('widgetSchemeFor: 테스트·개발 앱은 tripdiary-test, 그 밖에는 운영 scheme', () => {
+  assert.equal(widgetSchemeFor(['tripdiary-test', 'com.amatacompany.tripdiary.dev']), 'tripdiary-test');
+  assert.equal(widgetSchemeFor(['TRIPDIARY-TEST']), 'tripdiary-test');
+  assert.equal(widgetSchemeFor(['tripdiary', 'com.amatacompany.tripdiary']), 'tripdiary');
+  assert.equal(widgetSchemeFor([]), 'tripdiary');
+});
+
+test('placeholderWidgetProps: 누르면 경로 없이 앱만 열어요(딥링크로 화면을 바꾸지 않아요)', () => {
+  const props = placeholderWidgetProps('tripdiary');
+  assert.equal(props.kind, 'empty');
+  assert.equal(props.url, 'tripdiary://widget');
+  assert.equal(parseWidgetDeepLink(props.url, ['tripdiary']), null);
+  assert.equal(props.photoUri, undefined);
 });

@@ -54,7 +54,7 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
-| 앱: 홈 화면 위젯(iOS 첫 버전) | `app/home-widget` | WebView↔앱 연결 메시지 추가만: 기능 `widget.snapshot_v1`·`widget.photo_v1`(iOS 앱만 알림), 웹→앱 `widget.snapshot_v1 {id, snapshot}`·`widget.photo_v1 {id, photoId, mime, data}`, 앱→웹 `widget.result_v1 {id, ok, missing?}`. 앱 딥링크 `<scheme>://widget?path=<허용 웹 경로>` 추가(`tripdiary://auth`는 그대로). 새 파일 `src/domain/widget.ts`·`src/platform/native/widget.ts`·`src/features/widget/**`, `src/app/App.tsx`(위젯 앱에서만 지연 로드)·설정 일반 탭 한 줄. `types.ts`·`src/data/**`·`routes.tsx`·루트 `package.json`은 그대로. 앱 의존성 `expo-widgets`·`@expo/ui`는 소유자 승인 뒤 | 진행 중 |
+| 앱: 홈 화면 위젯(iOS 첫 버전) | `app/home-widget` | WebView↔앱 연결 메시지 추가만: 기능 `widget.snapshot_v1`·`widget.photo_v1`(iOS 앱만 알림), 웹→앱 `widget.snapshot_v1 {id, snapshot}`·`widget.photo_v1 {id, photoId, mime, data}`, 앱→웹 `widget.result_v1 {id, ok, missing?}`. 앱 딥링크 `<scheme>://widget?path=<허용 웹 경로>` 추가(`tripdiary://auth`는 그대로). 새 파일 `src/domain/widget.ts`·`src/platform/native/widget.ts`·`src/features/widget/**`, `src/app/App.tsx`(위젯 앱에서만 지연 로드)·설정 일반 탭 한 줄. `types.ts`·`src/data/**`·`routes.tsx`·루트 `package.json`은 그대로. 앱 의존성 `expo-widgets`·`@expo/ui`(iOS만 링크), 위젯 확장 번들 ID `com.amatacompany.tripdiary.ExpoWidgetsTarget`·App Group `group.com.amatacompany.tripdiary` 새로 생김(소유자 결정 2026-12-11. 테스트·개발 변형은 `.test`·`.dev`가 붙은 ID) | 진행 중 |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 

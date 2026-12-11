@@ -295,3 +295,27 @@ export function widgetOkReply(id: string, missing?: string[]): WidgetReply {
 export function widgetFailReply(id: string, reason: 'invalid' | 'error' | 'busy'): WidgetReply {
   return { type: WIDGET_RESULT, id, ok: false, reason };
 }
+
+/**
+ * 위젯 주소에 쓸 이 앱의 scheme. 테스트·개발 앱(tripdiary-test)이면 그것, 아니면 운영 tripdiary예요
+ * (authBridge.ts의 로그인 복귀 주소 규칙과 같아요).
+ */
+export function widgetSchemeFor(schemes: readonly string[]): string {
+  return schemes.some((scheme) => scheme.toLowerCase() === 'tripdiary-test') ? 'tripdiary-test' : 'tripdiary';
+}
+
+/**
+ * 웹이 아직 시간표를 보내기 전(앱을 깔고 처음 열었을 때)에 보일 위젯 내용. 누르면 앱 첫 화면이 열려요
+ * (경로가 없는 주소라 useWidgetLinks가 아무 화면도 바꾸지 않아요).
+ */
+export function placeholderWidgetProps(scheme: string): WidgetProps {
+  return {
+    kind: 'empty',
+    badge: 'TripDiary',
+    title: '여행 일정을 여기서 볼 수 있어요',
+    place: '',
+    dateLabel: '',
+    message: '앱을 열면 다음 여행이 위젯에 나와요',
+    url: `${scheme}://widget`,
+  };
+}

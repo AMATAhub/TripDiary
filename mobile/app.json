@@ -64,6 +64,25 @@
           "photosPermission": "여행 사진의 촬영 시각과 위치로 여행 기록을 자동으로 정리해요.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "TripWidget",
+              "displayName": "TripDiary 여행",
+              "description": "다음 여행 D-day, 여행 중 지금·다음 일정, 다녀온 여행 사진을 보여 줘요.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ]
+              },
+              "android": null
+            }
+          ]
+        }
       ]
     ]
   }
