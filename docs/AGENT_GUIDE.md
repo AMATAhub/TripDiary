@@ -16,6 +16,7 @@
 ## 스택과 규칙
 - Vite 8 + React 19 + TypeScript 6 (strict, `noUncheckedIndexedAccess`), react-router 8 (`import … from 'react-router'`), zod 4, idb, lucide-react, CSS Modules. 경로 별칭 `@/` = `src/`.
 - **새 런타임 의존성 추가 금지** (허용: react-router, zod, idb, leaflet, exifr, @supabase/supabase-js, lucide-react, d3-geo, topojson-client, tesseract.js — 항공권 캡처를 기기 안에서 읽는 데만, 동적 로드·자체 호스팅, 소유자 결정 2026-12-10). 날짜 라이브러리 금지 → `src/domain/date.ts`.
+  - 앱(`mobile/`)도 같아요. 허용된 추가: `expo-widgets`·`@expo/ui` — iOS 홈 화면 위젯에만, 안드로이드 빌드에는 링크하지 않음. 위젯 확장 번들 ID `com.amatacompany.tripdiary.ExpoWidgetsTarget`, App Group `group.com.amatacompany.tripdiary` (소유자 결정 2026-12-11).
 - 금지: `dangerouslySetInnerHTML`, `innerHTML`, 외부 CDN·웹폰트·외부 이미지, base64 이미지 인라인, `Date.now()`/`new Date()`로 "오늘" 계산(→ `useNow()` / `getNow()` + `dateInTimeZone`), 타임스탬프에서 날짜 계산, 11px 미만 글자, 색 하드코딩(토큰만), UI 라이브러리.
 - UI는 저장소를 직접 부르지 않는다. `@/data/hooks`의 훅과 `useStore()`의 메서드만 쓴다.
 - 도메인 로직(날짜·일정·충돌·사진 연결·통계·검증)은 React 없는 순수 함수로 `src/domain/`에 두고 `tests/unit/domain/`에 Vitest 테스트.

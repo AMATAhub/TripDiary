@@ -6,6 +6,7 @@
     "node": "^22.13.0"
   },
   "dependencies": {
+    "@expo/ui": "~58.1.1",
     "expo": "~58.1.0",
     "expo-apple-authentication": "~58.0.3",
     "expo-dev-client": "~58.0.22",
@@ -16,6 +17,7 @@
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
+    "expo-widgets": "~58.0.32",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "~5.11.1",
@@ -38,7 +40,9 @@
       "android": {
         "exclude": [
           "expo-image-picker",
-          "expo-image-loader"
+          "expo-image-loader",
+          "expo-widgets",
+          "@expo/ui"
         ]
       }
     }
