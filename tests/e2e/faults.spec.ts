@@ -289,7 +289,9 @@ test.describe('느린 4G', () => {
     if (metrics.sawSkeleton) expect(metrics.skeletonAt).toBeLessThanOrEqual(metrics.contentAt);
     // 모든 카드가 데이터로 채워졌어요
     await expect(page.locator('section[aria-labelledby="home-next"]').getByRole('heading', { name: '파리, 프랑스' })).toBeVisible();
-    await expect(page.locator('[class*="skeleton" i]')).toHaveCount(0);
+    // 지도는 화면 가까이 와야 불러와요(useDeferredMap). 폰 홈이 길어져 첫 화면 밖이면 내려 본 뒤에 채워졌는지 봐요
+    await page.locator('section[aria-labelledby="home-map"]').scrollIntoViewIfNeeded();
+    await expect(page.locator('[class*="skeleton" i]')).toHaveCount(0, { timeout: 30_000 });
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   });
 });

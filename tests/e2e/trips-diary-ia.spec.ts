@@ -94,6 +94,8 @@ test.describe('내 여행: 예정·여행 중만', () => {
 });
 
 test.describe('예전 주소는 다이어리로', () => {
+  // 분류 칩(aria-pressed)과 옛 여행 카드로 재요
+  test.use({ parts: { 'trips.list': 'classic' } });
   test('/trips?filter=past → /diary (기록을 기다리지 않아요)', async ({ page }) => {
     await open(page, '/trips?filter=past');
     await expect(page).toHaveURL(/\/diary\?debug=1$/);
