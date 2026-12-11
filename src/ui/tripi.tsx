@@ -121,16 +121,19 @@ export function PhotoCover({ src, seed, title, sub, badge, actions, stats, to, s
         </div>
       ) : null}
       <div className={styles.coverBottom}>
-        <Heading className={styles.coverTitle} id={headingId}>
-          {to ? (
-            <Link to={to} className={styles.coverLink} title={linkTitle}>
-              {title}
-            </Link>
-          ) : (
-            title
-          )}
-        </Heading>
-        {sub ? <p className={styles.coverSub}>{sub}</p> : null}
+        {/* 제목·부제는 어두운 판 위에 둬요: 밝은 사진(하늘·눈)에서도 글자가 4.5:1 이상 보여요 */}
+        <div className={styles.coverPlate}>
+          <Heading className={styles.coverTitle} id={headingId}>
+            {to ? (
+              <Link to={to} className={styles.coverLink} title={linkTitle}>
+                {title}
+              </Link>
+            ) : (
+              title
+            )}
+          </Heading>
+          {sub ? <p className={styles.coverSub}>{sub}</p> : null}
+        </div>
         {stats && stats.length > 0 ? <StatStrip items={stats} variant="photo" className={styles.coverStats} /> : null}
         {children}
       </div>

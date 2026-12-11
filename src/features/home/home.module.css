@@ -903,9 +903,10 @@
   .calendarBody[data-view='month'] {
     overflow-y: auto;
   }
+  /* 오늘 테두리(1.5px, 둥근 모서리)에 숫자 글자 상자가 닿지 않게 띄워요(대비) */
   .dateNumber {
-    top: 2px;
-    left: 5px;
+    top: 4px;
+    left: 6px;
     font-size: calc(12px * var(--text-scale, 1));
   }
   .dateMore {

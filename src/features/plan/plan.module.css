@@ -1888,6 +1888,8 @@ button.resultText:hover {
 .dayBarScale {
   position: relative;
   height: 12px;
+  /* 숫자 글자 상자가 위 막대(색 칸)에 닿지 않게 띄워요(다크 화면 대비) */
+  margin-top: 3px;
   font-size: calc(12px * var(--text-scale, 1));
   line-height: 1;
   color: var(--muted);
