@@ -193,7 +193,7 @@
   height: 44px;
   border-radius: 12px;
   background: var(--lime);
-  color: #1d2a12;
+  color: var(--pink-btn-text);
 }
 .sideText {
   display: grid;

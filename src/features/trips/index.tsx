@@ -106,6 +106,8 @@ function TripsList({ hold }: { hold: boolean }) {
   const entries = useMemo(() => toEntries(trips, now), [trips, now]);
   const counts = useMemo(() => countByFilter(entries), [entries]);
   const visible = useMemo(() => applyFilter(entries, filter, query), [entries, filter, query]);
+  // 가장 가까운 예정 여행 하나만 D-day를 연두로 강조해요
+  const leadIndex = visible.findIndex((entry) => entry.status === 'upcoming');
   const home = useMemo(() => selectHome(trips, now), [trips, now]);
   const photoCovers = useMemo(() => new Map(trips.map((trip) => [trip.id, firstPhotoCover(trip.id, allPhotos)] as const)), [trips, allPhotos]);
   const progress = useMemo(() => new Map(trips.map((trip) => [trip.id, planVsActualLabel(planVsActual(trip, allPhotos))] as const)), [trips, allPhotos]);
@@ -213,10 +215,12 @@ function TripsList({ hold }: { hold: boolean }) {
             {filterLabel} · {visible.length}개{searching ? ` · “${query.trim()}” 검색 결과` : ''}
           </p>
 
+          {/* 새 디자인의 분류는 탭이라 목록을 탭 패널로 묶어요(옛 디자인 칩 묶음은 그대로) */}
+          <div role={tripi ? 'tabpanel' : undefined} aria-label={tripi ? `${filterLabel} 여행` : undefined}>
           {visible.length > 0 && tripi ? (
             <ul className={styles.tGrid} aria-label={`${filterLabel} 여행`}>
               {visible.map(({ trip, status }, index) => (
-                <TripCardTripi key={trip.id} trip={trip} status={status} now={now} onArchive={actions.toggleArchive} onRemove={actions.remove} photoCover={photoCovers.get(trip.id)} progress={progress.get(trip.id)} dday={status === 'upcoming' ? formatDday(tripToday(trip, now), trip.startDate) : null} row={phone && index > 0} focused={focusId === trip.id} />
+                <TripCardTripi key={trip.id} trip={trip} status={status} now={now} onArchive={actions.toggleArchive} onRemove={actions.remove} photoCover={photoCovers.get(trip.id)} progress={progress.get(trip.id)} dday={status === 'upcoming' ? formatDday(tripToday(trip, now), trip.startDate) : null} row={phone && index > 0} lead={index === leadIndex} focused={focusId === trip.id} />
               ))}
             </ul>
           ) : visible.length > 0 ? (
@@ -267,6 +271,7 @@ function TripsList({ hold }: { hold: boolean }) {
               }
             />
           )}
+          </div>
         </>
       )}
       {!loading && state.status !== 'error' && !nothingAhead ? <DiaryLink count={counts.past} /> : null}

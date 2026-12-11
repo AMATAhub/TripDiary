@@ -27,7 +27,7 @@ import { usePlanActions } from './usePlanActions';
 import { usePlanTrip } from './usePlanTrip';
 import { usePhoneWidth } from './usePhoneWidth';
 import styles from './plan.module.css';
-import { useFlag } from '@/parts';
+import { useFlag, useSkin } from '@/parts';
 
 type Tab = 'places' | 'schedule' | 'expenses';
 
@@ -226,7 +226,10 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
 
   const hasSchedule = trip.schedule.length > 0;
   // 떠 있는 "일정 추가"(플래그 plan.addFab): 날짜별 일정에서만. 켜져 있으면 이 버튼이 화면의 분홍 하나예요
-  const addFab = useFlag('plan.addFab') && tab === 'schedule' && !inEditFlow;
+  // 옛 디자인(계획 머리말 classic)에서는 버튼을 띄우지 않고 "변경 저장"도 분홍 그대로예요
+  const addFabOn = useFlag('plan.addFab');
+  const planSkin = useSkin('plan.summary');
+  const addFab = addFabOn && planSkin === 'tripi' && tab === 'schedule' && !inEditFlow;
   const openPlaceSearch = () => {
     setTab('places');
     // 탭이 바뀐 다음 프레임에 장소 찾기 칸으로 옮기고 커서를 둬요

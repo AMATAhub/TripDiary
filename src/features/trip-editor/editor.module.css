@@ -500,7 +500,7 @@
   border-radius: 14px;
   overflow: hidden;
   background: var(--glass-chip);
-  color: #fff;
+  color: var(--on-photo);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -536,7 +536,7 @@
   padding: 4px 8px 5px;
   line-height: 1.25;
   /* 사진 밝기와 상관없이 글자 대비 4.5:1을 지키는 어두운 판 */
-  background: rgb(12 22 30 / 0.72);
+  background: var(--photo-plate-strong);
 }
 .popularText strong {
   font-size: calc(14px * var(--text-scale, 1));
@@ -558,7 +558,7 @@
   height: 22px;
   border-radius: 50%;
   background: var(--lime);
-  color: #1d2a12;
+  color: var(--pink-btn-text);
 }
 @media (max-width: 767px) {
   .popularGrid {

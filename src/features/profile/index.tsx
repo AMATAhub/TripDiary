@@ -105,12 +105,14 @@ export default function ProfilePage() {
       <div className={styles.tripiGrid}>
         <div className={styles.tripiMain}>
           <ProfileHead />
-          {editing ? null : (
-            <Button icon={Pencil} onClick={() => setEditing(true)} className={styles.editToggle}>
-              이름·사진 바꾸기
-            </Button>
-          )}
-          {editing ? <ProfileCard /> : null}
+          <Button icon={Pencil} aria-expanded={editing} aria-controls="profile-edit" onClick={() => setEditing((open) => !open)} className={styles.editToggle}>
+            {editing ? '이름·사진 접기' : '이름·사진 바꾸기'}
+          </Button>
+          {editing ? (
+            <div id="profile-edit">
+              <ProfileCard />
+            </div>
+          ) : null}
           <AccountCard />
         </div>
         <div className={styles.tripiSide}>

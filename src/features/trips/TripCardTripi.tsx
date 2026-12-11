@@ -26,6 +26,8 @@ interface Props {
   progress?: string | null;
   /** 좁은 화면의 두 번째 카드부터: 한 줄 목록 + 준비 막대 */
   row?: boolean;
+  /** 목록에서 가장 가까운 예정 여행: D-day를 연두로 강조해요 */
+  lead?: boolean;
   /** 다이어리 등에서 `?trip=`으로 찾아온 여행: 그 카드로 스크롤해요 */
   focused?: boolean;
 }
@@ -51,7 +53,7 @@ function StatusBadge({ trip, status, now, dday, lead }: { trip: Trip; status: Tr
  * 내 여행 카드(새 디자인, 조각 trips.list): 사진 표지 위 D-day·손글씨 이름, 아래 숫자 세 개(기간·일정·준비)와 "일정 보기".
  * 카드마다 있던 버튼(수정·공유·보관·삭제)은 ⋯ 메뉴로 모았어요(다이어리 책장과 같은 메뉴). 카드를 누르면 일정으로 가요.
  */
-export const TripCardTripi = memo(function TripCardTripi({ trip, status, now, onArchive, onRemove, photoCover, dday, progress, row, focused }: Props) {
+export const TripCardTripi = memo(function TripCardTripi({ trip, status, now, onArchive, onRemove, photoCover, dday, progress, row, lead = false, focused }: Props) {
   const access = useTripAccess(trip.id);
   const titleId = `trip-${trip.id}`;
   const planTo = `/plan?trip=${trip.id}`;
@@ -62,7 +64,6 @@ export const TripCardTripi = memo(function TripCardTripi({ trip, status, now, on
   const range = formatRangeShort(trip.startDate, trip.endDate);
   const city = trip.destinations.map((destination) => destination.city).join(' · ');
   const ongoing = status === 'ongoing';
-  const lead = !row;
 
   useEffect(() => {
     if (!focused) return;

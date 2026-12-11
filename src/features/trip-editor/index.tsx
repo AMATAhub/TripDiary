@@ -491,7 +491,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
           ) : null}
           <div className={cx(styles.actions, stickyBar && styles.stickyBar)}>
             {stickyBar ? (
-              <span className={styles.stickyPreview} aria-live="polite">
+              <span className={styles.stickyPreview}>
                 <strong>{form.name.trim() || '이름 없는 여행'}</strong>
                 <span>{datesChosen && !picking ? `${shortDate(form.startDate)} – ${shortDate(form.endDate)} · ${nights <= 0 ? '당일' : `${nights}박 ${nights + 1}일`}` : '기간을 골라 주세요'}</span>
               </span>

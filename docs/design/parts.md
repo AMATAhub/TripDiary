@@ -51,8 +51,8 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 | --- | --- | --- |
 | `home.firstDay` | 홈 | 다음 여행 카드 아래 첫날 일정 3개 |
 | `plan.onePink` | 여행 계획 | 일정이 있으면 "다시 추천"을 흰 버튼으로 |
-| `plan.rowPhotos` | 여행 계획 | 일정 줄에 큰 시각·장소 사진·종류와 머무는 시간, 폰에서도 사이에 이동 시간 |
-| `plan.addFab` | 여행 계획 | 날짜별 일정에서 떠 있는 분홍 "일정 추가"(장소 찾기로 바로). 켜지면 "변경 저장"·"다시 추천"은 흰 버튼 |
+| `plan.rowPhotos` | 여행 계획 | 일정 줄에 큰 시각·장소 사진·종류와 머무는 시간, 폰에서도 사이에 이동 시간. `plan.summary`가 새 디자인일 때만 |
+| `plan.addFab` | 여행 계획 | 날짜별 일정에서 떠 있는 분홍 "일정 추가"(장소 찾기로 바로). 켜지면 "변경 저장"·"다시 추천"은 흰 버튼. `plan.summary`가 새 디자인일 때만 |
 | `diary.summary` | 다이어리 | 책장 위 숫자 요약 |
 | `diary.tabs` | 다이어리 | 다녀온 여행·떠나기 전을 전환 버튼으로 한 칸씩 |
 | `diary.memories` | 다이어리 | 가장 최근 다녀온 여행 큰 표지 안에 마지막 감상 한 줄과 사진 4장 |

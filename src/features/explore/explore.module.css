@@ -625,7 +625,7 @@
 .rkPhoto {
   position: relative;
   height: 180px;
-  color: #fff;
+  color: var(--on-photo);
 }
 .rkImg {
   position: absolute;
@@ -670,13 +670,13 @@
   padding: 6px 10px;
   border-radius: 14px;
   /* 사진 밝기와 상관없이 글자 대비를 지키는 판 */
-  background: rgb(12 22 30 / 0.66);
+  background: var(--photo-plate-strong);
 }
 .rkCity {
   margin: 0;
   font-size: var(--fs-display-2);
   line-height: 1.1;
-  color: #fff;
+  color: var(--on-photo);
 }
 .rkCountry {
   font-size: calc(13px * var(--text-scale, 1));

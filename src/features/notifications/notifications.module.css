@@ -147,7 +147,7 @@
   height: 36px;
   border-radius: 12px;
   background: var(--lime);
-  color: #1d2a12;
+  color: var(--pink-btn-text);
 }
 .offWhen {
   font-size: calc(12px * var(--text-scale, 1));

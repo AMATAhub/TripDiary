@@ -7,7 +7,7 @@ import { type Conflict, displayTravel } from '@/domain/schedule';
 import type { Place, ScheduleItem, Trip } from '@/domain/types';
 import { usePresenceRow } from '@/features/collab-presence';
 import { Chip, Cover, Icon, cx } from '@/ui';
-import { useFlag } from '@/parts';
+import { useFlag, useSkin } from '@/parts';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
 
@@ -50,7 +50,10 @@ export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDo
   // 버튼 이름: 보이는 시각·이름을 그대로 담아요(WCAG 2.5.3). 보이는 글자는 aria-hidden으로 두 번 읽지 않게 해요.
   const openLabel = `${item.start}–${item.end} ${name} 자세히 보기·고치기`;
   // 새 UI(플래그 plan.rowPhotos): 큰 시각 · 장소 사진 · 이름과 종류·머무는 시간, 폰에서도 사이에 이동 시간
-  const photos = useFlag('plan.rowPhotos');
+  // 옛 디자인(계획 머리말 classic)에서는 예전 줄 그대로예요
+  const rowPhotosOn = useFlag('plan.rowPhotos');
+  const planSkin = useSkin('plan.summary');
+  const photos = rowPhotosOn && planSkin === 'tripi';
   const thumb = photos ? <Cover src={place?.image} seed={name} variant="thumb" className={styles.rowThumb} /> : null;
 
   const onHandleKey = (event: KeyboardEvent<HTMLButtonElement>) => {

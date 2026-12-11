@@ -114,7 +114,7 @@ function PickCardTripi({ pick, rank, showMonth, photo, onOpen }: { pick: Monthly
         <StatusPill tone="photo" className={styles.rkScore}>
           {pick.total}점
         </StatusPill>
-        <span className={styles.rkTitle}>
+        <div className={styles.rkTitle}>
           <h3 className={`display ${styles.rkCity}`}>
             <span className="sr-only">{rank}위 </span>
             {pick.city}
@@ -123,7 +123,7 @@ function PickCardTripi({ pick, rank, showMonth, photo, onOpen }: { pick: Monthly
             {pick.country}
             {showMonth ? ` · 가장 좋은 달 ${pick.month}월` : ''}
           </span>
-        </span>
+        </div>
       </div>
       <div className={styles.rkBody}>
         <p className={styles.rkReason}>{highlightText(pick)}</p>

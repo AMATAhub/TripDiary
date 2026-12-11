@@ -30,7 +30,10 @@
 }
 .jump select {
   min-height: 44px;
-  padding-right: 8px;
+  padding-left: 12px;
+  /* 직접 그린 화살표(16px, 오른쪽 10px)와 글자가 겹치지 않게 */
+  padding-right: 30px;
+  background-position: right 10px center;
 }
 .spacer {
   flex: 1;

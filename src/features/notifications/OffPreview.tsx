@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { BellOff, BellRing, CalendarClock, NotebookPen, PlaneTakeoff } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useNow, useStore, useTrips } from '@/data/hooks';
+import { useNow, usePreferences, useStore, useTrips } from '@/data/hooks';
+import { formatTimeKo } from '@/domain/date';
+import { daysBeforeLabel } from '@/domain/notifications';
 import { selectHome, tripStatus } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { Button, Card, EmptyState, Icon, LinkButton, useToast } from '@/ui';
@@ -19,21 +21,42 @@ interface Example {
   icon: LucideIcon;
 }
 
-const cityOf = (trip: Trip | undefined): string => trip?.destinations[0]?.city ?? '여행지';
+const cityOf = (trip: Trip | undefined): string => trip?.destinations[0]?.city ?? trip?.name ?? '여행지';
 
-/** 켜면 오는 알림 예시: 내 여행 이름을 넣되, 없는 숫자는 지어내지 않아요 */
-function examplesFor(trips: readonly Trip[], now: Date): Example[] {
+/**
+ * 켜면 오는 알림 예시: 알림함이 실제로 만드는 문구(src/domain/notifications.ts)에 내 여행 이름만 넣어요.
+ * 보내는 시각처럼 엔진에 없는 약속이나 지어낸 숫자는 쓰지 않아요.
+ */
+function examplesFor(trips: readonly Trip[], now: Date, daysBefore: readonly number[]): Example[] {
   const { ongoing, next } = selectHome(trips, now);
-  const upcoming = next ?? ongoing ?? undefined;
+  const departing = next ?? undefined;
+  const during = ongoing ?? next ?? undefined;
   const past = [...trips].filter((trip) => tripStatus(trip, now) === 'past').sort((a, b) => b.endDate.localeCompare(a.endDate))[0];
-  const packing = upcoming?.packing ?? [];
+  const days = [...daysBefore].sort((a, b) => b - a);
+  const lead = days[days.length - 1];
+  const packing = departing?.packing ?? [];
   const ready = packing.length > 0 ? ` · 준비 ${Math.round((packing.filter((item) => item.done).length / packing.length) * 100)}%` : '';
-  const firstItem = upcoming ? [...upcoming.schedule].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))[0] : undefined;
-  const firstPlace = firstItem ? upcoming?.places.find((place) => place.id === firstItem.placeId)?.name : undefined;
+  const firstItem = during ? [...during.schedule].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))[0] : undefined;
+  const firstPlace = firstItem ? during?.places.find((place) => place.id === firstItem.placeId)?.name : undefined;
   return [
-    { when: '출발 전날 20:00', title: `내일 ${cityOf(upcoming)}로 떠나요`, body: `준비물을 챙겼는지 확인해요${ready}`, icon: PlaneTakeoff },
-    { when: '여행 중 아침 08:00', title: firstPlace ? `오늘은 ${firstPlace}부터` : '오늘의 첫 일정', body: firstItem ? `첫 일정은 ${firstItem.start}에 시작해요` : '그날 일정을 한 번에 알려 드려요', icon: CalendarClock },
-    { when: '다녀온 다음 날', title: `${past ? cityOf(past) : '여행'} 사진을 정리할까요?`, body: '사진을 그날 일정에 붙여 다이어리로 남겨요', icon: NotebookPen },
+    {
+      when: days.length > 0 ? `출발 ${days.map(daysBeforeLabel).join('·')}` : '출발 전',
+      title: lead === undefined || lead === 0 ? `오늘 ${cityOf(departing)} 여행을 떠나요` : `${cityOf(departing)} 출발 ${lead}일 전이에요`,
+      body: `챙길 것과 일정을 한 번 확인해 보세요${ready}`,
+      icon: PlaneTakeoff,
+    },
+    {
+      when: '여행 중 그날',
+      title: firstItem && firstPlace ? `오늘 첫 일정 · ${formatTimeKo(firstItem.start)} ${firstPlace}` : '오늘 첫 일정',
+      body: during ? `${during.name} · 그날 일정을 알려 드려요` : '그날 일정을 알려 드려요',
+      icon: CalendarClock,
+    },
+    {
+      when: '다녀온 뒤',
+      title: '기록을 남겨 볼까요',
+      body: past ? `${past.name} · 사진이나 한 줄 메모로 남겨 두면 오래 기억나요` : '사진이나 한 줄 메모로 남겨 두면 오래 기억나요',
+      icon: NotebookPen,
+    },
   ];
 }
 
@@ -43,7 +66,8 @@ function OffPreviewTripi() {
   const now = useNow();
   const store = useStore();
   const toast = useToast();
-  const examples = useMemo(() => examplesFor(trips, now), [trips, now]);
+  const daysBefore = usePreferences().notifications.daysBefore;
+  const examples = useMemo(() => examplesFor(trips, now, daysBefore), [trips, now, daysBefore]);
 
   const turnOn = async () => {
     store.updatePreferences((p) => ({ ...p, notifications: { ...p.notifications, enabled: true } }));
@@ -52,6 +76,8 @@ function OffPreviewTripi() {
     // 켜는 순간이 기기 알림 권한을 물을 때예요 (설정 › 알림 설정의 스위치와 같아요)
     const result = await requestPermission('notifications');
     store.updatePreferences((p) => ({ ...p, permissions: { ...p.permissions, notifications: result.state } }));
+    // 기기 알림을 거절해도 앱 안 알림함에는 모여요. 바꾸는 방법은 설정 › 권한에 있어요
+    if (result.state === 'denied') toast.show({ message: '기기 알림은 거절했어요. 알림은 이 화면에 모이고, 설정 › 권한에서 바꿀 수 있어요.' });
   };
 
   return (
