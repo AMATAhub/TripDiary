@@ -365,7 +365,9 @@ test.describe('핵심 흐름 한 바퀴', () => {
     await expect(next.getByRole('heading', { name: '도쿄, 일본' })).toBeVisible();
     await expect(next).toContainText(/D-\d+/);
     await expect(next).toContainText(`${dates.month}월 3 – 6일`);
-    await expect(next.getByRole('link', { name: '센소지', exact: true })).toBeVisible();
+    // 새 UI: 장소 칩 대신 사진 표지 위 숫자 요약(기간·일정·장소…)과 여행 계획으로 가는 제목 링크
+    await expect(next.getByRole('link', { name: '도쿄, 일본' })).toBeVisible();
+    await expect(next.locator('dt').filter({ hasText: '장소' })).toHaveCount(1);
     await expect(mapStat(page, '계획한 여행')).toHaveText('1');
     await expect(homeCard(page, 'home-map').getByRole('listitem').filter({ hasText: '일본 · 계획' })).toHaveCount(1);
     await shot('home-planned');

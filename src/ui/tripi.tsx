@@ -93,6 +93,12 @@ interface PhotoCoverProps {
   /** 첫 화면의 가장 큰 사진이면 true */
   priority?: boolean;
   headingLevel?: 2 | 3;
+  /** 제목 id (카드의 aria-labelledby에 써요) */
+  headingId?: string;
+  /** 제목 링크의 툴팁 */
+  linkTitle?: string;
+  /** priority 사진이 그려질 너비 (lcpHint와 같은 값) */
+  sizes?: string;
   className?: string;
   children?: ReactNode;
 }
@@ -101,11 +107,11 @@ interface PhotoCoverProps {
  * 여행 하나를 사진 한 장으로 보여 주는 큰 카드. 사진 위에 어두운 그라데이션을 깔고 흰 글자를 올려요.
  * 사진이 없으면 Cover가 풍경 그림으로 대신해요(빈 회색 판 금지).
  */
-export function PhotoCover({ src, seed, title, sub, badge, actions, stats, to, size = 'lg', priority, headingLevel = 2, className, children }: PhotoCoverProps) {
+export function PhotoCover({ src, seed, title, sub, badge, actions, stats, to, size = 'lg', priority, headingLevel = 2, headingId, linkTitle, sizes, className, children }: PhotoCoverProps) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <article className={cx(styles.cover, size === 'md' && styles.coverMd, size === 'sm' && styles.coverSm, className)}>
-      <Cover src={src} seed={seed} className={styles.coverMedia} priority={priority} sizes={priority ? '(max-width: 767px) 100vw, 720px' : undefined} />
+      <Cover src={src} seed={seed} className={styles.coverMedia} priority={priority} sizes={sizes ?? (priority ? '(max-width: 767px) 100vw, 720px' : undefined)} />
       <span className={styles.coverScrim} aria-hidden="true" />
       {badge || actions ? (
         <div className={styles.coverTop}>
@@ -114,9 +120,9 @@ export function PhotoCover({ src, seed, title, sub, badge, actions, stats, to, s
         </div>
       ) : null}
       <div className={styles.coverBottom}>
-        <Heading className={styles.coverTitle}>
+        <Heading className={styles.coverTitle} id={headingId}>
           {to ? (
-            <Link to={to} className={styles.coverLink}>
+            <Link to={to} className={styles.coverLink} title={linkTitle}>
               {title}
             </Link>
           ) : (
