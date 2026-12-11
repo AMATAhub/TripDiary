@@ -60,6 +60,7 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 | `stats.plannedYears` | 통계 | 연도별 여행 일수에 아직 오지 않은 여행 날을 연두 막대로 쌓아요. `stats.head`가 새 디자인일 때만 |
 | `editor.popular` | 새 여행 | 나라·도시 아래 이 달 가기 좋은 도시 6곳 사진 칸(누르면 넣고 다시 누르면 빼요). `editor.head`가 새 디자인일 때만 |
 | `editor.stickyBar` | 새 여행 | 이름·기간 미리 보기와 "여행 만들기"를 화면 아래에 붙여 둬요. `editor.head`가 새 디자인일 때만 |
+| `settings.quietButtons` | 설정 | 권한 탭의 "허용 요청"·"사진 고르러 가기"를 흰 버튼으로. `settings.nav`가 새 디자인일 때만 |
 
 E2E에서 한 조각을 옛 디자인으로 고정하려면 `test.use({ parts: { 'home.calendar': 'classic' } })`를 써요(`tests/e2e/fixtures.ts`).
 
@@ -78,8 +79,11 @@ E2E에서 한 조각을 옛 디자인으로 고정하려면 `test.use({ parts: {
 | `explore.pick` | 탐색 | 사진 순위 카드(순위·점수·도시, 한 줄 이유·예산·"여행 만들기") |
 | `stats.head` | 통계 | 큰 숫자 세 칸 두 줄 |
 | `settings.head` | 설정 | 저장 위치·테마·글자 크기·디자인 상태 알약 |
+| `settings.nav` | 설정 | 넓은 화면(1100px 이상)은 왼쪽 세로 메뉴(위·아래 화살표), 폰은 가로 탭 그대로 |
 | `profile.head` | 프로필 | 내 사진 표지 + 이름 + 숫자 세 개 |
+| `profile.body` | 프로필 | "이름·사진 바꾸기" 버튼 뒤로 접은 편집 칸, 옆에 최근 여행·바로가기 |
 | `notifications.head` | 알림 | 안 읽음·전체·알림 상태 숫자 |
+| `notifications.off` | 알림 | 꺼져 있을 때 내 여행으로 만든 알림 예시 세 개와 "알림 켜기" |
 | `auth.head` | 로그인 | 로그인하면 좋은 점 세 가지 |
 | `editor.head` | 새 여행 | 어디로·언제·이름 단계 막대 |
 

@@ -37,9 +37,12 @@ export const UI_PARTS = [
   { id: 'explore.head', screen: '탐색', name: '탐색 위쪽', classic: '없음(바로 목록)', tripi: '이번 달 추천 도시 사진 표지' },
   { id: 'explore.pick', screen: '탐색', name: '추천 여행지 카드', classic: '순위·점수 막대·태그 칩·버튼 두 개', tripi: '사진 위 순위·점수·도시, 아래 한 줄 이유·예산과 "여행 만들기"' },
   { id: 'stats.head', screen: '통계', name: '통계 위쪽', classic: '숫자 여섯 개 표', tripi: '큰 숫자 세 칸 두 줄' },
+  { id: 'settings.nav', screen: '설정', name: '설정 메뉴', classic: '위쪽 가로 탭', tripi: '넓은 화면은 왼쪽 세로 메뉴(지금 보는 곳이 늘 보여요), 폰은 가로 탭' },
   { id: 'settings.head', screen: '설정', name: '설정 위쪽', classic: '없음', tripi: '저장 위치·테마·글자 크기·디자인 상태 알약' },
   { id: 'profile.head', screen: '프로필', name: '프로필 위쪽', classic: '없음(프로필 카드만)', tripi: '사진 표지 위 이름과 숫자 요약' },
+  { id: 'profile.body', screen: '프로필', name: '프로필 본문', classic: '이름 입력 칸과 사진이 바로 보이는 카드', tripi: '"이름·사진 바꾸기" 버튼 뒤로 접고, 옆에 최근 여행·바로가기(다이어리·통계·백업)' },
   { id: 'notifications.head', screen: '알림', name: '알림 위쪽', classic: '없음', tripi: '숫자 요약(안 읽은 알림·전체·알림 상태)' },
+  { id: 'notifications.off', screen: '알림', name: '알림이 꺼져 있을 때', classic: '빈 상자와 "알림 설정 열기"', tripi: '켜면 오는 알림 예시 세 개(내 여행 이름)와 "알림 켜기" 하나' },
   { id: 'auth.head', screen: '로그인', name: '로그인 위쪽', classic: '없음', tripi: '로그인하면 좋은 점 세 가지' },
   { id: 'editor.head', screen: '새 여행', name: '새 여행 위쪽', classic: '없음', tripi: '단계 막대(어디로 · 언제 · 이름)' },
 ] as const satisfies readonly UiPartInfo[];
@@ -66,6 +69,7 @@ export const FEATURE_FLAGS = [
   { id: 'editor.stickyBar', screen: '새 여행', name: '아래 고정 만들기 줄', description: '여행 이름·기간 미리 보기와 "여행 만들기" 버튼을 화면 아래에 붙여 둬요(새 디자인일 때).', defaultOn: true },
   { id: 'calendar.monthTrips', screen: '캘린더', name: '이 달 여행 목록', description: '날짜 칸 아래에 보고 있는 달에 걸친 여행을 작은 사진·D-day 줄로 보여요(고른 날짜 칸이 새 디자인일 때).', defaultOn: true },
   { id: 'stats.plannedYears', screen: '통계', name: '해마다 계획한 날', description: '연도별 여행 일수에 아직 오지 않은 여행 날을 연두 막대로 함께 쌓아요(통계 위쪽이 새 디자인일 때).', defaultOn: true },
+  { id: 'settings.quietButtons', screen: '설정', name: '권한 요청은 흰 버튼', description: '권한 탭의 "허용 요청"·"사진 고르러 가기"를 흰 버튼으로 바꿔 분홍은 꼭 할 일에만 써요(설정 메뉴가 새 디자인일 때).', defaultOn: true },
   { id: 'plan.addFab', screen: '여행 계획', name: '떠 있는 "일정 추가" 버튼', description: '날짜별 일정에서 오른쪽 아래 분홍 버튼으로 바로 장소를 찾아 넣어요. 켜면 다른 버튼은 흰색이 돼요.', defaultOn: true },
 ] as const satisfies readonly FeatureFlagInfo[];
 

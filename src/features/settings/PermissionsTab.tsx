@@ -8,6 +8,7 @@ import { getNativeApp } from '@/platform/native/bridge';
 import { Button, Card, Icon, IconButton, LinkButton, useToast } from '@/ui';
 import { type PermissionKind, queryPermission, requestPermission, watchPermission } from './permissionsWeb';
 import { StateChip } from './parts';
+import { useFlag, useSkin } from '@/parts';
 import { PhotoMatchCard } from './PhotoMatchCard';
 import styles from './settings.module.css';
 
@@ -146,6 +147,10 @@ function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state
   const denied = state === 'denied' && !photos;
   const ask = state === 'unknown' && !photos;
   const hasBody = open || denied || ask || photos;
+  // 새 디자인: 권한 요청은 흰 버튼(분홍은 백업처럼 꼭 할 일에만). 기능 settings.quietButtons
+  const quietOn = useFlag('settings.quietButtons');
+  const tripi = useSkin('settings.nav') === 'tripi';
+  const actionVariant = quietOn && tripi ? 'ghost' : 'primary';
 
   return (
     <section className={styles.permRow} aria-labelledby={id}>
@@ -174,7 +179,7 @@ function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state
         {denied ? <FixSteps steps={fixSteps(spec)} /> : null}
         {photos ? (
           <div className={styles.actions}>
-            <LinkButton to="/diary" variant="primary">
+            <LinkButton to="/diary" variant={actionVariant}>
               {spec.action}
             </LinkButton>
             <CameraCheckButton />
@@ -187,7 +192,7 @@ function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state
           </div>
         ) : ask ? (
           <div className={styles.actions}>
-            <Button variant="primary" onClick={() => void request()} disabled={busy}>
+            <Button variant={actionVariant} onClick={() => void request()} disabled={busy}>
               {busy ? '확인 중…' : spec.action}
             </Button>
           </div>

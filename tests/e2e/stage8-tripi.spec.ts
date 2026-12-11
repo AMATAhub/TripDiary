@@ -1,0 +1,57 @@
+/**
+ * 새 디자인 8단계: 설정 왼쪽 세로 메뉴(settings.nav)·권한 요청 흰 버튼(settings.quietButtons),
+ * 프로필 본문(profile.body), 알림이 꺼져 있을 때 미리 보기(notifications.off).
+ * 옛 디자인 동작은 shell-topbar·profile-apply·save-on-unload가 classic으로 고정해 따로 지켜요.
+ */
+import { expect, openWith, test } from './fixtures';
+
+test.describe('새 디자인: 설정 메뉴', () => {
+  test('넓은 화면은 왼쪽 세로 메뉴: 위·아래 방향키로 옮기고 주소(?tab=)도 따라가요', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openWith(page, 4, '/settings');
+    const menu = page.getByRole('tablist', { name: '설정 메뉴' });
+    await expect(menu).toHaveAttribute('aria-orientation', 'vertical');
+    const first = menu.getByRole('tab', { name: '권한' });
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await first.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('tab', { name: '알림 설정' })).toBeFocused();
+    await expect(page).toHaveURL(/tab=notifications/);
+    await expect(page.getByRole('tabpanel', { name: '알림 설정' })).toBeVisible();
+  });
+
+  test('폰은 가로 탭 그대로, 권한 요청 버튼은 흰 버튼이에요', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openWith(page, 4, '/settings');
+    await expect(page.getByRole('tablist', { name: '설정 메뉴' })).not.toHaveAttribute('aria-orientation', 'vertical');
+    const ask = page.getByRole('button', { name: '알림 허용 요청' });
+    await expect(ask).toBeVisible();
+    expect(await ask.evaluate((el) => el.className)).not.toMatch(/primary/i);
+  });
+});
+
+test.describe('새 디자인: 프로필', () => {
+  test('이름·사진 고치기는 버튼 뒤에 있고, 옆에 최근 여행과 바로가기가 있어요', async ({ page }) => {
+    await openWith(page, 4, '/profile');
+    await expect(page.getByRole('textbox', { name: '이름', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: '이름·사진 바꾸기' }).click();
+    await expect(page.getByRole('textbox', { name: '이름', exact: true })).toBeVisible();
+    const recent = page.getByRole('region', { name: '최근 여행' });
+    await expect(recent.getByRole('link').first()).toHaveAttribute('href', /\/(diary|plan)\?trip=/);
+    const shortcuts = page.getByRole('region', { name: '바로가기' });
+    await expect(shortcuts.getByRole('link', { name: /내 다이어리/ })).toHaveAttribute('href', '/diary');
+    await expect(shortcuts.getByRole('link', { name: /^통계/ })).toHaveAttribute('href', '/stats');
+  });
+});
+
+test.describe('새 디자인: 알림 꺼짐 미리 보기', () => {
+  test('켜면 오는 알림 예시 세 개와 "알림 켜기": 누르면 켜지고 알림함으로 바뀌어요', async ({ page }) => {
+    await openWith(page, 4, '/notifications');
+    const card = page.getByRole('region', { name: '여행 알림이 꺼져 있어요' });
+    await expect(card.getByRole('listitem')).toHaveCount(3);
+    await expect(card.getByRole('link', { name: '알림 설정' })).toHaveAttribute('href', '/settings?tab=notifications');
+    await card.getByRole('button', { name: '알림 켜기' }).click();
+    await expect(page.getByRole('region', { name: '여행 알림이 꺼져 있어요' })).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { preferences: { notifications: { enabled: boolean } } } } } }).__ttotteona.store.getState().preferences.notifications.enabled)).toBe(true);
+  });
+});

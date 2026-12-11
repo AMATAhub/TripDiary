@@ -190,6 +190,9 @@ test.describe('axe 전체 훑기: 오류 상태', () => {
       await prepare(page, scheme, 4);
       await visit(page, '/profile', scheme);
       await page.evaluate(() => (window as unknown as { __ttotteona: { setFaults: (f: { saveFail: boolean }) => void } }).__ttotteona.setFaults({ saveFail: true }));
+      // 새 디자인은 이름 칸이 "이름·사진 바꾸기" 버튼 뒤에 있어요
+      const edit = page.getByRole('button', { name: '이름·사진 바꾸기' });
+      if (await edit.count()) await edit.click();
       const name = page.getByRole('textbox', { name: '이름' });
       await name.fill('저장 실패 시험');
       await name.press('Enter');

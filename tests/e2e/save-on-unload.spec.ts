@@ -79,6 +79,8 @@ async function addPhoto(page: Page, tripId: string, date: string): Promise<strin
 }
 
 test.describe('닫기 직전 변경 지키기', () => {
+  // 프로필 이름 칸이 바로 보이는 옛 디자인으로 재요. 새 디자인은 stage8-tripi.spec.ts
+  test.use({ parts: { 'profile.body': 'classic' } });
   test('(a) 쓰기 지연 중 고치고 바로 새로고침해도 마지막 변경이 남아요', async ({ page }) => {
     await openWith(page, 4);
     await page.evaluate(() => {

@@ -426,6 +426,9 @@ async function enterWhileComposing(page: Page, field: ReturnType<Page['locator']
   return composing === true;
 }
 
+test.describe('P9 (옛 디자인 프로필)', () => {
+  // 이름·사진 칸이 바로 보이는 옛 디자인으로 재요. 새 디자인은 stage8-tripi.spec.ts
+  test.use({ parts: { 'profile.body': 'classic' } });
 test('P9: 닉네임 입력창에서 조합 중 Enter는 저장하지 않고, 조합이 끝난 Enter만 저장해요', async ({ page }) => {
   await openWith(page, 0, '/settings?tab=profile');
   const field = page.getByRole('textbox', { name: '이름', exact: true });
@@ -438,7 +441,11 @@ test('P9: 닉네임 입력창에서 조합 중 Enter는 저장하지 않고, 조
   await field.press('Enter');
   await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().preferences.name)).toBe('민지');
 });
+});
 
+test.describe('P9 (옛 디자인 프로필)', () => {
+  // 이름·사진 칸이 바로 보이는 옛 디자인으로 재요. 새 디자인은 stage8-tripi.spec.ts
+  test.use({ parts: { 'profile.body': 'classic' } });
 test('P9: 여행 만들기에서 이름 입력 중 조합 Enter는 제출하지 않고, 제출 버튼은 정확히 1개만 만들어요', async ({ page }) => {
   await openWith(page, 0, '/trips/new');
   await page.getByLabel('여행 이름').fill('조합 테스트 여행');
@@ -457,7 +464,11 @@ test('P9: 여행 만들기에서 이름 입력 중 조합 Enter는 제출하지 
   await flushStore(page);
   expect(await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips.length)).toBe(1);
 });
+});
 
+test.describe('P9 (옛 디자인 프로필)', () => {
+  // 이름·사진 칸이 바로 보이는 옛 디자인으로 재요. 새 디자인은 stage8-tripi.spec.ts
+  test.use({ parts: { 'profile.body': 'classic' } });
 test('P9: 함께 가는 사람 입력창에서 조합 중 Enter는 사람을 추가하지 않아요', async ({ page }) => {
   await openWith(page, 0, '/trips/new');
   await page.getByText('스타일·세부 설정').click();
@@ -469,6 +480,7 @@ test('P9: 함께 가는 사람 입력창에서 조합 중 Enter는 사람을 추
   await field.fill('수현');
   await field.press('Enter');
   await expect(page.getByRole('list', { name: '함께 가는 사람 목록' }).getByRole('listitem')).toHaveCount(1);
+});
 });
 
 // ───────────────────────── P10 모바일 홈 길이 ─────────────────────────
@@ -505,6 +517,9 @@ test('P10: 모바일(390×844) 홈(새 디자인 캘린더)도 원본(1907px)보
 
 // ───────────────────────── P11 프로필 사진 업로드 ─────────────────────────
 
+test.describe('P11 (옛 디자인 프로필)', () => {
+  // 이름·사진 칸이 바로 보이는 옛 디자인으로 재요. 새 디자인은 stage8-tripi.spec.ts
+  test.use({ parts: { 'profile.body': 'classic' } });
 test('P11: 프로필 사진 올리기는 이름이 있는 다듬어진 컨트롤이고 기본 파일 입력이 그대로 보이지 않아요', async ({ page }) => {
   await openWith(page, 0, '/settings?tab=profile');
   const input = page.locator('input[type="file"]');
@@ -522,6 +537,7 @@ test('P11: 프로필 사진 올리기는 이름이 있는 다듬어진 컨트롤
   await expect(dialog).toBeVisible();
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), dialog.getByRole('button', { name: '새 사진 고르기' }).click()]);
   expect(chooser.isMultiple()).toBe(false);
+});
 });
 
 // ───────────────────────── P12 영문 eyebrow·카피 ─────────────────────────
