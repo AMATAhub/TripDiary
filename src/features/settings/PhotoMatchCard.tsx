@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Crosshair } from 'lucide-react';
 import { usePreferences, useStore } from '@/data/hooks';
 import { PHOTO_MATCH_LIMITS } from '@/domain/types';
-import { Button, Card, CardHead, Chip, TextField } from '@/ui';
+import { TextField } from '@/ui';
 import styles from './settings.module.css';
 
 type Key = keyof typeof PHOTO_MATCH_LIMITS;
@@ -48,28 +47,73 @@ function LimitField({ field, label, unit, value, onCommit }: { field: Key; label
   );
 }
 
-/** 사진 연결 기준 (원본 "사진 매칭 기준"): 다이어리 사진 가져오기가 장소·일정에 자동으로 붙이는 거리와 시간 */
+interface Preset {
+  value: number;
+  label: string;
+}
+
+/** 거리·시간 고르기 칩. 미리 정한 값 중에서 고르고, 그 밖의 값은 "직접"으로 숫자를 써요(범위는 그대로 10~2000m·1~720분). */
+const DISTANCE_PRESETS: readonly Preset[] = [
+  { value: 50, label: '50m' },
+  { value: 150, label: '150m' },
+  { value: 500, label: '500m' },
+];
+const MINUTE_PRESETS: readonly Preset[] = [
+  { value: 30, label: '30분' },
+  { value: 90, label: '90분' },
+  { value: 180, label: '3시간' },
+];
+
+function PresetField({ field, title, unit, presets, value, onCommit }: { field: Key; title: string; unit: string; presets: readonly Preset[]; value: number; onCommit: (value: number) => void }) {
+  const preset = presets.some((item) => item.value === value);
+  const [custom, setCustom] = useState(false);
+  const manual = custom || !preset;
+  return (
+    <div className={styles.matchField}>
+      <p className={styles.rowTitle} id={`photo-match-${field}`}>
+        {title}
+      </p>
+      <div className={styles.presetGrid} role="group" aria-labelledby={`photo-match-${field}`}>
+        {presets.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            className={styles.toggleChip}
+            aria-pressed={!manual && item.value === value}
+            onClick={() => {
+              setCustom(false);
+              onCommit(item.value);
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+        <button type="button" className={styles.toggleChip} aria-pressed={manual} onClick={() => setCustom(true)}>
+          직접
+        </button>
+      </div>
+      {manual ? <LimitField field={field} label={title} unit={unit} value={value} onCommit={onCommit} /> : null}
+    </div>
+  );
+}
+
+/**
+ * 사진 연결 기준 (원본 "사진 매칭 기준"): 다이어리 사진 가져오기가 장소·일정에 자동으로 붙이는 거리와 시간.
+ * 권한 카드 안 사진 줄 아래에 이어 붙는 구역이에요(따로 카드를 두지 않아요).
+ */
 export function PhotoMatchCard() {
   const store = useStore();
   const { photoMatch } = usePreferences();
-  const isDefault = photoMatch.distanceM === PHOTO_MATCH_LIMITS.distanceM.default && photoMatch.minutes === PHOTO_MATCH_LIMITS.minutes.default;
   const update = (patch: Partial<typeof photoMatch>) => store.updatePreferences((p) => ({ ...p, photoMatch: { ...p.photoMatch, ...patch } }));
 
   return (
-    <Card labelledBy="set-photo-match">
-      <CardHead icon={Crosshair} title="사진 연결 기준" id="set-photo-match" right={<Chip>{photoMatch.distanceM}m · {photoMatch.minutes}분</Chip>} />
-      <div className={styles.stack}>
-        <p className={styles.desc}>사진을 가져올 때 이 기준 안에 드는 장소·일정이 하나뿐일 때만 자동으로 붙여요. 여러 곳이면 직접 골라요.</p>
-        <div className={styles.twoCols}>
-          <LimitField field="distanceM" label="장소와의 거리" unit="m" value={photoMatch.distanceM} onCommit={(distanceM) => update({ distanceM })} />
-          <LimitField field="minutes" label="촬영 시각 차이" unit="분" value={photoMatch.minutes} onCommit={(minutes) => update({ minutes })} />
-        </div>
-        <div className={styles.actions}>
-          <Button size="sm" variant="quiet" disabled={isDefault} onClick={() => update({ distanceM: PHOTO_MATCH_LIMITS.distanceM.default, minutes: PHOTO_MATCH_LIMITS.minutes.default })}>
-            기본값으로 (150m · 90분)
-          </Button>
-        </div>
-      </div>
-    </Card>
+    <section className={styles.matchBox} aria-labelledby="set-photo-match">
+      <h3 className={styles.matchTitle} id="set-photo-match">
+        사진 연결 기준
+      </h3>
+      <p className={styles.desc}>이 안에 드는 장소·일정이 하나뿐일 때만 사진을 자동으로 붙여요.</p>
+      <PresetField field="distanceM" title="장소와의 거리" unit="m" presets={DISTANCE_PRESETS} value={photoMatch.distanceM} onCommit={(distanceM) => update({ distanceM })} />
+      <PresetField field="minutes" title="촬영 시각 차이" unit="분" presets={MINUTE_PRESETS} value={photoMatch.minutes} onCommit={(minutes) => update({ minutes })} />
+    </section>
   );
 }

@@ -431,21 +431,15 @@
   background: var(--glass-chip);
   color: var(--ink);
 }
-/* 자리가 모자라면 칩이 이름 아래로 내려가요(칩은 줄이지 않아요) */
-.permNameRow {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 8px;
-  min-width: 0;
-  padding: 10px 0;
-}
-.permNameRow > :last-child {
+/* 오른쪽 자리 하나: 버튼 또는 상태 칩 (줄이지 않아요) */
+.permAction {
   flex: none;
+  display: flex;
+  align-items: center;
 }
 .permName {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: calc(16px * var(--text-scale, 1));
   font-weight: 600;
@@ -492,4 +486,35 @@
 }
 .points svg {
   flex: none;
+}
+
+/* 사진 줄 아래에 이어지는 연결 기준 구역: 구분선 → 제목 → 한 줄 설명 → 거리·시간 고르기 */
+.matchBox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-top: 1px solid var(--hairline);
+}
+.matchTitle {
+  margin: 0;
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 600;
+  color: var(--ink);
+}
+.matchField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+/* 고르기 칩 네 개를 한 줄에 똑같은 폭으로 */
+.presetGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.presetGrid > .toggleChip {
+  justify-content: center;
+  padding: 0 6px;
 }
