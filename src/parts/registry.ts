@@ -28,7 +28,7 @@ export interface UiPartInfo {
 
 export const UI_PARTS = [
   { id: 'home.next', screen: '홈', name: '다음 여행 카드', classic: '경로 도식·사진 두 칸과 장소 칩', tripi: '사진 표지 위 D-day·숫자 요약, 아래 첫날 일정' },
-  { id: 'home.calendar', screen: '홈', name: '캘린더 카드', classic: '기간 타임라인·날짜별 보기(좁은 화면에선 접힘)', tripi: '늘 펼친 작은 달력과 다가오는 여행 줄 목록' },
+  { id: 'home.calendar', screen: '홈', name: '캘린더 카드', classic: '기간 타임라인·날짜별 보기(좁은 화면에선 접힘)', tripi: '늘 펼친 작은 달력(기간 보기로 바꾸면 사진 붙은 여행 칩)과 다가오는 여행 줄 목록' },
   { id: 'plan.summary', screen: '여행 계획', name: '여행 머리말', classic: '작은 사진과 여행 정보 칩 한 줄', tripi: '한 줄 머리말(사진·이름·D-day·버튼)과 숫자 요약(일정·이동 합계·예산·현지 시각)' },
   { id: 'diary.shelf', screen: '다이어리', name: '다이어리 책장', classic: '떠나기 전 → 다녀온 여행, 같은 크기 표지', tripi: '숫자 요약, 다녀온 여행 먼저·가장 최근 여행은 넓게' },
   { id: 'trips.list', screen: '내 여행', name: '여행 목록', classic: '곧 떠나는 여행 배너·분류 칩·버튼 카드', tripi: '전환 버튼·사진 카드(⋯ 메뉴), 좁은 화면은 둘째부터 한 줄과 준비 막대' },
