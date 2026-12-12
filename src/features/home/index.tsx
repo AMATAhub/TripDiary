@@ -29,6 +29,7 @@ import { MapCard } from './MapCard';
 import { NextTripCard } from './NextTripCard';
 import { RegionGuideCard } from './RegionGuideCard';
 import styles from './home.module.css';
+import { useFlag } from '@/parts';
 
 interface HomeCard {
   id: HomeWidgetId;
@@ -170,8 +171,12 @@ export default function HomePage() {
   /** 단추로 옮긴 뒤 같은 단추(없으면 옆 단추)에 포커스를 돌려줘요 (카드 자리가 바뀌면 포커스를 잃어요) */
   const pendingFocus = useRef<string[] | null>(null);
 
-  const order = visibleWidgets(layout, breakpoint);
-  const hidden = hiddenWidgets(layout, breakpoint);
+  // 폰에서는 내 계정 띠를 빼요(플래그 home.accountDesktopOnly): 프로필은 위쪽 사람 버튼으로 가고, 첫 화면은 다음 여행이 차지해요
+  const accountDesktopOnly = useFlag('home.accountDesktopOnly');
+  const skipped = (id: HomeWidgetId) => accountDesktopOnly && breakpoint === 'mobile' && id === 'account';
+  const shownOf = (value: HomeLayout) => visibleWidgets(value, breakpoint).filter((id) => !skipped(id));
+  const order = shownOf(layout);
+  const hidden = hiddenWidgets(layout, breakpoint).filter((id) => !skipped(id));
   const desktop = useMemo(() => desktopPlaces(layout), [layout]);
 
   const announce = (message: string) => setAnnouncement((previous) => (previous === message ? `${message}\u00a0` : message));
@@ -205,7 +210,7 @@ export default function HomePage() {
       if (!draft) return;
       const next = placeWidget(draft, breakpoint, id, target, side);
       if (next === draft) return;
-      const position = visibleWidgets(next, breakpoint).indexOf(id) + 1;
+      const position = shownOf(next).indexOf(id) + 1;
       change(next, `${nameOf(id)} 카드를 ${nameOf(target)} 카드 ${side === 'before' ? '앞' : '뒤'}으로 옮겼어요. ${order.length}장 중 ${position}번째예요.`);
     },
   });
@@ -248,7 +253,7 @@ export default function HomePage() {
   const move = (id: HomeWidgetId, delta: -1 | 1) => {
     const next = moveWidget(layout, breakpoint, id, delta);
     if (next === layout) return;
-    const position = visibleWidgets(next, breakpoint).indexOf(id) + 1;
+    const position = shownOf(next).indexOf(id) + 1;
     const key = delta < 0 ? 'earlier' : 'later';
     change(next, `${nameOf(id)} 카드를 ${delta < 0 ? '앞으로' : '뒤로'} 옮겼어요. ${order.length}장 중 ${position}번째예요.`, [`${id}:${key}`, `${id}:${key === 'earlier' ? 'later' : 'earlier'}`]);
   };

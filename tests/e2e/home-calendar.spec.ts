@@ -368,9 +368,15 @@ test('날짜 격자는 화살표 키로 움직이고 탭 정지는 하나예요'
   await expect(grid.locator('button[tabindex="0"]')).toHaveCount(1);
 });
 
-test('홈 프로필 카드는 통째로 /profile 링크이고 안에 다른 눌림 요소가 없어요', async ({ page }) => {
+test('홈 프로필 카드는 통째로 /profile 링크이고 안에 다른 눌림 요소가 없어요 (폰 홈에는 없어요)', async ({ page }, testInfo) => {
   await openWith(page, 4);
   const card = page.locator('section[aria-labelledby="home-account"]');
+  if (testInfo.project.name === 'mobile') {
+    // 폰 홈에는 프로필 띠가 없어요(플래그 home.accountDesktopOnly)
+    await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
+    await expect(card).toHaveCount(0);
+    return;
+  }
   const link = card.getByRole('link', { name: '내 프로필 열기' });
   await expect(link).toHaveAttribute('href', '/profile');
   await expect(link.locator('a, button, [role="button"], input, select')).toHaveCount(0);

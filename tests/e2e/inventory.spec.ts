@@ -179,6 +179,8 @@ test.describe('다이어리 (F26·F27·F29)', () => {
 });
 
 test.describe('탐색 (F31)', () => {
+  // 달 칩은 옛 디자인이에요. 새 디자인(explore.filters)은 이번 달·분기 칩으로 stage7-tripi에서 봐요
+  test.use({ parts: { 'explore.filters': 'classic' } });
   test('F31: 월 칩을 고르면 그 달의 추천 TOP 10을 보여 주고, 정보가 없는 달은 준비 중이라고 말해요', async ({ page }) => {
     await openWith(page, 0, '/explore');
     await page.getByRole('button', { name: '11월' }).click();

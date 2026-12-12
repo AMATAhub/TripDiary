@@ -851,3 +851,10 @@
     transform: none;
   }
 }
+
+/* 다녀온 여행만(diary.pastOnly): 떠나기 전 여행은 내 여행으로 가는 링크 하나 */
+.upcomingNote {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+}

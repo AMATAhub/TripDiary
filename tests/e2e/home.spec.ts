@@ -4,6 +4,8 @@ import { openWithTrips } from './prd-helpers';
 // 홈 카드 5장 (사진 카드는 없앴어요)
 const CARDS = ['home-account', 'home-calendar', 'home-next', 'home-region', 'home-map'] as const;
 const card = (page: import('@playwright/test').Page, id: (typeof CARDS)[number]) => page.locator(`section[aria-labelledby="${id}"]`);
+// 폰 홈에는 프로필 띠가 없어요(플래그 home.accountDesktopOnly): 프로필은 머리 막대 버튼·설정에서
+const NARROW_CARDS = CARDS.filter((id) => id !== 'home-account');
 
 /** 세계지도는 지도 칸이 화면 가까이 와야 불러와요(모바일은 아래쪽이라 스크롤해야 해요). 카드 머리 아이콘(svg)이 아니라 지도 svg를 기다려요. */
 async function waitForMap(page: import('@playwright/test').Page): Promise<void> {
@@ -43,7 +45,8 @@ test.describe('홈 (여행 4개)', () => {
   test('390×844에서 가로 스크롤이 없어요', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openWith(page, 4);
-    for (const id of CARDS) await expect(card(page, id)).toBeVisible();
+    for (const id of NARROW_CARDS) await expect(card(page, id)).toBeVisible();
+    await expect(card(page, 'home-account')).toHaveCount(0);
     await waitForMap(page);
     const metrics = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, bodyWidth: document.body.scrollWidth }));
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
@@ -276,9 +279,10 @@ test.describe('홈 (4회차: 도식·달력 접기)', () => {
 });
 
 test.describe('홈 (여행 0개)', () => {
-  test('디자인된 빈 상태: 점선 칩, 이곳으로 계획, 첫 지역 둘러보기, 0 통계', async ({ page }) => {
+  test('디자인된 빈 상태: 점선 칩, 이곳으로 계획, 첫 지역 둘러보기, 0 통계', async ({ page }, testInfo) => {
+    const narrow = testInfo.project.name === 'mobile';
     await openWith(page, 0);
-    for (const id of CARDS) await expect(card(page, id)).toBeVisible();
+    for (const id of narrow ? NARROW_CARDS : CARDS) await expect(card(page, id)).toBeVisible();
 
     const calendar = card(page, 'home-calendar');
     await showCalendar(page);
@@ -299,7 +303,8 @@ test.describe('홈 (여행 0개)', () => {
     await map.scrollIntoViewIfNeeded();
     await expect(map.locator('dl dd')).toHaveText(['0', '0', '0']);
     await expect(map.getByText('아직 다녀오거나 계획한 나라가 없어요')).toBeAttached();
-    await expect(card(page, 'home-account').getByText('첫 여행을 기다리는 중')).toBeVisible();
+    if (narrow) await expect(card(page, 'home-account')).toHaveCount(0);
+    else await expect(card(page, 'home-account').getByText('첫 여행을 기다리는 중')).toBeVisible();
   });
 
   test('빈 상태도 1280×800에서 스크롤 없이 한 화면이고, 390에서 가로로 넘치지 않아요', async ({ page }, testInfo) => {

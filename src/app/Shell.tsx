@@ -14,6 +14,7 @@ import { ThemeMenu } from '@/features/profile/ThemeMenu';
 import { Icon, IconLink, LinkButton, Note, cx, useSlidingThumb } from '@/ui';
 import { Logo } from '@/ui/Logo';
 import styles from './Shell.module.css';
+import { useFlag } from '@/parts';
 
 const NAV = [
   { key: 'home', to: '/', label: '홈', icon: House },
@@ -195,8 +196,12 @@ function HeaderProfile() {
 
 /** 상단 바의 "새 여행 계획" (넓은 화면은 글자 포함, 1024px 미만·폰은 + 아이콘만) */
 function NewTripButton({ className }: { className?: string }) {
+  // 화면마다 분홍 버튼은 하나(플래그 shell.onePink): 홈·내 여행 목록에서만 분홍, 다른 화면은 그 화면의 할 일이 분홍을 가져요
+  const { pathname } = useLocation();
+  const onePink = useFlag('shell.onePink');
+  const pink = !onePink || pathname === '/' || pathname === '/trips';
   return (
-    <LinkButton to="/trips/new" variant="primary" className={cx(styles.cta, className)} ariaLabel="새 여행 계획">
+    <LinkButton to="/trips/new" variant={pink ? 'primary' : 'ghost'} className={cx(styles.cta, !pink && styles.ctaQuiet, className)} ariaLabel="새 여행 계획">
       <Icon icon={Plus} size={18} />
       <span className={styles.ctaLabel}>새 여행 계획</span>
     </LinkButton>

@@ -300,6 +300,9 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await tabTo(page, create, { label: '여행 만들기 버튼' });
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/plan\?trip=/);
+  // 고른 출발일(오늘 기준이라 날마다 달라요). 다이어리는 다녀온·여행 중 여행만 보여서 5)에서 시각을 이 날로 맞춰요
+  const tripStart = await page.evaluate(() => (window as unknown as { __ttotteona: { store: { state: { trips: { name: string; startDate: string }[] } } } }).__ttotteona.store.state.trips.find((trip) => trip.name === '키보드 여행')?.startDate);
+  expect(tripStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
   // 2) 장소 담기: 계획은 날짜별 일정이 기본이라, 탭 목록에서 → 로 "일정 만들기"을 골라요 (검색창 → 결과 담기 버튼)
   await tabTo(page, page.getByRole('tab', { name: /^날짜별 일정/ }), { label: '계획 탭', max: 80 });
@@ -360,8 +363,8 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   // 순서를 바꾼 뒤에도 포커스는 화면 안에 남아 있어야 해요 (body로 사라지지 않아요)
   await expectVisibleFocus(page, '순서 바꾼 직후');
 
-  // 5) 다이어리 → 방문 기록 남기기 (다이어리는 여행이 시작된 뒤에 쓰므로 시각을 여행 기간 안(12월 21일)으로 맞춰요)
-  await setFakeNow(page, '2026-12-21T12:00:00Z');
+  // 5) 다이어리 → 방문 기록 남기기 (다이어리는 여행이 시작된 뒤에 쓰므로 시각을 출발일 낮으로 맞춰요)
+  await setFakeNow(page, `${tripStart}T17:00:00Z`);
   await fromTop(page);
   await tabTo(page, topLink(page, '다이어리'), { label: '다이어리 메뉴', max: 30 });
   await page.keyboard.press('Enter');

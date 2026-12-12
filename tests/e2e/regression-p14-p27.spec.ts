@@ -276,6 +276,8 @@ test.describe('P15 저장 용량', () => {
 const accountLine = (page: Page) => page.locator('section[aria-labelledby="home-account"]').innerText();
 
 test.describe('P16 샘플·실제 기록 분리', () => {
+  // 홈 프로필 띠(여행 수 줄)는 넓은 화면에만 있어요(home.accountDesktopOnly)
+  test.use({ viewport: { width: 1280, height: 800 } });
   test('P16: 샘플 모드 → 백업 → 빈 여행장 → 가져오기 왕복에서 샘플이 섞이거나 내 기록으로 둔갑하지 않아요', async ({ page }) => {
     // 처음 실행한 상태 (체험용 샘플 여행이 들어 있어요) + 내 여행
     await page.goto('/?debug=1');
