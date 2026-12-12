@@ -158,7 +158,7 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
                     style={{ bottom: `calc(var(--band-gap) + ${lane} * (var(--band-h) + 2px))` }}
                   >
                     {firstInRow ? (
-                      <span className={styles.bandLabel} style={{ width: `calc(${span * 100}% + ${(span - 1) * 2}px - 8px)` }}>
+                      <span className={styles.bandLabel} style={{ width: `calc(${span * 100}% + ${(span - 1) * 2}px - 16px)` }}>
                         {trip.name}
                       </span>
                     ) : null}

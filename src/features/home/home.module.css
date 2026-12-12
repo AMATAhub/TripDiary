@@ -796,16 +796,17 @@
   /* 사선 무늬: 색을 못 봐도 분홍(실선)과 구분돼요 */
   background: repeating-linear-gradient(135deg, var(--lime) 0 6px, color-mix(in srgb, var(--lime) 62%, white) 6px 10px);
 }
+/* 띠의 둥근 양 끝과 띠 밖(다크에서 어두운 바탕)에 글자 상자가 걸치지 않게: 양옆 8px(너비는 CalendarMonth에서 16px 뺌), 줄 높이 1 */
 .bandLabel {
   position: absolute;
   top: 50%;
-  left: 5px;
+  left: 8px;
   z-index: 2;
   overflow: hidden;
   transform: translateY(-50%);
   font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: left;
