@@ -7,7 +7,9 @@ import { addDays, countDays, dateInTimeZone, deviceTimeZone, formatFullDate, wee
 import { tripToday } from '@/domain/trip';
 import { COMPANION_STYLES, TRIP_THEMES, type Place, type Trip, newId } from '@/domain/types';
 import { getNow } from '@/platform/clock';
-import { Button, Card, Chip, Cover, EmptyState, LinkButton, Note, PageHeader, SelectField, Skeleton, TextField, cx, useToast } from '@/ui';
+import { Button, Card, Chip, Cover, Dialog, EmptyState, LinkButton, Note, PageHeader, SelectField, Skeleton, TextField, cx, useToast } from '@/ui';
+import { usePhoneWidth } from '@/features/plan/usePhoneWidth';
+import { useLeaveGuard } from './useLeaveGuard';
 import { EditFlowBar, editFlowHref } from '@/features/shared/EditFlowBar';
 import { InviteSuggestion, inviteAfterCreate, isInviteEmail, useCompanionHint } from '@/features/collab/InviteSuggestion';
 import { LeaveTripButton } from '@/features/collab/LeaveTripDialog';
@@ -172,6 +174,12 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     writeDraft(`${key}:flights`, pendingFlights.length > 0 ? JSON.stringify(pendingFlights) : null);
   }, [pendingFlights, key, trip]);
 
+  // 폰에서 새 여행을 쓰는 동안 뒤로가기 막기(플래그 editor.leaveGuard): 첫 뒤로가기는 "저장하지 않고 나갈까요?" 창, 두 번째에 나가요
+  const leaveGuardOn = useFlag('editor.leaveGuard');
+  const phone = usePhoneWidth();
+  const dirty = !formsEqual(form, seed.initial) || pendingFlights.length > 0;
+  const guard = useLeaveGuard(leaveGuardOn && phone && !trip && dirty);
+
   const update = (patch: Partial<TripForm>) => setForm((current) => ({ ...current, ...patch }));
   const check = (): FormErrors => {
     const found = validateForm(form, { picking });
@@ -264,13 +272,13 @@ function EditorForm({ trip }: { trip: Trip | null }) {
       const intent = params.get('intent');
       if (intent === 'photos') {
         toast.show({ message: '여행을 만들었어요. 사진을 골라 기록을 시작해요.' });
-        navigate(`/diary?trip=${idRef.current}&import=1`);
+        navigate(`/diary?trip=${idRef.current}&import=1`, { replace: guard.takeGuard() });
       } else if (intent === 'memory') {
         toast.show({ message: '여행을 만들었어요. 그날의 이야기를 남겨 보세요.' });
-        navigate(`/diary?trip=${idRef.current}`);
+        navigate(`/diary?trip=${idRef.current}`, { replace: guard.takeGuard() });
       } else {
         toast.show({ message: '여행을 만들었어요. 일정을 채워 보세요.' });
-        navigate(`/plan?trip=${idRef.current}`);
+        navigate(`/plan?trip=${idRef.current}`, { replace: guard.takeGuard() });
       }
       if (pendingInvites.length > 0) void inviteAfterCreate(collab, idRef.current, pendingInvites, (message) => toast.show({ message }));
     }
@@ -278,7 +286,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
 
   const cancel = () => {
     finish();
-    navigate(trip && homeOf(trip) === '/diary' ? `/diary?trip=${trip.id}` : '/trips');
+    navigate(trip && homeOf(trip) === '/diary' ? `/diary?trip=${trip.id}` : '/trips', { replace: guard.takeGuard() });
   };
 
   const remove = () => {
@@ -539,7 +547,42 @@ function EditorForm({ trip }: { trip: Trip | null }) {
 
   return (
     <div className={styles.page}>
-      {trip ? <PageHeader title="여행 수정" /> : <EditorHead where={form.destinations.length > 0} when={datesChosen} name={form.name.trim() !== ''} />}
+      {trip ? (
+        <PageHeader title="여행 수정" />
+      ) : (
+        <EditorHead
+          where={form.destinations.length > 0}
+          when={datesChosen}
+          name={form.name.trim() !== ''}
+          onBack={() => {
+            if (!guard.askFromButton()) navigate('/trips');
+          }}
+        />
+      )}
+      <Dialog
+        open={guard.ask !== null}
+        onClose={guard.stay}
+        title="저장하지 않고 나갈까요?"
+        actions={
+          <>
+            <Button
+              onClick={() => {
+                const from = guard.ask;
+                guard.setAsk(null);
+                if (from === 'history') window.history.back();
+                else navigate('/trips', { replace: guard.takeGuard() });
+              }}
+            >
+              나가기
+            </Button>
+            <Button variant="primary" onClick={guard.stay}>
+              계속 쓰기
+            </Button>
+          </>
+        }
+      >
+        <p>만들던 새 여행은 아직 저장하지 않았어요. {guard.ask === 'history' ? '한 번 더 뒤로 가면 나가요. ' : ''}쓰던 내용은 이 탭에 잠시 남아서, 다시 들어오면 이어 쓸 수 있어요.</p>
+      </Dialog>
       {trip ? <EditFlowBar tripId={trip.id} step={1} /> : null}
       <MaybePresenceScope tripId={trip?.id ?? null}>
       {tripiEditor ? (

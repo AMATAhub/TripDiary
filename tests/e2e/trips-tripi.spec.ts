@@ -156,6 +156,41 @@ test.describe('새 디자인: 새 여행', () => {
     await expect(chips).toHaveCount(0);
   });
 
+  test('폰: 쓰던 새 여행이 있으면 첫 뒤로가기는 "저장하지 않고 나갈까요?" 창, 한 번 더 뒤로 가야 나가요', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    // 빈 새 여행은 뒤로가기 한 번에 나가요
+    await page.getByRole('link', { name: '새 여행', exact: true }).click();
+    await expect(page).toHaveURL(/\/trips\/new/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/trips(\?|$)/);
+
+    await page.getByRole('link', { name: '새 여행', exact: true }).click();
+    await page.getByRole('list', { name: /가기 좋은 곳$/ }).getByRole('button').first().click();
+    const ask = page.getByRole('dialog', { name: '저장하지 않고 나갈까요?' });
+    await page.goBack();
+    await expect(ask).toBeVisible();
+    await expect(page).toHaveURL(/\/trips\/new/);
+    // 계속 쓰기: 창이 닫히고 쓰던 내용 그대로, 다시 뒤로가기를 막아요
+    await ask.getByRole('button', { name: '계속 쓰기' }).click();
+    await expect(ask).toBeHidden();
+    await expect(page.getByRole('list', { name: '고른 여행지' })).toBeVisible();
+    await page.goBack();
+    await expect(ask).toBeVisible();
+    // 창이 열린 채 한 번 더 뒤로 가면 나가요
+    await page.goBack();
+    await expect(page).toHaveURL(/\/trips(\?|$)/);
+    await expect(ask).toHaveCount(0);
+
+    // 위쪽 ‹ 버튼도 같은 창: "나가기"로 내 여행에
+    await page.getByRole('link', { name: '새 여행', exact: true }).click();
+    await expect(page.getByRole('list', { name: '고른 여행지' })).toBeVisible();
+    await page.getByRole('button', { name: '내 여행으로 돌아가기' }).click();
+    await expect(ask).toBeVisible();
+    await ask.getByRole('button', { name: '나가기' }).click();
+    await expect(page).toHaveURL(/\/trips(\?|$)/);
+  });
+
   test('아래 고정 줄: 이름·기간 미리 보기와 "여행 만들기"가 첫 화면 아래에 보여요', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, '/trips/new');

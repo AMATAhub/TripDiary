@@ -8,6 +8,8 @@ interface HeadProps {
   where: boolean;
   when: boolean;
   name: boolean;
+  /** ‹ 버튼: 쓰던 내용이 있으면 "저장하지 않고 나갈까요?" 창을 열어요(플래그 editor.leaveGuard). 없으면 내 여행으로 */
+  onBack?: () => void;
 }
 
 /** (옛 디자인) 새 여행 위쪽: 제목과 안내 한 줄 */
@@ -19,7 +21,7 @@ function EditorHeadClassic() {
  * (새 디자인) 새 여행 위쪽 한 줄: 뒤로 버튼 · "새 여행 만들기" · 얇은 단계 막대(어디로 · 언제 · 이름).
  * 채운 단계는 분홍 막대, 다음 할 단계는 aria-current로 알려요. 뒤로 가도 쓰던 내용은 이 탭에 남아요(임시저장).
  */
-function EditorHeadTripi({ where, when, name }: HeadProps) {
+function EditorHeadTripi({ where, when, name, onBack }: HeadProps) {
   const navigate = useNavigate();
   const steps = [
     { label: '어디로', done: where },
@@ -29,7 +31,7 @@ function EditorHeadTripi({ where, when, name }: HeadProps) {
   const current = steps.findIndex((step) => !step.done);
   return (
     <header className={styles.tHead}>
-      <IconButton icon={ChevronLeft} label="내 여행으로 돌아가기" onClick={() => navigate('/trips')} className={styles.tBack} />
+      <IconButton icon={ChevronLeft} label="내 여행으로 돌아가기" onClick={onBack ?? (() => navigate('/trips'))} className={styles.tBack} />
       <h1 className={styles.tTitle}>새 여행 만들기</h1>
       <ol className={styles.steps} aria-label="여행 만들기 단계">
         {steps.map((step, index) => (

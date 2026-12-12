@@ -66,6 +66,7 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 | `stats.plannedYears` | 통계 | 연도별 여행 일수에 아직 오지 않은 여행 날을 연두 막대로 쌓아요. `stats.head`가 새 디자인일 때만 |
 | `editor.popular` | 새 여행 | 나라·도시 아래 이 달 가기 좋은 도시 6곳 사진 칸(누르면 넣고 다시 누르면 빼요). `editor.head`가 새 디자인일 때만 |
 | `editor.flagChips` | 새 여행 | "어디로 가요?"를 돋보기 칸 하나로, 고른 곳은 칸 안 "🇫🇷 파리" 칩(누르면 빼요). 인기 도시 카드·추천 목록에도 국기. 국기 글꼴은 `public/fonts/flags`(Windows도 국기로 보여요). `editor.head`가 새 디자인일 때만 |
+| `editor.leaveGuard` | 새 여행 | 폰(767px 이하)에서 새 여행을 쓰는 동안 첫 뒤로가기(휴대폰 뒤로·위쪽 ‹)는 "저장하지 않고 나갈까요?" 창(계속 쓰기·나가기), 한 번 더 뒤로 가면 나가요. 같은 주소의 기록 한 칸을 더 쌓는 방식(`useLeaveGuard`), 저장·취소로 떠날 땐 그 칸을 바꿔 써요(replace). 쓰던 내용이 없으면 바로 나가요 |
 | `editor.stickyBar` | 새 여행 | 이름·기간 미리 보기와 "여행 만들기"를 화면 아래에 붙여 둬요. `editor.head`가 새 디자인이고 1024px 미만일 때만(넓은 화면은 오른쪽 칸 버튼) |
 | `settings.list` | 설정 | 폰·태블릿(1100px 미만) 설정 첫 화면은 묶음 목록(권한: 위치·사진·알림 / 화면: 테마·글자 크기·여행 이름 서체 / 기록·계정: 기록 백업·로그인·사진 연결 기준·데이터 / 더 보기: 디자인·도움말). 줄을 누르면 `?tab=`으로 그 설정만, 왼쪽 위 ‹로 목록. `settings.nav`가 새 디자인일 때만 |
 | `settings.notifPreview` | 설정 | 여행 알림이 꺼져 있으면 알림 설정 탭에도 알림 화면과 같은 예시 카드·"알림 켜기". `notifications.off`가 새 디자인일 때만 |

@@ -70,6 +70,7 @@ export const FEATURE_FLAGS = [
   { id: 'plan.rowPhotos', screen: '여행 계획', name: '장소 사진 시간표', description: '일정 줄에 큰 시각·장소 사진·종류와 머무는 시간을 보여 주고, 폰에서도 사이에 이동 시간을 적어요.', defaultOn: true },
   { id: 'editor.popular', screen: '새 여행', name: '인기 도시 사진 칸', description: '나라·도시 입력 아래에 이 달 가기 좋은 도시 6곳을 사진으로 보여 주고, 누르면 여행지에 넣어요(새 디자인일 때).', defaultOn: true },
   { id: 'editor.flagChips', screen: '새 여행', name: '돋보기 칸과 국기 칩', description: '"어디로 가요?"를 돋보기 검색 칸 하나로 줄이고, 고른 곳은 칸 안에 "🇫🇷 파리" 칩으로 보여요. 인기 도시 카드와 추천 목록에도 국기를 붙여요(새 디자인일 때).', defaultOn: true },
+  { id: 'editor.leaveGuard', screen: '새 여행', name: '폰에서 뒤로가기 두 번', description: '폰에서 새 여행을 쓰는 동안에는 첫 뒤로가기(휴대폰 뒤로·위쪽 ‹)에 "저장하지 않고 나갈까요?" 창을 띄우고, 한 번 더 뒤로 가거나 "나가기"를 눌러야 나가요. 쓰던 내용이 없으면 바로 나가요.', defaultOn: true },
   { id: 'editor.stickyBar', screen: '새 여행', name: '아래 고정 만들기 줄', description: '여행 이름·기간 미리 보기와 "여행 만들기" 버튼을 화면 아래에 붙여 둬요(새 디자인, 1024px 미만일 때. 넓은 화면은 오른쪽 칸의 버튼을 써요).', defaultOn: true },
   { id: 'calendar.monthTrips', screen: '캘린더', name: '이 달 여행 목록', description: '날짜 칸 아래에 보고 있는 달에 걸친 여행을 작은 사진·D-day 줄로 보여요(고른 날짜 칸이 새 디자인일 때).', defaultOn: true },
   { id: 'stats.plannedYears', screen: '통계', name: '해마다 계획한 날', description: '연도별 여행 일수에 아직 오지 않은 여행 날을 연두 막대로 함께 쌓아요(통계 위쪽이 새 디자인일 때).', defaultOn: true },
