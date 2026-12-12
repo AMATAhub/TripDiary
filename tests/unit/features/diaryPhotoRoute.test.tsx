@@ -160,6 +160,12 @@ describe('PhotoRoute 화면', () => {
     </MemoryRouter>
   );
 
+  it('사진이 없는 날도 오른쪽 칸은 보여요: 사진을 가져오면 그려진다고 알려요', () => {
+    render(wrap(<PhotoRoute trip={trip} date={D1} photos={[]} onWriteVisit={vi.fn()} onOpenPhotos={vi.fn()} />));
+    const card = screen.getByRole('region', { name: '사진 동선' });
+    expect(card.textContent).toContain('이 날 사진이 아직 없어요');
+  });
+
   it('그날 흐름: 지도 번호 목록·이동(추정)·숙소(추정)·"다음 날 00:30", 방문 기록은 그 흐름 날짜·시각으로 열려요', () => {
     const metas = savedMetas(previewFlow());
     const onWriteVisit = vi.fn();
