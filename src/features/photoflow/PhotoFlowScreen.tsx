@@ -121,10 +121,10 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
   const photoSuggested = flow?.suggestedTrip;
   // 사진으로 기간을 알 수 없는 새 여행(오래전 여행 사진 등): 직접 적은 기간으로 만들어요
   const manualSuggested = useMemo<SuggestedTrip | undefined>(() => {
-    if (trip || photoSuggested || !flow || flow.stats.withTime > 0) return undefined;
+    if (trip || photoSuggested || !flow || session.anyRealTime) return undefined;
     const days = manualDates(manualRange);
     return days.length > 0 ? { startDate: days[0] as LocalDate, endDate: days.at(-1) as LocalDate, timezone: '', destinations: [] } : undefined;
-  }, [trip, photoSuggested, flow, manualRange]);
+  }, [trip, photoSuggested, flow, session.anyRealTime, manualRange]);
   const suggested = photoSuggested ?? manualSuggested;
   useEffect(() => {
     if (!trip && suggested && !draft) setDraft(defaultDraft(suggested));
@@ -427,7 +427,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                 {flow.outsidePhotoIds.length > 0 ? <Chip variant="dashed">여행 기간 밖 {flow.outsidePhotoIds.length}</Chip> : null}
                 {flow.noTimePhotoIds.length > 0 ? <Chip variant="dashed">촬영 시각 없음 {flow.noTimePhotoIds.length}</Chip> : null}
                 {sequencedCount > 0 ? <Chip variant="dashed">올린 순서로 그림 {sequencedCount}</Chip> : null}
-                {duplicates.length > 0 ? <Chip variant="dashed">이미 가져온 사진 {duplicates.length}</Chip> : null}
+                {duplicates.length > 0 ? <Chip variant="dashed">이미 가져온 사진 {duplicates.length}{session.includeCopies && session.copyableCount > 0 ? ` · ${session.copyableCount}장 함께 담음` : ''}</Chip> : null}
                 {failed.length > 0 ? <Chip variant="warn">열지 못함 {failed.length}</Chip> : null}
               </div>
               {/* 위치 없는 사진이 많으면 막지 않는 안내 (확인 단계에서는 감추되 닫기 상태는 남겨요) */}
@@ -451,7 +451,18 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                       {failed.length > 3 ? ` 외 ${failed.length - 3}장` : ''}. {failed[0]?.failure?.message}
                     </Note>
                   ) : null}
-                  {duplicates.length > 0 ? <p className={styles.small}>이미 가져온 사진 {duplicates.length}장은 빼고 정리했어요.</p> : null}
+                  {duplicates.length > 0 && session.copyableCount === 0 ? <p className={styles.small}>이미 가져온 사진 {duplicates.length}장은 빼고 정리했어요.</p> : null}
+                  {session.copyableCount > 0 ? (
+                    <Note>
+                      <span className={styles.noteRow}>
+                        다른 여행에 이미 가져온 사진이 {session.copyableCount}장 있어요.{session.includeCopies ? ' 이 여행에도 한 번 더 담아요.' : ' 지금은 빼고 정리했어요.'}
+                        <label className={styles.check}>
+                          <input type="checkbox" checked={session.includeCopies} onChange={(event) => session.setIncludeCopies(event.target.checked)} />
+                          이 여행에도 담기
+                        </label>
+                      </span>
+                    </Note>
+                  ) : null}
                   {flow.outsidePhotoIds.length > 0 ? <p className={styles.small}>여행 기간 밖에 찍은 사진 {flow.outsidePhotoIds.length}장은 이번에 담지 않아요.</p> : null}
                   {scopeDate && otherDays > 0 ? (
                     <Note>

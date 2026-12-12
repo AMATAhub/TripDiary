@@ -23,6 +23,8 @@ export interface FlowItem {
   failure?: PhotoFailure;
   /** 이미 가져온 사진이면 그 여행 이름 */
   duplicateOf?: string;
+  /** 다른 여행에 이미 가져온 사진이면 true (이 여행에 한 번 더 담을 수 있어요). 같은 여행·이번에 두 번 고른 사진은 false */
+  copyable?: boolean;
 }
 
 export type FlowPhase = 'pick' | 'analysing' | 'preview' | 'review' | 'saving';
@@ -58,6 +60,12 @@ export interface FlowSession {
   sequenced: ReadonlyMap<string, SequencedPhoto>;
   /** 시각 없는 사진의 비슷함을 아직 살펴보는 중 */
   comparing: boolean;
+  /** 순서 그리기 전, 촬영 시각을 아는 사진이 있는지 (없으면 여행 기간을 사진으로 알 수 없어요) */
+  anyRealTime: boolean;
+  /** 다른 여행에 이미 가져온 사진 수와, 이번에 함께 담는지 */
+  copyableCount: number;
+  includeCopies: boolean;
+  setIncludeCopies: (value: boolean) => void;
 }
 
 /** 시각 없는 사진을 놓을 날들과 위치를 모를 때 자리 잡을 곳 (없으면 놓지 않아요) */
@@ -75,6 +83,10 @@ export function useFlowSession({ trip, trips, allPhotos, thresholds, sequenceFor
   const [deviceOffsets, setDeviceOffsets] = useState<Record<string, number>>({});
   const [answered, setAnswered] = useState<Set<string>>(() => new Set());
   const [visits, setVisits] = useState<Record<string, boolean>>({});
+  /** 다른 여행에 이미 가져온 사진도 담을지 (undefined = 저절로) */
+  const [includeDuplicates, setIncludeDuplicates] = useState<boolean>();
+  const tripRef = useRef(trip);
+  tripRef.current = trip;
   /** 시각 없는 사진의 비슷함 특징과 살펴본 사진 */
   const [features, setFeatures] = useState<ReadonlyMap<string, PhotoFeature>>(() => new Map());
   const [compared, setCompared] = useState<ReadonlySet<string>>(() => new Set());
@@ -95,6 +107,7 @@ export function useFlowSession({ trip, trips, allPhotos, thresholds, sequenceFor
     setLateNightMode(undefined);
     setDeviceOffsets({});
     setFeatures(new Map());
+    setIncludeDuplicates(undefined);
     setCompared(new Set());
     setFiles(picked);
     setPhase('analysing');
@@ -106,7 +119,8 @@ export function useFlowSession({ trip, trips, allPhotos, thresholds, sequenceFor
     const ids = accepted.map(() => newId('ph'));
     setItems(accepted.map((file, index) => ({ id: ids[index] as string, fileName: file.name || `사진 ${index + 1}`, state: 'waiting' })));
     const tripNames = new Map(knownRef.current.trips.map((item) => [item.id, item.name]));
-    const known = new Map(knownRef.current.allPhotos.filter((photo) => photo.hash).map((photo) => [photo.hash, tripNames.get(photo.tripId) ?? '다른 여행']));
+    const known = new Map(knownRef.current.allPhotos.filter((photo) => photo.hash).map((photo) => [photo.hash, { name: tripNames.get(photo.tripId) ?? '다른 여행', tripId: photo.tripId }]));
+    const currentTripId = tripRef.current?.id;
     const seen = new Set<string>();
     void (async () => {
       for (let index = 0; index < accepted.length; index += 1) {
@@ -116,11 +130,17 @@ export function useFlowSession({ trip, trips, allPhotos, thresholds, sequenceFor
         const result = await photoPlatform.analyse(accepted[index] as File);
         if (cancelled) return;
         let duplicateOf: string | undefined;
+        let copyable = false;
         if (result.ok) {
-          duplicateOf = known.get(result.photo.hash) ?? (seen.has(result.photo.hash) ? '이번에 고른 사진' : undefined);
+          const earlier = known.get(result.photo.hash);
+          if (seen.has(result.photo.hash)) duplicateOf = '이번에 고른 사진';
+          else if (earlier) {
+            duplicateOf = earlier.name;
+            copyable = earlier.tripId !== currentTripId;
+          }
           seen.add(result.photo.hash);
         }
-        setItems((list) => list.map((item) => (item.id !== id ? item : result.ok ? { ...item, state: 'done', photo: result.photo, duplicateOf } : { ...item, state: 'failed', failure: result.failure })));
+        setItems((list) => list.map((item) => (item.id !== id ? item : result.ok ? { ...item, state: 'done', photo: result.photo, duplicateOf, ...(copyable ? { copyable } : {}) } : { ...item, state: 'failed', failure: result.failure })));
         await yieldToUi();
       }
       if (cancelled) return;
@@ -136,7 +156,11 @@ export function useFlowSession({ trip, trips, allPhotos, thresholds, sequenceFor
     stopRef.current = true;
   }, []);
 
-  const usable = useMemo(() => items.filter((item) => item.state === 'done' && item.photo && !item.duplicateOf), [items]);
+  // 다른 여행에 이미 가져온 사진: 고른 사진이 모두 그런 사진이면 저절로 담고(새 여행으로 다시 정리할 때 등), 아니면 사용자가 고르게 해요
+  const fresh = items.filter((item) => item.state === 'done' && item.photo && !item.duplicateOf).length;
+  const copyableCount = items.filter((item) => item.state === 'done' && item.photo && item.copyable).length;
+  const includeCopies = includeDuplicates ?? (fresh === 0 && copyableCount > 0);
+  const usable = useMemo(() => items.filter((item) => item.state === 'done' && item.photo && (!item.duplicateOf || (includeCopies && item.copyable))), [items, includeCopies]);
   const ready = phase !== 'pick' && phase !== 'analysing';
   const inputs = useMemo(() => (ready ? usable.map((item) => flowInput(item.id, (item.photo as AnalysedPhoto).facts)) : []), [ready, usable]);
   const options = useMemo(() => ({ thresholds, deviceOffsets, ...(lateNightMode ? { lateNightMode } : {}) }), [thresholds, deviceOffsets, lateNightMode]);
@@ -234,6 +258,10 @@ export function useFlowSession({ trip, trips, allPhotos, thresholds, sequenceFor
     setVisit: useCallback((key: string, value: boolean) => setVisits((current) => ({ ...current, [key]: value })), []),
     thumbs,
     sequenced: sequencedRun?.placed ?? EMPTY_PLACED,
+    anyRealTime: (baseFlow?.stats.withTime ?? 0) > 0,
+    copyableCount,
+    includeCopies,
+    setIncludeCopies: setIncludeDuplicates,
     comparing,
   };
 }
