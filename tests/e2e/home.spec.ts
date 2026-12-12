@@ -85,12 +85,27 @@ test.describe('홈 (여행 4개)', () => {
     await expect(rows.first()).toHaveAttribute('href', '/plan?trip=demo-paris');
     await expect(rows.first()).toContainText(/D-\d+|D-DAY|여행 중/);
     await expect(calendar.getByRole('link', { name: '모두' })).toHaveAttribute('href', '/trips?filter=upcoming');
-    await expect(calendar.getByRole('link', { name: '달력 크게' })).toHaveAttribute('href', '/calendar');
+    await expect(calendar.getByRole('link', { name: '크게 보기' })).toHaveAttribute('href', '/calendar');
     // 다음 달로 넘기면 머리글의 달이 바뀌어요
     const label = calendar.locator('p[aria-live="polite"]').first();
     const before = await label.textContent();
     await calendar.getByRole('button', { name: '다음 달' }).click();
     await expect(label).not.toHaveText(before ?? '');
+  });
+
+  test('캘린더 카드(새 디자인): 기간 보기로 바꾸면 여행 칩에 사진이 붙고, 고른 보기는 다시 열어도 남아요', async ({ page }) => {
+    await openWith(page, 4);
+    const calendar = card(page, 'home-calendar');
+    await expect(calendar.getByRole('tab', { name: '날짜별 보기' })).toHaveAttribute('aria-selected', 'true');
+    await calendar.getByRole('tab', { name: '기간 보기' }).click();
+    await expect(calendar.getByRole('tab', { name: '기간 보기' })).toHaveAttribute('aria-selected', 'true');
+    const chip = calendar.getByRole('list', { name: '이 기간의 여행' }).getByRole('link', { name: /파리 가을 산책/ });
+    await expect(chip).toHaveAttribute('href', '/plan?trip=demo-paris');
+    await expect(chip.locator('img, [class*="cover" i]').first()).toBeVisible();
+    await expect(calendar.getByRole('combobox', { name: '연도 선택' })).toBeVisible();
+    await expect(calendar.getByRole('link', { name: '크게 보기' })).toHaveAttribute('href', '/calendar');
+    await page.reload();
+    await expect(card(page, 'home-calendar').getByRole('tab', { name: '기간 보기' })).toHaveAttribute('aria-selected', 'true');
   });
 
   test('지난 여행 카드는 홈에 없어요 (지난 여행은 다이어리 책장에서)', async ({ page }) => {

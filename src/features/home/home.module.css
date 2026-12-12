@@ -1436,6 +1436,14 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* 새 디자인 홈 달력의 "기간 보기": 타임라인이 줄(최대 3줄)을 잴 수 있게 높이를 정해 둬요 */
+.calTripiPeriod {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  height: 236px;
+  min-height: 0;
+}
 .slot .calTripi .monthView {
   flex: none;
   grid-template-columns: minmax(0, 1fr);
