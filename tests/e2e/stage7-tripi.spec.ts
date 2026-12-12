@@ -3,7 +3,27 @@
  * 탐색 사진 순위 카드·거르기 칸(explore.pick, explore.filters), 통계 숫자 여섯 칸·해마다 계획한 날(stats.head, stats.plannedYears).
  * 옛 디자인 동작은 explore-picks·inventory 등이 classic으로 고정해 따로 지켜요.
  */
+import type { Locator, Page } from '@playwright/test';
 import { expect, openWith, test } from './fixtures';
+
+/** 탐색 거르기 칸: 넓은 화면은 왼쪽 칸, 폰은 "거르기" 버튼으로 여는 창 */
+async function openFilters(page: Page): Promise<Locator> {
+  const side = page.getByRole('complementary', { name: '여행지 거르기' });
+  const button = page.getByRole('button', { name: /^거르기/ });
+  await expect(side.or(button)).toBeVisible();
+  if (await side.isVisible()) return side;
+  await button.click();
+  return page.getByRole('dialog', { name: '여행지 거르기' });
+}
+
+/** 폰이면 창을 닫고 결과를 봐요 */
+async function showResults(page: Page): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: '여행지 거르기' });
+  if (await dialog.isVisible()) {
+    await dialog.getByRole('button', { name: '결과 보기' }).click();
+    await expect(dialog).toBeHidden();
+  }
+}
 
 test.describe('새 디자인: 캘린더 고른 날짜', () => {
   test('일정이 있는 날을 고르면 몇 일 차·"일정 보기"·시각 줄이 보이고, 이 달 여행 목록이 있어요', async ({ page }) => {
@@ -56,7 +76,8 @@ test.describe('새 디자인: 캘린더 고른 날짜', () => {
 test.describe('새 디자인: 탐색 사진 순위 카드', () => {
   test('카드는 순위·점수·도시와 한 줄 이유·예산, "점수 자세히"와 "여행 만들기"가 있어요', async ({ page }) => {
     await openWith(page, 0, '/explore');
-    await page.getByRole('button', { name: '1월', exact: true }).click();
+    await (await openFilters(page)).getByRole('button', { name: '1분기(1~3월)' }).click();
+    await showResults(page);
     const first = page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('heading', { name: /^1위 / }) }).first();
     await expect(first).toContainText(/\d+점/);
     await expect(first).toContainText(/1인 \d+~\d+만원/);
@@ -71,25 +92,30 @@ test.describe('새 디자인: 탐색 사진 순위 카드', () => {
 });
 
 test.describe('새 디자인: 탐색 거르기 칸', () => {
-  test('제목 줄에 탭·검색, 왼쪽 칸의 분위기·기간 칩으로 거르고, 공유 일정 탭에서는 검색 칸이 빠져요', async ({ page }) => {
+  test('제목 줄에 탭·검색, 거르기 칸(넓은 화면 왼쪽·폰은 창)의 떠나는 때·분위기·기간 칩으로 거르고, 공유 일정 탭에서는 검색 칸이 빠져요', async ({ page }) => {
     await openWith(page, 0, '/explore');
-    const side = page.getByRole('complementary', { name: '여행지 거르기' });
-    await side.getByRole('group', { name: '떠나는 달' }).getByRole('button', { name: '1월', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '1월에 가기 좋은 곳 TOP 10' })).toBeVisible();
+    // 떠나는 때: 이번 달 + 분기 + 전체
+    let side = await openFilters(page);
+    const when = side.getByRole('group', { name: '떠나는 때' });
+    await expect(when.getByRole('button')).toHaveText([/^이번 달\(\d+월\)$/, '1분기(1~3월)', '2분기(4~6월)', '3분기(7~9월)', '4분기(10~12월)', '전체']);
+    await when.getByRole('button', { name: '1분기(1~3월)' }).click();
     const mood = side.getByRole('group', { name: '분위기' }).getByRole('button', { name: '미식', exact: true });
     await mood.click();
     await expect(mood).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('heading', { name: /^1월에 가기 좋은 곳 TOP 10 · 미식/ })).toBeVisible();
     const days = side.getByRole('group', { name: '추천일 수' }).getByRole('button', { name: '4일', exact: true });
     await days.click();
-    await expect(page.getByRole('heading', { name: /미식 · 4일$/ })).toBeVisible();
-    await mood.click();
-    await days.click();
-    await expect(page.getByRole('heading', { name: '1월에 가기 좋은 곳 TOP 10' })).toBeVisible();
+    await showResults(page);
+    await expect(page.getByRole('heading', { name: /^1분기\(1~3월\)에 가기 좋은 곳 TOP 10 · 미식 · 4일$/ })).toBeVisible();
+    side = await openFilters(page);
+    await side.getByRole('group', { name: '분위기' }).getByRole('button', { name: '미식', exact: true }).click();
+    await side.getByRole('group', { name: '추천일 수' }).getByRole('button', { name: '4일', exact: true }).click();
+    await showResults(page);
+    await expect(page.getByRole('heading', { name: '1분기(1~3월)에 가기 좋은 곳 TOP 10' })).toBeVisible();
     await expect(page.getByRole('searchbox', { name: '여행지 검색' })).toBeVisible();
     await page.getByRole('tab', { name: '공유 일정' }).click();
     await expect(page.getByRole('searchbox', { name: '여행지 검색' })).toHaveCount(0);
-    await expect(side).toHaveCount(0);
+    await expect(page.getByRole('complementary', { name: '여행지 거르기' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^거르기/ })).toHaveCount(0);
   });
 });
 

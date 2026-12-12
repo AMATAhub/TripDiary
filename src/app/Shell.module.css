@@ -549,3 +549,7 @@
     transition: none;
   }
 }
+/* 흰 "새 여행 계획"(플래그 shell.onePink, 홈·내 여행 밖) */
+.ctaQuiet {
+  box-shadow: none;
+}

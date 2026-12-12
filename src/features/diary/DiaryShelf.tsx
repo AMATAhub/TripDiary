@@ -271,8 +271,10 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
   // 옛/새 디자인(조각 id diary.shelf): 새 디자인은 다녀온 여행 먼저, 가장 최근 여행은 큰 사진 표지
   const tripi = useSkin('diary.shelf') === 'tripi';
   const showMemories = useFlag('diary.memories') && tripi;
-  const showStart = lived === 0 && full.upcoming.length === 0 && !searching;
-  const upcomingShelf = full.upcoming.length > 0 && !searching ? <Shelf id="shelf-upcoming" title="떠나기 전" entries={full.upcoming} photos={photos} tone="upcoming" priorityId={priorityId} quiet={tripi} {...card} /> : null;
+  // 다녀온 여행만(플래그 diary.pastOnly): 새 디자인 다이어리는 추억만, 떠나기 전 여행은 내 여행에서 준비해요
+  const pastOnly = useFlag('diary.pastOnly') && tripi;
+  const showStart = lived === 0 && (pastOnly || full.upcoming.length === 0) && !searching;
+  const upcomingShelf = full.upcoming.length > 0 && !searching && !pastOnly ? <Shelf id="shelf-upcoming" title="떠나기 전" entries={full.upcoming} photos={photos} tone="upcoming" priorityId={priorityId} quiet={tripi} {...card} /> : null;
   // 다녀온·떠나기 전 전환(플래그 diary.tabs): 두 칸이 다 있을 때만, 한 번에 한 칸씩
   const tabbed = useFlag('diary.tabs') && tripi && past.length > 0 && !!upcomingShelf;
   const [view, setView] = useState<'past' | 'upcoming'>('past');
@@ -344,7 +346,7 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
           </p>
         </div>
       ) : null}
-      {showStart ? <StartCard hasTrips={trips.length > 0} hasUpcoming={false} /> : null}
+      {showStart ? <StartCard hasTrips={trips.length > 0} hasUpcoming={pastOnly && full.upcoming.length > 0} /> : null}
       {searching && found === 0 ? (
         <Card className={styles.start} label="검색 결과">
           <EmptyState icon={Search} title="찾는 다이어리가 보이지 않아요" body="다른 이름이나 도시로 찾아보세요. 떠나기 전 여행은 내 여행에서 찾을 수 있어요." actions={<Button onClick={() => setText('')}>검색 지우기</Button>} />
@@ -375,6 +377,13 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
           {tripi ? null : pastShelf}
         </>
       )}
+      {pastOnly && !showStart && !searching && full.upcoming.length > 0 ? (
+        <p className={styles.upcomingNote}>
+          <LinkButton to="/trips?filter=upcoming" variant="ghost" size="sm" icon={Compass}>
+            {`떠나기 전 여행 ${full.upcoming.length}개는 내 여행에 있어요`}
+          </LinkButton>
+        </p>
+      ) : null}
       {shelf.archived.length > 0 ? (
         <Shelf id="shelf-archived" title="보관한 여행" entries={shelf.archived} photos={photos} tone="archived" priorityId={priorityId} quiet={tripi} collapsible open={archivedShown} onToggle={() => setArchivedOpen((value) => !value)} {...card} />
       ) : null}

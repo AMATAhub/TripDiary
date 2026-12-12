@@ -855,3 +855,68 @@
     flex: 1;
   }
 }
+
+/* 새 디자인(조각 explore.filters) 좁은 화면: 거르기 버튼 하나 + 창 */
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.filterButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--glass-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+.filterSummary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.filterSummary::before {
+  content: '· ';
+}
+.filterClear {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--glass-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  text-decoration: underline;
+  cursor: pointer;
+}
+.filterSheet {
+  display: grid;
+  gap: 18px;
+}
+.filterSheet .sideGroup {
+  display: grid;
+  gap: 8px;
+}
+.filterSheet .sideLabel {
+  width: auto;
+  color: var(--ink-2);
+}
+.filterSheet .sideChips {
+  flex-wrap: wrap;
+  overflow: visible;
+  padding: 0;
+  margin: 0;
+}
