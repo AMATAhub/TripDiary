@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Search } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ChevronRight, Search } from 'lucide-react';
 import { useNow } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
 import { bestPerCity, loadAllCandidates, picksForMonth, type CandidatePick, SCORE_KEYS, SCORE_LABEL, SCORE_MAX, SOURCE_KIND_LABEL, SOURCE_KINDS, type MonthlyPick, type ScoreKey } from '@/domain/monthlyPicks';
@@ -7,6 +7,7 @@ import typhoonNow from '@/domain/typhoonNow.json';
 import { loadProfiles, PROFILE_SOURCE_KINDS, type CityProfile, type ProfileSourceKind } from '@/domain/cityProfiles';
 import { Button, Card, Chip, Cover, Dialog, EmptyState, LinkButton, PillTabs, StatusPill, TextField } from '@/ui';
 import { useSkin } from '@/parts';
+import { CATEGORIES, DAY_OPTIONS } from './CategoryMenu';
 import styles from './explore.module.css';
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -104,15 +105,18 @@ function PickCard({ pick, rank, showMonth, onOpen }: { pick: MonthlyPick; rank: 
 function PickCardTripi({ pick, rank, showMonth, photo, onOpen }: { pick: MonthlyPick; rank: number; showMonth: boolean; photo?: CityPhoto; onOpen: (pick: MonthlyPick) => void }) {
   const tags = [...pick.tags.slice(0, 2), `추천 ${pick.days}일`].join(' · ');
   return (
-    <li className={styles.rk}>
+    // 사진·제목 칸 전체가 "점수 자세히" 버튼이에요. 카드 빈 곳을 눌러도 열려요(마우스 편의).
+    <li className={styles.rk} onClick={(event) => !(event.target as HTMLElement).closest('a, button') && onOpen(pick)}>
       <div className={styles.rkPhoto} title={photo?.credit}>
         <Cover src={photo?.image} seed={pick.city} className={styles.rkImg} sizes="(max-width: 767px) calc(100vw - 28px), 33vw" />
         <span className={styles.rkScrim} aria-hidden="true" />
         <span className={styles.rkNo} aria-hidden="true">
           {rank}
         </span>
+        {/* 눌러서 점수 자세히를 볼 수 있다는 표시(›) */}
         <StatusPill tone="photo" className={styles.rkScore}>
           {pick.total}점
+          <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
         </StatusPill>
         <div className={styles.rkTitle}>
           <h3 className={`display ${styles.rkCity}`}>
@@ -124,15 +128,13 @@ function PickCardTripi({ pick, rank, showMonth, photo, onOpen }: { pick: Monthly
             {showMonth ? ` · 가장 좋은 달 ${pick.month}월` : ''}
           </span>
         </div>
+        <button type="button" className={styles.rkOpen} onClick={() => onOpen(pick)} aria-label={`${pick.city} 점수 자세히`} />
       </div>
       <div className={styles.rkBody}>
         <p className={styles.rkReason}>{highlightText(pick)}</p>
         <p className={styles.rkTags}>{tags}</p>
         <div className={styles.rkFoot}>
           <span className={styles.rkCost}>1인 {costText(pick)}</span>
-          <Button size="sm" variant="quiet" onClick={() => onOpen(pick)} aria-label={`${pick.city} 점수 자세히`}>
-            점수 자세히
-          </Button>
           <LinkButton size="sm" to={`/trips/new?city=${encodeURIComponent(planCity(pick.city))}`} variant="primary" ariaLabel={`${pick.city} 여행 만들기`}>
             여행 만들기
           </LinkButton>
@@ -487,13 +489,82 @@ function useAllCandidates(enabled: boolean, month: number | null): CandidatePick
 }
 
 /** 여행지 탭: 달을 고르면 그 달의 추천 TOP 10을 100점 만점 점수순으로 보여 줘요. 카드를 열면 점수 근거를 대화상자로 보여 줘요. */
-export function DestinationsTab({ categories = [], days = [], onClearFilters }: { categories?: readonly string[]; days?: readonly number[]; onClearFilters?: () => void }) {
+/** 새 디자인(조각 explore.filters): 검색어는 제목 줄이 갖고, 거르기 칩은 왼쪽 칸에서 바꿔요 */
+export interface DestinationsSide {
+  query: string;
+  onQuery: (query: string) => void;
+  onCategories: (next: string[]) => void;
+  onDays: (next: number[]) => void;
+}
+
+/** 메뉴 순서를 지키며 하나를 켜고 꺼요 */
+function toggled<T>(order: readonly T[], chosen: readonly T[], value: T): T[] {
+  return order.filter((item) => (item === value ? !chosen.includes(item) : chosen.includes(item)));
+}
+
+/** (새 디자인) 왼쪽 거르기 칸: 언제(달) · 분위기 · 기간. 폰에서는 위에 가로로 미는 칩 줄이에요 */
+function FilterSide({ month, onMonth, categories, days, side }: { month: number | null; onMonth: (month: number | null) => void; categories: readonly string[]; days: readonly number[]; side: DestinationsSide }) {
+  // 폰에서 달 칩 줄이 가로로 넘치면 처음 열 때 고른 달이 보이게 밀어 둬요(화면 전체는 움직이지 않아요)
+  const monthsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = monthsRef.current;
+    const on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (row && on && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - 48);
+  }, []);
+  return (
+    <aside className={styles.side} aria-label="여행지 거르기">
+      <div className={styles.sideGroup}>
+        <p className={styles.sideLabel} aria-hidden="true">
+          언제
+        </p>
+        <div className={styles.sideChips} role="group" aria-label="떠나는 달" ref={monthsRef}>
+          <Chip selected={month === null} onClick={() => onMonth(null)}>
+            전체
+          </Chip>
+          {MONTHS.map((m) => (
+            <Chip key={m} selected={month === m} onClick={() => onMonth(m)}>
+              {m}월
+            </Chip>
+          ))}
+        </div>
+      </div>
+      <div className={styles.sideGroup}>
+        <p className={styles.sideLabel} aria-hidden="true">
+          분위기
+        </p>
+        <div className={styles.sideChips} role="group" aria-label="분위기">
+          {CATEGORIES.map((category) => (
+            <Chip key={category} selected={categories.includes(category)} onClick={() => side.onCategories(toggled<string>(CATEGORIES, categories, category))}>
+              {category}
+            </Chip>
+          ))}
+        </div>
+      </div>
+      <div className={styles.sideGroup}>
+        <p className={styles.sideLabel} aria-hidden="true">
+          기간
+        </p>
+        <div className={styles.sideChips} role="group" aria-label="추천일 수">
+          {DAY_OPTIONS.map((day) => (
+            <Chip key={day} selected={days.includes(day)} onClick={() => side.onDays(toggled<number>(DAY_OPTIONS, days, day))}>
+              {day}일
+            </Chip>
+          ))}
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+export function DestinationsTab({ categories = [], days = [], onClearFilters, side }: { categories?: readonly string[]; days?: readonly number[]; onClearFilters?: () => void; side?: DestinationsSide }) {
   const filters = useMemo<Filters>(() => ({ categories, days }), [categories, days]);
   const filterText = [categories.join('·'), days.map((day) => `${day}일`).join('·')].filter(Boolean).join(' · ');
   const now = useNow();
   const currentMonth = parseDate(dateInTimeZone(now, deviceTimeZone())).m;
   const [month, setMonth] = useState<number | null>(currentMonth);
-  const [query, setQuery] = useState('');
+  const [ownQuery, setOwnQuery] = useState('');
+  const query = side ? side.query : ownQuery;
+  const setQuery = side ? side.onQuery : setOwnQuery;
   const [selected, setSelected] = useState<MonthlyPick | null>(null);
   const normalized = normalize(query.trim());
   const base = useMemo(() => (month === null ? bestPerCity() : picksForMonth(month)), [month]);
@@ -517,28 +588,30 @@ export function DestinationsTab({ categories = [], days = [], onClearFilters }: 
       <PickCard key={key} pick={pick} rank={rank} showMonth={month === null} onOpen={setSelected} />
     );
 
-  return (
+  const body = (
     <div className={styles.panel}>
-      <Card className={styles.toolbar} label="여행지 찾기">
-        <div className={styles.searchRow}>
-          <TextField className={styles.search} label="여행지 검색" hideLabel placeholder="도시나 나라, 분위기로 찾기" value={query} onChange={setQuery} type="search" />
-        </div>
-        <div className={styles.monthChips} role="group" aria-label="떠나는 달">
-          <Chip selected={month === null} onClick={() => setMonth(null)}>
-            전체
-          </Chip>
-          {MONTHS.map((m) => (
-            <Chip key={m} selected={month === m} onClick={() => setMonth(m)}>
-              {m}월
+      {side ? null : (
+        <Card className={styles.toolbar} label="여행지 찾기">
+          <div className={styles.searchRow}>
+            <TextField className={styles.search} label="여행지 검색" hideLabel placeholder="도시나 나라, 분위기로 찾기" value={query} onChange={setQuery} type="search" />
+          </div>
+          <div className={styles.monthChips} role="group" aria-label="떠나는 달">
+            <Chip selected={month === null} onClick={() => setMonth(null)}>
+              전체
             </Chip>
-          ))}
-        </div>
-      </Card>
+            {MONTHS.map((m) => (
+              <Chip key={m} selected={month === m} onClick={() => setMonth(m)}>
+                {m}월
+              </Chip>
+            ))}
+          </div>
+        </Card>
+      )}
       <TyphoonNotice cities={list.map((pick) => pick.city)} />
       <section aria-labelledby="dest-title">
         <div className={styles.sectionHead}>
           <h2 className={styles.sectionTitle} id="dest-title">
-            {month === null ? '도시별 최고 점수 순위' : `${month}월 추천 TOP 10`}
+            {month === null ? '도시별 최고 점수 순위' : side ? `${month}월에 가기 좋은 곳 TOP 10` : `${month}월 추천 TOP 10`}
             {filterText ? ` · ${filterText}` : ''}
           </h2>
           <span className={styles.sectionCount}>
@@ -589,6 +662,13 @@ export function DestinationsTab({ categories = [], days = [], onClearFilters }: 
         </section>
       ) : null}
       <PickDialog pick={selected} onClose={() => setSelected(null)} />
+    </div>
+  );
+  if (!side) return body;
+  return (
+    <div className={styles.sideLayout}>
+      <FilterSide month={month} onMonth={setMonth} categories={categories} days={days} side={side} />
+      {body}
     </div>
   );
 }

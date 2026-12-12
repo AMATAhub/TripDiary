@@ -88,6 +88,7 @@ function Shortcuts() {
 export default function ProfilePage() {
   // 새 디자인(조각 profile.body): 이름·사진 고치기는 버튼 뒤로, 옆에 최근 여행·바로가기
   const tripi = useSkin('profile.body') === 'tripi';
+  const headTripi = useSkin('profile.head') === 'tripi';
   const [editing, setEditing] = useState(false);
   if (!tripi) {
     return (
@@ -99,21 +100,31 @@ export default function ProfilePage() {
       </div>
     );
   }
+  const toggle = (
+    <Button size="sm" icon={Pencil} aria-expanded={editing} aria-controls="profile-edit" onClick={() => setEditing((open) => !open)} className={styles.editToggle}>
+      {editing ? '이름·사진 접기' : '이름·사진 바꾸기'}
+    </Button>
+  );
+  const edit = editing ? (
+    <div id="profile-edit">
+      <ProfileCard />
+    </div>
+  ) : null;
   return (
     <div className={cx(styles.page, styles.pageTripi)}>
       <PageHeader title="프로필" />
       <div className={styles.tripiGrid}>
         <div className={styles.tripiMain}>
-          <ProfileHead />
-          <Button icon={Pencil} aria-expanded={editing} aria-controls="profile-edit" onClick={() => setEditing((open) => !open)} className={styles.editToggle}>
-            {editing ? '이름·사진 접기' : '이름·사진 바꾸기'}
-          </Button>
-          {editing ? (
-            <div id="profile-edit">
-              <ProfileCard />
-            </div>
-          ) : null}
-          <AccountCard />
+          {/* 머리 조각(profile.head)이 새 디자인이면 이름 오른쪽에 버튼, 편집 칸은 이름 바로 아래. 옛 디자인이면 따로 둬요 */}
+          {headTripi ? (
+            <ProfileHead action={toggle}>{edit}</ProfileHead>
+          ) : (
+            <>
+              {toggle}
+              {edit}
+            </>
+          )}
+          <AccountCard variant="tripi" />
         </div>
         <div className={styles.tripiSide}>
           <RecentTrips />

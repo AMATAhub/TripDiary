@@ -1,34 +1,43 @@
-import { useMemo } from 'react';
-import { type LocalDate, formatDday } from '@/domain/date';
-import { selectHome } from '@/domain/trip';
-import type { Trip } from '@/domain/types';
-import { Nothing, skinned } from '@/parts';
-import { StatStrip } from '@/ui';
+import type { ReactNode } from 'react';
+import { skinned } from '@/parts';
+import { Button, PageHeader } from '@/ui';
 import styles from './calendar.module.css';
 
 interface HeadProps {
-  trips: readonly Trip[];
-  today: LocalDate;
-  now: Date;
+  /** 달 이동(‹ 연도 · 월 ›). 새 디자인에서만 머리말에 올라와요 */
+  nav: ReactNode;
+  /** 여행 고르기. 새 디자인에서만 머리말 오른쪽 끝에 와요 */
+  filter: ReactNode;
+  onToday: () => void;
 }
 
-/** (새 디자인) 캘린더 위 숫자 요약: 이번 달 여행 · 올해 여행 · 다음 여행까지 */
-function CalendarHeadTripi({ trips, today, now }: HeadProps) {
-  const items = useMemo(() => {
-    const month = today.slice(0, 7);
-    const year = today.slice(0, 4);
-    const thisMonth = trips.filter((trip) => trip.startDate.slice(0, 7) <= month && trip.endDate.slice(0, 7) >= month).length;
-    const thisYear = trips.filter((trip) => trip.startDate.slice(0, 4) === year || trip.endDate.slice(0, 4) === year).length;
-    const { ongoing, next } = selectHome(trips, now);
-    const nextText = ongoing ? '여행 중' : next ? (formatDday(today, next.startDate) ?? '-') : '없음';
-    return [
-      { label: '이번 달 여행', value: thisMonth, unit: '개' },
-      { label: '올해 여행', value: thisYear, unit: '개' },
-      { label: '다음 여행', value: nextText },
-    ];
-  }, [trips, today, now]);
-  return <StatStrip label="캘린더 요약" items={items} className={styles.head} />;
+/** 옛 디자인: 제목과 "오늘"만. 달 이동·여행 고르기는 달력 카드 안에 있어요 */
+function CalendarHeadClassic({ onToday }: HeadProps) {
+  return (
+    <PageHeader
+      title="캘린더"
+      actions={
+        <Button size="sm" onClick={onToday}>
+          오늘
+        </Button>
+      }
+    />
+  );
 }
 
-/** 캘린더 위쪽: 옛 디자인은 없음 (조각 id calendar.head) */
-export const CalendarHead = skinned('calendar.head', { classic: Nothing, tripi: CalendarHeadTripi });
+/** (새 디자인) 한 줄 머리말: 제목 옆에 ‹ 2026년 12월 ›와 "오늘", 오른쪽 끝에 여행 고르기 */
+function CalendarHeadTripi({ nav, filter, onToday }: HeadProps) {
+  return (
+    <header className={styles.headRow}>
+      <h1 className={styles.headTitle}>캘린더</h1>
+      <div className={styles.headNav}>{nav}</div>
+      <Button size="sm" onClick={onToday} className={styles.headToday}>
+        오늘
+      </Button>
+      {filter ? <div className={styles.headFilter}>{filter}</div> : null}
+    </header>
+  );
+}
+
+/** 캘린더 위쪽 (조각 id calendar.head). 새 디자인이면 달력 카드 안 이동 줄이 여기로 올라와요 */
+export const CalendarHead = skinned('calendar.head', { classic: CalendarHeadClassic, tripi: CalendarHeadTripi });

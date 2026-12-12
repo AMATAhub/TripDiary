@@ -100,27 +100,36 @@
   flex: none;
 }
 
-/* 새 디자인(조각 notifications.head): 페이지 간격(.page gap)을 그대로 써요 */
-.head {
-  flex: none;
+/* ───── 새 디자인(조각 notifications.off): 켜면 오는 알림 미리 보기 (가운데 한 칸) ───── */
+.offCard {
+  width: 100%;
+  max-width: 560px;
+  align-self: center;
 }
-
-/* ───── 새 디자인(조각 notifications.off): 켜면 오는 알림 미리 보기 ───── */
 .off {
   display: grid;
-  gap: 12px;
-  max-width: 520px;
-  margin: 0 auto;
+  justify-items: center;
+  gap: 10px;
   width: 100%;
+  text-align: center;
+}
+.offBell {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--lime-soft);
+  color: var(--on-lime);
 }
 .offTitle {
-  margin: 0;
+  margin: 4px 0 0;
   font-size: calc(18px * var(--text-scale, 1));
   font-weight: 800;
   color: var(--ink);
 }
 .offSub {
-  margin: -6px 0 0;
+  margin: -4px 0 4px;
   font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }
@@ -130,33 +139,33 @@
   padding: 0;
   display: grid;
   gap: 8px;
+  width: 100%;
+  text-align: left;
 }
+/* 왼쪽 작은 때 표시 · 오른쪽 제목과 한 줄 설명 */
 .offItem {
-  display: flex;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
   gap: 12px;
-  align-items: flex-start;
+  align-items: start;
   padding: 12px 14px;
   border-radius: 16px;
   background: var(--glass-chip);
 }
-.offIcon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: var(--lime);
-  color: var(--pink-btn-text);
-}
 .offWhen {
+  padding-top: 2px;
   font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
+  line-height: 1.35;
   color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.off > button {
+  margin-top: 6px;
 }
 .offFoot {
   margin: 0;
-  text-align: center;
   font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
 }

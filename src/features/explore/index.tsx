@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { PageHeader, PillTabs } from '@/ui';
+import { Search } from 'lucide-react';
+import { Icon, PageHeader, PillTabs, TextField } from '@/ui';
+import { useSkin } from '@/parts';
 import { CategoryMenu, DaysMenu } from './CategoryMenu';
 import { DestinationsTab } from './DestinationsTab';
 import { SharedTab } from './SharedTab';
@@ -24,6 +26,9 @@ export default function ExplorePage() {
   // 여행지 거르기: 카테고리·추천일 수(각각 여러 개). 공유 일정 탭에서 고르면 여행지 탭으로 넘어가요.
   const [categories, setCategories] = useState<string[]>([]);
   const [days, setDays] = useState<number[]>([]);
+  // 새 디자인(조각 explore.filters): 검색은 제목 줄에, 거르기 칩은 여행지 탭 왼쪽 칸에 있어요
+  const filtersTripi = useSkin('explore.filters') === 'tripi';
+  const [query, setQuery] = useState('');
   const toDestinations = (picked: boolean) => {
     if (tab !== 'destinations' && picked) changeTab('destinations');
   };
@@ -62,26 +67,41 @@ export default function ExplorePage() {
     }
   };
 
+  const clearFilters = () => {
+    setCategories([]);
+    setDays([]);
+  };
+
   return (
     <>
-      <PageHeader title="탐색" />
-      <div className={styles.tabs}>
-        <PillTabs label="탐색 메뉴" items={TABS} value={tab} onChange={changeTab} />
-        <CategoryMenu selected={categories} onChange={changeCategories} />
-        <DaysMenu selected={days} onChange={changeDays} />
-      </div>
+      {filtersTripi ? (
+        <header className={styles.headRow}>
+          <h1 className={styles.headTitle}>탐색</h1>
+          <PillTabs label="탐색 메뉴" items={TABS} value={tab} onChange={changeTab} className={styles.headTabs} />
+          {tab === 'destinations' ? (
+            <div className={styles.headSearch}>
+              <Icon icon={Search} size={16} className={styles.headSearchIcon} />
+              <TextField label="여행지 검색" hideLabel placeholder="도시, 나라, 분위기로 찾기" value={query} onChange={setQuery} type="search" />
+            </div>
+          ) : null}
+        </header>
+      ) : (
+        <>
+          <PageHeader title="탐색" />
+          <div className={styles.tabs}>
+            <PillTabs label="탐색 메뉴" items={TABS} value={tab} onChange={changeTab} />
+            <CategoryMenu selected={categories} onChange={changeCategories} />
+            <DaysMenu selected={days} onChange={changeDays} />
+          </div>
+        </>
+      )}
       <div role="tabpanel" aria-label={tab === 'shared' ? '공유 일정' : '여행지'}>
         {tab === 'shared' ? (
           <SharedTab shareTripId={shareParam || null} publishOpen={publishOpen} onPublishOpen={() => setManualOpen(true)} onPublishClose={closePublish} />
+        ) : filtersTripi ? (
+          <DestinationsTab categories={categories} days={days} onClearFilters={clearFilters} side={{ query, onQuery: setQuery, onCategories: setCategories, onDays: setDays }} />
         ) : (
-          <DestinationsTab
-            categories={categories}
-            days={days}
-            onClearFilters={() => {
-              setCategories([]);
-              setDays([]);
-            }}
-          />
+          <DestinationsTab categories={categories} days={days} onClearFilters={clearFilters} />
         )}
       </div>
     </>

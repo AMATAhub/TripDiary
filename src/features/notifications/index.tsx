@@ -10,7 +10,6 @@ import { InviteInbox } from '@/features/collab/InviteInbox';
 import { groupReminders } from './model';
 import { useMarkRead, useReminders } from './useReminders';
 import styles from './notifications.module.css';
-import { NotificationsHead } from './Head';
 import { OffPreview } from './OffPreview';
 
 const GROUP_ICON: Record<ReminderKind, LucideIcon> = {
@@ -102,7 +101,6 @@ export default function NotificationsPage() {
   return (
     <div className={styles.page}>
       <PageHeader title="알림" sub={enabled && reminders.length > 0 ? (unread > 0 ? `안 읽은 알림 ${unread}개` : '모두 읽었어요') : undefined} actions={actions} />
-      <NotificationsHead unread={unread} total={reminders.length} enabled={enabled} />
       <InviteInbox variant="notifications" />
       <CollabNoticeCard />
       {content}

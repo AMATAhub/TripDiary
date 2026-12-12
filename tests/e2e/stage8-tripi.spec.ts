@@ -20,11 +20,17 @@ test.describe('새 디자인: 설정 메뉴', () => {
     await expect(page.getByRole('tabpanel', { name: '알림 설정' })).toBeVisible();
   });
 
-  test('폰은 가로 탭 그대로, 권한 요청 버튼은 흰 버튼이에요', async ({ page }) => {
+  test('폰은 가로 탭 그대로, 권한은 한 줄 목록(상태 알약)이고 줄을 펼치면 흰 허용 요청 버튼이에요', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openWith(page, 4, '/settings');
     await expect(page.getByRole('tablist', { name: '설정 메뉴' })).not.toHaveAttribute('aria-orientation', 'vertical');
-    const ask = page.getByRole('button', { name: '알림 허용 요청' });
+    const row = page.getByRole('region', { name: '알림' });
+    await expect(row.getByText('출발 전·여행 중 알림')).toBeVisible();
+    await expect(row.getByRole('button', { name: '알림 허용 요청' })).toBeHidden();
+    const toggle = row.getByRole('button', { name: '알림 자세히' });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const ask = row.getByRole('button', { name: '알림 허용 요청' });
     await expect(ask).toBeVisible();
     expect(await ask.evaluate((el) => el.className)).not.toMatch(/primary/i);
   });

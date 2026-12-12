@@ -1,5 +1,5 @@
 /**
- * 새 디자인 6단계: 내 여행(전환 버튼·사진 카드·⋯ 메뉴·좁은 화면 줄)과 새 여행(인기 도시 사진 칸·아래 고정 만들기 줄).
+ * 새 디자인 6단계: 내 여행(한 줄 머리말·전환 버튼·사진 카드·⋯ 메뉴·좁은 화면 줄)과 새 여행(인기 도시 사진 칸·아래 고정 만들기 줄·넓은 화면 두 칸).
  * 옛 디자인 동작은 trips-pretrip·trips-diary-ia 등이 trips.list를 classic으로 고정해 따로 지켜요. 시각은 2026-11-15 12:00(도쿄)로 고정.
  */
 import type { Page } from '@playwright/test';
@@ -63,6 +63,23 @@ test.describe('새 디자인: 내 여행', () => {
     await expect(item(page, '봄 제주')).toBeVisible();
   });
 
+  test('넓은 화면: 제목·전환 버튼·검색이 한 줄 머리말이고, 개수 안내는 화면 낭독기에만 알려요', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page);
+    const title = page.getByRole('heading', { level: 1, name: '내 여행' });
+    const tabs = page.getByRole('tablist', { name: '여행 분류' });
+    const search = page.getByRole('searchbox', { name: '내 여행 검색' });
+    const [a, b, c] = await Promise.all([title.boundingBox(), tabs.boundingBox(), search.boundingBox()]);
+    const middle = (box: { y: number; height: number } | null) => (box ? box.y + box.height / 2 : -100);
+    expect(Math.abs(middle(a) - middle(b))).toBeLessThan(12);
+    expect(Math.abs(middle(a) - middle(c))).toBeLessThan(12);
+    await expect(page.getByRole('main').getByRole('status')).toHaveClass(/sr-only/);
+    await search.fill('제주');
+    await expect(page.getByRole('main').getByRole('status')).toHaveText(/“제주” 검색 결과/);
+    await expect(item(page, '봄 제주')).toBeVisible();
+    await expect(item(page, '겨울 교토')).toHaveCount(0);
+  });
+
   test('좁은 화면: 둘째 여행부터는 한 줄(작은 사진·D-day)로 보여요', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page);
@@ -102,6 +119,26 @@ test.describe('새 디자인: 새 여행', () => {
     await page.getByLabel('여행 이름').fill('작은 산책');
     await expect(page.getByText('작은 산책', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '취소' })).toBeVisible();
+  });
+
+  test('넓은 화면: 두 칸(입력 | 미리보기)이고 아래 고정 줄 없이 "여행 만들기" 버튼이 하나예요', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, '/trips/new');
+    await expect(page.getByRole('heading', { level: 1, name: '새 여행 만들기' })).toBeVisible();
+    const preview = page.getByRole('region', { name: '이렇게 만들어져요' });
+    await expect(preview.getByRole('heading', { level: 3 })).toHaveText('이름 없는 여행');
+    await expect(page.getByText('기간을 골라 주세요')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '여행 만들기' })).toHaveCount(1);
+    await expect(page.locator('button[type="submit"]')).toHaveCount(1);
+
+    await page.getByRole('combobox', { name: '나라·도시' }).fill('교토');
+    await page.keyboard.press('Enter');
+    await expect(preview.getByRole('heading', { level: 3 })).toHaveText(/교토/);
+    await expect(preview).toContainText('교토');
+    // 입력은 왼쪽 칸, 미리보기·이름은 오른쪽 칸
+    const [dest, name, card] = await Promise.all([page.getByRole('combobox', { name: '나라·도시' }).boundingBox(), page.getByLabel('여행 이름').boundingBox(), preview.boundingBox()]);
+    expect(dest && name && card && name.x > dest.x + dest.width && card.x > dest.x + dest.width).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
   });
 
   test('옛 디자인(editor.head classic)에서는 사진 칸과 고정 줄이 없어요', async ({ page }) => {

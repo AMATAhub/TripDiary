@@ -5,7 +5,7 @@ import { useNow, useTrips, usePhotos } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
 import { barPercent, formatYearMonth, headline, onlySamples, sortCountries, topTripsByPhotos, yearSeries, yearSeriesWithPlan } from '@/domain/stats';
 import { countryStatuses, placeCategoryCounts } from '@/domain/trip';
-import { Card, CardHead, Chip, LinkButton, Note, PageHeader, Skeleton, StatStrip, cx } from '@/ui';
+import { Card, CardHead, Chip, LinkButton, Note, PageHeader, Skeleton, cx } from '@/ui';
 import { useFlag, useSkin } from '@/parts';
 import styles from './stats.module.css';
 
@@ -50,15 +50,32 @@ export default function StatsPage() {
       <div className={styles.stack}>
         {onlySamples(trips) ? <Note>샘플 여행은 통계에서 빠져요. 내 여행을 만들면 여기에 쌓여요.</Note> : null}
 
-        <Card labelledBy="stats-numbers">
-          <CardHead icon={Earth} title="한눈에" id="stats-numbers" />
-          {tripi ? (
-            // 새 디자인(조각 stats.head): 큰 숫자 세 칸 두 줄
-            <div className={styles.numbersTripi}>
-              <StatStrip variant="plain" items={items.slice(0, 3)} />
-              <StatStrip variant="plain" items={items.slice(3)} />
-            </div>
-          ) : (
+        {tripi ? (
+          // 새 디자인(조각 stats.head): 큰 카드 상자 없이 숫자 여섯 칸 (넓은 화면 한 줄, 폰 3칸 두 줄)
+          <section aria-labelledby="stats-numbers" className={styles.headTripi}>
+            <h2 className="sr-only" id="stats-numbers">
+              한눈에
+            </h2>
+            <dl className={styles.tiles}>
+              {items.map((item) => (
+                <div key={item.label} className={styles.tile}>
+                  <dt className={styles.tileLabel}>{item.label}</dt>
+                  <dd className={styles.tileValue}>{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+            {!hasReal ? (
+              <div className={styles.invite}>
+                <span>첫 여행을 만들면 숫자가 채워져요.</span>
+                <LinkButton to="/trips/new" variant="primary" size="sm">
+                  첫 여행 만들기
+                </LinkButton>
+              </div>
+            ) : null}
+          </section>
+        ) : (
+          <Card labelledBy="stats-numbers">
+            <CardHead icon={Earth} title="한눈에" id="stats-numbers" />
             <dl className={styles.numbers}>
               {items.map((item) => (
                 <div key={item.label} className={styles.number}>
@@ -67,16 +84,16 @@ export default function StatsPage() {
                 </div>
               ))}
             </dl>
-          )}
-          {!hasReal ? (
-            <div className={styles.invite}>
-              <span>첫 여행을 만들면 숫자가 채워져요.</span>
-              <LinkButton to="/trips/new" variant="primary" size="sm">
-                첫 여행 만들기
-              </LinkButton>
-            </div>
-          ) : null}
-        </Card>
+            {!hasReal ? (
+              <div className={styles.invite}>
+                <span>첫 여행을 만들면 숫자가 채워져요.</span>
+                <LinkButton to="/trips/new" variant="primary" size="sm">
+                  첫 여행 만들기
+                </LinkButton>
+              </div>
+            ) : null}
+          </Card>
+        )}
 
         <div className={styles.cols}>
           <div className={styles.col}>

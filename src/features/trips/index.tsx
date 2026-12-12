@@ -4,7 +4,7 @@ import { BookOpen, Compass, Plus, Search, X } from 'lucide-react';
 import { useAppState, useNow, usePhotos, useTrips } from '@/data/hooks';
 import { formatDday } from '@/domain/date';
 import { firstPhotoCover, planVsActual, planVsActualLabel, selectHome, tripToday } from '@/domain/trip';
-import { Button, Chip, EmptyState, IconButton, LinkButton, Note, PageHeader, PillTabs, Skeleton } from '@/ui';
+import { Button, Chip, EmptyState, IconButton, LinkButton, Note, PageHeader, PillTabs, Skeleton, cx } from '@/ui';
 import { useSkin } from '@/parts';
 import { usePhoneWidth } from '@/features/plan/usePhoneWidth';
 import { useTripActions } from './actions';
@@ -137,9 +137,42 @@ function TripsList({ hold }: { hold: boolean }) {
   // 계획 중·여행 중인 여행이 하나도 없으면(보관 포함) 목록 대신 다음 행동을 보여요
   const nothingAhead = counts.all + counts.archived === 0;
 
+  // 목록이 보이는 상태(분류·검색을 쓸 수 있을 때)
+  const listMode = !loading && state.status !== 'error' && trips.length > 0 && !nothingAhead;
+
+  const searchBox = (
+    <div className={cx(styles.search, tripi && styles.tSearch)}>
+      <Search size={16} strokeWidth={1.5} aria-hidden="true" className={styles.searchIcon} />
+      <input
+        type="search"
+        className={styles.searchInput}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        placeholder="여행 이름이나 도시로 찾기"
+        aria-label="내 여행 검색"
+        autoComplete="off"
+        enterKeyHint="search"
+      />
+      {text ? <IconButton icon={X} label="내 여행 검색 지우기" size="sm" variant="bare" onClick={() => setText('')} /> : null}
+    </div>
+  );
+
   return (
     <div className={styles.page}>
-      <PageHeader title="내 여행" />
+      {tripi ? (
+        // 새 디자인: 제목·전환 버튼·검색을 한 줄 머리말로 올려서 카드가 첫 화면에 바로 보여요(좁은 화면은 줄을 나눠요)
+        <header className={styles.tHead}>
+          <h1 className={styles.tTitle}>내 여행</h1>
+          {listMode ? (
+            <>
+              <PillTabs<TripFilter> label="여행 분류" value={filter} onChange={setFilter} className={cx(styles.tabs, styles.tTabs)} items={filters.map((item) => ({ value: item.value, label: `${item.label} ${counts[item.value]}` }))} />
+              {searchBox}
+            </>
+          ) : null}
+        </header>
+      ) : (
+        <PageHeader title="내 여행" />
+      )}
 
       {loading ? (
         <ListSkeleton />
@@ -183,24 +216,9 @@ function TripsList({ hold }: { hold: boolean }) {
         <>
           {tripi ? null : <NextBanner trip={bannerTrip} photoCover={bannerTrip ? photoCovers.get(bannerTrip.id) : undefined} ongoing={home.ongoing !== null} now={now} />}
 
-          <div className={styles.toolbar}>
-            <div className={styles.search}>
-              <Search size={16} strokeWidth={1.5} aria-hidden="true" className={styles.searchIcon} />
-              <input
-                type="search"
-                className={styles.searchInput}
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                placeholder="여행 이름이나 도시로 찾기"
-                aria-label="내 여행 검색"
-                autoComplete="off"
-                enterKeyHint="search"
-              />
-              {text ? <IconButton icon={X} label="내 여행 검색 지우기" size="sm" variant="bare" onClick={() => setText('')} /> : null}
-            </div>
-            {tripi ? (
-              <PillTabs<TripFilter> label="여행 분류" value={filter} onChange={setFilter} className={styles.tabs} items={filters.map((item) => ({ value: item.value, label: `${item.label} ${counts[item.value]}` }))} />
-            ) : (
+          {tripi ? null : (
+            <div className={styles.toolbar}>
+              {searchBox}
               <div className={styles.filters} role="group" aria-label="여행 분류">
                 {filters.map((item) => (
                   <Chip key={item.value} selected={filter === item.value} onClick={() => setFilter(item.value)}>
@@ -208,10 +226,11 @@ function TripsList({ hold }: { hold: boolean }) {
                   </Chip>
                 ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          <p className={styles.count} role="status">
+          {/* 새 디자인은 분류 탭에 개수가 있어서 이 줄은 화면 낭독기에만 알려요(검색 결과 수 안내) */}
+          <p className={tripi ? 'sr-only' : styles.count} role="status">
             {filterLabel} · {visible.length}개{searching ? ` · “${query.trim()}” 검색 결과` : ''}
           </p>
 

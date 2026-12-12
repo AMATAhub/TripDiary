@@ -423,9 +423,95 @@
   margin-top: 2px;
 }
 
-/* 새 디자인(조각 calendar.head) 숫자 요약 */
-.head {
-  margin-bottom: var(--gap-card);
+/* ───── 새 디자인(조각 calendar.head): 한 줄 머리말 ───── */
+.headRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+.headTitle {
+  margin: 0 4px 0 0;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.headNav {
+  display: flex;
+  min-width: 0;
+}
+.headFilter {
+  margin-left: auto;
+  min-width: 0;
+  max-width: 320px;
+}
+/* ‹ 2026년 12월 ›: 연·월은 고르기 상자 그대로(키보드·화면 낭독기로 바로 고를 수 있어요), 테두리만 지워 한 알약으로 */
+.monthNavCompact {
+  gap: 0;
+  padding: 0 2px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+}
+.monthNavCompact .navBtn {
+  width: 36px;
+  height: 36px;
+}
+.monthNavCompact .jump select {
+  min-height: 36px;
+  padding: 0 18px 0 2px;
+  border: 0;
+  background-color: transparent;
+  background-position: right 2px center;
+  background-size: 12px;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 800;
+}
+.filterCompact {
+  min-width: 0;
+  width: auto;
+}
+.filterCompact select {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 30px 0 14px;
+  border: 0;
+  background-color: var(--glass-chip);
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+}
+@media (max-width: 767px) {
+  .headRow {
+    gap: 8px;
+  }
+  /* 폰: 첫 줄 제목·오늘, 둘째 줄 달 이동·여행 고르기 */
+  .headTitle {
+    flex: 1 1 calc(100% - 100px);
+  }
+  .headToday {
+    order: 1;
+  }
+  .headNav {
+    order: 2;
+  }
+  .headFilter {
+    order: 3;
+    flex: 1 1 110px;
+    max-width: none;
+  }
+  .filterCompact select {
+    width: 100%;
+  }
+  .monthNavCompact .navBtn {
+    width: 40px;
+    height: 40px;
+  }
+  .monthNavCompact .jump select,
+  .filterCompact select {
+    min-height: 40px;
+    font-size: calc(16px * var(--text-scale, 1));
+  }
 }
 
 /* ───── 새 디자인(조각 calendar.day): 고른 날짜 칸 · 이 달 여행 ───── */

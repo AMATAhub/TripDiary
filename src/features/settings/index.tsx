@@ -12,7 +12,6 @@ import { Icon, PageHeader, PillTabs, cx, type TabItem } from "@/ui";
 import { useSkin } from "@/parts";
 import { DesignTab } from "./DesignTab";
 import { GeneralTab } from "./GeneralTab";
-import { SettingsHead } from "./Head";
 import { HelpTab } from "./HelpTab";
 import { NotificationsTab } from "./NotificationsTab";
 import { PermissionsTab } from "./PermissionsTab";
@@ -114,7 +113,6 @@ export default function SettingsPage() {
   return (
     <div className={styles.page}>
       <PageHeader title="설정" />
-      <SettingsHead />
       {side ? (
         <div className={styles.sideLayout}>
           <SideTabs value={tab} onChange={change} />
