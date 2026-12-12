@@ -18,10 +18,10 @@ const kmText = (km: number) => (km >= 10 ? Math.round(km) : Math.round(km * 10) 
  * - 날이 바뀜: 비행이 아니면 밤(초승달) 스티커 + "하룻밤 지나 다음 날로 이어져요"
  * - 날이 바뀌는데 이동 기록이 없으면: 멀면(300km+) 비행(추정), 아니면 밤
  */
-export function boardMove(move: Pick<FlowMove, 'km' | 'minutes' | 'mode'> | undefined, dayChange: boolean, distanceKm?: number): BoardMove | undefined {
+export function boardMove(move: Pick<FlowMove, 'km' | 'minutes' | 'mode' | 'approx'> | undefined, dayChange: boolean, distanceKm?: number): BoardMove | undefined {
   if (move) {
     if (dayChange && move.mode !== 'flight') {
-      return { mode: 'night', text: `하룻밤 지나 다음 날로 이어져요${move.km >= 1 ? ` · 약 ${kmText(move.km)} km` : ''}` };
+      return { mode: 'night', text: `하룻밤 지나 다음 날로 이어져요${move.km >= 1 && !move.approx ? ` · 약 ${kmText(move.km)} km` : ''}` };
     }
     return { mode: move.mode, text: moveText(move) };
   }

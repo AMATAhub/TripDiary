@@ -221,6 +221,7 @@ function relinkMoves(flow: TripFlow, day: FlowDay, original: readonly FlowMove[]
     if (known) return known;
     const km = Math.round(haversineKm(from, stop) * 10) / 10;
     const minutes = gapMinutes(flow, from, stop);
+    if (from.approx || stop.approx) return { fromStopId: from.id, toStopId: stop.id, km, minutes, mode: 'unknown', approx: true };
     return { fromStopId: from.id, toStopId: stop.id, km, minutes, mode: estimateMode(km, minutes) };
   });
 }
@@ -390,8 +391,12 @@ export function buildSavePlan(edited: EditedFlow, trip: Pick<Trip, 'visits'> | n
 
 export const MODE_LABEL: Record<MoveMode, string> = { walk: '걸어서', transit: '대중교통', drive: '차', flight: '비행', unknown: '이동' };
 
+export const APPROX_MOVE_TEXT = '이동 (위치를 추정한 곳이라 거리는 몰라요)';
+
 /** "약 1.2 km · 15분 · 걸어서(추정)" */
-export function moveText(move: Pick<FlowMove, 'km' | 'minutes' | 'mode'>): string {
+export function moveText(move: Pick<FlowMove, 'km' | 'minutes' | 'mode' | 'approx'>): string {
+  // 위치를 추정한 곳이 끼면 거리·수단을 지어내지 않아요
+  if (move.approx) return APPROX_MOVE_TEXT;
   const km = move.km >= 10 ? Math.round(move.km) : Math.round(move.km * 10) / 10;
   const minutes = move.minutes >= 60 ? `${Math.floor(move.minutes / 60)}시간${move.minutes % 60 ? ` ${move.minutes % 60}분` : ''}` : `${move.minutes}분`;
   return `약 ${km} km · ${minutes} · ${MODE_LABEL[move.mode]}(추정)`;
@@ -401,6 +406,9 @@ export function moveText(move: Pick<FlowMove, 'km' | 'minutes' | 'mode'>): strin
  * 신뢰도 표시: 엔진의 신뢰도는 **위치·시각 근거**예요(머문 곳은 늘 GPS가 있는 사진 묶음). 장소가 맞는지는 따로
  * (장소 이름 / "이름 없는 곳" / "장소는 확인 뒤 연결해요") 보여 줘요.
  */
+/** 올린 순서·비슷함으로 놓은 곳 (위치·시각 모두 추정) */
+export const APPROX_LABEL = '올린 순서로 추정';
+
 export const CONFIDENCE_LABEL: Record<Confidence, string> = { high: '위치·시각 확실', medium: '위치 확실 · 시각 추정', low: '위치 확실 · 시각 확인 필요' };
 
 /** 흐름 안의 사진 수 (머문 곳 + 위치 없는 사진) */

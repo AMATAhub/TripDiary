@@ -4,9 +4,12 @@
  * 저장 전에는 아무것도 저장하지 않아요.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { LocalDate } from '@/domain/date';
 import type { TripFlow } from '@/domain/photoFlow';
+import { type PhotoFeature, type SequencePoint, type SequencedPhoto, featureFromPixels, sequenceInputs } from '@/domain/photoSequence';
 import type { MatchThresholds } from '@/domain/photoMatch';
 import { type PhotoMeta, type Trip, newId } from '@/domain/types';
+import { tinyPixels } from '@/platform/imageResize';
 import { type AnalysedPhoto, type PhotoFailure, photoPlatform, yieldToUi } from '@/platform/photos';
 import { flowInput, runPhotoFlow } from './engine';
 import { type EditedFlow, type FlowOp, applyOps } from './flowEdit';
@@ -51,9 +54,19 @@ export interface FlowSession {
   setVisit: (key: string, value: boolean) => void;
   /** 미리보기용 작은 사진 주소 (id → blob URL) */
   thumbs: ReadonlyMap<string, string>;
+  /** 촬영 시각이 없어 올린 순서·비슷함으로 놓은 사진 (저장할 때 추정 위치로 남겨요) */
+  sequenced: ReadonlyMap<string, SequencedPhoto>;
+  /** 시각 없는 사진의 비슷함을 아직 살펴보는 중 */
+  comparing: boolean;
 }
 
-export function useFlowSession({ trip, trips, allPhotos, thresholds }: { trip: Trip | null; trips: readonly Trip[]; allPhotos: readonly PhotoMeta[]; thresholds: MatchThresholds }): FlowSession {
+/** 시각 없는 사진을 놓을 날들과 위치를 모를 때 자리 잡을 곳 (없으면 놓지 않아요) */
+export interface SequenceTarget {
+  days: readonly LocalDate[];
+  point: SequencePoint;
+}
+
+export function useFlowSession({ trip, trips, allPhotos, thresholds, sequenceFor }: { trip: Trip | null; trips: readonly Trip[]; allPhotos: readonly PhotoMeta[]; thresholds: MatchThresholds; /** 시각 없는 사진을 놓을 곳 (순서 그리기를 끄면 null) — 사진이 제안한 여행(순서 그리기 전)을 받아요 */ sequenceFor?: (base: TripFlow) => SequenceTarget | null }): FlowSession {
   const [phase, setPhase] = useState<FlowPhase>('pick');
   const [files, setFiles] = useState<File[] | null>(null);
   const [items, setItems] = useState<FlowItem[]>([]);
@@ -62,6 +75,9 @@ export function useFlowSession({ trip, trips, allPhotos, thresholds }: { trip: T
   const [deviceOffsets, setDeviceOffsets] = useState<Record<string, number>>({});
   const [answered, setAnswered] = useState<Set<string>>(() => new Set());
   const [visits, setVisits] = useState<Record<string, boolean>>({});
+  /** 시각 없는 사진의 비슷함 특징과 살펴본 사진 */
+  const [features, setFeatures] = useState<ReadonlyMap<string, PhotoFeature>>(() => new Map());
+  const [compared, setCompared] = useState<ReadonlySet<string>>(() => new Set());
   const stopRef = useRef(false);
   // 분석을 시작할 때의 사진 목록으로 중복을 봐요 (저장하는 동안 목록이 늘어도 다시 분석하지 않아요)
   const knownRef = useRef({ trips, allPhotos });
@@ -78,6 +94,8 @@ export function useFlowSession({ trip, trips, allPhotos, thresholds }: { trip: T
     setVisits({});
     setLateNightMode(undefined);
     setDeviceOffsets({});
+    setFeatures(new Map());
+    setCompared(new Set());
     setFiles(picked);
     setPhase('analysing');
   }, [trips, allPhotos]);
@@ -121,7 +139,46 @@ export function useFlowSession({ trip, trips, allPhotos, thresholds }: { trip: T
   const usable = useMemo(() => items.filter((item) => item.state === 'done' && item.photo && !item.duplicateOf), [items]);
   const ready = phase !== 'pick' && phase !== 'analysing';
   const inputs = useMemo(() => (ready ? usable.map((item) => flowInput(item.id, (item.photo as AnalysedPhoto).facts)) : []), [ready, usable]);
-  const flow = useMemo(() => (ready ? runPhotoFlow(inputs, trip, { thresholds, deviceOffsets, ...(lateNightMode ? { lateNightMode } : {}) }) : null), [ready, inputs, trip, thresholds, deviceOffsets, lateNightMode]);
+  const options = useMemo(() => ({ thresholds, deviceOffsets, ...(lateNightMode ? { lateNightMode } : {}) }), [thresholds, deviceOffsets, lateNightMode]);
+  const baseFlow = useMemo(() => (ready ? runPhotoFlow(inputs, trip, options) : null), [ready, inputs, trip, options]);
+
+  // 촬영 시각이 없는 사진: 작은 사진으로 비슷함 특징을 한 장씩 읽어요 (기기 안에서만)
+  const noTimeIds = useMemo(() => baseFlow?.noTimePhotoIds ?? [], [baseFlow]);
+  useEffect(() => {
+    const todo = noTimeIds.filter((id) => !compared.has(id));
+    if (todo.length === 0) return;
+    let cancelled = false;
+    const previews = new Map(usable.map((item) => [item.id, item.photo?.preview]));
+    void (async () => {
+      const found = new Map<string, PhotoFeature>();
+      for (const id of todo) {
+        if (cancelled) return;
+        const preview = previews.get(id);
+        const pixels = preview ? await tinyPixels(preview) : null;
+        const feature = pixels ? featureFromPixels(pixels) : null;
+        if (feature) found.set(id, feature);
+        await yieldToUi();
+      }
+      if (cancelled) return;
+      setFeatures((current) => new Map([...current, ...found]));
+      setCompared((current) => new Set([...current, ...todo]));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [noTimeIds, compared, usable]);
+  const comparing = noTimeIds.some((id) => !compared.has(id));
+
+  // 시각 없는 사진을 올린 순서·비슷함으로 고른 날들에 놓고 흐름을 다시 그려요
+  const sequence = useMemo(() => (baseFlow && sequenceFor ? sequenceFor(baseFlow) : null), [baseFlow, sequenceFor]);
+  const sequencedRun = useMemo(() => {
+    if (!baseFlow || !sequence || sequence.days.length === 0 || noTimeIds.length === 0 || comparing) return null;
+    const noTime = new Set(noTimeIds);
+    const result = sequenceInputs(inputs.filter((input) => noTime.has(input.id)), features, sequence.days, sequence.point);
+    const replaced = new Map(result.inputs.map((input) => [input.id, input]));
+    return { flow: runPhotoFlow(inputs.map((input) => replaced.get(input.id) ?? input), trip, options), placed: result.placed };
+  }, [baseFlow, sequence, noTimeIds, comparing, inputs, features, trip, options]);
+  const flow = sequencedRun?.flow ?? baseFlow;
   const edited = useMemo(() => (flow ? applyOps(flow, ops) : null), [flow, ops]);
 
   // 미리보기 사진 주소: 분석이 끝난 사진마다 한 번 만들고, 사진을 다시 고르면 지난 사진 것을, 화면을 닫을 때 모두 돌려줘요
@@ -176,5 +233,9 @@ export function useFlowSession({ trip, trips, allPhotos, thresholds }: { trip: T
     visits,
     setVisit: useCallback((key: string, value: boolean) => setVisits((current) => ({ ...current, [key]: value })), []),
     thumbs,
+    sequenced: sequencedRun?.placed ?? EMPTY_PLACED,
+    comparing,
   };
 }
+
+const EMPTY_PLACED: ReadonlyMap<string, SequencedPhoto> = new Map();
