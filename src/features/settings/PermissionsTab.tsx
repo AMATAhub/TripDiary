@@ -36,17 +36,6 @@ const SPECS: readonly Spec[] = [
     action: '지금 위치 허용 요청',
   },
   {
-    kind: 'photos',
-    title: '사진',
-    icon: ImageIcon,
-    points: [
-      { icon: ImageIcon, text: '고른 사진만 읽어요' },
-      { icon: Smartphone, text: '시각·위치는 이 기기 안에서만' },
-    ],
-    declined: '사진 없이도 메모와 방문 기록으로 여행을 남길 수 있어요.',
-    action: '사진 고르러 가기',
-  },
-  {
     kind: 'notifications',
     title: '알림',
     icon: Bell,
@@ -56,6 +45,17 @@ const SPECS: readonly Spec[] = [
     ],
     declined: '거절해도 앱 안 알림 화면에서 같은 내용을 확인할 수 있어요.',
     action: '알림 허용 요청',
+  },
+  {
+    kind: 'photos',
+    title: '사진',
+    icon: ImageIcon,
+    points: [
+      { icon: ImageIcon, text: '고른 사진만 읽어요' },
+      { icon: Smartphone, text: '시각·위치는 이 기기 안에서만' },
+    ],
+    declined: '사진 없이도 메모와 방문 기록으로 여행을 남길 수 있어요.',
+    action: '사진 고르러 가기',
   },
 ];
 
@@ -110,9 +110,9 @@ function FixSteps({ steps }: { steps: FixStep[] }) {
 }
 
 /**
- * 권한 한 줄 (docs/design/settings-permissions.md 4장). 머리 줄 = 아이콘 · 이름 · 상태 칩 · ⓘ (최소 64px, 부제 없음).
- * 줄 아래에는 상태에 따라 ① ⓘ 짧은 줄 ② 거절 시 단계 칩 ③ 버튼 순서로만 붙어요.
- * 허용됨·지원 안 함은 칩이 말해 주니 머리 줄만 남아요.
+ * 권한 한 줄 (docs/design/settings-permissions.md 4장). 머리 줄 = 아이콘 · 이름 · [버튼 또는 상태 칩] · ⓘ (최소 64px, 부제 없음).
+ * 아직 묻지 않았으면 허용 요청 버튼이 오른쪽에 바로 있고(칩은 같은 말이라 없어요), 허용됨·거절됨·지원 안 함은 칩이 말해요.
+ * 거절되면 줄 아래에 단계 칩과 "다시 확인"이 붙어요. 사진은 브라우저가 권한 상태를 알려 주지 않고(늘 "아직 묻지 않음") 고르는 행동이라, 칩 없이 "사진 고르러 가기"만 두고 줄 아래에 카메라 확인과 연결 기준이 이어져요(소유자 재검토 2026-12-10).
  */
 function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state: PermissionState; onResult: (state: PermissionState) => void; onRecheck: () => Promise<PermissionState> }) {
   const toast = useToast();
@@ -145,7 +145,7 @@ function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state
   const photos = spec.kind === 'photos';
   const denied = state === 'denied' && !photos;
   const ask = state === 'unknown' && !photos;
-  const hasBody = open || denied || ask || photos;
+  const hasBody = open || denied || photos;
 
   return (
     <section className={styles.permRow} aria-labelledby={id}>
@@ -153,11 +153,22 @@ function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state
         <span className={styles.permIcon} aria-hidden="true">
           <Icon icon={spec.icon} size={20} />
         </span>
-        <div className={styles.permNameRow}>
-          <h2 className={styles.permName} id={id}>
-            {spec.title}
-          </h2>
-          <StateChip state={state} />
+        <h2 className={styles.permName} id={id}>
+          {spec.title}
+        </h2>
+        {/* 오른쪽 자리는 하나: 지금 할 수 있는 행동이 있으면 버튼, 아니면 상태 칩 */}
+        <div className={styles.permAction}>
+          {photos ? (
+            <LinkButton to="/diary" variant="primary" size="sm">
+              {spec.action}
+            </LinkButton>
+          ) : ask ? (
+            <Button variant="primary" size="sm" onClick={() => void request()} disabled={busy}>
+              {busy ? '확인 중…' : spec.action}
+            </Button>
+          ) : (
+            <StateChip state={state} />
+          )}
         </div>
         <IconButton icon={Info} label={moreLabel} variant="bare" className={styles.infoButton} aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((v) => !v)} />
       </div>
@@ -174,21 +185,12 @@ function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state
         {denied ? <FixSteps steps={fixSteps(spec)} /> : null}
         {photos ? (
           <div className={styles.actions}>
-            <LinkButton to="/diary" variant="primary">
-              {spec.action}
-            </LinkButton>
-            <CameraCheckButton />
+            <CameraCheckButton size="sm" />
           </div>
         ) : denied ? (
           <div className={styles.actions}>
-            <Button icon={RefreshCw} onClick={() => void recheck()} disabled={busy}>
+            <Button size="sm" icon={RefreshCw} onClick={() => void recheck()} disabled={busy}>
               {busy ? '확인 중…' : '다시 확인'}
-            </Button>
-          </div>
-        ) : ask ? (
-          <div className={styles.actions}>
-            <Button variant="primary" onClick={() => void request()} disabled={busy}>
-              {busy ? '확인 중…' : spec.action}
             </Button>
           </div>
         ) : null}
@@ -239,8 +241,8 @@ export function PermissionsTab() {
             }}
           />
         ))}
+        <PhotoMatchCard />
       </Card>
-      <PhotoMatchCard />
     </>
   );
 }
