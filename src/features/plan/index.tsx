@@ -22,6 +22,7 @@ import { RecommendDialog } from './RecommendDialog';
 import { SavedPlaces } from './SavedPlaces';
 import { ScheduleTab } from './ScheduleTab';
 import { ConflictPanel, UnplacedPanel } from './SidePanels';
+import { BlockAddSheet, type InsertTarget } from './BlockAddSheet';
 import { TripSummary } from './TripSummary';
 import { usePlanActions } from './usePlanActions';
 import { usePlanTrip } from './usePlanTrip';
@@ -230,6 +231,19 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
   const addFabOn = useFlag('plan.addFab');
   const planSkin = useSkin('plan.summary');
   const addFab = addFabOn && planSkin === 'tripi' && tab === 'schedule' && !inEditFlow;
+  // 블록 일정(조각 plan.day 새 디자인): 블록 사이 +·떠 있는 버튼이 "장소 넣기" 창을 열어요
+  const blocks = useSkin('plan.day') === 'tripi';
+  const [insertTarget, setInsertTarget] = useState<InsertTarget | null>(null);
+  const openInsert = (day: LocalDate, index: number) => setInsertTarget({ date: day, index });
+  const pickInsert = (placeId: string, target: InsertTarget) => {
+    setInsertTarget(null);
+    expandDay(target.date);
+    const item = actions.insertAt(placeId, target.date, target.index);
+    if (item) {
+      setSelectedPlaceId(placeId);
+      scrollToId(`item-${item.id}`);
+    }
+  };
   const openPlaceSearch = () => {
     setTab('places');
     // 탭이 바뀐 다음 프레임에 장소 찾기 칸으로 옮기고 커서를 둬요
@@ -368,6 +382,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                   window.requestAnimationFrame(() => document.getElementById('slot-title')?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
                 }}
                 collapse={collapse}
+                onInsert={blocks ? openInsert : undefined}
               />
             )}
           </div>
@@ -399,7 +414,31 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
         </div>
       ) : null}
 
-      {addFab ? <FloatingAction label="일정 추가" icon={Plus} onClick={openPlaceSearch} /> : null}
+      {addFab ? (
+        <FloatingAction
+          label="일정 추가"
+          icon={Plus}
+          onClick={() => {
+            if (!blocks) return openPlaceSearch();
+            const day = date ?? defaultDate;
+            openInsert(day, trip.schedule.filter((item) => item.date === day).length);
+          }}
+        />
+      ) : null}
+
+      {blocks ? (
+        <BlockAddSheet
+          trip={trip}
+          target={insertTarget}
+          onTarget={setInsertTarget}
+          onPick={pickInsert}
+          onClose={() => setInsertTarget(null)}
+          onFindNew={() => {
+            setInsertTarget(null);
+            openPlaceSearch();
+          }}
+        />
+      ) : null}
 
       <RecommendDialog
         trip={trip}

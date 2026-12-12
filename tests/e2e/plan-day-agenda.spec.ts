@@ -8,6 +8,9 @@ import { debugReady, expect, test } from './fixtures';
 import { closeScheduleItem, openButton, openScheduleItem } from './plan-helpers';
 import { openWithTrips, tokyoDay } from './prd-helpers';
 
+// 하루 일정은 옛 디자인(줄 목록·손잡이 끌기)을 봐요. 새 디자인(블록)은 plan-blocks.spec.ts
+test.use({ parts: { 'plan.day': 'classic' } });
+
 async function openPlan(page: Page): Promise<void> {
   await openWithTrips(page, [tokyoDay()], '/');
   await page.goto('/plan?trip=prd-tokyo&debug=1');

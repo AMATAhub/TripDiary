@@ -6,7 +6,7 @@ import { placeById, tripDayNumber } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { PresenceScope } from '@/features/collab-presence';
 import { Button, Chip, LinkButton } from '@/ui';
-import { DayTimeline } from './DayTimeline';
+import { DayView } from './DayView';
 import { ScheduleItemDialog } from './ScheduleItemDialog';
 import { scheduleItemName } from './ScheduleRow';
 import { TripFrame } from './TripFrame';
@@ -27,9 +27,11 @@ interface Props {
   /** 하루 막대·빈 날 링크: 그날로 맞춘 일정 만들기로 가요 */
   onMakeDay: (date: LocalDate) => void;
   collapse: DayCollapse;
+  /** 블록 일정(새 디자인): 그날 index번째 자리에 장소를 넣는 창을 열어요 */
+  onInsert?: (date: LocalDate, index: number) => void;
 }
 
-export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPlaceId, onSelect, onRecommend, onGoPlaces, onMakeDay, collapse }: Props) {
+export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPlaceId, onSelect, onRecommend, onGoPlaces, onMakeDay, collapse, onInsert }: Props) {
   const days = eachDate(trip.startDate, trip.endDate);
   const shownDays = date ? [date] : days;
   const outside = sortItems(trip.schedule.filter((item) => item.date < trip.startDate || item.date > trip.endDate));
@@ -121,7 +123,7 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
           ) : null}
           {shownDays.map((day) => (
             <Fragment key={day}>
-              <DayTimeline
+              <DayView
                 trip={trip}
                 date={day}
                 dayNumber={tripDayNumber(trip, day)}
@@ -134,12 +136,13 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
                 onToggle={() => collapse.toggle(day)}
                 onMake={() => onMakeDay(day)}
                 onOpen={setOpenId}
+                onInsert={onInsert ? (index) => onInsert(day, index) : undefined}
               />
             </Fragment>
           ))}
           {!date && outside.length > 0
             ? outsideDates.map((day) => (
-                <DayTimeline
+                <DayView
                   key={day}
                   trip={trip}
                   date={day}

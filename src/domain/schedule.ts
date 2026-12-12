@@ -837,6 +837,42 @@ export function addPlaceToSchedule(
   return { trip: { ...trip, schedule: [...trip.schedule, item] }, changed: [], item, fits };
 }
 
+/**
+ * 장소를 그날 일정의 index번째 자리(시각 순서, 0 = 맨 앞)에 끼워 넣어요(블록 일정 짜기).
+ * 앞 일정이 끝나고 이동한 뒤에 시작하고, 뒤의 고정하지 않은 일정은 겹치지 않을 만큼만 밀어요(당기지 않아요).
+ * 맨 끝(index ≥ 일정 수)이면 addPlaceToSchedule처럼 첫 빈 자리에 넣고, 예약 시각이 있는 장소는 예약 시각에 고정으로 넣어요.
+ */
+export function insertPlaceAt(
+  trip: Trip,
+  placeId: string,
+  date: LocalDate,
+  index: number,
+  options: EditOptions & { makeId?: () => string } = {},
+): EditResult & { item?: ScheduleItem; fits?: boolean } {
+  const day = sortItems(trip.schedule.filter((entry) => entry.date === date));
+  const at = Math.max(0, Math.floor(index));
+  if (at >= day.length) return addPlaceToSchedule(trip, placeId, date, options);
+  const place = trip.places.find((entry) => entry.id === placeId);
+  if (!place) return fail(trip, 'not-found', '장소를 찾지 못했어요.');
+  const reserved = place.reservedDate === date && !!place.reservedTime;
+  if (reserved) return addPlaceToSchedule(trip, placeId, date, options);
+  const window = dayWindow();
+  const prev = day[at - 1];
+  const travel = prev ? travelForTiming(trip.places.find((entry) => entry.id === prev.placeId), place) : 0;
+  const first = day[0];
+  let start = prev ? ceilGrid(toMin(prev.end) + travel) : Math.min(window.start, first ? toMin(first.start) : window.start);
+  if (start + place.stayMinutes > LAST_MINUTE) start = Math.max(0, floorGrid(LAST_MINUTE - place.stayMinutes));
+  const added = addPlaceToSchedule(trip, placeId, date, { ...options, start: minutesToTime(start) });
+  if (added.error || !added.item) return added;
+  const stamp = options.stamp ?? trip.updatedAt;
+  // 직접 고른 자리가 아니라 순서로 정한 시각이라 "직접 정한 시각"으로 두지 않아요
+  const item: ScheduleItem = { ...added.item, travelMinutes: travel };
+  const withItem = replaceItems(added.trip, [item]);
+  const pushed = pushAfter(withItem, item, day.slice(at), stamp);
+  const end = toMin(item.end);
+  return { trip: replaceItems(withItem, pushed.updates), changed: pushed.before, item, fits: end <= window.end && end <= LAST_MINUTE };
+}
+
 /** 일정을 지워요. 지운 일정을 돌려줘요 (되돌리기용). */
 export function removeItem(trip: Trip, itemId: string): { trip: Trip; removed?: ScheduleItem } {
   const removed = trip.schedule.find((item) => item.id === itemId);
@@ -897,13 +933,18 @@ export function setItemTime(trip: Trip, itemId: string, patch: { start?: string;
 function pushFollowing(trip: Trip, itemId: string, stamp: string): { updates: ScheduleItem[]; before: ScheduleItem[] } {
   const item = trip.schedule.find((entry) => entry.id === itemId);
   if (!item) return { updates: [], before: [] };
-  const places = placeMap(trip);
   const day = sortItems(trip.schedule.filter((entry) => entry.date === item.date));
   const index = day.findIndex((entry) => entry.id === itemId);
+  return pushAfter(trip, item, day.slice(index + 1), stamp);
+}
+
+/** item 뒤에 오는 일정들(순서대로)을 겹치지 않을 만큼만 뒤로 밀어요. 고정 일정은 그대로 두고, 이미 떨어져 있으면 멈춰요. */
+function pushAfter(trip: Trip, item: ScheduleItem, following: readonly ScheduleItem[], stamp: string): { updates: ScheduleItem[]; before: ScheduleItem[] } {
+  const places = placeMap(trip);
   const updates: ScheduleItem[] = [];
   const before: ScheduleItem[] = [];
   let prev = item;
-  for (const entry of day.slice(index + 1)) {
+  for (const entry of following) {
     if (entry.fixed) {
       if (toMin(entry.end) > toMin(prev.end)) prev = entry;
       continue;

@@ -9,6 +9,7 @@ import {
   type AutoScheduleResult,
   type EditResult,
   addPlaceToSchedule,
+  insertPlaceAt,
   josa,
   moveItem,
   moveItemToDate,
@@ -160,6 +161,26 @@ export function usePlanActions(tripId: string) {
         update(() => result.trip);
         const name = trip.places.find((place) => place.id === placeId)?.name ?? '장소';
         toast.undo(result.fits === false ? `${josa(name, '을/를')} ${formatMonthDay(item.date)} ${item.start}에 넣었어요. 빈 시간이 없어 겹치는지 확인해 주세요.` : `${josa(name, '을/를')} ${formatMonthDay(item.date)} ${item.start}에 넣었어요.`, () => restoreItems([], [item.id]));
+      },
+      /**
+       * 블록 일정: 장소를 그날 index번째 자리(0 = 맨 앞, 일정 수 = 맨 끝)에 끼워 넣어요.
+       * 뒤 일정이 밀리면 함께 알리고, 되돌리기 한 번으로 넣기 전으로 돌아가요.
+       */
+      insertAt(placeId: string, date: LocalDate, index: number): ScheduleItem | undefined {
+        const trip = store.getTrip(tripId);
+        if (!trip) return undefined;
+        const result = insertPlaceAt(trip, placeId, date, index, { stamp: stamp() });
+        if (result.error || !result.item) {
+          toast.show({ message: result.error?.message ?? '일정에 넣지 못했어요.' });
+          return undefined;
+        }
+        const item = result.item;
+        const pushed = result.changed;
+        update(() => result.trip);
+        const name = trip.places.find((place) => place.id === placeId)?.name ?? '장소';
+        const tail = pushed.length > 0 ? ` 뒤 일정 ${pushed.length}개를 밀었어요.` : result.fits === false ? ' 빈 시간이 없어 겹치는지 확인해 주세요.' : '';
+        toast.undo(`${josa(name, '을/를')} ${formatMonthDay(item.date)} ${item.start}에 넣었어요.${tail}`, () => restoreItems(pushed, [item.id]));
+        return item;
       },
       /**
        * 왕복 항공편(가는 편·오는 편)을 한 번에 고정 일정으로 맞춰요. replaceId가 있으면 그 항공편을 바꾸고, input이 null이면 지워요.
