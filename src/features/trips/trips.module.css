@@ -580,3 +580,8 @@
     height: 200px;
   }
 }
+
+/* 폰의 떠 있는 "+ 새 여행"(플래그 trips.newFab)이 마지막 카드를 가리지 않게 */
+.pageFab {
+  padding-bottom: 72px;
+}

@@ -58,8 +58,11 @@ function examplesFor(trips: readonly Trip[], now: Date, daysBefore: readonly num
   ];
 }
 
-/** (새 디자인) 알림이 꺼져 있을 때: 켜면 무엇이 오는지 예시 세 개와 "알림 켜기" 하나 */
-function OffPreviewTripi() {
+/**
+ * (새 디자인) 알림이 꺼져 있을 때: 켜면 무엇이 오는지 예시 세 개와 "알림 켜기" 하나.
+ * 설정 › 알림 설정 탭(플래그 settings.notifPreview)에서도 같은 카드를 써요. 그때 아래 줄은 켜면 고를 수 있는 것을 알려요.
+ */
+export function OffPreviewTripi({ inSettings = false }: { inSettings?: boolean }) {
   const trips = useTrips();
   const now = useNow();
   const store = useStore();
@@ -102,9 +105,13 @@ function OffPreviewTripi() {
         <Button variant="primary" icon={BellRing} block onClick={() => void turnOn()}>
           알림 켜기
         </Button>
-        <p className={styles.offFoot}>
-          하나씩 고를 수 있어요 · <Link to={SETTINGS_PATH}>알림 설정</Link>
-        </p>
+        {inSettings ? (
+          <p className={styles.offFoot}>켜면 출발 며칠 전·하루 요약·방해 금지 시간을 고를 수 있어요</p>
+        ) : (
+          <p className={styles.offFoot}>
+            하나씩 고를 수 있어요 · <Link to={SETTINGS_PATH}>알림 설정</Link>
+          </p>
+        )}
       </div>
     </Card>
   );

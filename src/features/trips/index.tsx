@@ -4,7 +4,7 @@ import { BookOpen, Compass, Plus, Search, X } from 'lucide-react';
 import { useAppState, useNow, usePhotos, useTrips } from '@/data/hooks';
 import { formatDday } from '@/domain/date';
 import { firstPhotoCover, planVsActual, planVsActualLabel, selectHome, tripToday } from '@/domain/trip';
-import { Button, Chip, EmptyState, IconButton, LinkButton, Note, PageHeader, PillTabs, Skeleton, cx } from '@/ui';
+import { Button, Chip, EmptyState, FloatingAction, IconButton, LinkButton, Note, PageHeader, PillTabs, Skeleton, cx } from '@/ui';
 import { useFlag, useSkin } from '@/parts';
 import { usePhoneWidth } from '@/features/plan/usePhoneWidth';
 import { useTripActions } from './actions';
@@ -142,6 +142,8 @@ function TripsList({ hold }: { hold: boolean }) {
   // 목록이 보이는 상태(분류·검색을 쓸 수 있을 때)
   const listMode = !loading && state.status !== 'error' && trips.length > 0 && !nothingAhead;
   const tripiBanner = tripi && nextBannerOn && listMode && bannerTrip !== null;
+  // 폰의 떠 있는 "+ 새 여행"(플래그 trips.newFab): 목록이 보일 때만. 켜지면 이 버튼이 화면의 분홍 하나라 맨 위 칸 버튼은 흰색이 돼요
+  const newFab = useFlag('trips.newFab') && tripi && phone && listMode;
   const filterTabs = <PillTabs<TripFilter> label="여행 분류" value={filter} onChange={setFilter} className={cx(styles.tabs, styles.tTabs)} items={filters.map((item) => ({ value: item.value, label: `${item.label} ${counts[item.value]}` }))} />;
 
   const searchBox = (
@@ -162,7 +164,8 @@ function TripsList({ hold }: { hold: boolean }) {
   );
 
   return (
-    <div className={styles.page}>
+    <div className={cx(styles.page, newFab && styles.pageFab)}>
+      {newFab ? <FloatingAction to="/trips/new" label="새 여행" icon={Plus} /> : null}
       {tripi ? (
         // 새 디자인: 제목·전환 버튼·검색을 한 줄 머리말로 올려서 카드가 첫 화면에 바로 보여요(좁은 화면은 줄을 나눠요)
         tripiBanner && bannerTrip ? (
@@ -171,7 +174,7 @@ function TripsList({ hold }: { hold: boolean }) {
             <header className={styles.tHead}>
               <h1 className={styles.tTitle}>내 여행</h1>
             </header>
-            <NextBanner trip={bannerTrip} photoCover={photoCovers.get(bannerTrip.id)} ongoing={home.ongoing !== null} now={now} />
+            <NextBanner trip={bannerTrip} photoCover={photoCovers.get(bannerTrip.id)} ongoing={home.ongoing !== null} now={now} quiet={newFab} />
             <div className={styles.tHead}>
               {filterTabs}
               {searchBox}

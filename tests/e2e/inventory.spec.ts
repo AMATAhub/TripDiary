@@ -214,8 +214,9 @@ test.describe('설정 (F39·F40·F44, X04·X05·X06)', () => {
     await expect(page.getByRole('main')).toContainText('여행 알림이 꺼져 있어요');
     await page.goto('/settings?tab=notifications');
     const main = page.getByRole('main');
-    // 상세 설정은 여행 알림을 켰을 때만 펼쳐져요
-    await main.getByRole('switch', { name: '여행 알림 받기' }).click();
+    // 상세 설정은 여행 알림을 켰을 때만 펼쳐져요. 새 디자인은 꺼져 있을 때 알림 화면과 같은 예시 카드의 "알림 켜기"로 켜요(settings.notifPreview)
+    await main.getByRole('button', { name: '알림 켜기' }).click();
+    await expect(main.getByRole('switch', { name: '여행 알림 받기' })).toHaveAttribute('aria-checked', 'true');
     for (const label of ['14일 전', '7일 전', '3일 전', '1일 전', '출발 당일']) await expect(main.getByRole('button', { name: label })).toBeVisible();
     await expect(main).toContainText('방해 금지 시간');
     await expect(main).toContainText('앱을 닫아 둔 동안 기기로 알림을 보내지는 않아요'); // 웹 푸시 없음(원본과 같은 제약)

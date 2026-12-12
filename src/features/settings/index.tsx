@@ -1,7 +1,8 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   Bell,
+  ChevronLeft,
   CircleHelp,
   Lock,
   Palette,
@@ -9,7 +10,8 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { Icon, PageHeader, PillTabs, cx, type TabItem } from "@/ui";
-import { useSkin } from "@/parts";
+import { useFlag, useSkin } from "@/parts";
+import { SettingsList } from "./SettingsList";
 import { DesignTab } from "./DesignTab";
 import { GeneralTab } from "./GeneralTab";
 import { HelpTab } from "./HelpTab";
@@ -97,7 +99,11 @@ export default function SettingsPage() {
   const Panel = PANELS[tab];
 
   const wide = useWide();
-  const side = useSkin("settings.nav") === "tripi" && wide;
+  const tripiNav = useSkin("settings.nav") === "tripi";
+  const listOn = useFlag("settings.list");
+  const side = tripiNav && wide;
+  // 폰·태블릿 새 디자인(플래그 settings.list): 첫 화면은 묶음 목록, 줄을 누르면 그 설정만 보여요(← 설정으로 돌아가요)
+  const list = tripiNav && listOn && !wide;
   const change = (next: string) => setParams({ tab: next }, { replace: true });
   const panel = (
     <div
@@ -109,6 +115,30 @@ export default function SettingsPage() {
       <Panel />
     </div>
   );
+
+  if (list) {
+    const label = TABS.find((item) => item.value === tab)?.label ?? "설정";
+    return (
+      <div className={styles.page}>
+        {isTab(raw) ? (
+          <>
+            <header className={styles.listHead}>
+              <Link to="/settings" className={styles.listBack} aria-label="설정 목록으로">
+                <ChevronLeft size={22} strokeWidth={2} aria-hidden="true" />
+              </Link>
+              <h1 className={styles.listHeadTitle}>{label}</h1>
+            </header>
+            {panel}
+          </>
+        ) : (
+          <>
+            <PageHeader title="설정" />
+            <SettingsList />
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>

@@ -343,7 +343,8 @@ test('P7: 기기가 다크 모드면 화면이 어두운 테마로 바뀌어요'
 test('P7: 설정에서 테마를 다크로 고르면 기기 설정과 상관없이 어두워지고 새로고침해도 유지돼요', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await openWith(page, 0, '/settings?tab=general');
-  await expect(page.getByRole('heading', { name: '설정', level: 1 })).toBeVisible();
+  // 폰 새 디자인(settings.list)은 목록에서 들어간 설정의 이름이 제목이에요
+  await expect(page.getByRole('heading', { name: /^(설정|화면·데이터)$/, level: 1 })).toBeVisible();
   const dark = page.getByRole('radio', { name: '다크' });
   await dark.click();
   await expect(dark).toHaveAttribute('aria-checked', 'true');

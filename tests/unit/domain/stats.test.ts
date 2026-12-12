@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barPercent, countedTrips, formatYearMonth, headline, onlySamples, photoCountsByTrip, plannedDaysByYear, sortCountries, topTripsByPhotos, yearSeries, yearSeriesWithPlan } from '@/domain/stats';
+import { barPercent, countedTrips, formatYearMonth, headline, onlySamples, photoCountsByTrip, plannedDaysByYear, sortCountries, topTripsByPhotos, tripYears, tripsInYear, yearSeries, yearSeriesWithPlan } from '@/domain/stats';
 import { type PhotoMeta, type Trip, photoMetaSchema, tripSchema } from '@/domain/types';
 import type { CountryInfo } from '@/domain/trip';
 
@@ -116,5 +116,18 @@ describe('sortCountries / formatYearMonth', () => {
   it('연월 표기', () => {
     expect(formatYearMonth('2026-04')).toBe('2026년 4월');
     expect(formatYearMonth('')).toBe('');
+  });
+});
+
+describe('tripYears / tripsInYear', () => {
+  const list = [trip('a', '2025-03-01', '2025-03-04'), trip('b', '2026-12-30', '2027-01-02'), trip('s', '2024-05-01', '2024-05-02', { isSample: true })];
+  it('통계에 들어가는 여행이 걸친 해를 최근 해부터 (샘플 제외)', () => {
+    expect(tripYears(list)).toEqual([2027, 2026, 2025]);
+  });
+  it('해를 고르면 그 해에 걸친 여행만, null이면 전부', () => {
+    expect(tripsInYear(list, 2026).map((t) => t.id)).toEqual(['b']);
+    expect(tripsInYear(list, 2027).map((t) => t.id)).toEqual(['b']);
+    expect(tripsInYear(list, 2025).map((t) => t.id)).toEqual(['a']);
+    expect(tripsInYear(list, null)).toHaveLength(3);
   });
 });
