@@ -100,13 +100,13 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos, inT
         </RouteBox>
       );
     }
-    // 탭에서는 빈 칸 대신 무엇이 있으면 그려지는지 알려요(오른쪽 칸에서는 그대로 숨겨요)
-    return inTab ? (
-      <RouteBox inTab>
+    // 사진이 없어도 칸은 늘 보여요(오른쪽 칸·폰 탭 모두, 사용자 요청 2026-12-12): 무엇이 있으면 그려지는지 알려요
+    return (
+      <RouteBox inTab={inTab}>
         <CardHead id="diary-route" icon={Footprints} title="사진 동선" level={2} />
         <p className={styles.summaryLine}>이 날 사진이 아직 없어요. 사진을 가져오면 머문 곳이 시간순으로 그려져요.</p>
       </RouteBox>
-    ) : null;
+    );
   }
   // 머문 곳의 사진: 대표 사진을 맨 위로, 나머지는 찍은 순서대로 (그림 지도에서 겹겹이 쌓아 넘겨 봐요)
   const photosOf = new Map(day.stops.map((item) => [item.stop.id, [item.stop.coverPhotoId, ...item.stop.photoIds.filter((id) => id !== item.stop.coverPhotoId)].filter((id): id is string => Boolean(id))]));
