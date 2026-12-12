@@ -4,9 +4,6 @@
 import { expect, test } from './fixtures';
 import { type TripSeed, openWithTrips } from './prd-helpers';
 
-// 하루 일정은 옛 디자인(줄 목록·손잡이 끌기)을 봐요. 새 디자인(블록)은 plan-blocks.spec.ts
-test.use({ parts: { 'plan.day': 'classic' } });
-
 const trip = (over: Partial<TripSeed> = {}): TripSeed => ({
   id: 'plan-p4',
   name: '계획 4회차',
