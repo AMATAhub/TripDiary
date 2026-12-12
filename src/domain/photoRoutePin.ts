@@ -60,7 +60,7 @@ function cityPoint(name: string): { lat: number; lng: number } | undefined {
 }
 
 /** 여행지 도시 좌표 (장소의 도시와 같은 여행지 → 첫 여행지 → 도시 사전) */
-export function tripCityPoint(trip: Pick<Trip, 'destinations'>, cityName = ''): { lat: number; lng: number; name: string } | undefined {
+export function tripCityPoint(trip: { destinations: readonly { city: string; lat?: number; lng?: number }[] }, cityName = ''): { lat: number; lng: number; name: string } | undefined {
   const same = trip.destinations.find((destination) => cityName && destination.city === cityName);
   const ordered = [...(same ? [same] : []), ...trip.destinations];
   for (const destination of ordered) {
