@@ -746,6 +746,8 @@ test.describe('검색 상자', () => {
 // ───────────── /settings, /auth ─────────────
 
 test.describe('설정과 로그인', () => {
+  // 프로필 이름 칸이 바로 보이는 옛 디자인으로 재요
+  test.use({ parts: { 'profile.body': 'classic' } });
   for (const mode of ENTER_MODES) {
     test(`프로필 이름 — 조합 중 Enter(${mode})는 저장하지 않고, 저장은 완성된 이름으로 한 번만 해요`, async ({ page }) => {
       await openWith(page, 4, '/settings?tab=profile');
@@ -783,6 +785,8 @@ test.describe('설정과 로그인', () => {
 // ───────────── 알려진 결함 (test.fail) ─────────────
 
 test.describe('조합 중 자동 저장', () => {
+  // 프로필 이름 칸이 바로 보이는 옛 디자인으로 재요
+  test.use({ parts: { 'profile.body': 'classic' } });
   // 결함(낮음): 입력이 600ms 멈추면 자동 저장이 돌아, 아직 조합 중인 낱자(예: "김ㅈ")가 그대로 저장돼요.
   // 재현: 설정 > 프로필 > 이름 칸에서 "김"을 치고 ㅈ만 누른 채 0.6초 이상 멈춘다. 저장된 이름이 "김ㅈ"이 되고
   // 홈 계정 카드에도 그렇게 보였다가 다음 글자를 치면 바뀐다. 조합이 끝나기 전에는 저장하지 않아야 한다.

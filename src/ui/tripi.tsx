@@ -110,7 +110,8 @@ interface PhotoCoverProps {
 export function PhotoCover({ src, seed, title, sub, badge, actions, stats, to, size = 'lg', priority, headingLevel = 2, headingId, linkTitle, sizes, className, children }: PhotoCoverProps) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
-    <article className={cx(styles.cover, size === 'md' && styles.coverMd, size === 'sm' && styles.coverSm, className)}>
+    // 카드 안의 표지라서 따로 떨어진 글(article)이 아니에요(목록의 여행 카드 article과 섞이지 않게)
+    <div className={cx(styles.cover, size === 'md' && styles.coverMd, size === 'sm' && styles.coverSm, className)}>
       <Cover src={src} seed={seed} className={styles.coverMedia} priority={priority} sizes={sizes ?? (priority ? '(max-width: 767px) 100vw, 720px' : undefined)} />
       <span className={styles.coverScrim} aria-hidden="true" />
       {badge || actions ? (
@@ -120,20 +121,23 @@ export function PhotoCover({ src, seed, title, sub, badge, actions, stats, to, s
         </div>
       ) : null}
       <div className={styles.coverBottom}>
-        <Heading className={styles.coverTitle} id={headingId}>
-          {to ? (
-            <Link to={to} className={styles.coverLink} title={linkTitle}>
-              {title}
-            </Link>
-          ) : (
-            title
-          )}
-        </Heading>
-        {sub ? <p className={styles.coverSub}>{sub}</p> : null}
+        {/* 제목·부제는 어두운 판 위에 둬요: 밝은 사진(하늘·눈)에서도 글자가 4.5:1 이상 보여요 */}
+        <div className={styles.coverPlate}>
+          <Heading className={styles.coverTitle} id={headingId}>
+            {to ? (
+              <Link to={to} className={styles.coverLink} title={linkTitle}>
+                {title}
+              </Link>
+            ) : (
+              title
+            )}
+          </Heading>
+          {sub ? <p className={styles.coverSub}>{sub}</p> : null}
+        </div>
         {stats && stats.length > 0 ? <StatStrip items={stats} variant="photo" className={styles.coverStats} /> : null}
         {children}
       </div>
-    </article>
+    </div>
   );
 }
 

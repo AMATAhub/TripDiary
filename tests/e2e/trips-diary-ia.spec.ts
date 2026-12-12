@@ -35,6 +35,8 @@ const menu = (page: Page, name: string) => page.getByRole('menu', { name: `${nam
 const tripIds = (page: Page) => page.evaluate(() => (window as unknown as { __ttotteona: { store: { getState: () => { trips: { id: string; archived?: boolean }[] } } } }).__ttotteona.store.getState().trips.map((trip) => `${trip.id}${trip.archived ? ':archived' : ''}`).sort());
 
 test.describe('내 여행: 예정·여행 중만', () => {
+  // 옛 디자인(배너·분류 칩·버튼 카드) 동작을 지켜요. 새 디자인은 trips-tripi.spec.ts
+  test.use({ parts: { 'trips.list': 'classic' } });
   test('지난 여행 카드는 없고, 여행 중 여행이 맨 위(오늘 기록하기)이며, 맨 아래에 지난 여행 수와 다이어리 링크가 있어요', async ({ page }) => {
     await open(page, '/trips');
     await expect(tripCard(page, '지금 오사카')).toBeVisible();
@@ -92,6 +94,8 @@ test.describe('내 여행: 예정·여행 중만', () => {
 });
 
 test.describe('예전 주소는 다이어리로', () => {
+  // 분류 칩(aria-pressed)과 옛 여행 카드로 재요
+  test.use({ parts: { 'trips.list': 'classic' } });
   test('/trips?filter=past → /diary (기록을 기다리지 않아요)', async ({ page }) => {
     await open(page, '/trips?filter=past');
     await expect(page).toHaveURL(/\/diary\?debug=1$/);

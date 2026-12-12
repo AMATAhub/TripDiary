@@ -143,6 +143,17 @@
   margin-top: auto;
   padding: 0 14px 14px;
 }
+/* 판에 position을 주지 않아요: 제목 링크의 ::after가 카드 전체(.cover)를 덮어야 해요 */
+.coverPlate {
+  align-self: flex-start;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px 9px;
+  border-radius: 14px;
+  background: var(--photo-plate);
+}
 .coverTitle {
   margin: 0;
   font-family: var(--font-display);

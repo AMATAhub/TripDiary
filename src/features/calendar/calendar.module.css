@@ -30,7 +30,10 @@
 }
 .jump select {
   min-height: 44px;
-  padding-right: 8px;
+  padding-left: 12px;
+  /* 직접 그린 화살표(16px, 오른쪽 10px)와 글자가 겹치지 않게 */
+  padding-right: 30px;
+  background-position: right 10px center;
 }
 .spacer {
   flex: 1;
@@ -423,4 +426,182 @@
 /* 새 디자인(조각 calendar.head) 숫자 요약 */
 .head {
   margin-bottom: var(--gap-card);
+}
+
+/* ───── 새 디자인(조각 calendar.day): 고른 날짜 칸 · 이 달 여행 ───── */
+.side {
+  display: grid;
+  gap: var(--gap-card);
+  align-content: start;
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .side .panel {
+    position: static;
+  }
+}
+.sheetGrab {
+  display: none;
+}
+.dayHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.dayHeadText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.daySub {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.dayOpen {
+  flex: none;
+  align-self: center;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 800;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dayOpen:focus-visible {
+  outline: none;
+  border-radius: 6px;
+  box-shadow: var(--focus-ring);
+}
+.dayTrips,
+.dayRows,
+.monthTrips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.dayTrip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--glass-chip);
+}
+.dayTripName {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+}
+.dayRow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 14px;
+  background: var(--glass-chip);
+}
+.dayTime {
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.dayText {
+  display: grid;
+  min-width: 0;
+}
+.dayName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+}
+.daySubRow {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.dayThumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.monthTripsTitle {
+  margin: 0;
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 800;
+  color: var(--ink);
+}
+.monthTrip {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 14px;
+  background: var(--glass-chip);
+  color: var(--ink);
+  text-decoration: none;
+}
+.monthTrip:hover {
+  background: var(--glass-card-strong);
+}
+.monthTrip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.monthTripThumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.monthTripText {
+  display: grid;
+  min-width: 0;
+}
+.monthTripName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 700;
+}
+.monthTripSub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+@media (max-width: 1099px) {
+  /* 폰·태블릿: 달력 아래 시트처럼 손잡이를 둬요 */
+  .sheetGrab {
+    display: block;
+    justify-self: center;
+    width: 40px;
+    height: 4px;
+    margin: -4px auto 0;
+    border-radius: 2px;
+    background: var(--hairline-strong);
+  }
+}
+.dayLinks {
+  flex: none;
+  display: flex;
+  gap: 12px;
+  align-self: center;
 }

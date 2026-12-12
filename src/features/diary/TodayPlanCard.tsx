@@ -3,6 +3,7 @@ import { formatDayNumber, formatMonthDay, formatTimeKo, weekdayKo, zonedNow } fr
 import { isFramePlace, isFlightPlace } from '@/domain/dayPlan';
 import { placeById, scheduleForDate, tripDayNumber, visitedScheduleItems } from '@/domain/trip';
 import type { PhotoMeta, Trip } from '@/domain/types';
+import { planNowIndex } from '@/domain/widget';
 import { Button, Card, CardHead, Chip, LinkButton, cx } from '@/ui';
 import styles from './diary.module.css';
 
@@ -17,7 +18,8 @@ export function TodayPlanCard({ trip, today, now, photos, onOrganizePhotos }: { 
   // 항공편·식사 같은 뼈대 일정은 목록에는 보이되, "N곳 중 M곳 다녀옴"과 "지금" 표시에서는 빼요
   const isFrame = (placeId: string) => isFramePlace(placeById(trip, placeId));
   const places = items.filter((item) => !isFrame(item.placeId));
-  const currentIndex = items.findIndex((item) => !isFrame(item.placeId) && item.end >= nowTime && !visited.has(item.id));
+  // 홈 화면 위젯과 같은 규칙이에요 (src/domain/widget.ts)
+  const currentIndex = planNowIndex(trip, items, nowTime, visited);
   const day = tripDayNumber(trip, today);
   const done = places.filter((item) => visited.has(item.id)).length;
   return (

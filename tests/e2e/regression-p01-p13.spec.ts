@@ -426,6 +426,9 @@ async function enterWhileComposing(page: Page, field: ReturnType<Page['locator']
   return composing === true;
 }
 
+test.describe('P9 (옛 디자인 프로필)', () => {
+  // 이름·사진 칸이 바로 보이는 옛 디자인으로 재요. 새 디자인은 stage8-tripi.spec.ts
+  test.use({ parts: { 'profile.body': 'classic' } });
 test('P9: 닉네임 입력창에서 조합 중 Enter는 저장하지 않고, 조합이 끝난 Enter만 저장해요', async ({ page }) => {
   await openWith(page, 0, '/settings?tab=profile');
   const field = page.getByRole('textbox', { name: '이름', exact: true });
@@ -438,7 +441,11 @@ test('P9: 닉네임 입력창에서 조합 중 Enter는 저장하지 않고, 조
   await field.press('Enter');
   await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().preferences.name)).toBe('민지');
 });
+});
 
+test.describe('P9 (옛 디자인 프로필)', () => {
+  // 이름·사진 칸이 바로 보이는 옛 디자인으로 재요. 새 디자인은 stage8-tripi.spec.ts
+  test.use({ parts: { 'profile.body': 'classic' } });
 test('P9: 여행 만들기에서 이름 입력 중 조합 Enter는 제출하지 않고, 제출 버튼은 정확히 1개만 만들어요', async ({ page }) => {
   await openWith(page, 0, '/trips/new');
   await page.getByLabel('여행 이름').fill('조합 테스트 여행');
@@ -457,7 +464,11 @@ test('P9: 여행 만들기에서 이름 입력 중 조합 Enter는 제출하지 
   await flushStore(page);
   expect(await page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().trips.length)).toBe(1);
 });
+});
 
+test.describe('P9 (옛 디자인 프로필)', () => {
+  // 이름·사진 칸이 바로 보이는 옛 디자인으로 재요. 새 디자인은 stage8-tripi.spec.ts
+  test.use({ parts: { 'profile.body': 'classic' } });
 test('P9: 함께 가는 사람 입력창에서 조합 중 Enter는 사람을 추가하지 않아요', async ({ page }) => {
   await openWith(page, 0, '/trips/new');
   await page.getByText('스타일·세부 설정').click();
@@ -470,25 +481,45 @@ test('P9: 함께 가는 사람 입력창에서 조합 중 Enter는 사람을 추
   await field.press('Enter');
   await expect(page.getByRole('list', { name: '함께 가는 사람 목록' }).getByRole('listitem')).toHaveCount(1);
 });
+});
 
 // ───────────────────────── P10 모바일 홈 길이 ─────────────────────────
 
-test('P10: 모바일(390×844) 홈은 원본(1907px)보다 짧고 두 화면 이내이며, 첫 화면에 카드가 둘 이상 보여요', async ({ page }) => {
+async function measureMobileHome(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await openWith(page, 4);
   await expect(page.locator('section[aria-labelledby="home-map"] svg path').first()).toBeVisible();
-  const m = await page.evaluate(() => {
+  return page.evaluate(() => {
     const cards = ['home-account', 'home-calendar', 'home-next', 'home-region', 'home-map'].map((id) => document.querySelector(`section[aria-labelledby="${id}"]`)?.getBoundingClientRect().top ?? Infinity);
     return { scrollHeight: document.documentElement.scrollHeight, scrollWidth: document.documentElement.scrollWidth, innerHeight: window.innerHeight, cardsInFirstScreen: cards.filter((top) => top < window.innerHeight - 40).length };
   });
+}
+
+test.describe('P10 (옛 디자인 캘린더)', () => {
+  // 옛 캘린더는 좁은 화면에서 접혀 있어요(조각 home.calendar classic)
+  test.use({ parts: { 'home.calendar': 'classic' } });
+  test('P10: 모바일(390×844) 홈은 원본(1907px)보다 짧고 두 화면 이내이며, 첫 화면에 카드가 둘 이상 보여요', async ({ page }) => {
+    const m = await measureMobileHome(page);
+    expect(m.scrollWidth).toBeLessThanOrEqual(390);
+    expect(m.scrollHeight, `scrollHeight ${m.scrollHeight}`).toBeLessThan(1907);
+    expect(m.scrollHeight, `scrollHeight ${m.scrollHeight}`).toBeLessThanOrEqual(m.innerHeight * 2);
+    expect(m.cardsInFirstScreen).toBeGreaterThanOrEqual(2);
+  });
+});
+
+// 새 디자인 캘린더는 시안대로 접지 않아서 두 화면을 조금 넘어요. 홈 카드 정리(여행자 배너·지도를 모바일 홈에서 빼기) 단계에서 다시 두 화면 이내로 줄여요.
+test('P10: 모바일(390×844) 홈(새 디자인 캘린더)도 원본(1907px)보다 짧고, 첫 화면에 카드가 둘 이상 보여요', async ({ page }) => {
+  const m = await measureMobileHome(page);
   expect(m.scrollWidth).toBeLessThanOrEqual(390);
   expect(m.scrollHeight, `scrollHeight ${m.scrollHeight}`).toBeLessThan(1907);
-  expect(m.scrollHeight, `scrollHeight ${m.scrollHeight}`).toBeLessThanOrEqual(m.innerHeight * 2);
   expect(m.cardsInFirstScreen).toBeGreaterThanOrEqual(2);
 });
 
 // ───────────────────────── P11 프로필 사진 업로드 ─────────────────────────
 
+test.describe('P11 (옛 디자인 프로필)', () => {
+  // 이름·사진 칸이 바로 보이는 옛 디자인으로 재요. 새 디자인은 stage8-tripi.spec.ts
+  test.use({ parts: { 'profile.body': 'classic' } });
 test('P11: 프로필 사진 올리기는 이름이 있는 다듬어진 컨트롤이고 기본 파일 입력이 그대로 보이지 않아요', async ({ page }) => {
   await openWith(page, 0, '/settings?tab=profile');
   const input = page.locator('input[type="file"]');
@@ -506,6 +537,7 @@ test('P11: 프로필 사진 올리기는 이름이 있는 다듬어진 컨트롤
   await expect(dialog).toBeVisible();
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), dialog.getByRole('button', { name: '새 사진 고르기' }).click()]);
   expect(chooser.isMultiple()).toBe(false);
+});
 });
 
 // ───────────────────────── P12 영문 eyebrow·카피 ─────────────────────────

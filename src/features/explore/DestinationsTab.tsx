@@ -5,7 +5,8 @@ import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
 import { bestPerCity, loadAllCandidates, picksForMonth, type CandidatePick, SCORE_KEYS, SCORE_LABEL, SCORE_MAX, SOURCE_KIND_LABEL, SOURCE_KINDS, type MonthlyPick, type ScoreKey } from '@/domain/monthlyPicks';
 import typhoonNow from '@/domain/typhoonNow.json';
 import { loadProfiles, PROFILE_SOURCE_KINDS, type CityProfile, type ProfileSourceKind } from '@/domain/cityProfiles';
-import { Button, Card, Chip, Dialog, EmptyState, LinkButton, PillTabs, TextField } from '@/ui';
+import { Button, Card, Chip, Cover, Dialog, EmptyState, LinkButton, PillTabs, StatusPill, TextField } from '@/ui';
+import { useSkin } from '@/parts';
 import styles from './explore.module.css';
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -97,6 +98,78 @@ function PickCard({ pick, rank, showMonth, onOpen }: { pick: MonthlyPick; rank: 
       </div>
     </li>
   );
+}
+
+/** (새 디자인) 사진 순위 카드: 사진 위 순위·점수·도시, 아래 한 줄 이유와 예산 (조각 explore.pick) */
+function PickCardTripi({ pick, rank, showMonth, photo, onOpen }: { pick: MonthlyPick; rank: number; showMonth: boolean; photo?: CityPhoto; onOpen: (pick: MonthlyPick) => void }) {
+  const tags = [...pick.tags.slice(0, 2), `추천 ${pick.days}일`].join(' · ');
+  return (
+    <li className={styles.rk}>
+      <div className={styles.rkPhoto} title={photo?.credit}>
+        <Cover src={photo?.image} seed={pick.city} className={styles.rkImg} sizes="(max-width: 767px) calc(100vw - 28px), 33vw" />
+        <span className={styles.rkScrim} aria-hidden="true" />
+        <span className={styles.rkNo} aria-hidden="true">
+          {rank}
+        </span>
+        <StatusPill tone="photo" className={styles.rkScore}>
+          {pick.total}점
+        </StatusPill>
+        <div className={styles.rkTitle}>
+          <h3 className={`display ${styles.rkCity}`}>
+            <span className="sr-only">{rank}위 </span>
+            {pick.city}
+          </h3>
+          <span className={styles.rkCountry}>
+            {pick.country}
+            {showMonth ? ` · 가장 좋은 달 ${pick.month}월` : ''}
+          </span>
+        </div>
+      </div>
+      <div className={styles.rkBody}>
+        <p className={styles.rkReason}>{highlightText(pick)}</p>
+        <p className={styles.rkTags}>{tags}</p>
+        <div className={styles.rkFoot}>
+          <span className={styles.rkCost}>1인 {costText(pick)}</span>
+          <Button size="sm" variant="quiet" onClick={() => onOpen(pick)} aria-label={`${pick.city} 점수 자세히`}>
+            점수 자세히
+          </Button>
+          <LinkButton size="sm" to={`/trips/new?city=${encodeURIComponent(planCity(pick.city))}`} variant="primary" ariaLabel={`${pick.city} 여행 만들기`}>
+            여행 만들기
+          </LinkButton>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+interface CityPhoto {
+  image: string;
+  credit: string;
+}
+
+/** 도시 대표 샘플 사진: 샘플 장소 목록이 커서 새 디자인일 때만 따로 불러요 */
+function useCityPhotos(enabled: boolean): ReadonlyMap<string, CityPhoto> {
+  const [photos, setPhotos] = useState<ReadonlyMap<string, CityPhoto>>(new Map());
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let alive = true;
+    void import('@/platform/citySamples').then(
+      ({ CITY_SAMPLE_CATALOG, citySamplePhoto }) => {
+        if (!alive) return;
+        const map = new Map<string, CityPhoto>();
+        for (const city of new Set(CITY_SAMPLE_CATALOG.map((sample) => sample.city))) {
+          const found = citySamplePhoto(city);
+          if (found) map.set(city, { image: found.image, credit: found.credit ? `사진: ${found.credit.author} (${found.credit.license}, 위키미디어 공용)` : '' });
+        }
+        setPhotos(map);
+      },
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
+  return photos;
 }
 
 /** 여행 만들기에 넘길 도시 이름: '속초·설악산' → '속초', '오키나와(나하)' → '오키나와' (도시 사전 이름과 맞춰요) */
@@ -435,6 +508,14 @@ export function DestinationsTab({ categories = [], days = [], onClearFilters }: 
     return (pool as CandidatePick[]).filter((pick) => !listed.has(pick.city) && matches(pick, normalized, filters)).sort((a, b) => b.total - a.total);
   }, [all, list, month, normalized, filters, filtering]);
   const noData = month !== null && base.length === 0;
+  const tripi = useSkin('explore.pick') === 'tripi';
+  const photos = useCityPhotos(tripi);
+  const card = (pick: MonthlyPick, rank: number, key: string) =>
+    tripi ? (
+      <PickCardTripi key={key} pick={pick} rank={rank} showMonth={month === null} photo={photos.get(planCity(pick.city))} onOpen={setSelected} />
+    ) : (
+      <PickCard key={key} pick={pick} rank={rank} showMonth={month === null} onOpen={setSelected} />
+    );
 
   return (
     <div className={styles.panel}>
@@ -491,11 +572,7 @@ export function DestinationsTab({ categories = [], days = [], onClearFilters }: 
             />
           </Card>
         ) : (
-          <ol className={styles.picks}>
-            {list.map((pick, index) => (
-              <PickCard key={`${pick.month}-${pick.city}`} pick={pick} rank={month === null ? index + 1 : pick.rank} showMonth={month === null} onOpen={setSelected} />
-            ))}
-          </ol>
+          <ol className={styles.picks}>{list.map((pick, index) => card(pick, month === null ? index + 1 : pick.rank, `${pick.month}-${pick.city}`))}</ol>
         )}
       </section>
       {outside.length > 0 ? (
@@ -508,11 +585,7 @@ export function DestinationsTab({ categories = [], days = [], onClearFilters }: 
               {normalized ? '검색한' : '조건에 맞는'} 도시 {outside.length}곳 · 같은 기준으로 매긴 점수예요
             </span>
           </div>
-          <ol className={styles.picks}>
-            {outside.map((pick) => (
-              <PickCard key={`out-${pick.month}-${pick.city}`} pick={pick} rank={pick.rank} showMonth={month === null} onOpen={setSelected} />
-            ))}
-          </ol>
+          <ol className={styles.picks}>{outside.map((pick) => card(pick, pick.rank, `out-${pick.month}-${pick.city}`))}</ol>
         </section>
       ) : null}
       <PickDialog pick={selected} onClose={() => setSelected(null)} />

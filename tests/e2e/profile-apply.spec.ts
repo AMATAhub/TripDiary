@@ -26,6 +26,9 @@ async function pickPhoto(page: Page) {
   await expect(dialog).toBeHidden();
 }
 
+// 이름 칸이 바로 보이는 옛 디자인으로 재요. 새 디자인(버튼 뒤로 접힘)은 stage8-tripi.spec.ts
+test.use({ parts: { 'profile.body': 'classic' } });
+
 test('이름·사진은 변경 적용을 눌러야 저장되고, 취소하면 되돌아가요. 기본 사진은 사진 팝업에서', async ({ page }) => {
   await openWith(page, 0, '/profile');
   const name = page.getByRole('textbox', { name: '이름' });

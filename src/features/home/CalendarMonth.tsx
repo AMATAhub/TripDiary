@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { buildDateIndex, entryFor, monthWeeks } from '@/domain/calendar';
-import { type LocalDate, addDays, addMonths, diffDays, endOfMonth, formatDayNumber, formatMonthDayWeek, formatTimeKo, minDate, parseDate, weekday } from '@/domain/date';
+import { type LocalDate, addDays, addMonths, diffDays, endOfMonth, formatDayNumber, formatMonthDayWeek, formatTimeKo, minDate, parseDate, weekday, weekdayKo } from '@/domain/date';
 import { tripDayNumber, tripStatus } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { cx } from '@/ui';
@@ -50,15 +50,20 @@ interface Props {
   selected: LocalDate | null;
   onCursor: (date: LocalDate) => void;
   onSelect: (date: LocalDate) => void;
+  /** 고른 날이 없을 때 안내 문구를 숨겨요(새 디자인의 작은 달력) */
+  quiet?: boolean;
+  /** 한 칸에 쌓는 띠 수를 정해요(없으면 화면 폭에 따라 1~2줄) */
+  lanes?: number;
 }
 
 /** 홈 캘린더의 "날짜별 보기": 한 달 격자 + 고른 날의 여행·일정. 모든 날짜가 버튼이고, 화살표 키로 옮겨 다녀요(roving tabindex). */
-export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, onSelect }: Props) {
+export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, onSelect, quiet, lanes }: Props) {
   const { y, m } = parseDate(cursor);
   const weeks = useMemo(() => monthWeeks(y, m), [y, m]);
   const index = useMemo(() => buildDateIndex(trips.filter((trip) => !trip.archived)), [trips]);
   const byId = useMemo(() => new Map(trips.map((trip) => [trip.id, trip] as const)), [trips]);
-  const bandLaneCount = useCompact() ? 1 : BAND_LANES;
+  const compact = useCompact();
+  const bandLaneCount = lanes ?? (compact ? 1 : BAND_LANES);
   const laneOf = useMemo(() => bandLanes(trips, `${y}-${String(m).padStart(2, '0')}-01`, endOfMonth(`${y}-${String(m).padStart(2, '0')}-01`)), [trips, y, m]);
   const gridRef = useRef<HTMLDivElement>(null);
   const focusPending = useRef(false);
@@ -103,7 +108,8 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
           const column = cellIndex % 7;
           const dayEntry = entryFor(index, cell.date);
           const dayTrips = dayEntry.tripIds.map((id) => byId.get(id)).filter((trip): trip is Trip => !!trip);
-          const parts = [`${m}월 ${d}일`];
+          // 보이는 숫자로 이름을 시작해요(큰 캘린더 MonthGrid와 같은 꼴)
+          const parts = [`${d} ${weekdayKo(cell.date)}요일, ${m}월 ${d}일`];
           if (cell.date === today) parts.push('오늘');
           for (const trip of dayTrips) {
             const day = tripDayNumber(trip, cell.date);
@@ -118,7 +124,6 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
               type="button"
               data-date={cell.date}
               tabIndex={cell.date === cursor ? 0 : -1}
-              aria-label={parts.join(', ')}
               aria-pressed={cell.date === selected}
               aria-current={cell.date === today ? 'date' : undefined}
               className={cx(styles.dateCell, cell.date === selected && styles.dateSelected, cell.date === today && styles.dateToday)}
@@ -127,6 +132,8 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
                 onSelect(cell.date);
               }}
             >
+              {/* 이름은 숨긴 글로 줘요(aria-label 대신): 띠 위 여행 이름이 보이는 글자로 잡혀 이름과 어긋나지 않게(label-content-name-mismatch) */}
+              <span className="sr-only">{parts.join(', ')}</span>
               <span className={styles.dateNumber} aria-hidden="true">{d}</span>
               {extra > 0 ? (
                 <span className={styles.dateMore} aria-hidden="true">
@@ -199,7 +206,7 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
               })}
             </ul>
           </>
-        ) : (
+        ) : quiet ? null : (
           <p className={styles.dateEmpty}>날짜를 고르면 그날의 여행과 일정이 보여요</p>
         )}
       </section>

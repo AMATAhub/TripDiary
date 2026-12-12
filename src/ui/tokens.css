@@ -58,6 +58,10 @@
   --radius-pill: 999px;
   --shadow-shell: 0 30px 80px rgb(30 80 110 / 0.18);
   --photo-scrim: linear-gradient(transparent 30%, rgb(16 32 40 / 0.78));
+  /* 사진 위 제목·부제 판(가장 밝은 사진에서도 흰 글자 4.5:1 이상) */
+  --photo-plate: rgb(12 22 30 / 0.62);
+  /* 작은 사진 칸(인기 도시·순위 카드)처럼 판이 글자 칸을 꽉 채울 때 */
+  --photo-plate-strong: rgb(12 22 30 / 0.72);
   --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #182838;
 
   /* 간격 */

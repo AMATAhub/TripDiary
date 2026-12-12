@@ -13,7 +13,7 @@ import { DeleteTripButton } from './DeleteTripButton';
 import { SaveTripButton } from './SaveTripButton';
 
 /** (옛 디자인) 어느 여행인지 한 줄로: 커버 · 여행 이름 · 기간 · 나라·도시 · 현지 시간대와 내 시간과의 시차 · 설정 링크 */
-export function TripSummaryClassic({ trip, now }: { trip: Trip; now: Date }) {
+export function TripSummaryClassic({ trip, now, quietSave }: { trip: Trip; now: Date; /** 떠 있는 분홍 버튼이 있으면 "변경 저장"은 흰 버튼 */ quietSave?: boolean }) {
   const status = tripStatus(trip, now);
   const home = deviceTimeZone();
   const places = trip.destinations.map((destination) => (destination.country && destination.country !== destination.city ? `${destination.city} · ${destination.country}` : destination.city));
@@ -76,7 +76,7 @@ export function TripSummaryClassic({ trip, now }: { trip: Trip; now: Date }) {
           여행 설정
         </LinkButton>
         <DeleteTripButton trip={trip} />
-        <SaveTripButton trip={trip} />
+        <SaveTripButton trip={trip} variant={quietSave ? 'ghost' : 'primary'} />
       </div>
     </Card>
   );

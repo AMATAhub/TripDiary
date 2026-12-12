@@ -5,6 +5,7 @@
   "git": {
     "deploymentEnabled": { "**": false, "main": true, "preview": true, "New-Test": true }
   },
+  "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
   "rewrites": [
     {
       "source": "/((?!api/|assets/|fonts/|geo/|img/|bg/|favicon.svg|favicon.ico|apple-touch-icon.png).*)",

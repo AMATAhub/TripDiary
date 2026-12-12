@@ -350,11 +350,194 @@
 }
 
 /* 새 디자인(조각 trips.list): 곧 떠나는 여행 사진 표지 */
-.bannerTripi {
-  gap: 10px;
+
+/* 새 디자인 목록(조각 trips.list): 전환 버튼 · 사진 표지 카드 · 좁은 화면 둘째부터 한 줄 */
+.tabs {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
 }
-.bannerTripi .bannerActions {
+.tGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--gap-card);
+}
+.tItem {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
+}
+.tCard {
+  overflow: hidden;
+  flex: 1;
+}
+.tPhoto {
+  position: relative;
+  display: block;
+  height: 230px;
+  color: var(--on-photo);
+  text-decoration: none;
+}
+.tPhotoHit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.tPhotoHit:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+}
+.tPhotoImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tBadges {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 56px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.tName {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 12px;
+  margin: 0;
+  font-size: var(--fs-display-1);
+  line-height: 1.05;
+  color: var(--on-photo);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
+  overflow-wrap: anywhere;
+}
+.tMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.tStats {
+  flex: 1;
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  min-width: 0;
+}
+.tStats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  min-width: 0;
+}
+.tStats dt {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.tStats dd {
+  margin: 0;
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tGo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  min-height: 36px;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+.tGo:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.tToday {
+  padding: 0 14px 12px;
+}
+.tWho {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 0 14px 12px;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.tRow {
+  overflow: hidden;
+}
+.tRowLink {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 56px 8px 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.tRowLink:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+}
+.tRowThumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.tRowText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.tRowName {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 800;
+}
+.tRowSub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.tBar {
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--hairline);
+  overflow: hidden;
+}
+.tBar > i {
+  display: block;
+  height: 100%;
+  background: var(--lime);
+}
+@media (max-width: 767px) {
+  .tGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .tPhoto {
+    height: 200px;
+  }
 }

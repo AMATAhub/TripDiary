@@ -129,3 +129,92 @@
 .head {
   flex: none;
 }
+
+/* ───── 새 디자인(조각 profile.body): 왼쪽 프로필, 오른쪽 최근 여행·바로가기 ───── */
+.pageTripi {
+  max-width: none;
+}
+.tripiGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--gap-card);
+  align-items: start;
+}
+.tripiMain,
+.tripiSide {
+  display: grid;
+  gap: var(--gap-card);
+  min-width: 0;
+}
+.editToggle {
+  justify-self: start;
+}
+.sideTitle {
+  margin: 0 0 8px;
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 800;
+  color: var(--ink);
+}
+.sideList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.sideRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 14px;
+  background: var(--glass-chip);
+  color: var(--ink);
+  text-decoration: none;
+}
+.sideRow:hover {
+  background: var(--glass-card-strong);
+}
+.sideRow:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.sideThumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.sideIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--lime);
+  color: var(--pink-btn-text);
+}
+.sideText {
+  display: grid;
+  min-width: 0;
+}
+.sideName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 700;
+}
+.sideSub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+@media (max-width: 1099px) {
+  .tripiGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

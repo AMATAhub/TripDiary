@@ -102,6 +102,8 @@ async function pickDates(page: Page): Promise<TripDates> {
 
 /** 마우스를 눌러 끌기: down → move(steps 10) → up */
 async function mouseDrag(page: Page, from: Locator, to: Locator, toOffset: { x?: number; y?: number } = {}): Promise<void> {
+  // 새 여행의 아래 고정 줄에 가리지 않게 끌 곳을 화면 가운데로 옮겨요
+  await from.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   const a = await from.boundingBox();
   const b = await to.boundingBox();
   if (!a || !b) throw new Error('끌 대상의 위치를 찾지 못했어요');
@@ -256,6 +258,8 @@ const row = scheduleRow;
 // ───────────────────────── 핵심 흐름 ─────────────────────────
 
 test.describe('핵심 흐름 한 바퀴', () => {
+  // 지난 여행이 홈 달력에서 다이어리로 이어지는지(옛 디자인 기간 타임라인 칩) 봐요
+  test.use({ parts: { 'home.calendar': 'classic' } });
   // eslint-disable-next-line no-empty-pattern
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', '달력 두 달 보기·마우스 드래그 기준 시나리오는 데스크톱에서 돌려요');

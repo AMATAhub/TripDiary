@@ -131,6 +131,9 @@ test.describe('상단 바 로고', () => {
   }
 });
 
+test.describe('옛 여행 카드', () => {
+  // 옛 여행 카드(article·p.display)로 재요. 새 카드는 trips-tripi.spec.ts
+  test.use({ parts: { 'trips.list': 'classic' } });
 test('여행 목록: 여행 이름도 이름 서체(display)예요', async ({ page }) => {
   await openWith(page, 4, '/trips');
   const article = page.locator('article').first();
@@ -138,4 +141,5 @@ test('여행 목록: 여행 이름도 이름 서체(display)예요', async ({ pa
   const [title, place] = await Promise.all([article.locator('h3').evaluate((node) => ({ cls: node.className, family: getComputedStyle(node).fontFamily })), article.locator('p.display').first().evaluate((node) => getComputedStyle(node).fontFamily)]);
   expect(title.cls).toContain('display');
   expect(title.family).toBe(place);
+});
 });

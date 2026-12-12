@@ -47,20 +47,43 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 - `FEATURE_FLAGS`에 한 줄 더하고 화면에서 `useFlag('id')`로 읽어요.
 - 데이터·서버 동작을 바꾸는 기능에는 쓰지 않아요. 화면에 보이는 것만 켜고 꺼요.
 
+| id | 화면 | 켜면 |
+| --- | --- | --- |
+| `home.firstDay` | 홈 | 다음 여행 카드 아래 첫날 일정 3개 |
+| `plan.onePink` | 여행 계획 | 일정이 있으면 "다시 추천"을 흰 버튼으로 |
+| `plan.rowPhotos` | 여행 계획 | 일정 줄에 큰 시각·장소 사진·종류와 머무는 시간, 폰에서도 사이에 이동 시간. `plan.summary`가 새 디자인일 때만 |
+| `plan.addFab` | 여행 계획 | 날짜별 일정에서 떠 있는 분홍 "일정 추가"(장소 찾기로 바로). 켜지면 "변경 저장"·"다시 추천"은 흰 버튼. `plan.summary`가 새 디자인일 때만 |
+| `diary.summary` | 다이어리 | 책장 위 숫자 요약 |
+| `diary.tabs` | 다이어리 | 다녀온 여행·떠나기 전을 전환 버튼으로 한 칸씩 |
+| `diary.memories` | 다이어리 | 가장 최근 다녀온 여행 큰 표지 안에 마지막 감상 한 줄과 사진 4장 |
+| `calendar.monthTrips` | 캘린더 | 날짜 칸 아래 보고 있는 달에 걸친 여행 줄(작은 사진·D-day). `calendar.day`가 새 디자인일 때만 |
+| `stats.plannedYears` | 통계 | 연도별 여행 일수에 아직 오지 않은 여행 날을 연두 막대로 쌓아요. `stats.head`가 새 디자인일 때만 |
+| `editor.popular` | 새 여행 | 나라·도시 아래 이 달 가기 좋은 도시 6곳 사진 칸(누르면 넣고 다시 누르면 빼요). `editor.head`가 새 디자인일 때만 |
+| `editor.stickyBar` | 새 여행 | 이름·기간 미리 보기와 "여행 만들기"를 화면 아래에 붙여 둬요. `editor.head`가 새 디자인일 때만 |
+| `settings.quietButtons` | 설정 | 권한 탭의 "허용 요청"·"사진 고르러 가기"를 흰 버튼으로. `settings.nav`가 새 디자인일 때만 |
+
+E2E에서 한 조각을 옛 디자인으로 고정하려면 `test.use({ parts: { 'home.calendar': 'classic' } })`를 써요(`tests/e2e/fixtures.ts`).
+
 ## 지금 있는 조각
 
 | id | 화면 | 새 디자인 |
 | --- | --- | --- |
 | `home.next` | 홈 | 다음 여행 사진 표지 + 숫자 요약 + 첫날 일정 |
-| `plan.summary` | 여행 계획 | 여행 요약 사진 표지 + 숫자 요약 |
+| `home.calendar` | 홈 | 늘 펼친 작은 달력(여행 기간 색 띠) + 다가오는 여행 줄 목록 |
+| `plan.summary` | 여행 계획 | 한 줄 머리말(작은 사진·이름·D-day·버튼) + 숫자 요약(일정·이동 합계·예산·현지 시각) |
 | `diary.shelf` | 다이어리 | 숫자 요약, 다녀온 여행 먼저, 최근 여행 넓게 |
-| `trips.list` | 내 여행 | 곧 떠나는 여행 사진 표지 |
+| `trips.list` | 내 여행 | 전환 버튼·사진 카드(⋯ 메뉴), 좁은 화면은 둘째부터 한 줄과 준비 막대 |
 | `calendar.head` | 캘린더 | 이번 달·올해 여행, 다음 여행 D-day |
+| `calendar.day` | 캘린더 | 고른 날짜: 몇 일 차 머리말·"일정 보기"·시각과 장소 사진 줄(폰은 달력 아래 시트처럼) |
 | `explore.head` | 탐색 | 이번 달 추천 도시 사진 표지 |
+| `explore.pick` | 탐색 | 사진 순위 카드(순위·점수·도시, 한 줄 이유·예산·"여행 만들기") |
 | `stats.head` | 통계 | 큰 숫자 세 칸 두 줄 |
 | `settings.head` | 설정 | 저장 위치·테마·글자 크기·디자인 상태 알약 |
+| `settings.nav` | 설정 | 넓은 화면(1100px 이상)은 왼쪽 세로 메뉴(위·아래 화살표), 폰은 가로 탭 그대로 |
 | `profile.head` | 프로필 | 내 사진 표지 + 이름 + 숫자 세 개 |
+| `profile.body` | 프로필 | "이름·사진 바꾸기" 버튼 뒤로 접은 편집 칸, 옆에 최근 여행·바로가기 |
 | `notifications.head` | 알림 | 안 읽음·전체·알림 상태 숫자 |
+| `notifications.off` | 알림 | 꺼져 있을 때 내 여행으로 만든 알림 예시 세 개와 "알림 켜기" |
 | `auth.head` | 로그인 | 로그인하면 좋은 점 세 가지 |
 | `editor.head` | 새 여행 | 어디로·언제·이름 단계 막대 |
 

@@ -8,6 +8,8 @@ import { openScheduleItem } from './plan-helpers';
 import { addPhoto, openWithTrips, tokyoDay } from './prd-helpers';
 
 test.describe('내 여행 (F04·F05·F06)', () => {
+  // 옛 디자인(배너·분류 칩·버튼 카드) 동작을 지켜요. 새 디자인은 trips-tripi.spec.ts
+  test.use({ parts: { 'trips.list': 'classic' } });
   test('F04: 필터(전체·예정·여행 중)와 검색으로 내 여행 목록을 걸러요 (지난 여행은 다이어리, 보관 칩은 보관한 예정 여행이 있을 때만)', async ({ page }) => {
     await openWith(page, 4, '/trips');
     const list = page.getByRole('main');
@@ -52,6 +54,8 @@ test.describe('내 여행 (F04·F05·F06)', () => {
 });
 
 test.describe('여행 만들기 (F09·F11)', () => {
+  // 옛 추천 카드의 "이곳으로 여행 계획 만들기"를 지켜요. 새 카드는 stage7-tripi.spec.ts
+  test.use({ parts: { 'explore.pick': 'classic' } });
   test('F09: 쓰던 여행 만들기 폼은 새로고침해도 이 탭에 임시 저장돼 있어요', async ({ page }) => {
     await openWith(page, 0, '/trips/new');
     await page.getByLabel('여행 이름').fill('임시 저장 시험');
@@ -221,7 +225,8 @@ test.describe('설정 (F39·F40·F44, X04·X05·X06)', () => {
 
   test('X06: 기기 저장 상태줄 — 설정 > 계정·보안 "저장 상태"가 이 기기에 저장 / 마지막 저장을 알려요', async ({ page }) => {
     await openWith(page, 1, '/settings?tab=security');
-    await expect(page.getByText('이 기기에 저장', { exact: true })).toBeVisible();
+    // 위쪽 "지금 설정" 알약(조각 settings.head)에도 같은 글이 있어서 계정·보안 칸 안에서 찾아요
+    await expect(page.getByRole('tabpanel', { name: '계정·보안' }).getByText('이 기기에 저장', { exact: true })).toBeVisible();
     await expect(page.getByText('모두 저장됐어요')).toBeVisible();
   });
 });

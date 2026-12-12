@@ -46,6 +46,8 @@ function overlaps(boxes: Box[]): string[] {
 }
 
 test.describe('상단 바', () => {
+  // 프로필 이름 칸이 바로 보이는 옛 디자인으로 재요
+  test.use({ parts: { 'profile.body': 'classic' } });
   test('순서는 프로필 · 화면 테마 · 설정이고(알림 종은 프로필 메뉴 안), 서로 겹치지 않아요', async ({ page }, testInfo) => {
     const widths = isMobile(testInfo.project.name) ? [390, 360] : [1280, 1024, 800];
     await openWith(page, 4, '/');
@@ -149,6 +151,8 @@ test.describe('화면 테마 버튼', () => {
 });
 
 test.describe('독립 프로필 화면', () => {
+  // 프로필 이름 칸이 바로 보이는 옛 디자인으로 재요
+  test.use({ parts: { 'profile.body': 'classic' } });
   test('예전 주소 /settings?tab=profile 은 /profile 로 바뀌고, 설정에는 프로필 탭이 없어요', async ({ page }) => {
     await openWith(page, 4, '/settings?tab=profile');
     await expect(page).toHaveURL(/\/profile(\?|$)/);
@@ -176,6 +180,8 @@ test.describe('독립 프로필 화면', () => {
 });
 
 test.describe('알림 설정과 받은 알림', () => {
+  // 꺼짐 화면의 "알림 설정 열기"(옛 디자인)를 지켜요. 새 미리 보기는 stage8-tripi.spec.ts
+  test.use({ parts: { 'notifications.off': 'classic' } });
   test('스위치 하나로 켜고 끄고, 켰을 때만 상세 설정이 보이며, 끄면 접혀도 고른 값은 남아요', async ({ page }) => {
     await openWith(page, 4, '/settings?tab=notifications');
     await expect(page.getByRole('tab', { selected: true })).toHaveText('알림 설정');

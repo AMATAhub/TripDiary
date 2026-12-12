@@ -20,6 +20,8 @@ async function testPhotoBytes(page: Page): Promise<PhotoBytes[]> {
 }
 
 test.describe('디버그 패널', () => {
+  // 가짜 시각 테스트가 지난 여행 칩(옛 디자인 기간 타임라인)의 주소가 바뀌는지 봐요
+  test.use({ parts: { 'home.calendar': 'classic' } });
   test('?debug=1이 아니면 나타나지 않고, 열면 키보드로 열고 닫을 수 있어요', async ({ page }) => {
     await openWith(page, 0);
     const toggle = page.getByRole('button', { name: '디버그' });

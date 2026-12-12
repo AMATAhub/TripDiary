@@ -409,3 +409,39 @@
   flex: none;
   color: var(--pink-ink);
 }
+
+/* 새 디자인: 다녀온·떠나기 전 전환(플래그 diary.tabs) */
+.tabs {
+  align-self: flex-start;
+}
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* 큰 표지 안 마지막 감상 한 줄 + 사진 줄(플래그 diary.memories) */
+.memories {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+.memoryNote {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: calc(14px * var(--text-scale, 1));
+  line-height: 1.5;
+  color: var(--ink);
+}
+.memoryStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 72px));
+  gap: 6px;
+}
+.memoryThumb {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+}
