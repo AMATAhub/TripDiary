@@ -165,6 +165,33 @@ test.describe('홈 (여행 4개)', () => {
     expect(await list.evaluate((el) => getComputedStyle(el).scrollSnapType)).toContain('mandatory');
   });
 
+  test('지역 둘러보기: 폰에서는 카드가 한 장만 보이고, 손가락으로 밀면 한 장씩 넘어가요', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', '폰 화면 전용');
+    await openWith(page, 4);
+    const region = card(page, 'home-region');
+    const list = region.getByRole('list', { name: '파리의 명소와 축제' });
+    await list.scrollIntoViewIfNeeded();
+    const listBox = (await list.boundingBox())!;
+    const first = (await list.getByRole('listitem').first().boundingBox())!;
+    // 첫 카드가 줄 폭을 꽉 채워서 옆 카드가 보이지 않아요
+    expect(Math.abs(first.width - listBox.width)).toBeLessThan(2);
+    // 실제 터치로 왼쪽으로 밀기
+    const cdp = await page.context().newCDPSession(page);
+    const y = listBox.y + listBox.height / 2;
+    const swipe = async (fromX: number, toX: number) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: fromX, y }] });
+      for (let step = 1; step <= 8; step += 1) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: fromX + ((toX - fromX) * step) / 8, y }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const position = region.locator('p[aria-live="polite"]');
+    await swipe(listBox.x + listBox.width * 0.8, listBox.x + listBox.width * 0.2);
+    await expect(position).toContainText('2 / 7');
+    await swipe(listBox.x + listBox.width * 0.2, listBox.x + listBox.width * 0.8);
+    await expect(position).toContainText('1 / 7');
+  });
+
   test('지역 둘러보기: 나라·지역을 바꾸면 그 지역의 명소·축제를 처음부터 보여 줘요', async ({ page }) => {
     await openWith(page, 4);
     const region = card(page, 'home-region');

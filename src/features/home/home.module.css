@@ -1255,6 +1255,17 @@
   border-radius: var(--radius-media);
   overflow: hidden;
   scroll-snap-align: start;
+  /* 한 번 밀면 한 장씩만 넘어가요 */
+  scroll-snap-stop: always;
+}
+/* 폰에서는 카드 한 장만 꽉 차게 보여요(옆 카드 안 보임). 손가락으로 좌우로 밀어 넘겨요 */
+@media (max-width: 767px) {
+  .regionTrack {
+    touch-action: pan-x pan-y;
+  }
+  .regionSlide {
+    flex-basis: 100%;
+  }
 }
 .regionCover {
   position: absolute;
