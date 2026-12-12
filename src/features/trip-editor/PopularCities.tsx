@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
+import { flagEmoji } from '@/domain/countries';
 import { DESTINATION_GUIDES, guidesForMonth } from '@/domain/destinations';
 import type { Destination } from '@/domain/types';
-import { Cover } from '@/ui';
+import { Cover, cx } from '@/ui';
 import { MAX_DESTINATIONS, addDestination, parseDestinationInput } from './model';
 import styles from './editor.module.css';
 
@@ -11,12 +12,14 @@ interface Props {
   month: number;
   destinations: Destination[];
   onChange: (destinations: Destination[]) => void;
+  /** (플래그 editor.flagChips) 나라 이름 앞에 국기 */
+  flags?: boolean;
 }
 
 const SHOWN = 6;
 
 /** 나라·도시 입력 아래 인기 도시 사진 칸: 누르면 여행지에 넣고, 다시 누르면 빼요 */
-export function PopularCities({ month, destinations, onChange }: Props) {
+export function PopularCities({ month, destinations, onChange, flags = false }: Props) {
   const guides = useMemo(() => {
     const first = guidesForMonth(month);
     const rest = DESTINATION_GUIDES.filter((guide) => !first.includes(guide));
@@ -68,6 +71,11 @@ export function PopularCities({ month, destinations, onChange }: Props) {
                 <span className={styles.popularText}>
                   <strong>{guide.city}</strong>
                   <span>
+                    {flags && flagEmoji(guide.countryCode) ? (
+                      <span className={cx('flag', styles.popularFlag)} aria-hidden="true">
+                        {flagEmoji(guide.countryCode)}
+                      </span>
+                    ) : null}
                     {guide.country} · {guide.days}일 추천
                   </span>
                 </span>

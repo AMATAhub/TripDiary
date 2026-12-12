@@ -20,10 +20,28 @@ test.describe('새 디자인: 설정 메뉴', () => {
     await expect(page.getByRole('tabpanel', { name: '알림 설정' })).toBeVisible();
   });
 
-  test('폰은 가로 탭 그대로, 권한은 한 줄 목록(상태 알약)이고 줄을 펼치면 흰 허용 요청 버튼이에요', async ({ page }) => {
+  test('폰 첫 화면은 묶음 목록(상태 알약·›), 줄을 누르면 그 설정만 열고 ‹로 목록에 돌아와요', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openWith(page, 4, '/settings');
-    await expect(page.getByRole('tablist', { name: '설정 메뉴' })).not.toHaveAttribute('aria-orientation', 'vertical');
+    const menu = page.getByRole('navigation', { name: '설정 메뉴' });
+    for (const group of ['권한', '화면', '기록·계정', '더 보기']) await expect(menu.getByRole('heading', { name: group, exact: true })).toBeVisible();
+    await expect(page.getByRole('tablist', { name: '설정 메뉴' })).toHaveCount(0);
+    const notif = menu.getByRole('link', { name: /^알림 출발 전·여행 중 알림/ });
+    await expect(notif).toContainText('꺼짐');
+    await expect(menu.getByRole('link', { name: /^사진 연결 기준/ })).toContainText('150m · 90분');
+    await notif.click();
+    await expect(page).toHaveURL(/tab=notifications/);
+    await expect(page.getByRole('heading', { level: 1, name: '알림 설정' })).toBeVisible();
+    // 꺼져 있으면 알림 화면과 같은 예시 카드(settings.notifPreview)
+    await expect(page.getByRole('region', { name: '여행 알림이 꺼져 있어요' }).getByRole('listitem')).toHaveCount(3);
+    await page.getByRole('link', { name: '설정 목록으로' }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(menu).toBeVisible();
+  });
+
+  test('폰 권한은 한 줄 목록(상태 알약)이고 줄을 펼치면 흰 허용 요청 버튼이에요', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openWith(page, 4, '/settings?tab=permissions');
     const row = page.getByRole('region', { name: '알림' });
     await expect(row.getByText('출발 전·여행 중 알림')).toBeVisible();
     await expect(row.getByRole('button', { name: '알림 허용 요청' })).toBeHidden();

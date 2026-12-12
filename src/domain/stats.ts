@@ -122,3 +122,20 @@ export function formatYearMonth(month: string): string {
   const [year, m] = month.split('-');
   return year && m ? `${year}년 ${Number(m)}월` : '';
 }
+
+/** 통계 "전체 ▾"에서 고를 수 있는 해: 통계에 들어가는 여행이 걸친 해, 최근 해부터 */
+export function tripYears(trips: readonly Trip[]): number[] {
+  const years = new Set<number>();
+  for (const trip of countedTrips(trips)) {
+    const start = parseDate(trip.startDate).y;
+    const end = parseDate(trip.endDate).y;
+    for (let year = start; year <= end; year += 1) years.add(year);
+  }
+  return [...years].sort((a, b) => b - a);
+}
+
+/** 그 해에 걸친 여행만 (null이면 전부). 해를 넘는 여행은 두 해 모두에 들어가요 */
+export function tripsInYear<T extends Pick<Trip, 'startDate' | 'endDate'>>(trips: readonly T[], year: number | null): T[] {
+  if (year === null) return [...trips];
+  return trips.filter((trip) => parseDate(trip.startDate).y <= year && parseDate(trip.endDate).y >= year);
+}

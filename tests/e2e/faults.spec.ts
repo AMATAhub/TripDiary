@@ -81,7 +81,7 @@ const OFFLINE_ROUTES = [
   { path: '/diary?trip=demo-kyoto', heading: '여행 다이어리', wait: (page: Page) => expect(page.getByRole('tab', { name: /^지도/ })).toBeVisible() },
   // 첫 화면은 이번 달 추천이라 달 숫자를 박아 두지 않아요 (새 디자인 explore.filters는 "N월에 가기 좋은 곳 TOP 10")
   { path: '/explore', heading: '탐색', wait: (page: Page) => expect(page.getByText(/^\d{1,2}월(에 가기 좋은 곳| 추천) TOP 10$/)).toBeVisible() },
-  { path: '/stats', heading: '통계', wait: (page: Page) => expect(page.getByText('다녀온 나라 지도')).toBeVisible() },
+  { path: '/stats', heading: '통계', wait: (page: Page) => expect(page.getByRole('heading', { name: /^다녀온 나라( 지도)?$/ })).toBeVisible() },
 ] as const;
 
 test.describe('오프라인', () => {
@@ -182,7 +182,7 @@ test.describe('오프라인', () => {
     await expect(page.getByText('이 화면을 불러오지 못했어요.')).toBeVisible();
     await context.setOffline(false);
     await page.getByRole('button', { name: '다시 시도' }).click();
-    await expect(page.getByText('다녀온 나라 지도')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: /^다녀온 나라( 지도)?$/ })).toBeVisible({ timeout: 5000 });
   });
 });
 

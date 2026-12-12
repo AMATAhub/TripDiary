@@ -70,6 +70,19 @@ test.describe('새 디자인: 내 여행', () => {
     await expect(banner.getByRole('link', { name: '오늘 기록하기' })).toHaveAttribute('href', '/diary?trip=live&date=2026-11-15');
   });
 
+  test('폰: 오른쪽 아래 떠 있는 "+ 새 여행"이 분홍 하나이고, 맨 위 칸 버튼은 흰색이에요', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const fab = page.getByRole('link', { name: '새 여행', exact: true });
+    await expect(fab).toHaveAttribute('href', '/trips/new');
+    await expect(fab).toBeInViewport();
+    const banner = page.getByRole('region', { name: '곧 떠나는 여행' });
+    await expect(banner.getByRole('link', { name: '일정 계획' })).not.toHaveClass(/primary/i);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(fab).toHaveCount(0);
+    await expect(banner.getByRole('link', { name: '일정 계획' })).toHaveClass(/primary/i);
+  });
+
   test('⋯ 메뉴: 수정은 2단계 수정으로, 보관하면 목록에서 빠져요', async ({ page }) => {
     await open(page);
     await page.getByRole('button', { name: '겨울 교토 더 보기' }).click();
@@ -127,6 +140,20 @@ test.describe('새 디자인: 새 여행', () => {
     await city.click();
     await expect(city).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByRole('list', { name: '고른 여행지' })).toHaveCount(0);
+  });
+
+  test('돋보기 칸: 고른 곳은 칸 안 "국기 + 지역 이름" 칩(누르면 빠져요), 인기 도시 카드에도 국기', async ({ page }) => {
+    await open(page, '/trips/new');
+    const field = page.getByRole('combobox', { name: '나라·도시' });
+    await field.fill('파리');
+    await field.press('Enter');
+    const chips = page.getByRole('list', { name: '고른 여행지' });
+    const chip = chips.getByRole('button', { name: '파리 · 프랑스, 빼기' });
+    await expect(chip).toHaveText('🇫🇷파리');
+    const grid = page.getByRole('list', { name: /가기 좋은 곳$/ });
+    await expect(grid.getByRole('button').first().locator('.flag')).toHaveText(/^\p{Regional_Indicator}{2}$/u);
+    await chip.click();
+    await expect(chips).toHaveCount(0);
   });
 
   test('아래 고정 줄: 이름·기간 미리 보기와 "여행 만들기"가 첫 화면 아래에 보여요', async ({ page }) => {

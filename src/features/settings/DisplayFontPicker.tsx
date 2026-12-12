@@ -19,6 +19,9 @@ const OPTIONS: readonly FontOption[] = [
 
 const SAMPLE = '파리, 프랑스';
 
+/** 설정 목록 줄에 쓰는 짧은 서체 이름 */
+export const FONT_NAMES: Record<DisplayFont, string> = { gamja: '감자꽃', jua: '주아', body: '본문과 같게' };
+
 /** 디스플레이 서체(도시·나라·여행 이름·사용자 이름) 고르기. 이 기기에만 저장돼요(preferences.displayFont). */
 export function DisplayFontPicker() {
   const store = useStore();

@@ -120,6 +120,8 @@ test.describe('새 디자인: 탐색 거르기 칸', () => {
 });
 
 test.describe('새 디자인: 통계 숫자 여섯 칸', () => {
+  // 본문이 옛 디자인일 때 위쪽은 여섯 칸이에요. 본문까지 새 디자인이면 세 칸(아래 '통계 본문(시안)')
+  test.use({ parts: { 'stats.body': 'classic' } });
   test('카드 상자 없이 숫자 여섯 칸이 이름과 함께 읽혀요', async ({ page }) => {
     await openWith(page, 4, '/stats');
     const head = page.getByRole('region', { name: '한눈에' });
@@ -129,9 +131,36 @@ test.describe('새 디자인: 통계 숫자 여섯 칸', () => {
 });
 
 test.describe('새 디자인: 통계 해마다 계획한 날', () => {
+  test.use({ parts: { 'stats.body': 'classic' } });
   test('다가오는 여행이 있으면 계획한 날 막대와 범례, 읽어 주는 표에 "계획한 날" 칸이 있어요', async ({ page }) => {
     await openWith(page, 4, '/stats');
     await expect(page.getByText('계획한 날', { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('columnheader', { name: '계획한 날' })).toBeAttached();
+  });
+});
+
+test.describe('새 디자인: 통계 본문(시안)', () => {
+  test('숫자 세 칸, 해마다 막대 아래 해·일수(계획은 "계획 N일"), 나라별 국기 목록, "전체 ▾"로 해를 고르면 그 해만 세요', async ({ page }) => {
+    await openWith(page, 4, '/stats');
+    const head = page.getByRole('region', { name: '한눈에' });
+    await expect(head.locator('dt')).toHaveText(['여행한 날', '다녀온 나라', '담은 장소']);
+    const years = page.getByRole('region', { name: '해마다 여행한 날' });
+    await expect(years.getByText(/계획 \d+일/).first()).toBeVisible();
+    const countries = page.getByRole('region', { name: '나라별' });
+    await expect(countries.getByRole('listitem').first()).toContainText(/다녀옴|계획/);
+    const map = page.getByRole('region', { name: '다녀온 나라' });
+    const bigger = map.getByRole('button', { name: '지도 크게' });
+    await bigger.click();
+    await expect(map.getByRole('button', { name: '지도 작게' })).toHaveAttribute('aria-pressed', 'true');
+
+    const total = Number(await head.locator('dd').first().textContent());
+    const picker = page.getByRole('combobox', { name: '통계 기간' });
+    await expect(picker).toHaveValue('all');
+    const options = await picker.locator('option').allTextContents();
+    expect(options[0]).toBe('전체');
+    expect(options.length).toBeGreaterThan(1);
+    await picker.selectOption({ index: options.length - 1 });
+    await expect(picker).not.toHaveValue('all');
+    expect(Number(await head.locator('dd').first().textContent())).toBeLessThanOrEqual(total);
   });
 });

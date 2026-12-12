@@ -292,3 +292,153 @@
 .pillarPlan + .pillar {
   margin-top: -4px;
 }
+
+/* ───── 새 디자인 본문(조각 stats.body): 시안대로 숫자 3칸·지도·해마다·나라별 ───── */
+.tiles3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 899px) {
+  .tiles3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.yearPick {
+  min-width: 104px;
+}
+.yearPick select {
+  min-height: 40px;
+}
+.tHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tTitle {
+  margin: 0 0 10px;
+  font-size: calc(16px * var(--text-scale, 1));
+  font-weight: 800;
+  color: var(--ink);
+}
+.tHead .tTitle {
+  margin: 0;
+}
+.tLink {
+  flex: none;
+}
+.mapBig {
+  aspect-ratio: auto;
+  height: min(70vh, 560px);
+}
+/* 폰·태블릿은 한 줄로: 시안 순서(지도 → 해마다 → 나라별 → 종류 → 사진) */
+@media (max-width: 999px) {
+  .tCols {
+    display: flex;
+    flex-direction: column;
+  }
+  .tCols > .col {
+    display: contents;
+  }
+  .oMap {
+    order: 1;
+  }
+  .oYears {
+    order: 2;
+  }
+  .oCountries {
+    order: 3;
+  }
+  .oCats {
+    order: 4;
+  }
+  .oPhotos {
+    order: 5;
+  }
+}
+.countryText .countryName {
+  font-size: var(--fs-display-4);
+}
+.countryText .countryMeta {
+  text-align: left;
+  white-space: normal;
+}
+.countryList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.countryRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 0;
+}
+.countryRow + .countryRow {
+  border-top: 1px solid var(--hairline);
+}
+.countryFlag {
+  flex: none;
+  width: 28px;
+  font-size: calc(22px * var(--text-scale, 1));
+  line-height: 1;
+  text-align: center;
+}
+.countryText {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.yBars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 8px;
+  min-height: 170px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.yCol {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 96px;
+}
+.yDim {
+  opacity: 0.45;
+}
+.yStack {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 72px;
+  height: 120px;
+}
+.yBar {
+  display: block;
+  width: 100%;
+  min-height: 4px;
+  border-radius: 12px;
+  background: var(--pink);
+}
+.yBarPlan {
+  background: var(--lime);
+}
+.yBarPlan + .yBar {
+  margin-top: 2px;
+}
+.yYear {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.yDays {
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink);
+  text-align: center;
+}

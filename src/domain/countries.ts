@@ -201,3 +201,69 @@ export function resolveDestination(city: string, country = ''): { city: string; 
   const countryEntry = findCountry(country);
   return { city: city.trim(), country: countryEntry?.ko ?? country.trim(), countryCode: countryEntry?.code ?? '' };
 }
+
+/** ISO 숫자 코드 → 두 글자 코드(국기 이모지용). 사전(COUNTRIES)에 있는 나라만 */
+const ALPHA2: Readonly<Record<string, string>> = {
+  '410': 'KR',
+  '392': 'JP',
+  '156': 'CN',
+  '158': 'TW',
+  '344': 'HK',
+  '704': 'VN',
+  '764': 'TH',
+  '702': 'SG',
+  '458': 'MY',
+  '360': 'ID',
+  '608': 'PH',
+  '356': 'IN',
+  '496': 'MN',
+  '250': 'FR',
+  '380': 'IT',
+  '724': 'ES',
+  '620': 'PT',
+  '826': 'GB',
+  '372': 'IE',
+  '276': 'DE',
+  '528': 'NL',
+  '056': 'BE',
+  '756': 'CH',
+  '040': 'AT',
+  '203': 'CZ',
+  '348': 'HU',
+  '616': 'PL',
+  '191': 'HR',
+  '300': 'GR',
+  '792': 'TR',
+  '208': 'DK',
+  '578': 'NO',
+  '752': 'SE',
+  '246': 'FI',
+  '352': 'IS',
+  '840': 'US',
+  '124': 'CA',
+  '484': 'MX',
+  '604': 'PE',
+  '076': 'BR',
+  '032': 'AR',
+  '152': 'CL',
+  '036': 'AU',
+  '554': 'NZ',
+  '784': 'AE',
+  '818': 'EG',
+  '504': 'MA',
+  '710': 'ZA',
+  '404': 'KE',
+  '834': 'TZ',
+  '446': 'MO',
+  '860': 'UZ',
+  '398': 'KZ',
+  '580': 'MP',
+  '316': 'GU',
+};
+
+/** 나라 국기 이모지(🇫🇷). 사전에 없는 나라는 빈 문자열이라 이름만 보여요 */
+export function flagEmoji(code: string | undefined): string {
+  const alpha = code ? ALPHA2[code] : undefined;
+  if (!alpha) return '';
+  return String.fromCodePoint(...[...alpha].map((letter) => 0x1f1e6 + letter.charCodeAt(0) - 65));
+}

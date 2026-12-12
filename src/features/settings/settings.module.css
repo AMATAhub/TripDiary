@@ -689,3 +689,109 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+
+/* (새 디자인, 플래그 settings.list) 폰·태블릿 설정 첫 화면: 묶음 목록 */
+.list {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 640px;
+}
+.listGroup {
+  display: grid;
+  gap: 6px;
+}
+.listGroupTitle {
+  margin: 0 4px;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.listCard {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border-radius: var(--radius-card);
+  background: var(--glass-card);
+}
+.listCard > li + li {
+  border-top: 1px solid var(--hairline);
+}
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px 8px 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.listRow:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+  border-radius: var(--radius-card);
+}
+.listText {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.listTitle {
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+}
+.listDesc {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.listPill {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  border: 1px solid var(--hairline);
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+}
+.listPillPink {
+  background: var(--pink);
+  border-color: transparent;
+  color: var(--pink-btn-text);
+}
+.listFont {
+  flex: none;
+  font-size: calc(16px * var(--text-scale, 1));
+  color: var(--ink);
+}
+.listChevron {
+  flex: none;
+  color: var(--ink-2);
+}
+/* 목록에서 들어간 설정 하나: ← 설정 + 제목 */
+.listHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.listBack {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--glass-card-strong);
+  color: var(--ink);
+}
+.listBack:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.listHeadTitle {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}

@@ -185,6 +185,8 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   // 새 디자인(새 여행 위쪽 조각이 새 디자인일 때)에서만 인기 도시 칸·아래 고정 줄을 붙여요
   const tripiEditor = useSkin('editor.head') === 'tripi' && !trip;
   const showPopular = useFlag('editor.popular') && tripiEditor;
+  // 새 디자인: 돋보기 검색 칸 + "국기 + 지역 이름" 칩, 인기 도시 카드에도 국기(플래그 editor.flagChips)
+  const flagChips = useFlag('editor.flagChips') && tripiEditor;
   // 넓은 화면(1024px 이상)의 새 여행은 두 칸: 아래 고정 줄 대신 오른쪽 칸의 버튼을 써요(분홍 버튼은 하나만)
   const wide = useWideEditor();
   const twoCol = tripiEditor && wide;
@@ -322,7 +324,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     </Note>
   ) : null;
 
-  const destinationField = <DestinationField id={FIELD_ID.destinations} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} error={errors.destinations} />;
+  const destinationField = <DestinationField id={FIELD_ID.destinations} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} error={errors.destinations} search={flagChips} />;
 
   const nameField = (
     <PresenceCell path={trip ? fieldPath('trip', 'name') : null}>
@@ -340,7 +342,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     </PresenceCell>
   );
 
-  const popular = showPopular ? <PopularCities month={popularMonth} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} /> : null;
+  const popular = showPopular ? <PopularCities month={popularMonth} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} flags={flagChips} /> : null;
 
   // 항공편 한 줄: 누르면 왕복 항공편 팝업. 새 여행은 저장할 때 함께 들어가요
   const flightRow = (

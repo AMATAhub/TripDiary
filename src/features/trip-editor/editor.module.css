@@ -785,3 +785,94 @@
   background: var(--glass-card);
   color: var(--ink);
 }
+
+/* (새 디자인, 플래그 editor.flagChips) 돋보기 검색 칸 하나: 칸 안 오른쪽에 고른 곳 "국기 + 지역 이름" 칩 */
+.searchBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 8px 6px 14px;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--hairline-strong);
+  background: var(--glass-chip);
+}
+.searchBox:focus-within {
+  box-shadow: var(--focus-ring);
+}
+.searchBoxInvalid {
+  border-color: var(--danger);
+}
+.searchIcon {
+  flex: none;
+  color: var(--ink-2);
+}
+.searchInput {
+  flex: 1 1 96px;
+  min-width: 96px;
+  min-height: 34px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(15px * var(--text-scale, 1));
+}
+.searchInput:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.searchInput::placeholder {
+  color: var(--muted);
+}
+.searchChips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.flagChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--lime-soft);
+  color: var(--on-lime);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+.flagChip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.searchError {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--danger);
+}
+.searchWrap {
+  position: relative;
+  /* 추천 목록이 아래 인기 도시 사진 칸 위로 오게 */
+  z-index: 6;
+}
+.suggestSearch {
+  top: calc(100% + 4px);
+}
+@media (max-width: 767px) {
+  /* iOS에서 입력할 때 화면이 확대되지 않게 16px */
+  .searchInput {
+    font-size: calc(16px * var(--text-scale, 1));
+  }
+}
+.popularFlag {
+  margin-right: 3px;
+}

@@ -9,7 +9,8 @@ import styles from './trips.module.css';
  * "곧 떠나는 여행": 지금 여행 중이면 N일 차 + 오늘 일정·오늘 기록하기(다이어리), 아니면 가장 가까운 예정 여행의 D-day.
  * 여행 중인 여행은 내 여행과 다이어리 책장 맨 위에 함께 보여요.
  */
-function NextBannerClassic({ trip, ongoing, now, photoCover }: { trip: Trip | null; ongoing: boolean; now: Date; photoCover?: string }) {
+function NextBannerClassic({ trip, ongoing, now, photoCover, quiet = false }: { trip: Trip | null; ongoing: boolean; now: Date; photoCover?: string; /** 화면에 다른 분홍 버튼(폰의 떠 있는 "새 여행")이 있으면 흰 버튼으로 */ quiet?: boolean }) {
+  const main = quiet ? 'ghost' : 'primary';
   if (!trip) {
     return (
       <Card variant="strong" labelledBy="trips-next" className={styles.banner}>
@@ -46,7 +47,7 @@ function NextBannerClassic({ trip, ongoing, now, photoCover }: { trip: Trip | nu
         <div className={styles.bannerActions}>
           {ongoing ? (
             <>
-              <LinkButton to={`/diary?trip=${trip.id}&date=${today}`} variant="primary" size="sm" icon={PenLine}>
+              <LinkButton to={`/diary?trip=${trip.id}&date=${today}`} variant={main} size="sm" icon={PenLine}>
                 오늘 기록하기
               </LinkButton>
               <LinkButton to={`/plan?trip=${trip.id}&date=${today}`} size="sm" icon={MapPinned}>
@@ -54,7 +55,7 @@ function NextBannerClassic({ trip, ongoing, now, photoCover }: { trip: Trip | nu
               </LinkButton>
             </>
           ) : (
-            <LinkButton to={`/plan?trip=${trip.id}`} variant="primary" size="sm" icon={MapPinned}>
+            <LinkButton to={`/plan?trip=${trip.id}`} variant={main} size="sm" icon={MapPinned}>
               일정 계획
             </LinkButton>
           )}

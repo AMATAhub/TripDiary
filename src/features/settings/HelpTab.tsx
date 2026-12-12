@@ -24,6 +24,7 @@ const PRIVACY: readonly string[] = [
 const CREDITS: readonly { name: string; license: string; note: string }[] = [
   { name: 'Pretendard', license: 'SIL Open Font License 1.1', note: '본문 글꼴이에요.' },
   { name: 'Gamja Flower', license: 'SIL Open Font License 1.1', note: '고유명사에 쓰는 손글씨 글꼴이에요.' },
+  { name: 'Twemoji Country Flags (Twemoji)', license: 'CC BY 4.0 · MIT', note: '국기 이모지를 모든 기기에서 같게 보여 주는 글꼴이에요. 그림은 Twemoji(Twitter), 묶음은 country-flag-emoji-polyfill(TalkJS)이에요.' },
   { name: 'Natural Earth · world-atlas', license: '퍼블릭 도메인 · ISC', note: '세계지도 데이터예요.' },
   { name: 'OpenStreetMap', license: 'ODbL 1.0', note: '지도 타일과 데이터 © OpenStreetMap 기여자.' },
   { name: '배경 사진', license: 'Pexels License 등', note: '사진마다 작가와 출처를 저장소의 docs/licenses/background-photos.txt에 적어 뒀어요.' },

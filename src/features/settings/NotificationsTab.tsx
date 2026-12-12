@@ -23,6 +23,8 @@ import {
   watchPermission,
 } from "./permissionsWeb";
 import { Row, StateChip, Switch } from "./parts";
+import { useFlag, useSkin } from "@/parts";
+import { OffPreviewTripi } from "@/features/notifications/OffPreview";
 import styles from "./settings.module.css";
 
 /** 기기(브라우저) 알림 권한을 들어올 때와 브라우저 설정이 바뀔 때 읽어 와 기록해요. 묻지는 않아요. */
@@ -247,8 +249,36 @@ function DevicePermissionLine({ state }: { state: PermissionState }) {
   );
 }
 
+/** (새 디자인, 플래그 settings.notifPreview) 알림이 꺼져 있을 때: 알림 화면과 같은 예시 카드 + 받은 알림·기기 알림 줄 */
+function OffCard({ permission }: { permission: PermissionState }) {
+  return (
+    <>
+      <OffPreviewTripi inSettings />
+      <Card labelledBy="set-notif-more">
+        <h2 className="sr-only" id="set-notif-more">
+          받은 알림과 기기 알림
+        </h2>
+        <div className={styles.stack}>
+          <Note>웹에서는 앱을 열었을 때 알림 화면에서 확인해요. 앱을 닫아 둔 동안 기기로 알림을 보내지는 않아요.</Note>
+          <div className={styles.actions}>
+            <LinkButton to="/notifications" size="sm" icon={Inbox}>
+              받은 알림 보기
+            </LinkButton>
+          </div>
+          <DevicePermissionLine state={permission} />
+        </div>
+      </Card>
+    </>
+  );
+}
+
 export function NotificationsTab() {
   const [permission, record] = useDevicePermission();
+  const enabled = usePreferences().notifications.enabled;
+  const previewOn = useFlag("settings.notifPreview");
+  const offSkin = useSkin("notifications.off");
+  const preview = previewOn && offSkin === "tripi";
+  if (preview && !enabled) return <OffCard permission={permission} />;
   return (
     <>
       <PolicyCard onPermission={record} permission={permission} />
