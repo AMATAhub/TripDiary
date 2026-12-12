@@ -5,7 +5,7 @@ import { useAppState, useNow, usePhotos, useTrips } from '@/data/hooks';
 import { formatDday } from '@/domain/date';
 import { firstPhotoCover, planVsActual, planVsActualLabel, selectHome, tripToday } from '@/domain/trip';
 import { Button, Chip, EmptyState, IconButton, LinkButton, Note, PageHeader, PillTabs, Skeleton, cx } from '@/ui';
-import { useSkin } from '@/parts';
+import { useFlag, useSkin } from '@/parts';
 import { usePhoneWidth } from '@/features/plan/usePhoneWidth';
 import { useTripActions } from './actions';
 import { NextBanner } from './NextBanner';
@@ -128,6 +128,8 @@ function TripsList({ hold }: { hold: boolean }) {
 
   // 옛/새 디자인(조각 trips.list): 새 디자인은 "곧 떠나는 여행" 배너를 목록 첫 카드와 합치고, 분류는 전환 버튼, 카드 버튼은 ⋯ 메뉴로
   const tripi = useSkin('trips.list') === 'tripi';
+  // 새 디자인에도 맨 위 한 칸(플래그 trips.nextBanner): 1순위 여행 중, 2순위 곧 떠나는 여행. 이 칸의 버튼이 화면의 분홍 하나예요
+  const nextBannerOn = useFlag('trips.nextBanner');
   const phone = usePhoneWidth();
   const loading = state.status === 'loading' || hold;
   const searching = query.trim() !== '';
@@ -139,6 +141,8 @@ function TripsList({ hold }: { hold: boolean }) {
 
   // 목록이 보이는 상태(분류·검색을 쓸 수 있을 때)
   const listMode = !loading && state.status !== 'error' && trips.length > 0 && !nothingAhead;
+  const tripiBanner = tripi && nextBannerOn && listMode && bannerTrip !== null;
+  const filterTabs = <PillTabs<TripFilter> label="여행 분류" value={filter} onChange={setFilter} className={cx(styles.tabs, styles.tTabs)} items={filters.map((item) => ({ value: item.value, label: `${item.label} ${counts[item.value]}` }))} />;
 
   const searchBox = (
     <div className={cx(styles.search, tripi && styles.tSearch)}>
@@ -161,15 +165,29 @@ function TripsList({ hold }: { hold: boolean }) {
     <div className={styles.page}>
       {tripi ? (
         // 새 디자인: 제목·전환 버튼·검색을 한 줄 머리말로 올려서 카드가 첫 화면에 바로 보여요(좁은 화면은 줄을 나눠요)
-        <header className={styles.tHead}>
-          <h1 className={styles.tTitle}>내 여행</h1>
-          {listMode ? (
-            <>
-              <PillTabs<TripFilter> label="여행 분류" value={filter} onChange={setFilter} className={cx(styles.tabs, styles.tTabs)} items={filters.map((item) => ({ value: item.value, label: `${item.label} ${counts[item.value]}` }))} />
+        tripiBanner && bannerTrip ? (
+          // 맨 위 한 칸이 있으면: 제목 → 여행 중/곧 떠나는 여행 → 분류·검색 줄
+          <>
+            <header className={styles.tHead}>
+              <h1 className={styles.tTitle}>내 여행</h1>
+            </header>
+            <NextBanner trip={bannerTrip} photoCover={photoCovers.get(bannerTrip.id)} ongoing={home.ongoing !== null} now={now} />
+            <div className={styles.tHead}>
+              {filterTabs}
               {searchBox}
-            </>
-          ) : null}
-        </header>
+            </div>
+          </>
+        ) : (
+          <header className={styles.tHead}>
+            <h1 className={styles.tTitle}>내 여행</h1>
+            {listMode ? (
+              <>
+                {filterTabs}
+                {searchBox}
+              </>
+            ) : null}
+          </header>
+        )
       ) : (
         <PageHeader title="내 여행" />
       )}
