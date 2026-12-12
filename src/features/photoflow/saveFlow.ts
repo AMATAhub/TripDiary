@@ -9,6 +9,7 @@ import { getNow } from '@/platform/clock';
 import { photoPlatform, yieldToUi } from '@/platform/photos';
 import type { useStore } from '@/data/hooks';
 import type { ResolvedPhoto } from '@/domain/photoFlow';
+import type { SequencedPhoto } from '@/domain/photoSequence';
 import type { SavePlan } from './flowEdit';
 import type { FlowItem } from './useFlowSession';
 
@@ -24,7 +25,7 @@ export interface SaveResult {
   undo: () => void;
 }
 
-export async function saveFlow({ store, trip, newTrip, plan, items, resolved, onProgress }: {
+export async function saveFlow({ store, trip, newTrip, plan, items, resolved, sequenced, onProgress }: {
   store: Store;
   /** 사진을 담을 여행 (newTrip이 있으면 무시) */
   trip: Trip | null;
@@ -34,6 +35,11 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, on
   items: readonly FlowItem[];
   /** 엔진이 정한 순간·시각 근거 (사진 메타에 함께 남겨요) */
   resolved: readonly ResolvedPhoto[];
+  /**
+   * 촬영 시각이 없어 올린 순서·비슷함으로 놓은 사진: 정한 시각·자리는 사실이 아니라 추정이라 instant로 남기지 않고
+   * 추정 위치(routePin, source auto)로 남겨요. 다이어리 사진 동선이 같은 모양으로 다시 그려요.
+   */
+  sequenced?: ReadonlyMap<string, SequencedPhoto>;
   onProgress: (done: number) => void;
 }): Promise<SaveResult> {
   const stamp = getNow().toISOString();
@@ -69,7 +75,8 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, on
       if (!photo) throw new Error('분석한 사진이 없어요');
       const rendition = await photoPlatform.render(photo.file);
       const visitId = planned.visit ? ('id' in planned.visit ? planned.visit.id : visitIds.get(planned.visit.key)) : undefined;
-      const time = timeOf.get(planned.id);
+      const placed = sequenced?.get(planned.id);
+      const time = placed ? undefined : timeOf.get(planned.id);
       const meta: PhotoMeta = {
         // 분석할 때 정한 id 그대로 (엔진의 머문 곳 id와 이어져요)
         id: planned.id,
@@ -95,6 +102,7 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, on
         ...(time && time.timeSource !== 'none' ? { timeSource: time.timeSource } : {}),
         ...(time?.local?.timezone ? { localTimezone: time.local.timezone } : {}),
         ...(planned.stopId ? { stopId: planned.stopId } : {}),
+        ...(placed ? { routePin: { lat: placed.lat, lng: placed.lng, time: placed.time, ...(placed.approx ? { approx: true } : {}), source: 'auto' as const } } : {}),
         createdAt: getNow().toISOString(),
       };
       await store.addPhoto(meta, { full: rendition.full, thumb: rendition.thumb });

@@ -44,7 +44,7 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
     const items = day?.stops ?? [];
     const stops: BoardStop[] = items.map((item) => ({ id: item.stop.id, name: item.name, time: item.time, photoCount: item.stop.photoIds.length, lodging: item.lodging, day: date, ...boardDayLabel(startDate, date) }));
     // 다이어리는 한 날만 보여서 날이 바뀌는 구간이 없어요
-    const moves: (BoardMove | undefined)[] = items.slice(1).map((item) => (item.move?.approx ? undefined : boardMove(item.move, false)));
+    const moves: (BoardMove | undefined)[] = items.slice(1).map((item) => boardMove(item.move, false));
     return { stops, moves };
   }, [day, date, startDate]);
 

@@ -33,6 +33,11 @@ export interface FlowPhotoInput {
   device?: string;
   /** 흐름으로 이미 저장한 사진의 결과 (다이어리에서 다시 그릴 때). 있는 칸은 다시 정하지 않고 그대로 써요 */
   saved?: SavedFlowFacts;
+  /**
+   * 위치를 추정한 사진 (사진에 GPS가 없어 올린 순서·비슷함이나 도시 좌표로 놓았어요).
+   * 이런 사진만 든 머문 곳은 장소를 맞추지 않고, 거리·이동 수단도 추정하지 않아요.
+   */
+  approx?: boolean;
 }
 
 /**
@@ -100,6 +105,8 @@ export interface FlowStop {
   confidence: Confidence;
   /** 사람이 읽는 근거 (예: "GPS와 정확한 시각이 있어요") */
   reasons: string[];
+  /** 위치를 추정한 사진만 든 곳 (FlowPhotoInput.approx) — 좌표는 자리만 잡은 값이에요 */
+  approx?: boolean;
 }
 
 export type MoveMode = 'walk' | 'transit' | 'drive' | 'flight' | 'unknown';
@@ -111,6 +118,8 @@ export interface FlowMove {
   minutes: number;
   /** 거리·시간으로 추정한 수단 (관찰 아님) */
   mode: MoveMode;
+  /** 한쪽이 위치를 추정한 곳이라 거리·수단을 몰라요 (mode는 unknown) */
+  approx?: boolean;
 }
 
 export interface FlowDay {
@@ -168,6 +177,8 @@ export const LATE_NIGHT_GAP_MIN = 180;
 export const LODGING_M = 300;
 /** 이 시간을 넘는 이동은 수단을 추정하지 않아요 (비행기 제외) */
 export const MOVE_LONG_GAP_MIN = 360;
+/** 위치를 추정한 머문 곳의 근거 */
+export const APPROX_REASON = '사진에 위치 정보가 없어 올린 순서와 비슷한 사진끼리 묶어 자리를 잡았어요.';
 
 const MINUTE = 60_000;
 const SOURCES: readonly TimeSource[] = ['exif-offset', 'gps-utc', 'place-timezone', 'assumed-trip-tz', 'none'];
@@ -322,6 +333,7 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
   const days: FlowDay[] = [];
   const savedStop = new Map<string, string>();
   for (const photo of inputs) if (photo.saved?.stopId) savedStop.set(photo.id, photo.saved.stopId);
+  const approxIds = new Set(inputs.filter((photo) => photo.approx).map((photo) => photo.id));
   for (const date of [...byDay.keys()].sort()) {
     const dayPhotos = byDay.get(date) as DayPhoto[];
     const { clusters, dayOnly, radius, keptIds } = clusterWithSaved(dayPhotos, savedStop);
@@ -341,6 +353,30 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
       if (cluster.inferredIds.length) reasons.push(`위치 없는 사진 ${cluster.inferredIds.length}장은 앞뒤 사진이 이곳이라 함께 넣었어요.`);
       const start = first.local.time;
       const end = last.local.time;
+      const approx = cluster.photos.every((photo) => approxIds.has(photo.id));
+      if (approx) {
+        // 위치를 추정한 곳: 자리만 잡은 좌표라 장소를 맞추지 않아요
+        stops.push({
+          id,
+          date,
+          start,
+          end,
+          timezone: first.local.timezone,
+          lat: round5(cluster.center.lat),
+          lng: round5(cluster.center.lng),
+          photoIds,
+          coverPhotoId: photoIds[Math.floor((photoIds.length - 1) / 2)] as string,
+          kind: 'stop',
+          plan: 'unknown',
+          confidence: 'low',
+          reasons: [APPROX_REASON],
+          approx: true,
+        });
+        times.set(id, { first: first.instant, last: last.instant });
+        stopPhotos.set(id, cluster.photos);
+        for (const photo of cluster.photos) photo.stopId = id;
+        continue;
+      }
       const match = matchStopPlace(cluster.center, date, start, end, trip, thresholds);
       let place: FlowStop['place'];
       let plan: FlowStop['plan'] = hasPlan ? 'unplanned' : 'unknown';
@@ -403,7 +439,7 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
     if (diffDays(before.date, after.date) !== 1) continue;
     const night = before.stops.at(-1);
     const morning = after.stops[0];
-    if (!night || !morning || haversineKm(night, morning) * 1000 > LODGING_M) continue;
+    if (!night || !morning || night.approx || morning.approx || haversineKm(night, morning) * 1000 > LODGING_M) continue;
     for (const stop of [night, morning]) {
       stop.kind = 'lodging';
       if (!stop.reasons.includes(LODGING_REASON)) stop.reasons.push(LODGING_REASON);
@@ -417,7 +453,8 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
     const { stop: to, day } = ordered[i] as { stop: FlowStop; day: FlowDay };
     const km = round1(haversineKm(from, to));
     const minutes = Math.max(0, Math.round(((times.get(to.id) as StopTimes).first - (times.get(from.id) as StopTimes).last) / MINUTE));
-    day.moves.push({ fromStopId: from.id, toStopId: to.id, km, minutes, mode: moveMode(km, minutes) });
+    if (from.approx || to.approx) day.moves.push({ fromStopId: from.id, toStopId: to.id, km, minutes, mode: 'unknown', approx: true });
+    else day.moves.push({ fromStopId: from.id, toStopId: to.id, km, minutes, mode: moveMode(km, minutes) });
   }
 
   // 기기 시계 질문
@@ -494,10 +531,12 @@ function clusterWithSaved(photos: readonly DayPhoto[], savedStop: ReadonlyMap<st
  * - 여행지마다 사진 수(photos)를 함께 줘요: 화면이 주 여행지가 아닌 첫 도시를 "출발지일 수 있어요"로 알려요.
  */
 function suggestTrip(days: readonly FlowDay[], stopPhotos: ReadonlyMap<string, DayPhoto[]>, resolved: readonly ResolvedPhoto[]): TripFlow['suggestedTrip'] {
-  const first = days[0];
-  const last = days.at(-1);
+  // 위치를 추정한 곳만 있는 날은 기간·여행지 제안에 넣지 않아요
+  const real = days.filter((day) => day.stops.some((stop) => !stop.approx));
+  const first = real[0];
+  const last = real.at(-1);
   if (!first || !last) return undefined;
-  const stops = days.flatMap((day) => day.stops);
+  const stops = real.flatMap((day) => day.stops).filter((stop) => !stop.approx);
   const cities = stops.map((stop) => nearestCity(stop));
   const runs: { city: CityEntry | undefined; stopIds: string[] }[] = [];
   stops.forEach((stop, index) => {
