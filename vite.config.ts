@@ -135,10 +135,11 @@ function ocrAssets(): Plugin {
 
 function flightApi(): Plugin {
   let key: string | undefined;
+  let routesKey: string | undefined;
   const handle: Connect.NextHandleFunction = (req, res, next) => {
     if (req.method !== 'GET') return next();
     const url = new URL(req.url ?? '/', 'http://localhost');
-    void handleFlightRequest(url.searchParams, key, (input, init) => fetch(input, init)).then((result) => {
+    void handleFlightRequest(url.searchParams, key, (input, init) => fetch(input, init), new Date(), routesKey).then((result) => {
       res.statusCode = result.status;
       for (const [name, value] of Object.entries(flightResponseHeaders(result.status))) res.setHeader(name, value);
       res.end(JSON.stringify(result.body));
@@ -149,6 +150,7 @@ function flightApi(): Plugin {
     configResolved(config) {
       const env = loadEnv(config.mode, config.root, '');
       key = (process.env.FLIGHT_API_KEY ?? env.FLIGHT_API_KEY ?? env.VITE_FLIGHT_API_KEY ?? '').trim() || undefined;
+      routesKey = (process.env.AIRLABS_API_KEY ?? env.AIRLABS_API_KEY ?? '').trim() || undefined;
     },
     configureServer(server) {
       server.middlewares.use('/api/flight', handle);

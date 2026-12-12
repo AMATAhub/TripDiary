@@ -306,7 +306,7 @@ function Privacy() {
               <li>지도: 지도를 보여 줄 때 OpenStreetMap에 보고 있는 지역의 지도를 요청해요. 운영자가 구글 지도를 설정한 경우에는 Google에 요청해요. 다이어리 지도에 사진 위치를 표시하면 그 주변 지역이 요청에 드러나요.</li>
               <li>장소 검색: 장소를 검색하면 검색어와 여행지 주변 위치가 OpenStreetMap(Nominatim)으로 가요. 운영자가 구글 지도를 설정한 경우에는 Google로 가고, 고른 장소의 정보도 Google에 요청해요.</li>
               <li>로그인: 카카오·구글·Apple로 로그인하면 그 회사의 로그인 화면이 열려요. 그 화면에서 입력한 정보는 그 회사가 처리하고, 동의한 프로필 정보만 TripDiary 로그인 서버로 와요(2번).</li>
-              <li>항공편 조회(운영자가 켠 경우): 편명과 출발 날짜가 TripDiary 서버(Vercel)를 거쳐 항공 정보 서비스(AeroDataBox, RapidAPI)로 가요. 이용자를 알아볼 수 있는 정보는 함께 보내지 않아요.</li>
+              <li>항공편 조회(운영자가 켠 경우): 편명과 출발 날짜가 TripDiary 서버(Vercel)를 거쳐 항공 정보 서비스(AeroDataBox·RapidAPI, 운영자가 켠 경우 AirLabs)로 가요. 이용자를 알아볼 수 있는 정보는 함께 보내지 않아요.</li>
               <li>번역·지도 링크: 번역 사이트(Papago, Google 번역)나 구글 지도 링크를 누르면 번역할 글이나 장소 이름이 주소에 담겨 그 서비스로 가요.</li>
             </ul>
           </section>

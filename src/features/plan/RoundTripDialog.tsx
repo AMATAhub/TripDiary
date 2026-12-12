@@ -267,7 +267,12 @@ function LegFields({ trip, dateRange, label, draft, onChange, onError }: { trip:
         setNotice({ kind: 'notFound', number: draft.number.trim().toUpperCase(), date: draft.depDate });
         return;
       }
-      const place = (leg: { city: string; code: string }, fallback: string) => (leg.code ? `${leg.city} (${leg.code})`.slice(0, 20) : fallback);
+      // 2차 시간표(AirLabs)로만 찾은 공항은 도시 이름이 없어요 → 지금 적힌 이름(없으면 코드)을 써요
+      const place = (leg: { city: string; code: string }, fallback: string) => {
+        if (!leg.code) return fallback;
+        const name = leg.city || fallback.replace(/\s*\([A-Z]{3}\)$/, '').trim();
+        return (name ? `${name} (${leg.code})` : leg.code).slice(0, 20);
+      };
       const airline = flight.airline ? `${flight.airline} ` : '';
       if (!flight.to.time) {
         // 도착 공항·시각이 항공 정보에 없는 편(예: 보홀 팡라오 TAG): 출발만 채우고, 팝업으로 이유를 알린 뒤 도착은 직접 적게 해요
@@ -331,7 +336,7 @@ function LegFields({ trip, dateRange, label, draft, onChange, onError }: { trip:
       </div>
       <p className={styles.legHint}>
         {canLookup
-          ? '출발 날짜를 고르고 편명으로 불러오면 공항과 각 공항의 현지 시각이 채워져요. 편명을 모르면 출발·도착 시각만 직접 적어도 돼요. (항공 정보: AeroDataBox)'
+          ? '출발 날짜를 고르고 편명으로 불러오면 공항과 각 공항의 현지 시각이 채워져요. 편명을 모르면 출발·도착 시각만 직접 적어도 돼요.'
           : '항공권의 출발·도착 시각(각 공항 현지 시각)을 그대로 적어요. 편명을 몰라도 시각만 적으면 돼요.'}
       </p>
       {notice ? (
@@ -348,7 +353,7 @@ function LegFields({ trip, dateRange, label, draft, onChange, onError }: { trip:
           {notice.kind === 'noArrival' ? (
             <>
               <p className={styles.legHint}>
-                죄송해요. <strong>{notice.number}</strong> 편은 찾았지만, 항공 정보(AeroDataBox)에 이 편의 <strong>도착 날짜·시각</strong>이 아직 없어요
+                죄송해요. <strong>{notice.number}</strong> 편은 찾았지만, 항공 정보에 이 편의 <strong>도착 날짜·시각</strong>이 아직 없어요
                 {notice.airport ? ` (도착 공항: ${notice.airport})` : ''}.
               </p>
               <p className={styles.legHint}>새로 연 공항(예: 보홀 팡라오 TAG)이나 새 노선은 정보가 늦게 올라오기도 해요. 출발 공항·시각만 채웠으니, 항공권에 적힌 도착 날짜와 시각을 직접 골라 주세요.</p>
@@ -356,7 +361,7 @@ function LegFields({ trip, dateRange, label, draft, onChange, onError }: { trip:
           ) : (
             <>
               <p className={styles.legHint}>
-                죄송해요. 항공 정보(AeroDataBox)에 <strong>{formatMonthDay(notice.date)}</strong>에 출발하는 <strong>{notice.number}</strong> 편이 없어요.
+                죄송해요. 항공 정보에 <strong>{formatMonthDay(notice.date)}</strong>에 출발하는 <strong>{notice.number}</strong> 편이 없어요.
               </p>
               <p className={styles.legHint}>
                 이 서비스에 아직 없는 공항에서 출발하는 편(예: 보홀 팡라오 TAG 출발 편)이거나, 편명·출발 날짜가 항공권과 다를 수 있어요. 항공권에 적힌 출발·도착 날짜와 시각을 직접 적어 주세요. 편명은 그대로 둬도 돼요.
