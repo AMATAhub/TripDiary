@@ -8,8 +8,8 @@ import styles from './home.module.css';
 
 const KIND_ICON: Record<RegionItemKind, LucideIcon> = { spot: MapPin, festival: PartyPopper, season: Leaf };
 
-/** 카드 사진의 그려질 너비(보유 사진이 있는 교토만 해당): 칸 폭의 약 82% */
-const SLIDE_SIZES = '(max-width: 767px) 300px, 380px';
+/** 카드 사진의 그려질 너비(보유 사진이 있는 교토만 해당): 폰은 칸 폭 전체, 넓은 화면은 약 82% */
+const SLIDE_SIZES = '(max-width: 767px) 92vw, 380px';
 
 /** 스크롤이 끝났을 때 한 번 오는 이벤트(scrollend). 없는 브라우저는 스크롤이 잠깐 멈추면 끝난 것으로 봐요. */
 const SCROLL_END = typeof window !== 'undefined' && 'onscrollend' in window;
