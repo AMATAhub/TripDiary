@@ -49,6 +49,7 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 
 | id | 화면 | 켜면 |
 | --- | --- | --- |
+| `account.guestLogin` | 공통 | 로그인 전(게스트) 계정 메뉴: 알림 · 로그인 · 회원가입("프로필" 자리가 "로그인") |
 | `shell.onePink` | 공통 | 머리 막대 "새 여행 계획"은 홈에서만 분홍, 다른 화면은 흰 버튼(화면마다 분홍 하나) |
 | `home.accountDesktopOnly` | 홈 | 홈 "내 계정" 프로필 띠는 넓은 화면에서만(폰은 설정·프로필에서) |
 | `home.firstDay` | 홈 | 다음 여행 카드 아래 첫날 일정 3개 |

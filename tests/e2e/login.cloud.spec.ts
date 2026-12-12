@@ -168,10 +168,12 @@ test.describe('계정 입구', () => {
     await header.getByRole('button', { name: '계정 메뉴, 로그인 전' }).click();
     const menu = page.getByRole('menu', { name: '계정' });
     await expect(menu).toContainText(/게스트-\d{4}/);
-    await expect(menu.getByRole('menuitem')).toHaveText(['알림', '프로필', '회원가입']);
+    // 게스트 메뉴의 "프로필" 자리는 "로그인"이에요(플래그 account.guestLogin)
+    await expect(menu.getByRole('menuitem')).toHaveText(['알림', '로그인', '회원가입']);
+    await expect(menu.getByRole('menuitem', { name: '로그인' })).toHaveAttribute('href', '/auth');
     await menu.getByRole('menuitem', { name: '회원가입' }).click();
     await expect(page).toHaveURL(/\/auth$/);
-    // /auth에서도 프로필 버튼은 메뉴예요. 같은 화면으로 가는 "회원가입"만 빠져요
+    // /auth에서도 프로필 버튼은 메뉴예요. 같은 화면으로 가는 "로그인"·"회원가입"은 빠지고 프로필이 돌아와요
     await header.getByRole('button', { name: '계정 메뉴, 로그인 전' }).click();
     await expect(page.getByRole('menu', { name: '계정' }).getByRole('menuitem')).toHaveText(['알림', '프로필']);
   });
