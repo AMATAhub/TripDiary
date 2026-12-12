@@ -2,9 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 import { accountButton, debugReady, expect, nextFrames, openWith, settleLayout, test } from './fixtures';
 import { setFakeNow } from './prd-helpers';
 
-// 하루 일정은 옛 디자인(줄 목록·손잡이 끌기)을 봐요. 새 디자인(블록)은 plan-blocks.spec.ts
-test.use({ parts: { 'plan.day': 'classic' } });
-
 /**
  * 키보드만으로 핵심 흐름 (데스크톱).
  * Tab · Shift+Tab · Enter · Space · 방향키 · Escape만 써요. 마우스 이동·click()은 쓰지 않아요.
