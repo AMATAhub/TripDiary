@@ -60,6 +60,7 @@ export const FEATURE_FLAGS = [
   { id: 'home.accountDesktopOnly', screen: '홈', name: '내 계정 띠는 넓은 화면에서만', description: '폰 홈에서는 맨 위 "여행자 · N일 여행" 띠를 빼서 다음 여행이 첫 화면을 차지해요. 프로필은 위쪽 사람 버튼으로 가요.', defaultOn: true },
   { id: 'home.firstDay', screen: '홈', name: '첫날 일정 미리 보기', description: '다음 여행 카드 아래에 첫날 일정 3개를 보여요(새 디자인일 때).', defaultOn: true },
   { id: 'plan.onePink', screen: '여행 계획', name: '분홍 버튼 하나만', description: '일정이 있으면 "다시 추천"을 흰 버튼으로 바꿔 분홍 버튼을 "변경 저장" 하나만 둬요.', defaultOn: true },
+  { id: 'trips.nextBanner', screen: '내 여행', name: '맨 위 여행 중·곧 떠나는 여행', description: '새 디자인 내 여행 맨 위에 한 칸: 여행 중인 여행이 먼저, 없으면 가장 가까운 예정 여행. 이 칸의 버튼이 화면의 분홍 하나예요.', defaultOn: true },
   { id: 'diary.pastOnly', screen: '다이어리', name: '다녀온 여행만', description: '다이어리에는 다녀온 여행만 두고, 떠나기 전 여행은 내 여행으로 가는 링크 하나로 알려요(새 디자인일 때).', defaultOn: true },
   { id: 'diary.tabs', screen: '다이어리', name: '다녀온·떠나기 전 전환', description: '두 칸을 한 번에 하나씩 보여 주는 전환 버튼을 둬요(새 디자인이고 다녀온 여행만이 꺼져 있을 때).', defaultOn: true },
   { id: 'diary.memories', screen: '다이어리', name: '큰 표지 아래 감상·사진 줄', description: '가장 최근 다녀온 여행 표지 아래에 마지막 감상 글·사진 줄·이어 쓰기를 보여요(새 디자인일 때).', defaultOn: true },
@@ -69,7 +70,7 @@ export const FEATURE_FLAGS = [
   { id: 'calendar.monthTrips', screen: '캘린더', name: '이 달 여행 목록', description: '날짜 칸 아래에 보고 있는 달에 걸친 여행을 작은 사진·D-day 줄로 보여요(고른 날짜 칸이 새 디자인일 때).', defaultOn: true },
   { id: 'stats.plannedYears', screen: '통계', name: '해마다 계획한 날', description: '연도별 여행 일수에 아직 오지 않은 여행 날을 연두 막대로 함께 쌓아요(통계 위쪽이 새 디자인일 때).', defaultOn: true },
   { id: 'settings.quietButtons', screen: '설정', name: '권한 요청은 흰 버튼', description: '권한 탭의 "허용 요청"·"사진 고르러 가기"를 흰 버튼으로 바꿔 분홍은 꼭 할 일에만 써요(설정 메뉴가 새 디자인일 때).', defaultOn: true },
-  { id: 'shell.onePink', screen: '공통', name: '머리 막대 분홍은 홈·내 여행에서만', description: '위쪽 "새 여행 계획" 버튼을 홈과 내 여행에서만 분홍으로 두고, 다른 화면에서는 흰 버튼으로 바꿔 화면마다 분홍 버튼이 하나가 되게 해요.', defaultOn: true },
+  { id: 'shell.onePink', screen: '공통', name: '머리 막대 분홍은 홈에서만', description: '위쪽 "새 여행 계획" 버튼을 홈에서만 분홍으로 두고, 다른 화면에서는 흰 버튼으로 바꿔 화면마다 분홍 버튼이 하나가 되게 해요.', defaultOn: true },
   { id: 'plan.addFab', screen: '여행 계획', name: '떠 있는 "일정 추가" 버튼', description: '날짜별 일정에서 오른쪽 아래 분홍 버튼으로 바로 장소를 찾아 넣어요. 켜면 다른 버튼은 흰색이 돼요.', defaultOn: true },
 ] as const satisfies readonly FeatureFlagInfo[];
 

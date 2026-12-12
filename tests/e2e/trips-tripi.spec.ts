@@ -35,11 +35,17 @@ const list = (page: Page) => page.getByRole('list', { name: /여행$/ });
 const item = (page: Page, name: string) => list(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
 
 test.describe('새 디자인: 내 여행', () => {
-  test('전환 버튼으로 분류하고, 첫 여행은 사진 카드(D-day·일정 보기), 배너는 없어요', async ({ page }) => {
+  test('전환 버튼으로 분류하고, 첫 여행은 사진 카드(D-day·일정 보기), 맨 위 한 칸은 곧 떠나는 여행(분홍 "일정 계획" 하나)', async ({ page }) => {
     await open(page);
     const tabs = page.getByRole('tablist', { name: '여행 분류' });
     await expect(tabs.getByRole('tab', { name: /^전체/ })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('region', { name: /곧 떠나는/ })).toHaveCount(0);
+    // 맨 위 한 칸(플래그 trips.nextBanner): 여행 중이 없으면 가장 가까운 예정 여행
+    const banner = page.getByRole('region', { name: '곧 떠나는 여행' });
+    await expect(banner).toContainText('겨울 교토');
+    await expect(banner).toContainText('D-35');
+    await expect(banner.getByRole('link', { name: '일정 계획' })).toHaveAttribute('href', '/plan?trip=soon');
+    // 화면의 분홍 버튼은 이 칸의 "일정 계획" 하나예요(머리 막대 "새 여행 계획"은 흰 버튼)
+    await expect(page.getByRole('link', { name: '새 여행 계획' }).first()).not.toHaveClass(/primary/i);
 
     const soon = item(page, '겨울 교토');
     await expect(soon).toContainText('D-35');
@@ -53,6 +59,17 @@ test.describe('새 디자인: 내 여행', () => {
     await expect(item(page, '봄 제주')).toBeVisible();
   });
 
+  test('맨 위 한 칸은 여행 중인 여행이 1순위예요: "지금 여행 중"·오늘 기록하기', async ({ page }) => {
+    await openWithTrips(page, [...TRIPS, { id: 'live', name: '지금 오사카', startDate: '2026-11-14', endDate: '2026-11-17' }], '/');
+    await setFakeNow(page, NOW);
+    await page.goto('/trips?debug=1');
+    await debugReady(page);
+    await expect(page.getByRole('region', { name: '곧 떠나는 여행' })).toHaveCount(0);
+    const banner = page.getByRole('region', { name: '지금 여행 중' });
+    await expect(banner).toContainText('지금 오사카');
+    await expect(banner.getByRole('link', { name: '오늘 기록하기' })).toHaveAttribute('href', '/diary?trip=live&date=2026-11-15');
+  });
+
   test('⋯ 메뉴: 수정은 2단계 수정으로, 보관하면 목록에서 빠져요', async ({ page }) => {
     await open(page);
     await page.getByRole('button', { name: '겨울 교토 더 보기' }).click();
@@ -63,16 +80,18 @@ test.describe('새 디자인: 내 여행', () => {
     await expect(item(page, '봄 제주')).toBeVisible();
   });
 
-  test('넓은 화면: 제목·전환 버튼·검색이 한 줄 머리말이고, 개수 안내는 화면 낭독기에만 알려요', async ({ page }) => {
+  test('넓은 화면: 제목 → 맨 위 한 칸 → 전환 버튼·검색 한 줄이고, 개수 안내는 화면 낭독기에만 알려요', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page);
     const title = page.getByRole('heading', { level: 1, name: '내 여행' });
+    const banner = page.getByRole('region', { name: '곧 떠나는 여행' });
     const tabs = page.getByRole('tablist', { name: '여행 분류' });
     const search = page.getByRole('searchbox', { name: '내 여행 검색' });
-    const [a, b, c] = await Promise.all([title.boundingBox(), tabs.boundingBox(), search.boundingBox()]);
+    const [a, n, b, c] = await Promise.all([title.boundingBox(), banner.boundingBox(), tabs.boundingBox(), search.boundingBox()]);
     const middle = (box: { y: number; height: number } | null) => (box ? box.y + box.height / 2 : -100);
-    expect(Math.abs(middle(a) - middle(b))).toBeLessThan(12);
-    expect(Math.abs(middle(a) - middle(c))).toBeLessThan(12);
+    expect(middle(a)).toBeLessThan(middle(n));
+    expect(middle(n)).toBeLessThan(middle(b));
+    expect(Math.abs(middle(b) - middle(c))).toBeLessThan(12);
     await expect(page.getByRole('main').getByRole('status')).toHaveClass(/sr-only/);
     await search.fill('제주');
     await expect(page.getByRole('main').getByRole('status')).toHaveText(/“제주” 검색 결과/);
