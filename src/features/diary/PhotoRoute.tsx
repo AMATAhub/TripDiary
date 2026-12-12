@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
 import { BedDouble, Check, ChevronDown, Footprints, Images, MapPin, PenLine, Plane, Plus, Route, Wand2 } from 'lucide-react';
 import { usePreferences } from '@/data/hooks';
 import { formatMonthDayWeek } from '@/domain/date';
@@ -19,7 +19,20 @@ import styles from './diary.module.css';
  * 새벽 사진은 전날 밤 끝에("다음 날 01:10"), 이동은 거리·시간으로 추정("약 1.2 km · 15분 · 걸어서(추정)"), 밤·아침이 같은 곳이면 숙소(추정).
  * 한 번 눌러 방문 기록으로 남겨요(시각·장소가 채워진 채로 열려요).
  */
-export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: { trip: Trip; date: string; photos: readonly PhotoMeta[]; onWriteVisit: (draft: VisitDraft) => void; onOpenPhotos: (ids: string[], index: number) => void }) {
+/** 오른쪽 칸에서는 카드, 폰의 "사진 동선" 탭(플래그 diary.routeTab)에서는 탭 칸 안의 묶음이에요(카드 안에 카드를 겹치지 않게) */
+function RouteBox({ inTab, children }: { inTab: boolean; children: ReactNode }) {
+  return inTab ? (
+    <section className={styles.routeCard} aria-labelledby="diary-route">
+      {children}
+    </section>
+  ) : (
+    <Card className={styles.routeCard} labelledBy="diary-route">
+      {children}
+    </Card>
+  );
+}
+
+export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos, inTab = false }: { trip: Trip; date: string; photos: readonly PhotoMeta[]; onWriteVisit: (draft: VisitDraft) => void; onOpenPhotos: (ids: string[], index: number) => void; inTab?: boolean }) {
   const { photoMatch } = usePreferences();
   const distanceM = photoMatch?.distanceM;
   const minutes = photoMatch?.minutes;
@@ -78,12 +91,21 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
 
   if (!day) {
     const withoutGps = targets.length;
-    return withoutGps > 0 ? (
-      <Card className={styles.routeCard} labelledBy="diary-route">
+    if (withoutGps > 0) {
+      return (
+        <RouteBox inTab={inTab}>
+          <CardHead id="diary-route" icon={Footprints} title="사진 동선" level={2} />
+          <p className={styles.summaryLine}>이 날 사진 {withoutGps}장에 위치 정보가 없어요. 촬영 시각이 없어도 괜찮아요. 직접 그리기로 찍은 곳을 고르거나, 자동 그리기로 그 날 일정 순서대로 그릴 수 있어요.</p>
+          {drawTools}
+        </RouteBox>
+      );
+    }
+    // 탭에서는 빈 칸 대신 무엇이 있으면 그려지는지 알려요(오른쪽 칸에서는 그대로 숨겨요)
+    return inTab ? (
+      <RouteBox inTab>
         <CardHead id="diary-route" icon={Footprints} title="사진 동선" level={2} />
-        <p className={styles.summaryLine}>이 날 사진 {withoutGps}장에 위치 정보가 없어요. 촬영 시각이 없어도 괜찮아요. 직접 그리기로 찍은 곳을 고르거나, 자동 그리기로 그 날 일정 순서대로 그릴 수 있어요.</p>
-        {drawTools}
-      </Card>
+        <p className={styles.summaryLine}>이 날 사진이 아직 없어요. 사진을 가져오면 머문 곳이 시간순으로 그려져요.</p>
+      </RouteBox>
     ) : null;
   }
   // 머문 곳의 사진: 대표 사진을 맨 위로, 나머지는 찍은 순서대로 (그림 지도에서 겹겹이 쌓아 넘겨 봐요)
@@ -98,7 +120,7 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
     onWriteVisit({ date, title: item.placeId ? item.name : '', time: item.stop.start, placeId: item.placeId, memo: '' });
   };
   return (
-    <Card className={styles.routeCard} labelledBy="diary-route">
+    <RouteBox inTab={inTab}>
       <CardHead id="diary-route" icon={Footprints} title="사진 동선" level={2} right={<Chip>{day.stops.length}곳</Chip>} />
       {/* 그림 여행 지도: 머문 곳마다 대표 사진을 폴라로이드로 시간순 보드게임 길에 놓아요. 사진을 누르면 아래 목록에서 그곳을 짚어요 */}
       <TravelBoardMap
@@ -190,7 +212,7 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos }: {
       </p>
       {drawTools}
       {naming ? <StopNameDialog trip={trip} stop={naming} photos={photos} onClose={() => setNaming(null)} /> : null}
-    </Card>
+    </RouteBox>
   );
 }
 

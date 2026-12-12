@@ -57,6 +57,7 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 | `plan.rowPhotos` | 여행 계획 | 일정 줄에 큰 시각·장소 사진·종류와 머무는 시간, 폰에서도 사이에 이동 시간. `plan.summary`가 새 디자인일 때만 |
 | `plan.addFab` | 여행 계획 | 날짜별 일정에서 떠 있는 분홍 "일정 추가"(장소 찾기로 바로). 켜지면 "변경 저장"·"다시 추천"은 흰 버튼. `plan.summary`가 새 디자인일 때만 |
 | `trips.nextBanner` | 내 여행 | 새 디자인 맨 위 한 칸: 1순위 여행 중(오늘 기록하기), 2순위 곧 떠나는 여행(일정 계획). 이 칸의 버튼이 분홍 하나 |
+| `diary.routeTab` | 다이어리 | 폰(767px 이하)에서 "사진 동선"을 탭(하루 기록 · 사진 앨범 · 사진 동선 · 지도)으로. 넓은 화면은 오른쪽 칸 그대로 |
 | `diary.pastOnly` | 다이어리 | 다녀온 여행만 보여요. 떠나기 전 여행은 "떠나기 전 여행 N개는 내 여행에 있어요" 링크 하나 |
 | `diary.tabs` | 다이어리 | 다녀온 여행·떠나기 전을 전환 버튼으로 한 칸씩(다녀온 여행 칸 옆에 곧 기록할 여행 줄 목록). `diary.pastOnly`가 꺼져 있을 때만 |
 | `diary.memories` | 다이어리 | 가장 최근 다녀온 여행 큰 표지 아래에 마지막 감상 글·사진 줄(넘치면 +N)·"이어 쓰기" |

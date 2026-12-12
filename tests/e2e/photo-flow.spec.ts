@@ -151,6 +151,14 @@ test.describe('사진으로 흐름 채우기', () => {
     expect(saved.filter((photo) => !photo.stopId)).toHaveLength(1);
     expect(saved.every((photo) => photo.timeSource && typeof photo.instant === 'number')).toBe(true);
     // 다이어리 사진 동선 = 미리보기와 같은 흐름: 1일 차 끝에 새벽 사진이 "다음 날 00:30"으로 이어진 숙소(추정), 썸네일은 실제 사진
+    // 폰에서는 "사진 동선"이 다이어리 탭이고(플래그 diary.routeTab), 넓은 화면은 오른쪽 칸 그대로예요
+    const routeTab = page.getByRole('tablist', { name: '다이어리 보기' }).getByRole('tab', { name: '사진 동선' });
+    if (test.info().project.name === 'mobile') {
+      await expect(page.getByRole('region', { name: '사진 동선' })).toHaveCount(0);
+      await routeTab.click();
+    } else {
+      await expect(routeTab).toHaveCount(0);
+    }
     const route = page.getByRole('region', { name: '사진 동선' });
     const routeThumbs = route.getByRole('list', { name: '머문 곳 순서' }).getByRole('button');
     await expect(routeThumbs.first()).toHaveAccessibleName(/^1\. 기요미즈데라, 09:10–09:40, 사진 2장, 방문 기록 열기$/);
