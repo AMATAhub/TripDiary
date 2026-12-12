@@ -13,7 +13,7 @@
 !/playwright.config.ts
 !/vercel.json
 !/.nvmrc
-# 빌드 건너뛰기 단계(vercel.json ignoreCommand)가 이 스크립트를 실행해요. .vercelignore가 먼저 적용되니 남겨 둬야 해요
+# 빌드 건너뛰기 판단 스크립트(vercel.json ignoreCommand)만 올려요
 !/scripts
 /scripts/*
 !/scripts/vercel-ignore-build.sh
