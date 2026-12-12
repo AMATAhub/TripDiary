@@ -1,6 +1,6 @@
 import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { BookOpen, ChevronLeft, GitCompareArrows, ImagePlus, Layers, Minus, NotebookPen, Plus, Route, Upload } from 'lucide-react';
+import { BookOpen, ChevronLeft, Footprints, GitCompareArrows, ImagePlus, Layers, Minus, NotebookPen, Plus, Route, Upload } from 'lucide-react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { useAppState, useNow, usePhotos, usePreferences, useSharedTripIds, useStore } from '@/data/hooks';
 import { type LocalDate, diffDays } from '@/domain/date';
@@ -8,6 +8,8 @@ import { tripStatus, tripToday } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { filesFromDataTransfer, isFileDrag, photoPlatform, pickFailureMessage } from '@/platform/photos';
 import { Button, Card, Chip, Icon, IconButton, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, cx, useToast } from '@/ui';
+import { useFlag } from '@/parts';
+import { usePhoneWidth } from '@/features/plan/usePhoneWidth';
 import { DayNav } from './DayNav';
 import { DayStory } from './DayStory';
 import { DiaryShelf } from './DiaryShelf';
@@ -30,13 +32,16 @@ import { type VisitDraft, useDiaryActions } from './useDiaryActions';
 import styles from './diary.module.css';
 import { PhotoShareNote } from '@/features/collab/chips';
 
-type Tab = 'day' | 'album' | 'map';
+type Tab = 'day' | 'album' | 'route' | 'map';
 
 const TABS = [
   { value: 'day', label: '하루 기록', icon: BookOpen },
   { value: 'album', label: '사진 앨범', icon: ImagePlus },
   { value: 'map', label: '지도', icon: Layers },
 ] as const;
+
+// 폰에서는 "사진 동선"을 오른쪽 칸 대신 탭으로(플래그 diary.routeTab). 넓은 화면은 그대로 오른쪽 칸이에요
+const PHONE_TABS = [TABS[0], TABS[1], { value: 'route', label: '사진 동선', icon: Footprints }, TABS[2]] as const;
 
 const dateKey = (tripId: string) => `ttotteona:diary-date:${tripId}`;
 
@@ -169,7 +174,13 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
     </div>
   );
 
-  const [tab, setTab] = useState<Tab>('day');
+  const [pickedTab, setTab] = useState<Tab>('day');
+  const routeTabOn = useFlag('diary.routeTab');
+  const phone = usePhoneWidth();
+  const routeTab = routeTabOn && phone;
+  const tabs = routeTab ? PHONE_TABS : TABS;
+  // 폰에서 "사진 동선"을 보다가 넓은 화면이 되면 하루 기록으로 돌아가요(넓은 화면은 오른쪽 칸에 있어요)
+  const tab: Tab = pickedTab === 'route' && !routeTab ? 'day' : pickedTab;
   const [compare, setCompare] = useState(readCompare);
   const [prepOpen, setPrepOpen] = useState(readPrepOpen);
   // 사진으로 시작하기(?import=1): 여행을 만든 뒤 바로 사진 고르기 안내를 열어요
@@ -363,7 +374,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
         <Card variant="strong" className={styles.mainCard} label="일차별 기록">
           <DayNav trip={trip} date={date} dates={dates} recorded={recorded} today={today} onDate={setDate} />
           <div className={styles.tabBar}>
-            <PillTabs items={TABS} value={tab} onChange={setTab} label="다이어리 보기" />
+            <PillTabs items={tabs} value={tab} onChange={setTab} label="다이어리 보기" className={routeTab ? styles.phoneTabs : undefined} />
             {tab === 'day' ? (
               <div className={styles.tabTools}>
                 <Chip icon={GitCompareArrows} variant={compare ? 'lime' : 'light'} pressed={compare} onClick={toggleCompare} className={styles.compareToggle}>
@@ -375,7 +386,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
               </div>
             ) : null}
           </div>
-          <div role="tabpanel" aria-label={TABS.find((item) => item.value === tab)?.label} className={styles.tabPanel}>
+          <div role="tabpanel" aria-label={tabs.find((item) => item.value === tab)?.label} className={styles.tabPanel}>
             {tab === 'day' ? (
               <DayStory
                 trip={trip}
@@ -398,6 +409,8 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
                 {sharedIds.has(trip.id) ? <PhotoShareNote /> : null}
                 <PhotoAlbum trip={trip} date={date} photos={tripPhotos} onOpen={(ids, index) => setLightbox({ ids, index })} onImport={requestImport} />
               </>
+            ) : tab === 'route' ? (
+              <PhotoRoute trip={trip} date={date} photos={tripPhotos} onWriteVisit={openVisit} onOpenPhotos={(ids, index) => setLightbox({ ids, index })} inTab />
             ) : (
               <DiaryMap trip={trip} date={date} photos={tripPhotos} />
             )}
@@ -405,7 +418,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
         </Card>
 
         <aside className={styles.aside} aria-label="이 날 요약">
-          <PhotoRoute trip={trip} date={date} photos={tripPhotos} onWriteVisit={openVisit} onOpenPhotos={(ids, index) => setLightbox({ ids, index })} />
+          {routeTab ? null : <PhotoRoute trip={trip} date={date} photos={tripPhotos} onWriteVisit={openVisit} onOpenPhotos={(ids, index) => setLightbox({ ids, index })} />}
           {/* 오른쪽 칸: 여행 경비 (떠나기 전·여행 중은 적는 칸, 다녀온 후는 결산과 분류별 비율 막대) */}
           <TripExpensesCard trip={trip} today={today} mode={phase === 'before' ? 'plan' : phase === 'during' ? 'live' : 'recap'} />
           <Note>선택한 사진만 이 기기에서 분석해요. 촬영 시각·GPS가 없으면 직접 고르게 해 드리고, 파일 수정일이나 현재 위치로 추측하지 않아요.</Note>
