@@ -102,3 +102,33 @@ export async function renderPhoto(blob: Blob): Promise<Rendition> {
     decoded.close();
   }
 }
+
+/**
+ * 사진 비슷함 비교용 작은 픽셀 (기기 안에서만): 16×16으로 줄여 RGBA 값을 돌려줘요. 못 읽으면 null.
+ * 특징 계산은 src/domain/photoSequence.ts featureFromPixels가 해요.
+ */
+export async function tinyPixels(blob: Blob, size = 16): Promise<Uint8ClampedArray | null> {
+  // 사진을 그릴 수 없는 곳(테스트의 jsdom 등)에서는 비교하지 않아요 — 순서로만 묶어요
+  if (typeof createImageBitmap !== 'function') return null;
+  try {
+    const decoded = await decode(blob);
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const context = canvas.getContext('2d');
+      if (!context) return null;
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = 'medium';
+      context.drawImage(decoded.source, 0, 0, size, size);
+      const data = context.getImageData(0, 0, size, size).data;
+      canvas.width = 0;
+      canvas.height = 0;
+      return data;
+    } finally {
+      decoded.close();
+    }
+  } catch {
+    return null;
+  }
+}

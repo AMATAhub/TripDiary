@@ -7,7 +7,7 @@ import type { Trip } from '@/domain/types';
 import { Button, Chip, Icon, SelectField, cx } from '@/ui';
 import { type BoardMove, type BoardStop, TravelBoardMap } from '@/ui/TravelBoardMap';
 import { boardDayLabel, boardMove } from './boardMove';
-import { CONFIDENCE_LABEL, type EditedFlow, type FlowOp, defaultVisit, moveText, placeLinked, stopKey, stopTimeText } from './flowEdit';
+import { APPROX_LABEL, CONFIDENCE_LABEL, type EditedFlow, type FlowOp, defaultVisit, moveText, placeLinked, stopKey, stopTimeText } from './flowEdit';
 import { dayTimeline, timeOnlyGroups, untimedDayOnly } from './timeOnly';
 import styles from './photoflow.module.css';
 
@@ -202,8 +202,8 @@ function StopCard({ stop, index, day, move, props, selected, onShowOnMap }: { st
         ) : null}
       </div>
       <div className={styles.chips}>
-        <Chip variant={stop.confidence === 'high' ? 'pink' : stop.confidence === 'low' ? 'warn' : 'light'} pressed={reasonsOpen} onClick={() => setReasonsOpen((value) => !value)} ariaLabel={`신뢰도: ${CONFIDENCE_LABEL[stop.confidence]} · 근거 ${reasonsOpen ? '접기' : '보기'}`}>
-          {CONFIDENCE_LABEL[stop.confidence]}
+        <Chip variant={stop.confidence === 'high' ? 'pink' : stop.confidence === 'low' ? 'warn' : 'light'} pressed={reasonsOpen} onClick={() => setReasonsOpen((value) => !value)} ariaLabel={`신뢰도: ${stop.approx ? APPROX_LABEL : CONFIDENCE_LABEL[stop.confidence]} · 근거 ${reasonsOpen ? '접기' : '보기'}`}>
+          {stop.approx ? APPROX_LABEL : CONFIDENCE_LABEL[stop.confidence]}
         </Chip>
         {stop.plan === 'planned' ? <Chip variant="lime">계획대로</Chip> : stop.plan === 'unplanned' ? <Chip variant="dashed">계획 밖</Chip> : null}
         {stop.place && !linked ? <Chip variant="dashed">장소는 확인 뒤 연결해요</Chip> : null}

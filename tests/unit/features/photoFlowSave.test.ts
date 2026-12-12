@@ -118,6 +118,20 @@ describe('saveFlow — 조용히 되돌린 사진을 실패로 세요', () => {
     expect(state.photos.find((photo) => photo.id === 'd1')?.device).toBe('Apple iPhone 15');
   });
 
+  it('올린 순서로 그린 사진은 정한 시각을 사실(instant)로 남기지 않고 추정 위치(routePin)로 남겨요', async () => {
+    const trip = baseTrip();
+    const { state, store } = fakeStore([trip]);
+    const sequenced = new Map([['a1', { date: '2026-11-04', time: '12:00', approx: true, lat: 35.01, lng: 135.77, group: 'a1' }]]);
+    await saveFlow({ store, trip, plan, items: IDS.map((id) => item(id)), resolved, sequenced, onProgress: () => undefined });
+    const saved = state.photos.find((photo) => photo.id === 'a1');
+    expect(saved?.routePin).toEqual({ lat: 35.01, lng: 135.77, time: '12:00', approx: true, source: 'auto' });
+    expect(saved?.instant).toBeUndefined();
+    expect(saved?.timeSource).toBeUndefined();
+    expect(saved?.stopId).toBe('stop-a1');
+    // 순서로 그리지 않은 사진은 그대로
+    expect(state.photos.find((photo) => photo.id === 'a2')?.routePin).toBeUndefined();
+  });
+
   it('모두 실패하면 되돌리기 없이 실패만 알리고, 방문 기록도 남기지 않아요', async () => {
     const trip = baseTrip();
     const { state, store } = fakeStore([trip], new Set(IDS));
