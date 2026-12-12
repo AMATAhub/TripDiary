@@ -4,7 +4,6 @@ import type { BrowserContext, Locator, Page, TestInfo } from '@playwright/test';
 import { test as base, debugReady, expect, flushStore, openWith, reset, showCalendar } from './fixtures';
 import { closeScheduleItem, openScheduleItem, scheduleRow } from './plan-helpers';
 
-
 /**
  * 핵심 흐름 한 바퀴 (PROMPT_FINAL "검증 (반드시)"의 자동 시나리오).
  * 빈 여행장 → 여행 만들기(한글 이름·달력 드래그·Asia/Tokyo) → 장소 4곳 → 추천 일정 적용 → 고정·끌어서 순서 바꾸기 → 충돌 안내
@@ -39,6 +38,9 @@ const test = base.extend<{ profileDir: string }>({
     await context.close();
   },
 });
+
+// 하루 일정은 옛 디자인(줄 목록·손잡이 끌기)을 봐요. 새 디자인(블록)은 plan-blocks.spec.ts
+test.use({ parts: { 'plan.day': 'classic' } });
 
 const TRIP_NAME = '도쿄 단풍 여행';
 const NOTE = '아사쿠사 골목은 아침이라 조용했어요. 다음엔 단풍철 저녁에도 와 보고 싶어요.';
@@ -259,7 +261,7 @@ const row = scheduleRow;
 
 test.describe('핵심 흐름 한 바퀴', () => {
   // 지난 여행이 홈 달력에서 다이어리로 이어지는지(옛 디자인 기간 타임라인 칩) 봐요
-  test.use({ parts: { 'home.calendar': 'classic' } });
+  test.use({ parts: { 'home.calendar': 'classic', 'plan.day': 'classic' } });
   // eslint-disable-next-line no-empty-pattern
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', '달력 두 달 보기·마우스 드래그 기준 시나리오는 데스크톱에서 돌려요');

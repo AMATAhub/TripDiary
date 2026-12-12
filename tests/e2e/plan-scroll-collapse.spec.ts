@@ -8,6 +8,9 @@ import { expect, test } from './fixtures';
 import { openButton } from './plan-helpers';
 import { type TripSeed, openWithTrips } from './prd-helpers';
 
+// 하루 일정은 옛 디자인(줄 목록·손잡이 끌기)을 봐요. 새 디자인(블록)은 plan-blocks.spec.ts
+test.use({ parts: { 'plan.day': 'classic' } });
+
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-15T12:00:00Z') });
 });

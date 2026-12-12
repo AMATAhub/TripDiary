@@ -23,25 +23,8 @@ interface DragState {
   over: number;
 }
 
-/**
- * 하루 일정. 손잡이를 끌어 순서를 바꾸고(포인터), 키보드는 손잡이에서 위·아래 화살표 또는 위로/아래로 버튼을 써요.
- * 고정한 일정은 끌 수 없고 시각도 그대로예요.
- * 내가 정한 일정만 보여요. 아직 정하지 않은 시간은 여기서 채우지 않고 "일정 만들기"에서 시간을 정해 넣어요(날짜 옆 막대에서는 회색).
- */
-export function DayTimeline({
-  trip,
-  date,
-  dayNumber,
-  items,
-  conflicts,
-  actions,
-  selectedPlaceId,
-  onSelect,
-  collapsed,
-  onToggle,
-  onMake,
-  onOpen,
-}: {
+/** 하루 일정 조각(plan.day)의 두 디자인이 같이 받는 값 */
+export interface DayViewProps {
   trip: Trip;
   date: LocalDate;
   dayNumber: number | null;
@@ -57,7 +40,16 @@ export function DayTimeline({
   onMake?: () => void;
   /** 일정 줄을 누르면 팝업을 열어요 */
   onOpen: (id: string) => void;
-}) {
+  /** 그날 index번째 자리(0 = 맨 앞)에 장소를 넣는 창을 열어요. 블록 일정(새 디자인)만 써요 */
+  onInsert?: (index: number) => void;
+}
+
+/**
+ * 하루 일정. 손잡이를 끌어 순서를 바꾸고(포인터), 키보드는 손잡이에서 위·아래 화살표 또는 위로/아래로 버튼을 써요.
+ * 고정한 일정은 끌 수 없고 시각도 그대로예요.
+ * 내가 정한 일정만 보여요. 아직 정하지 않은 시간은 여기서 채우지 않고 "일정 만들기"에서 시간을 정해 넣어요(날짜 옆 막대에서는 회색).
+ */
+export function DayTimeline({ trip, date, dayNumber, items, conflicts, actions, selectedPlaceId, onSelect, collapsed, onToggle, onMake, onOpen }: DayViewProps) {
   const listRef = useRef<HTMLOListElement>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const movable = items.filter((item) => !item.fixed);

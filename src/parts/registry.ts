@@ -30,6 +30,7 @@ export const UI_PARTS = [
   { id: 'home.next', screen: '홈', name: '다음 여행 카드', classic: '경로 도식·사진 두 칸과 장소 칩', tripi: '사진 표지 위 D-day·숫자 요약, 아래 첫날 일정' },
   { id: 'home.calendar', screen: '홈', name: '캘린더 카드', classic: '기간 타임라인·날짜별 보기(좁은 화면에선 접힘)', tripi: '늘 펼친 작은 달력(기간 보기로 바꾸면 사진 붙은 여행 칩)과 다가오는 여행 줄 목록' },
   { id: 'plan.summary', screen: '여행 계획', name: '여행 머리말', classic: '작은 사진과 여행 정보 칩 한 줄', tripi: '한 줄 머리말(사진·이름·D-day·버튼)과 숫자 요약(일정·이동 합계·예산·현지 시각)' },
+  { id: 'plan.day', screen: '여행 계획', name: '하루 일정', classic: '시각·이름 줄 목록, 손잡이로 끌어 순서 바꾸기, 날짜 옆 24시간 막대', tripi: '머무는 시간만큼 높이의 블록. 블록 사이 +로 담은 장소를 끼워 넣고(시각 자동), 블록을 누르면 ±30분·위아래·빼기' },
   { id: 'diary.shelf', screen: '다이어리', name: '다이어리 책장', classic: '떠나기 전 → 다녀온 여행, 같은 크기 표지', tripi: '다녀온 여행 먼저·가장 최근 여행은 큰 사진 표지, 머리말 한 줄 안내' },
   { id: 'trips.list', screen: '내 여행', name: '여행 목록', classic: '곧 떠나는 여행 배너·분류 칩·버튼 카드', tripi: '제목·전환 버튼·검색 한 줄 머리말, 사진 카드(⋯ 메뉴·기간·일정·준비, 아래 상태 한 줄), 좁은 화면은 둘째부터 한 줄과 준비 막대' },
   { id: 'calendar.head', screen: '캘린더', name: '캘린더 위쪽', classic: '달 이동·여행 고르기가 달력 카드 안에', tripi: '제목 줄에 달 이동·오늘·여행 고르기' },

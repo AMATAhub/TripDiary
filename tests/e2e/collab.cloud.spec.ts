@@ -9,6 +9,9 @@ import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
 import { accountButton, accountMenuItem, expect, flushStore, openDebug, openWith, test } from './fixtures';
 import { SECOND_USER, USER_EMAIL, USER_ID, createCloudServer, mockCloud, type CloudMock, type CloudServer, type MockUser } from './cloud-mock';
 
+// 하루 일정은 옛 디자인(줄 목록·손잡이 끌기)을 봐요. 새 디자인(블록)은 plan-blocks.spec.ts
+test.use({ parts: { 'plan.day': 'classic' } });
+
 const TRIP_ID = 'demo-paris';
 const TRIP_NAME = '파리 가을 산책';
 const COPY_NAME = `${TRIP_NAME} (내 사본)`;
@@ -59,6 +62,14 @@ async function openSide(browser: Browser, server: CloudServer, user: MockUser, o
       localStorage.setItem('ttotteona:tutorial-done', '1');
     } catch {
       /* 저장소를 막은 경우 튜토리얼도 뜨지 않아요 */
+    }
+  });
+  // 위 test.use처럼 하루 일정은 옛 디자인(줄 목록)으로 봐요
+  await context.addInitScript(() => {
+    try {
+      localStorage.setItem('tripi:parts', JSON.stringify({ skins: { 'plan.day': 'classic' }, flags: {} }));
+    } catch {
+      /* 저장소를 막은 경우 기본 디자인 그대로예요 */
     }
   });
   const cloud = await mockCloud(context, { signedIn: options.signedIn ?? true, server, user, firstRun: options.firstRun, oauthReturn: options.oauthReturn });

@@ -7,9 +7,12 @@ import { debugReady, expect, openWith, test } from './fixtures';
 import { openScheduleItem } from './plan-helpers';
 import { addPhoto, openWithTrips, tokyoDay } from './prd-helpers';
 
+// 하루 일정은 옛 디자인(줄 목록·손잡이 끌기)을 봐요. 새 디자인(블록)은 plan-blocks.spec.ts
+test.use({ parts: { 'plan.day': 'classic' } });
+
 test.describe('내 여행 (F04·F05·F06)', () => {
   // 옛 디자인(배너·분류 칩·버튼 카드) 동작을 지켜요. 새 디자인은 trips-tripi.spec.ts
-  test.use({ parts: { 'trips.list': 'classic' } });
+  test.use({ parts: { 'trips.list': 'classic', 'plan.day': 'classic' } });
   test('F04: 필터(전체·예정·여행 중)와 검색으로 내 여행 목록을 걸러요 (지난 여행은 다이어리, 보관 칩은 보관한 예정 여행이 있을 때만)', async ({ page }) => {
     await openWith(page, 4, '/trips');
     const list = page.getByRole('main');
@@ -55,7 +58,7 @@ test.describe('내 여행 (F04·F05·F06)', () => {
 
 test.describe('여행 만들기 (F09·F11)', () => {
   // 옛 추천 카드의 "이곳으로 여행 계획 만들기"를 지켜요. 새 카드는 stage7-tripi.spec.ts
-  test.use({ parts: { 'explore.pick': 'classic' } });
+  test.use({ parts: { 'explore.pick': 'classic', 'plan.day': 'classic' } });
   test('F09: 쓰던 여행 만들기 폼은 새로고침해도 이 탭에 임시 저장돼 있어요', async ({ page }) => {
     await openWith(page, 0, '/trips/new');
     await page.getByLabel('여행 이름').fill('임시 저장 시험');
@@ -180,7 +183,7 @@ test.describe('다이어리 (F26·F27·F29)', () => {
 
 test.describe('탐색 (F31)', () => {
   // 달 칩은 옛 디자인이에요. 새 디자인(explore.filters)은 이번 달·분기 칩으로 stage7-tripi에서 봐요
-  test.use({ parts: { 'explore.filters': 'classic' } });
+  test.use({ parts: { 'explore.filters': 'classic', 'plan.day': 'classic' } });
   test('F31: 월 칩을 고르면 그 달의 추천 TOP 10을 보여 주고, 정보가 없는 달은 준비 중이라고 말해요', async ({ page }) => {
     await openWith(page, 0, '/explore');
     await page.getByRole('button', { name: '11월' }).click();
