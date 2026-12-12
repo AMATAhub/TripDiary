@@ -318,7 +318,7 @@ export function FlowPreview(props: PreviewProps) {
         <FlowMapCard flow={props.edited.flow} days={days} firstDate={props.firstDate} thumbs={props.thumbs} selected={selected} onSelect={showInTimeline} mapDay={mapDay} onMapDay={setMapDay} seed={props.trip?.id ?? ''} />
       </div>
       <div className={styles.timeline}>
-        {days.length === 0 ? <p className={styles.small}>흐름으로 묶을 사진이 없어요. 촬영 시각이 있는 사진을 골라 주세요.</p> : null}
+        {days.length === 0 ? <p className={styles.small}>흐름으로 묶을 사진이 없어요. 사진을 다시 골라 주세요.</p> : null}
         {days.map((day) => (
           <DaySection key={day.date} day={day} props={props} selected={selected} onShowOnMap={showOnMap} placeNames={placeNames} />
         ))}
