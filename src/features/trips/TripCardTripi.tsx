@@ -22,7 +22,7 @@ interface Props {
   photoCover?: string;
   /** 예정 여행의 D-day ("D-12") */
   dday?: string | null;
-  /** "계획 N곳 · 다녀옴 M곳" (PRD AC-ID1-3). 계획도 기록도 없으면 없음 */
+  /** "계획 N곳 · 다녀옴 M곳" (PRD AC-ID1-3). 계획도 기록도 없으면 없음. 새 카드는 여행 중일 때만 보여요 */
   progress?: string | null;
   /** 좁은 화면의 두 번째 카드부터: 한 줄 목록 + 준비 막대 */
   row?: boolean;
@@ -70,7 +70,10 @@ export const TripCardTripi = memo(function TripCardTripi({ trip, status, now, on
     document.getElementById(titleId)?.closest('li')?.scrollIntoView({ block: 'center' });
   }, [focused, titleId]);
 
-  const who = [trip.isSample ? '샘플 여행' : null, access.shared ? '같이 편집 중' : null].filter(Boolean).join(' · ');
+  // 카드 아래 한 줄 상태: 샘플·같이 편집 중이 아니면 고른 동행(혼자·친구…)을 보여요. 없으면 비워요(지어내지 않아요)
+  const who = [trip.isSample ? '샘플 여행' : null, access.shared ? '같이 편집 중' : null].filter(Boolean).join(' · ') || trip.companionStyle;
+  // 계획 대비 다녀온 곳(계획 N곳 · 다녀옴 M곳, PRD AC-ID1-3)은 모든 카드에 보여요
+  const visitLine = progress;
 
   if (row) {
     return (
@@ -85,7 +88,7 @@ export const TripCardTripi = memo(function TripCardTripi({ trip, status, now, on
               <span className={styles.tRowSub}>
                 {range}
                 {city ? ` · ${city}` : ''}
-                {progress ? ` · ${progress}` : who ? ` · ${who}` : ''}
+                {visitLine ? ` · ${visitLine}` : who ? ` · ${who}` : ''}
               </span>
               {ready !== null ? (
                 <span className={styles.tBar} role="img" aria-label={`준비 ${ready}%`}>
@@ -144,9 +147,9 @@ export const TripCardTripi = memo(function TripCardTripi({ trip, status, now, on
             </LinkButton>
           </div>
         ) : null}
-        {progress || who || access.role !== 'owner' || trip.origin ? (
+        {visitLine || who || access.role !== 'owner' || trip.origin ? (
           <div className={styles.tWho}>
-            {progress ? <span>{progress}</span> : null}
+            {visitLine ? <span>{visitLine}</span> : null}
             {who ? <span>{who}</span> : null}
             {access.role !== 'owner' ? <TripOwnerLine tripId={trip.id} inline /> : null}
             {trip.origin ? <OriginLink origin={trip.origin} linkClassName={styles.originLink} /> : null}

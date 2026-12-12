@@ -266,4 +266,28 @@ describe('프로필 › 계정 카드', () => {
     const { container } = open('/profile', <AccountCard />);
     expect(container.querySelector('section')).toBeNull();
   });
+
+  it('새 디자인(variant="tripi") 로그인 전: "이 기기에만 저장돼요" 안내와 분홍 "로그인" 하나', () => {
+    open('/profile', <AccountCard variant="tripi" />);
+    const card = screen.getByRole('region', { name: '이 기기에만 저장돼요' });
+    expect(card.textContent).toContain('로그인하면 다른 기기와 맞추고 같이 편집할 수 있어요');
+    fireEvent.click(screen.getByRole('link', { name: '로그인' }));
+    expect(where()).toBe('/auth');
+    expect(consumeReturnPath()).toBe('/profile');
+  });
+
+  it('새 디자인 로그인 뒤: 안내 대신 계정 카드(계정 줄·로그아웃)', () => {
+    setAuthState({ status: 'signed-in', user: { id: 'u1', email: null, provider: 'kakao' } });
+    open('/profile', <AccountCard variant="tripi" />);
+    expect(screen.queryByText('이 기기에만 저장돼요')).toBeNull();
+    expect(screen.getByRole('region', { name: '계정' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '로그아웃' })).toBeTruthy();
+  });
+
+  it('새 디자인도 클라우드 없는 빌드에서는 그리지 않아요(로그인할 곳이 없어요)', () => {
+    fake.configured = false;
+    setAuthState({ status: 'disabled' });
+    const { container } = open('/profile', <AccountCard variant="tripi" />);
+    expect(container.querySelector('section')).toBeNull();
+  });
 });

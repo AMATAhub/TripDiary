@@ -114,6 +114,14 @@ const saved = () => {
 
 const dialog = () => screen.getByRole('dialog', { name: CAMERA_CHECK_TITLE });
 
+/** 설정 › 권한 › 사진 줄: 새 디자인(settings.nav tripi)은 줄을 눌러 펼쳐야 버튼이 보여요 */
+function photosRow() {
+  const row = screen.getByRole('region', { name: '사진' });
+  const toggle = within(row).getByRole('button', { name: '사진 자세히' });
+  if (toggle.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle);
+  return row;
+}
+
 async function openFromButton() {
   render(wrap(<CameraCheckButton />));
   fireEvent.click(screen.getByRole('button', { name: '카메라 확인하기' }));
@@ -130,7 +138,7 @@ async function pickWith(files: File[], results: AnalyseResult[] = []) {
 describe('AC-PL-9 진입점 2곳', () => {
   it('설정 › 권한 › 사진 카드에 "카메라 확인하기" 보조 버튼이 있고 대화상자를 열어요', async () => {
     render(wrap(<PermissionsTab />, '/settings?tab=permissions'));
-    const card = screen.getByRole('region', { name: '사진' });
+    const card = photosRow();
     const button = within(card).getByRole('button', { name: '카메라 확인하기' });
     // 주 행동(사진 고르러 가기)은 그대로예요
     expect(within(card).getByRole('link', { name: '사진 고르러 가기' })).toBeTruthy();
@@ -326,7 +334,7 @@ describe('AC-PL-13 저장 없음 · AC-PL-14 위치 안 물음', () => {
     await act(async () => undefined);
     await waitFor(() => expect(store.getState().preferences.permissions.photos).toBe('unknown'));
     const before = saved();
-    fireEvent.click(within(screen.getByRole('region', { name: '사진' })).getByRole('button', { name: '카메라 확인하기' }));
+    fireEvent.click(within(photosRow()).getByRole('button', { name: '카메라 확인하기' }));
     const runs: PhotoFacts[] = [{ takenAt: '2026-11-28T15:12:00', lat: 35, lng: 139 }, { takenAt: '2026-11-28T15:12:00' }, {}, { lat: 35, lng: 139 }];
     for (const [index, facts] of runs.entries()) {
       const file = photoFile(`p${index}.jpg`);
@@ -537,7 +545,7 @@ describe('시험: 파일 앱에서 고르기 (FILES_PICK_TRIAL)', () => {
     await act(async () => undefined);
     await waitFor(() => expect(store.getState().preferences.permissions.photos).toBe('unknown'));
     const before = saved();
-    fireEvent.click(within(screen.getByRole('region', { name: '사진' })).getByRole('button', { name: '카메라 확인하기' }));
+    fireEvent.click(within(photosRow()).getByRole('button', { name: '카메라 확인하기' }));
     const file = photoFile();
     fake.pickFiles.mockResolvedValueOnce([file, photoFile('extra.jpg')]);
     fake.analyse.mockResolvedValueOnce(analysed(file, { takenAt: '2026-11-28T15:12:00', lat: 35, lng: 139 }));
@@ -554,7 +562,7 @@ describe('시험: 파일 앱에서 고르기 (FILES_PICK_TRIAL)', () => {
     expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
     expect(geolocation.watchPosition).not.toHaveBeenCalled();
     // 다시 열면 설명 단계, 고른 곳 줄 없음
-    fireEvent.click(within(screen.getByRole('region', { name: '사진' })).getByRole('button', { name: '카메라 확인하기' }));
+    fireEvent.click(within(photosRow()).getByRole('button', { name: '카메라 확인하기' }));
     expect(within(dialog()).queryByText(/^고른 곳:/)).toBeNull();
   });
 });

@@ -18,9 +18,10 @@ describe('목록', () => {
 describe('parseChoice', () => {
   it('모르는 id·값과 깨진 글은 버려요', () => {
     expect(parseChoice('{oops')).toEqual({ skins: {}, flags: {} });
-    expect(parseChoice(JSON.stringify({ skins: { 'home.next': 'classic', 'nope.part': 'classic', 'plan.summary': 'neon' }, flags: { 'diary.summary': false, 'home.firstDay': 'yes' } }))).toEqual({
+    expect(parseChoice(JSON.stringify({ skins: { 'home.next': 'classic', 'nope.part': 'classic', 'plan.summary': 'neon' }, flags: { 'diary.tabs': false, 'home.firstDay': 'yes', 'diary.summary': false } }))).toEqual({
       skins: { 'home.next': 'classic' },
-      flags: { 'diary.summary': false },
+      // 지운 플래그(diary.summary, 다이어리 숫자 요약)가 저장값에 남아 있어도 버려요
+      flags: { 'diary.tabs': false },
     });
   });
 });
@@ -46,7 +47,7 @@ describe('저장과 화면 반영', () => {
   const Tripi = () => <p>새 카드</p>;
   const Card = skinned('home.next', { classic: Classic, tripi: Tripi });
   function FlagProbe() {
-    return <p>{useFlag('diary.summary') ? '요약 켬' : '요약 끔'}</p>;
+    return <p>{useFlag('diary.tabs') ? '전환 켬' : '전환 끔'}</p>;
   }
 
   it('고르면 바로 바뀌고, 처음 값과 같으면 저장하지 않아요', () => {
@@ -57,17 +58,17 @@ describe('저장과 화면 반영', () => {
       </>,
     );
     expect(screen.getByText('새 카드')).toBeTruthy();
-    expect(screen.getByText('요약 켬')).toBeTruthy();
+    expect(screen.getByText('전환 켬')).toBeTruthy();
 
     act(() => setSkin('home.next', 'classic'));
     expect(screen.getByText('옛 카드')).toBeTruthy();
     expect(JSON.parse(window.localStorage.getItem(PARTS_KEY) ?? '{}')).toEqual({ skins: { 'home.next': 'classic' }, flags: {} });
 
-    act(() => setFlag('diary.summary', false));
-    expect(screen.getByText('요약 끔')).toBeTruthy();
+    act(() => setFlag('diary.tabs', false));
+    expect(screen.getByText('전환 끔')).toBeTruthy();
 
     act(() => setSkin('home.next', 'tripi'));
-    act(() => setFlag('diary.summary', true));
+    act(() => setFlag('diary.tabs', true));
     expect(screen.getByText('새 카드')).toBeTruthy();
     expect(window.localStorage.getItem(PARTS_KEY)).toBeNull();
   });

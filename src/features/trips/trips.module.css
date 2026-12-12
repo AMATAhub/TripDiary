@@ -357,12 +357,34 @@
   max-width: 100%;
   overflow-x: auto;
 }
+/* 머리말 한 줄: 제목 · 전환 버튼 · (오른쪽 끝) 검색 */
+.tHead {
+  display: flex;
+  align-items: center;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+}
+.tTitle {
+  font-size: var(--fs-title);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.tTabs [role='tab'] {
+  justify-content: center;
+  min-width: 96px;
+}
+.tSearch {
+  flex: 0 1 300px;
+  margin-left: auto;
+}
 .tGrid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  /* 넓은 화면에서 세 장이 한 줄을 채우게(네 장째는 다음 줄) */
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: var(--gap-card);
 }
 .tItem {
@@ -533,6 +555,23 @@
   background: var(--lime);
 }
 @media (max-width: 767px) {
+  .tHead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tTabs {
+    display: flex;
+    width: 100%;
+  }
+  .tTabs [role='tab'] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .tSearch {
+    flex: none;
+    max-width: none;
+    margin-left: 0;
+  }
   .tGrid {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;

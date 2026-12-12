@@ -43,7 +43,9 @@ import {
   validateForm,
 } from './model';
 import styles from './editor.module.css';
-import { EditorSteps } from './Head';
+import { EditorHead } from './Head';
+import { TripPreview } from './Preview';
+import { useWideEditor } from './useWideEditor';
 import { PopularCities } from './PopularCities';
 import { useFlag, useSkin } from '@/parts';
 
@@ -183,7 +185,10 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   // 새 디자인(새 여행 위쪽 조각이 새 디자인일 때)에서만 인기 도시 칸·아래 고정 줄을 붙여요
   const tripiEditor = useSkin('editor.head') === 'tripi' && !trip;
   const showPopular = useFlag('editor.popular') && tripiEditor;
-  const stickyBar = useFlag('editor.stickyBar') && tripiEditor;
+  // 넓은 화면(1024px 이상)의 새 여행은 두 칸: 아래 고정 줄 대신 오른쪽 칸의 버튼을 써요(분홍 버튼은 하나만)
+  const wide = useWideEditor();
+  const twoCol = tripiEditor && wide;
+  const stickyBar = useFlag('editor.stickyBar') && tripiEditor && !twoCol;
   const popularMonth = Number((datesChosen ? form.startDate : today).slice(5, 7));
   const outside = useMemo(() => (trip ? outsideRangeCounts(trip, form.startDate, form.endDate) : null), [trip, form.startDate, form.endDate]);
   const coverOptions = useMemo(() => [...BUILTIN_COVERS, ...photos.slice(0, 8).map((photo, index) => ({ value: `photo:${photo.id}`, label: `다이어리 사진 ${index + 1}` }))], [photos]);
@@ -306,221 +311,304 @@ function EditorForm({ trip }: { trip: Trip | null }) {
     setCompanionText('');
   };
 
+  const restoredNote = restored ? (
+    <Note>
+      <span className={styles.noteRow}>
+        작성하던 내용을 이어서 불러왔어요.
+        <Button variant="quiet" size="sm" onClick={resetDraft}>
+          처음 상태로
+        </Button>
+      </span>
+    </Note>
+  ) : null;
+
+  const destinationField = <DestinationField id={FIELD_ID.destinations} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} error={errors.destinations} />;
+
+  const nameField = (
+    <PresenceCell path={trip ? fieldPath('trip', 'name') : null}>
+    <TextField
+      id={FIELD_ID.name}
+      label="여행 이름"
+      value={form.name}
+      onChange={(value) => update({ name: value, nameTouched: true })}
+      placeholder="예: 교토 가을 산책"
+      autoComplete="off"
+      error={errors.name}
+      hint={`${form.name.trim().length}/60`}
+      required
+    />
+    </PresenceCell>
+  );
+
+  const popular = showPopular ? <PopularCities month={popularMonth} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} /> : null;
+
+  // 항공편 한 줄: 누르면 왕복 항공편 팝업. 새 여행은 저장할 때 함께 들어가요
+  const flightRow = (
+    <FlightRow
+      draft={trip ?? formToTrip(form, null, { id: idRef.current, nowIso: getNow().toISOString() })}
+      // 기간을 아직 안 골랐으면 팝업의 날짜 목록이 오늘부터 120일을 보여 줘요
+      dateRange={datesChosen ? undefined : { start: today, end: addDays(today, 119) }}
+      existing={Boolean(trip)}
+      pending={pendingFlights}
+      compact={tripiEditor}
+      onPending={(places) => {
+        setPendingFlights(places);
+        // 기간을 아직 안 골랐으면 가는 편·오는 편 출발 날짜로 채워요
+        const guess = datesChosen ? null : datesFromFlights(places, { startDate: today, endDate: addDays(today, 119) });
+        if (guess) onRange({ start: guess.start, end: guess.end, picking: false });
+      }}
+    />
+  );
+
+  const datesFieldset = (
+    <fieldset className={styles.fieldset}>
+      {tripiEditor ? (
+        <legend className={cx(styles.legend, styles.tLegend)}>
+          언제 가요?<span className={styles.tLegendHint}> · 떠나는 날과 돌아오는 날을 차례로 눌러요</span>
+        </legend>
+      ) : (
+        <legend className={styles.legend}>여행 기간</legend>
+      )}
+      <div className={styles.summary} id={FIELD_ID.dates} aria-live="polite">
+        <div>
+          <span className={styles.summaryLabel}>떠나는 날</span>
+          <strong>{datesChosen ? dateLabel(form.startDate) : '날짜를 골라 주세요'}</strong>
+        </div>
+        <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+        <div>
+          <span className={styles.summaryLabel}>돌아오는 날</span>
+          <strong>{!datesChosen ? '—' : picking ? '날짜를 눌러 주세요' : dateLabel(form.endDate)}</strong>
+        </div>
+        {datesChosen ? <span className={styles.badge}>{nights <= 0 ? '당일 · 1일' : `${nights}박 ${nights + 1}일`}</span> : null}
+      </div>
+      <RangeCalendar value={{ start: form.startDate, end: form.endDate, picking }} onChange={onRange} today={today} onClamp={() => setClamped(true)} invalid={Boolean(errors.dates)} empty={!datesChosen} />
+      {clamped ? <Note tone="warn">한 여행은 최대 120일까지예요. 120일에 맞춰 골랐어요.</Note> : null}
+      {errors.dates ? <Note tone="error">{errors.dates}</Note> : null}
+      {outside && outside.total > 0 ? <Note tone="warn">{outsideMessage(outside)}</Note> : null}
+    </fieldset>
+  );
+
+  const details = (
+    <details className={styles.details} open={detailsOpen} onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
+      <summary className={styles.summaryToggle}>
+        <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
+        스타일·세부 설정
+        <span className={styles.optional}>선택</span>
+      </summary>
+      <div className={styles.detailsBody}>
+        <div className={styles.group}>
+          <p className={styles.groupLabel} id="tf-with">누구와 가나요</p>
+          <div className={styles.chips} role="group" aria-labelledby="tf-with">
+            {COMPANION_STYLES.map((item) => (
+              <Chip key={item} selected={form.companionStyle === item} onClick={() => update({ companionStyle: form.companionStyle === item ? '' : item })}>
+                {item}
+              </Chip>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.group}>
+          <p className={styles.groupLabel} id="tf-themes">여행 스타일</p>
+          <div className={styles.chips} role="group" aria-labelledby="tf-themes">
+            {TRIP_THEMES.map((item) => (
+              <Chip key={item} selected={form.themes.includes(item)} onClick={() => toggleTheme(item)}>
+                {item}
+              </Chip>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.group}>
+          <TextField
+            id={FIELD_ID.companions}
+            label="함께 가는 사람"
+            value={companionText}
+            onChange={setCompanionText}
+            onEnter={addCompanionName}
+            onBlur={() => companionText.trim() && addCompanionName()}
+            placeholder="이름을 쓰고 Enter"
+            hint={companionHint ?? '홈 화면에 동그란 아바타로 보여요.'}
+            autoComplete="off"
+            error={errors.companions}
+          />
+          <InviteSuggestion trip={trip} text={companionText} onClear={() => setCompanionText('')} pending={pendingInvites} onPendingChange={setPendingInvites} />
+          {form.companions.length > 0 ? (
+            <ul className={styles.chips} aria-label="함께 가는 사람 목록">
+              {form.companions.map((name) => (
+                <li key={name}>
+                  <Chip variant="lime" icon={X} ariaLabel={`${name} 빼기`} onClick={() => update({ companions: form.companions.filter((item) => item !== name) })}>
+                    {name}
+                  </Chip>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
+        <div className={styles.twoCol}>
+          <TextField
+            id={FIELD_ID.budget}
+            label="예산 (원)"
+            value={form.budget}
+            onChange={(value) => update({ budget: sanitizeBudget(value) })}
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="예: 1200000"
+            error={errors.budget}
+            hint={form.budget ? `₩${Number(form.budget).toLocaleString('ko-KR')}` : '숫자만 적어요.'}
+          />
+          <TextField id={FIELD_ID.lodging} label="숙소 이름" value={form.lodging} onChange={(value) => update({ lodging: value })} placeholder="숙소 이름이나 동네" autoComplete="off" error={errors.lodging} />
+        </div>
+
+        <SelectField
+          id={FIELD_ID.timezone}
+          label="여행지 시간대"
+          value={form.timezone}
+          onChange={(value) => update({ timezone: value, tzTouched: true })}
+          options={tzOptions}
+          hint={errors.timezone ?? '첫 도시를 고르면 자동으로 정해져요. 바꾸려면 목록에서 골라요.'}
+        />
+
+        <div className={styles.group}>
+          <p className={styles.groupLabel} id="tf-cover">대표 이미지</p>
+          <div className={styles.covers} role="radiogroup" aria-labelledby="tf-cover">
+            {coverOptions.map((option) => (
+              <label key={option.value || 'auto'} className={styles.coverOption}>
+                <input type="radio" name="cover" className="sr-only" checked={form.cover === option.value} onChange={() => update({ cover: option.value })} />
+                <span className={styles.coverThumb}>
+                  <Cover src={option.value || undefined} seed={form.name || form.destinations[0]?.city || '여행'} variant="thumb" />
+                </span>
+                <span className={styles.coverLabel}>{option.label}</span>
+              </label>
+            ))}
+          </div>
+          {!trip ? <p className={styles.mutedNote}>여행을 만들고 다이어리에 사진을 담으면 여기서 대표 사진으로 고를 수 있어요.</p> : null}
+        </div>
+      </div>
+    </details>
+  );
+
+  const formError = errors.form ? <Note tone="error">{errors.form}</Note> : null;
+
+  const settingsLine = <p className={styles.settingsLine}>{[form.companionStyle || '동행 미정', timezoneSummary(form.timezone, form.destinations, form.startDate)].join(' · ')}</p>;
+
+  const cancelRow = stickyBar ? (
+    <div className={styles.cancelRow}>
+      <Button variant="quiet" size="sm" onClick={cancel}>
+        취소
+      </Button>
+    </div>
+  ) : null;
+
+  // 분홍 "여행 만들기"(수정은 "다음")는 화면에 하나만: 넓은 화면의 새 여행은 오른쪽 칸, 좁은 화면은 아래 고정 줄
+  const actions = (
+    <div className={cx(styles.actions, stickyBar && styles.stickyBar, twoCol && styles.tSideActions)}>
+      {stickyBar ? (
+        <span className={styles.stickyPreview}>
+          <strong>{form.name.trim() || '이름 없는 여행'}</strong>
+          <span>{datesChosen && !picking ? `${shortDate(form.startDate)} – ${shortDate(form.endDate)} · ${nights <= 0 ? '당일' : `${nights}박 ${nights + 1}일`}` : '기간을 골라 주세요'}</span>
+        </span>
+      ) : null}
+      {trip && editorRole ? (
+        <LeaveTripButton trip={trip} label="이 여행에서 나가기" className={styles.deleteButton} />
+      ) : trip ? (
+        <Button variant="danger" icon={Trash2} onClick={sharedOwned ? () => setConfirmRemove(true) : remove} className={styles.deleteButton}>
+          여행 삭제
+        </Button>
+      ) : null}
+      {trip && sharedOwned ? (
+        <SharedDeleteDialog
+          trip={trip}
+          open={confirmRemove}
+          onClose={() => setConfirmRemove(false)}
+          onConfirm={() => {
+            setConfirmRemove(false);
+            remove();
+          }}
+        />
+      ) : null}
+      {/* 넓은 화면의 새 여행은 위쪽 뒤로 버튼이 취소 대신이에요 */}
+      {stickyBar || twoCol ? null : <Button onClick={cancel}>취소</Button>}
+      <Button variant="primary" type="submit" id={FIELD_ID.form} disabled={saving} icon={twoCol ? undefined : ArrowRight} className={cx(styles.submit)}>
+        {trip ? '다음' : '여행 만들기'}
+      </Button>
+    </div>
+  );
+
   return (
     <div className={styles.page}>
-      <PageHeader title={trip ? '여행 수정' : '여행 만들기'} sub={trip ? undefined : '여행지와 날짜만 정하면 돼요. 나머지는 나중에 바꿔도 괜찮아요.'} />
+      {trip ? <PageHeader title="여행 수정" /> : <EditorHead where={form.destinations.length > 0} when={datesChosen} name={form.name.trim() !== ''} />}
       {trip ? <EditFlowBar tripId={trip.id} step={1} /> : null}
-      {trip ? null : <EditorSteps where={form.destinations.length > 0} when={datesChosen} name={form.name.trim() !== ''} />}
       <MaybePresenceScope tripId={trip?.id ?? null}>
+      {tripiEditor ? (
+        // 새 디자인의 새 여행: 단계별 카드(어디로 → 언제 → 이름). 넓은 화면은 오른쪽에 미리보기와 만들기 버튼을 붙여 둬요
+        <form className={cx(styles.form, styles.tForm, twoCol && styles.tWide)} onSubmit={submit} onKeyDown={onFormKeyDown} noValidate aria-label="새 여행 만들기">
+          <div className={styles.tMain}>
+            {restoredNote}
+            <Card as="section" labelledBy="tf-where" className={styles.tCard}>
+              <h2 className={styles.tCardTitle} id="tf-where">
+                어디로 가요?
+              </h2>
+              {destinationField}
+              {popular}
+            </Card>
+            <Card as="div" className={styles.tCard}>
+              {datesFieldset}
+            </Card>
+            {twoCol ? null : (
+              <Card as="div" className={styles.tCard}>
+                {nameField}
+                {flightRow}
+              </Card>
+            )}
+            {details}
+            {twoCol ? null : formError}
+            {settingsLine}
+          </div>
+          {twoCol ? (
+            <div className={styles.tSide}>
+              <TripPreview name={form.name} destinations={form.destinations} startDate={form.startDate} endDate={form.endDate} datesReady={datesChosen && !picking} timezone={form.timezone} cover={form.cover} today={today} />
+              <Card as="div" className={styles.tCard}>
+                {nameField}
+                {flightRow}
+              </Card>
+              {formError}
+              {actions}
+              {/* 뒤로(쓰던 내용 남김)와 달리 취소는 쓰던 내용을 지우고 나가요: 좁은 화면과 같게 두 칸 화면에도 둬요 */}
+              <div className={styles.cancelRow}>
+                <Button variant="quiet" size="sm" onClick={cancel}>
+                  취소
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {cancelRow}
+              {actions}
+            </>
+          )}
+        </form>
+      ) : (
       <Card variant="strong" label={trip ? '여행 수정' : '여행 만들기'} className={cx(styles.card, stickyBar && styles.cardSticky)}>
         <form className={styles.form} onSubmit={submit} onKeyDown={onFormKeyDown} noValidate>
-          {restored ? (
-            <Note>
-              <span className={styles.noteRow}>
-                작성하던 내용을 이어서 불러왔어요.
-                <Button variant="quiet" size="sm" onClick={resetDraft}>
-                  처음 상태로
-                </Button>
-              </span>
-            </Note>
-          ) : null}
+          {restoredNote}
 
           {/* 나라·도시를 먼저 골라요: 고르면 여행 이름이 저절로 채워져요(이름을 직접 고치기 전까지) */}
           <div className={styles.twoCol}>
-            <DestinationField id={FIELD_ID.destinations} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} error={errors.destinations} />
-            <PresenceCell path={trip ? fieldPath('trip', 'name') : null}>
-            <TextField
-              id={FIELD_ID.name}
-              label="여행 이름"
-              value={form.name}
-              onChange={(value) => update({ name: value, nameTouched: true })}
-              placeholder="예: 교토 가을 산책"
-              autoComplete="off"
-              error={errors.name}
-              hint={`${form.name.trim().length}/60`}
-              required
-            />
-            </PresenceCell>
+            {destinationField}
+            {nameField}
           </div>
-          {showPopular ? <PopularCities month={popularMonth} destinations={form.destinations} onChange={(list) => setForm((current) => applyDestinations(current, list))} /> : null}
-
-          {/* 항공편 한 줄: 누르면 왕복 항공편 팝업. 새 여행은 저장할 때 함께 들어가요 */}
-          <FlightRow
-            draft={trip ?? formToTrip(form, null, { id: idRef.current, nowIso: getNow().toISOString() })}
-            // 기간을 아직 안 골랐으면 팝업의 날짜 목록이 오늘부터 120일을 보여 줘요
-            dateRange={datesChosen ? undefined : { start: today, end: addDays(today, 119) }}
-            existing={Boolean(trip)}
-            pending={pendingFlights}
-            onPending={(places) => {
-              setPendingFlights(places);
-              // 기간을 아직 안 골랐으면 가는 편·오는 편 출발 날짜로 채워요
-              const guess = datesChosen ? null : datesFromFlights(places, { startDate: today, endDate: addDays(today, 119) });
-              if (guess) onRange({ start: guess.start, end: guess.end, picking: false });
-            }}
-          />
-
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>여행 기간</legend>
-            <div className={styles.summary} id={FIELD_ID.dates} aria-live="polite">
-              <div>
-                <span className={styles.summaryLabel}>떠나는 날</span>
-                <strong>{datesChosen ? dateLabel(form.startDate) : '날짜를 골라 주세요'}</strong>
-              </div>
-              <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
-              <div>
-                <span className={styles.summaryLabel}>돌아오는 날</span>
-                <strong>{!datesChosen ? '—' : picking ? '날짜를 눌러 주세요' : dateLabel(form.endDate)}</strong>
-              </div>
-              {datesChosen ? <span className={styles.badge}>{nights <= 0 ? '당일 · 1일' : `${nights}박 ${nights + 1}일`}</span> : null}
-            </div>
-            <RangeCalendar value={{ start: form.startDate, end: form.endDate, picking }} onChange={onRange} today={today} onClamp={() => setClamped(true)} invalid={Boolean(errors.dates)} empty={!datesChosen} />
-            {clamped ? <Note tone="warn">한 여행은 최대 120일까지예요. 120일에 맞춰 골랐어요.</Note> : null}
-            {errors.dates ? <Note tone="error">{errors.dates}</Note> : null}
-            {outside && outside.total > 0 ? <Note tone="warn">{outsideMessage(outside)}</Note> : null}
-          </fieldset>
-
-          <details className={styles.details} open={detailsOpen} onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
-            <summary className={styles.summaryToggle}>
-              <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
-              스타일·세부 설정
-              <span className={styles.optional}>선택</span>
-            </summary>
-            <div className={styles.detailsBody}>
-              <div className={styles.group}>
-                <p className={styles.groupLabel} id="tf-with">누구와 가나요</p>
-                <div className={styles.chips} role="group" aria-labelledby="tf-with">
-                  {COMPANION_STYLES.map((item) => (
-                    <Chip key={item} selected={form.companionStyle === item} onClick={() => update({ companionStyle: form.companionStyle === item ? '' : item })}>
-                      {item}
-                    </Chip>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.group}>
-                <p className={styles.groupLabel} id="tf-themes">여행 스타일</p>
-                <div className={styles.chips} role="group" aria-labelledby="tf-themes">
-                  {TRIP_THEMES.map((item) => (
-                    <Chip key={item} selected={form.themes.includes(item)} onClick={() => toggleTheme(item)}>
-                      {item}
-                    </Chip>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.group}>
-                <TextField
-                  id={FIELD_ID.companions}
-                  label="함께 가는 사람"
-                  value={companionText}
-                  onChange={setCompanionText}
-                  onEnter={addCompanionName}
-                  onBlur={() => companionText.trim() && addCompanionName()}
-                  placeholder="이름을 쓰고 Enter"
-                  hint={companionHint ?? '홈 화면에 동그란 아바타로 보여요.'}
-                  autoComplete="off"
-                  error={errors.companions}
-                />
-                <InviteSuggestion trip={trip} text={companionText} onClear={() => setCompanionText('')} pending={pendingInvites} onPendingChange={setPendingInvites} />
-                {form.companions.length > 0 ? (
-                  <ul className={styles.chips} aria-label="함께 가는 사람 목록">
-                    {form.companions.map((name) => (
-                      <li key={name}>
-                        <Chip variant="lime" icon={X} ariaLabel={`${name} 빼기`} onClick={() => update({ companions: form.companions.filter((item) => item !== name) })}>
-                          {name}
-                        </Chip>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-
-              <div className={styles.twoCol}>
-                <TextField
-                  id={FIELD_ID.budget}
-                  label="예산 (원)"
-                  value={form.budget}
-                  onChange={(value) => update({ budget: sanitizeBudget(value) })}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="예: 1200000"
-                  error={errors.budget}
-                  hint={form.budget ? `₩${Number(form.budget).toLocaleString('ko-KR')}` : '숫자만 적어요.'}
-                />
-                <TextField id={FIELD_ID.lodging} label="숙소 이름" value={form.lodging} onChange={(value) => update({ lodging: value })} placeholder="숙소 이름이나 동네" autoComplete="off" error={errors.lodging} />
-              </div>
-
-              <SelectField
-                id={FIELD_ID.timezone}
-                label="여행지 시간대"
-                value={form.timezone}
-                onChange={(value) => update({ timezone: value, tzTouched: true })}
-                options={tzOptions}
-                hint={errors.timezone ?? '첫 도시를 고르면 자동으로 정해져요. 바꾸려면 목록에서 골라요.'}
-              />
-
-              <div className={styles.group}>
-                <p className={styles.groupLabel} id="tf-cover">대표 이미지</p>
-                <div className={styles.covers} role="radiogroup" aria-labelledby="tf-cover">
-                  {coverOptions.map((option) => (
-                    <label key={option.value || 'auto'} className={styles.coverOption}>
-                      <input type="radio" name="cover" className="sr-only" checked={form.cover === option.value} onChange={() => update({ cover: option.value })} />
-                      <span className={styles.coverThumb}>
-                        <Cover src={option.value || undefined} seed={form.name || form.destinations[0]?.city || '여행'} variant="thumb" />
-                      </span>
-                      <span className={styles.coverLabel}>{option.label}</span>
-                    </label>
-                  ))}
-                </div>
-                {!trip ? <p className={styles.mutedNote}>여행을 만들고 다이어리에 사진을 담으면 여기서 대표 사진으로 고를 수 있어요.</p> : null}
-              </div>
-            </div>
-          </details>
-
-          {errors.form ? <Note tone="error">{errors.form}</Note> : null}
-
-          <p className={styles.settingsLine}>
-            {[form.companionStyle || '동행 미정', timezoneSummary(form.timezone, form.destinations, form.startDate)].join(' · ')}
-          </p>
-          {stickyBar ? (
-            <div className={styles.cancelRow}>
-              <Button variant="quiet" size="sm" onClick={cancel}>
-                취소
-              </Button>
-            </div>
-          ) : null}
-          <div className={cx(styles.actions, stickyBar && styles.stickyBar)}>
-            {stickyBar ? (
-              <span className={styles.stickyPreview}>
-                <strong>{form.name.trim() || '이름 없는 여행'}</strong>
-                <span>{datesChosen && !picking ? `${shortDate(form.startDate)} – ${shortDate(form.endDate)} · ${nights <= 0 ? '당일' : `${nights}박 ${nights + 1}일`}` : '기간을 골라 주세요'}</span>
-              </span>
-            ) : null}
-            {trip && editorRole ? (
-              <LeaveTripButton trip={trip} label="이 여행에서 나가기" className={styles.deleteButton} />
-            ) : trip ? (
-              <Button variant="danger" icon={Trash2} onClick={sharedOwned ? () => setConfirmRemove(true) : remove} className={styles.deleteButton}>
-                여행 삭제
-              </Button>
-            ) : null}
-            {trip && sharedOwned ? (
-              <SharedDeleteDialog
-                trip={trip}
-                open={confirmRemove}
-                onClose={() => setConfirmRemove(false)}
-                onConfirm={() => {
-                  setConfirmRemove(false);
-                  remove();
-                }}
-              />
-            ) : null}
-            {stickyBar ? null : <Button onClick={cancel}>취소</Button>}
-            <Button variant="primary" type="submit" id={FIELD_ID.form} disabled={saving} icon={ArrowRight} className={cx(styles.submit)}>
-              {trip ? '다음' : '여행 만들기'}
-            </Button>
-          </div>
+          {popular}
+          {flightRow}
+          {datesFieldset}
+          {details}
+          {formError}
+          {settingsLine}
+          {cancelRow}
+          {actions}
         </form>
       </Card>
+      )}
       </MaybePresenceScope>
     </div>
   );

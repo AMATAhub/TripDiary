@@ -182,7 +182,7 @@ test.describe('탐색 (F31)', () => {
   test('F31: 월 칩을 고르면 그 달의 추천 TOP 10을 보여 주고, 정보가 없는 달은 준비 중이라고 말해요', async ({ page }) => {
     await openWith(page, 0, '/explore');
     await page.getByRole('button', { name: '11월' }).click();
-    await expect(page.getByRole('heading', { name: /11월 추천 TOP 10/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /11월(에 가기 좋은 곳| 추천) TOP 10/ })).toBeVisible();
     await expect(page.getByRole('main')).toContainText('교토');
     await page.getByRole('button', { name: '6월' }).click();
     await expect(page.getByRole('main')).toContainText(/6월/);
@@ -196,6 +196,10 @@ test.describe('설정 (F39·F40·F44, X04·X05·X06)', () => {
     const main = page.getByRole('main');
     for (const name of ['위치', '사진', '알림']) await expect(main.getByRole('heading', { name, exact: true })).toBeVisible();
     await expect(main).toContainText('150m · 90분');
+    // 새 디자인(settings.nav)은 숫자를 막대로 보여 주고, 입력 칸은 "바꾸기"를 눌러야 펼쳐져요
+    const change = main.getByRole('button', { name: '사진 연결 기준 바꾸기' });
+    await expect(change).toHaveAttribute('aria-expanded', 'false');
+    await change.click();
     await main.getByLabel('장소와의 거리 (m)').fill('300');
     await main.getByLabel('장소와의 거리 (m)').press('Enter');
     await expect(main).toContainText('300m');
@@ -225,7 +229,7 @@ test.describe('설정 (F39·F40·F44, X04·X05·X06)', () => {
 
   test('X06: 기기 저장 상태줄 — 설정 > 계정·보안 "저장 상태"가 이 기기에 저장 / 마지막 저장을 알려요', async ({ page }) => {
     await openWith(page, 1, '/settings?tab=security');
-    // 위쪽 "지금 설정" 알약(조각 settings.head)에도 같은 글이 있어서 계정·보안 칸 안에서 찾아요
+    // 계정·보안 칸 안에서 찾아요
     await expect(page.getByRole('tabpanel', { name: '계정·보안' }).getByText('이 기기에 저장', { exact: true })).toBeVisible();
     await expect(page.getByText('모두 저장됐어요')).toBeVisible();
   });

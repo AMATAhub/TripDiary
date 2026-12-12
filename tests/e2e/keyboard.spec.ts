@@ -276,13 +276,6 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await page.keyboard.press('Enter');
   await expect(page.getByText('교토').first()).toBeVisible();
 
-  const name = page.getByLabel('여행 이름', { exact: false }).first();
-  await tabTo(page, name, { label: '여행 이름 입력' });
-  await expect(name).not.toHaveValue(''); // 저절로 채워진 이름
-  await page.keyboard.press('ControlOrMeta+A');
-  await page.keyboard.type('키보드 여행');
-  await expect(name).toHaveValue('키보드 여행');
-
   // 달력: 방향키로 이동, Enter로 출발일 → 도착일
   const startDay = page.locator('button[data-date][tabindex="0"]');
   await tabTo(page, startDay, { label: '달력 날짜' });
@@ -294,6 +287,14 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await expect(page.locator('button[data-date][aria-label$=", 출발"]')).toHaveCount(1);
   await expect(page.locator('button[data-date][aria-label$=", 도착"]')).toHaveCount(1);
   await expectVisibleFocus(page, '달력에서 도착일 고른 뒤');
+
+  // 새 디자인은 어디로 → 언제 → 이름 차례예요(넓은 화면은 이름 칸이 오른쪽 칸에 있어요)
+  const name = page.getByLabel('여행 이름', { exact: false }).first();
+  await tabTo(page, name, { label: '여행 이름 입력' });
+  await expect(name).not.toHaveValue(''); // 저절로 채워진 이름
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('키보드 여행');
+  await expect(name).toHaveValue('키보드 여행');
 
   const create = page.getByRole('button', { name: '여행 만들기' });
   await tabTo(page, create, { label: '여행 만들기 버튼' });

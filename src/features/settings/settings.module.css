@@ -502,16 +502,6 @@
   margin-top: 12px;
 }
 
-/* 새 디자인(조각 settings.head): 지금 설정 알약 줄 */
-.headPills {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
 /* ───── 새 디자인(조각 settings.nav): 넓은 화면 왼쪽 세로 메뉴 ───── */
 .sideLayout {
   display: grid;
@@ -556,4 +546,146 @@
 .sideTabActive:hover {
   background: var(--ink);
   color: var(--solid-card);
+}
+
+/* ───── 새 디자인(조각 settings.nav): 권한 한 줄 목록 (아이콘 · 이름과 한 줄 설명 · 상태 알약 · ›) ───── */
+.permSection {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+.permSectionLabel {
+  margin: 0;
+  padding-left: 4px;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.permListTripi .permRow + .permRow::before {
+  left: 16px;
+  right: 16px;
+}
+/* 줄 전체가 펼침 버튼이에요: 오른쪽 › 버튼의 ::after가 줄을 덮어요 */
+.permLine {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 6px 8px 16px;
+}
+.permLineIcon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  color: var(--ink);
+}
+.permLineText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.permLineName {
+  margin: 0;
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+}
+.permLineSub {
+  margin: 0;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.permPill {
+  flex: none;
+}
+.permToggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.permToggle svg {
+  transition: transform 0.15s ease;
+}
+.permToggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.permToggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+.permLine:hover {
+  background: var(--glass-chip);
+}
+.permToggle:focus-visible {
+  outline: none;
+}
+.permToggle:focus-visible::after {
+  box-shadow: var(--focus-ring);
+}
+.permBodyTripi {
+  padding: 0 16px 14px 52px;
+}
+@media (max-width: 479px) {
+  .permBodyTripi {
+    padding-left: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .permToggle svg {
+    transition: none;
+  }
+}
+
+/* 새 디자인(조각 settings.nav): 사진 연결 기준 막대 두 개 */
+.matchBars {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.matchBar {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.matchLabel {
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.matchTrack {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  overflow: hidden;
+}
+.matchFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lime);
+}
+.matchValue {
+  min-width: 48px;
+  text-align: right;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }

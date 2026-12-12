@@ -5,7 +5,7 @@ import { buildDateIndex, entryFor } from '@/domain/calendar';
 import { type LocalDate, addMonths, dateInTimeZone, deviceTimeZone, formatDate, formatRangeShort, parseDate, daysInMonth } from '@/domain/date';
 import { tripStatus } from '@/domain/trip';
 import type { Trip, TripStatus } from '@/domain/types';
-import { Button, Card, IconButton, PageHeader, SelectField } from '@/ui';
+import { Card, IconButton, SelectField, cx } from '@/ui';
 import { DayPanel } from './DayPanel';
 import { MonthTrips } from './DayPanelTripi';
 import { useFlag, useSkin } from '@/parts';
@@ -82,45 +82,47 @@ export default function CalendarPage() {
   const daySkin = useSkin('calendar.day');
   const monthTrips = monthTripsOn && daySkin === 'tripi' && visible.length > 0;
 
+  // 새 디자인(조각 calendar.head)이면 달 이동·여행 고르기가 머리말로 올라가요
+  const navInHead = useSkin('calendar.head') === 'tripi';
+  const monthNav = (
+    <div className={cx(styles.monthNav, navInHead && styles.monthNavCompact)}>
+      <IconButton icon={ChevronLeft} label="이전 달" variant={navInHead ? 'bare' : 'light'} className={styles.navBtn} onClick={() => setCursor(addMonths(cursor, -1))} />
+      <SelectField className={styles.jump} label="연도" hideLabel value={String(year)} onChange={(value) => jump(Number(value), month)} options={yearOptions} />
+      <SelectField className={styles.jump} label="월" hideLabel value={String(month)} onChange={(value) => jump(year, Number(value))} options={MONTH_OPTIONS} />
+      <IconButton icon={ChevronRight} label="다음 달" variant={navInHead ? 'bare' : 'light'} className={styles.navBtn} onClick={() => setCursor(addMonths(cursor, 1))} />
+    </div>
+  );
+  const tripFilter =
+    visible.length > 0 ? (
+      <SelectField
+        className={cx(styles.filter, navInHead && styles.filterCompact)}
+        label="여행별 보기"
+        hideLabel
+        value={activeFilter}
+        onChange={(value) => {
+          setFilter(value);
+          const trip = visible.find((item) => item.id === value);
+          if (trip) setCursor(trip.startDate);
+        }}
+        options={filterOptions}
+      />
+    ) : null;
+
   return (
     <>
-      <PageHeader
-        title="캘린더"
-        actions={
-          <Button size="sm" onClick={goToday}>
-            오늘
-          </Button>
-        }
-      />
-      <CalendarHead trips={visible} today={today} now={now} />
+      <CalendarHead nav={monthNav} filter={tripFilter} onToday={goToday} />
       <div className={styles.layout}>
         <Card labelledBy="calendar-grid-title">
           <h2 className="sr-only" id="calendar-grid-title">
             월별 여행 달력
           </h2>
-          <div className={styles.toolbar}>
-            <div className={styles.monthNav}>
-              <IconButton icon={ChevronLeft} label="이전 달" className={styles.navBtn} onClick={() => setCursor(addMonths(cursor, -1))} />
-              <SelectField className={styles.jump} label="연도" hideLabel value={String(year)} onChange={(value) => jump(Number(value), month)} options={yearOptions} />
-              <SelectField className={styles.jump} label="월" hideLabel value={String(month)} onChange={(value) => jump(year, Number(value))} options={MONTH_OPTIONS} />
-              <IconButton icon={ChevronRight} label="다음 달" className={styles.navBtn} onClick={() => setCursor(addMonths(cursor, 1))} />
+          {navInHead ? null : (
+            <div className={styles.toolbar}>
+              {monthNav}
+              <span className={styles.spacer} />
+              {tripFilter}
             </div>
-            <span className={styles.spacer} />
-            {visible.length > 0 ? (
-              <SelectField
-                className={styles.filter}
-                label="여행별 보기"
-                hideLabel
-                value={activeFilter}
-                onChange={(value) => {
-                  setFilter(value);
-                  const trip = visible.find((item) => item.id === value);
-                  if (trip) setCursor(trip.startDate);
-                }}
-                options={filterOptions}
-              />
-            ) : null}
-          </div>
+          )}
 
           <MonthGrid
             year={year}

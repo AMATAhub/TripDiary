@@ -206,11 +206,58 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 새 디자인(조각 stats.head) */
-.numbersTripi {
+/* 새 디자인(조각 stats.head): 카드 상자 없이 숫자 여섯 칸. 큰 숫자는 왼쪽, 이름은 아래 */
+.headTripi {
+  display: grid;
+  gap: 10px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--gap-card);
+  margin: 0;
+}
+@media (max-width: 899px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+.tile {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-media);
+  background: var(--glass-card);
+}
+.tileValue {
+  margin: 0;
+  font-size: calc(30px * var(--text-scale, 1));
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.tileLabel {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 767px) {
+  .tile {
+    padding: 10px 12px;
+  }
+  .tileValue {
+    font-size: calc(24px * var(--text-scale, 1));
+  }
+}
+.headTripi .invite {
+  margin-top: 0;
 }
 
 /* 새 디자인(기능 stats.plannedYears): 계획한 날은 연두로 위에 쌓아요 */

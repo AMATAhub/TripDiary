@@ -5,7 +5,7 @@ import { usePreferences, useStore } from '@/data/hooks';
 import type { PermissionState } from '@/domain/types';
 import { CameraCheckButton } from '@/features/photocheck/CameraCheckEntry';
 import { getNativeApp } from '@/platform/native/bridge';
-import { Button, Card, Icon, IconButton, LinkButton, useToast } from '@/ui';
+import { Button, Card, Icon, IconButton, LinkButton, StatusPill, type StatusTone, cx, useToast } from '@/ui';
 import { type PermissionKind, queryPermission, requestPermission, watchPermission } from './permissionsWeb';
 import { StateChip } from './parts';
 import { useFlag, useSkin } from '@/parts';
@@ -16,6 +16,8 @@ interface Spec {
   kind: PermissionKind;
   title: string;
   icon: LucideIcon;
+  /** (새 디자인) 이름 아래 한 줄 설명 */
+  summary: string;
   /** ⓘ를 누르면 펼쳐지는 아이콘 짧은 줄 (긴 문단 대신) */
   points: readonly { icon: LucideIcon; text: string }[];
   /** 거절했을 때 토스트에 붙이는 한 줄 */
@@ -28,6 +30,7 @@ const SPECS: readonly Spec[] = [
     kind: 'location',
     title: '위치',
     icon: MapPin,
+    summary: '여행 중 지금 있는 곳 보여 주기',
     points: [
       { icon: Target, text: '가까운 장소·길찾기 출발점' },
       { icon: Hand, text: '‘내 위치에서 출발’을 누를 때만' },
@@ -40,6 +43,7 @@ const SPECS: readonly Spec[] = [
     kind: 'photos',
     title: '사진',
     icon: ImageIcon,
+    summary: '사진으로 여행 만들기',
     points: [
       { icon: ImageIcon, text: '고른 사진만 읽어요' },
       { icon: Smartphone, text: '시각·위치는 이 기기 안에서만' },
@@ -51,6 +55,7 @@ const SPECS: readonly Spec[] = [
     kind: 'notifications',
     title: '알림',
     icon: Bell,
+    summary: '출발 전·여행 중 알림',
     points: [
       { icon: PlaneTakeoff, text: '출발 전·오늘 첫 일정' },
       { icon: Inbox, text: '꺼도 앱 안 알림에서 봐요' },
@@ -59,6 +64,14 @@ const SPECS: readonly Spec[] = [
     action: '알림 허용 요청',
   },
 ];
+
+/** (새 디자인) 오른쪽 상태 알약: 한 단어로. 색만으로 구분하지 않게 글자도 달라요 */
+const TRIPI_STATE: Record<PermissionState, { label: string; tone: StatusTone }> = {
+  granted: { label: '허용', tone: 'lime' },
+  denied: { label: '꺼짐', tone: 'warn' },
+  unknown: { label: '묻기 전', tone: 'chip' },
+  unsupported: { label: '지원 안 함', tone: 'chip' },
+};
 
 interface FixStep {
   icon: LucideIcon;
@@ -114,6 +127,7 @@ function FixSteps({ steps }: { steps: FixStep[] }) {
  * 권한 한 줄 (docs/design/settings-permissions.md 4장). 머리 줄 = 아이콘 · 이름 · 상태 칩 · ⓘ (최소 64px, 부제 없음).
  * 줄 아래에는 상태에 따라 ① ⓘ 짧은 줄 ② 거절 시 단계 칩 ③ 버튼 순서로만 붙어요.
  * 허용됨·지원 안 함은 칩이 말해 주니 머리 줄만 남아요.
+ * 새 디자인(settings.nav tripi)은 한 줄 목록이고, 줄을 눌러 펼쳐야 위 내용이 보여요(aria-expanded).
  */
 function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state: PermissionState; onResult: (state: PermissionState) => void; onRecheck: () => Promise<PermissionState> }) {
   const toast = useToast();
@@ -152,6 +166,71 @@ function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state
   const tripi = useSkin('settings.nav') === 'tripi';
   const actionVariant = quietOn && tripi ? 'ghost' : 'primary';
 
+  const points = (hidden: boolean, listId?: string) => (
+    <ul className={styles.points} id={listId} aria-label={moreLabel} hidden={hidden}>
+      {spec.points.map((point) => (
+        <li key={point.text}>
+          <Icon icon={point.icon} size={15} />
+          {point.text}
+        </li>
+      ))}
+    </ul>
+  );
+  const fix = denied ? <FixSteps steps={fixSteps(spec)} /> : null;
+  const actions = photos ? (
+    <div className={styles.actions}>
+      <LinkButton to="/diary" variant={actionVariant}>
+        {spec.action}
+      </LinkButton>
+      <CameraCheckButton />
+    </div>
+  ) : denied ? (
+    <div className={styles.actions}>
+      <Button icon={RefreshCw} onClick={() => void recheck()} disabled={busy}>
+        {busy ? '확인 중…' : '다시 확인'}
+      </Button>
+    </div>
+  ) : ask ? (
+    <div className={styles.actions}>
+      <Button variant={actionVariant} onClick={() => void request()} disabled={busy}>
+        {busy ? '확인 중…' : spec.action}
+      </Button>
+    </div>
+  ) : null;
+
+  if (tripi) {
+    // 새 디자인(조각 settings.nav): 한 줄 = 아이콘 · 이름과 한 줄 설명 · 상태 알약 · ›. 줄 어디를 눌러도 펼쳐져
+    // ⓘ 짧은 줄 → 거절 시 단계 칩 → 버튼(허용 요청·사진 고르러 가기·카메라 확인하기)이 보여요.
+    const pill = TRIPI_STATE[state];
+    return (
+      <section className={cx(styles.permRow, styles.permRowTripi)} aria-labelledby={id}>
+        <div className={styles.permLine}>
+          <span className={styles.permLineIcon} aria-hidden="true">
+            <Icon icon={spec.icon} size={18} />
+          </span>
+          <div className={styles.permLineText}>
+            <h3 className={styles.permLineName} id={id}>
+              {spec.title}
+            </h3>
+            <p className={styles.permLineSub}>{spec.summary}</p>
+          </div>
+          <StatusPill tone={pill.tone} className={styles.permPill}>
+            {pill.label}
+          </StatusPill>
+          <button type="button" className={styles.permToggle} aria-label={moreLabel} aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((v) => !v)}>
+            <Icon icon={ChevronRight} size={16} />
+          </button>
+        </div>
+        {/* 접혀 있어도 그려 두고 hidden으로 숨겨요(aria-controls가 있는 id를 가리키게) */}
+        <div className={cx(styles.permBody, styles.permBodyTripi)} id={moreId} hidden={!open}>
+          {points(false)}
+          {fix}
+          {actions}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className={styles.permRow} aria-labelledby={id}>
       <div className={styles.permHead}>
@@ -168,35 +247,9 @@ function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state
       </div>
       <div className={styles.permBody} hidden={!hasBody}>
         {/* 접혀 있어도 그려 두고 hidden으로 숨겨요(aria-controls가 있는 id를 가리키게) */}
-        <ul className={styles.points} id={moreId} aria-label={moreLabel} hidden={!open}>
-          {spec.points.map((point) => (
-            <li key={point.text}>
-              <Icon icon={point.icon} size={15} />
-              {point.text}
-            </li>
-          ))}
-        </ul>
-        {denied ? <FixSteps steps={fixSteps(spec)} /> : null}
-        {photos ? (
-          <div className={styles.actions}>
-            <LinkButton to="/diary" variant={actionVariant}>
-              {spec.action}
-            </LinkButton>
-            <CameraCheckButton />
-          </div>
-        ) : denied ? (
-          <div className={styles.actions}>
-            <Button icon={RefreshCw} onClick={() => void recheck()} disabled={busy}>
-              {busy ? '확인 중…' : '다시 확인'}
-            </Button>
-          </div>
-        ) : ask ? (
-          <div className={styles.actions}>
-            <Button variant={actionVariant} onClick={() => void request()} disabled={busy}>
-              {busy ? '확인 중…' : spec.action}
-            </Button>
-          </div>
-        ) : null}
+        {points(!open, moreId)}
+        {fix}
+        {actions}
       </div>
     </section>
   );
@@ -204,6 +257,7 @@ function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state
 
 export function PermissionsTab() {
   const store = useStore();
+  const tripi = useSkin('settings.nav') === 'tripi';
   const permissions = usePreferences().permissions;
 
   const record = useCallback(
@@ -227,24 +281,36 @@ export function PermissionsTab() {
     };
   }, [record]);
 
+  const list = (
+    // 세 권한은 카드 하나 안의 큰 줄 목록이에요. 맨 위 안내 문장은 두지 않아요(설명은 줄마다 ⓘ)
+    <Card as="div" flush className={cx(styles.permList, tripi && styles.permListTripi)}>
+      {SPECS.map((spec) => (
+        <PermissionRow
+          key={spec.kind}
+          spec={spec}
+          state={permissions[spec.kind]}
+          onResult={(state) => record(spec.kind, state)}
+          onRecheck={async () => {
+            const state = await queryPermission(spec.kind);
+            record(spec.kind, state);
+            return state;
+          }}
+        />
+      ))}
+    </Card>
+  );
+
   return (
     <>
-      {/* 세 권한은 카드 하나 안의 큰 줄 목록이에요. 맨 위 안내 문장은 두지 않아요(설명은 줄마다 ⓘ) */}
-      <Card as="div" flush className={styles.permList}>
-        {SPECS.map((spec) => (
-          <PermissionRow
-            key={spec.kind}
-            spec={spec}
-            state={permissions[spec.kind]}
-            onResult={(state) => record(spec.kind, state)}
-            onRecheck={async () => {
-              const state = await queryPermission(spec.kind);
-              record(spec.kind, state);
-              return state;
-            }}
-          />
-        ))}
-      </Card>
+      {tripi ? (
+        // 새 디자인(조각 settings.nav): "권한" 소제목 아래 한 카드
+        <div className={styles.permSection}>
+          <h2 className={styles.permSectionLabel}>권한</h2>
+          {list}
+        </div>
+      ) : (
+        list
+      )}
       <PhotoMatchCard />
     </>
   );

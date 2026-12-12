@@ -1,10 +1,8 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import { BellOff, BellRing, CalendarClock, NotebookPen, PlaneTakeoff } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { Bell, BellOff, BellRing } from 'lucide-react';
 import { useNow, usePreferences, useStore, useTrips } from '@/data/hooks';
 import { formatTimeKo } from '@/domain/date';
-import { daysBeforeLabel } from '@/domain/notifications';
 import { selectHome, tripStatus } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { Button, Card, EmptyState, Icon, LinkButton, useToast } from '@/ui';
@@ -15,17 +13,20 @@ import styles from './notifications.module.css';
 const SETTINGS_PATH = '/settings?tab=notifications';
 
 interface Example {
+  /** 왼쪽 작은 때 표시 (출발 며칠 전은 D-n으로 짧게) */
   when: string;
   title: string;
   body: string;
-  icon: LucideIcon;
 }
 
 const cityOf = (trip: Trip | undefined): string => trip?.destinations[0]?.city ?? trip?.name ?? '여행지';
 
+/** 출발 며칠 전 → 왼쪽 칸에 맞는 짧은 표시 (0일 전은 출발 당일) */
+const ddayShort = (days: number): string => (days === 0 ? 'D-day' : `D-${days}`);
+
 /**
  * 켜면 오는 알림 예시: 알림함이 실제로 만드는 문구(src/domain/notifications.ts)에 내 여행 이름만 넣어요.
- * 보내는 시각처럼 엔진에 없는 약속이나 지어낸 숫자는 쓰지 않아요.
+ * 보내는 시각처럼 엔진에 없는 약속이나 지어낸 숫자는 쓰지 않아요(시안의 "20:00"·"08:00"은 엔진에 없어서 빼요).
  */
 function examplesFor(trips: readonly Trip[], now: Date, daysBefore: readonly number[]): Example[] {
   const { ongoing, next } = selectHome(trips, now);
@@ -40,22 +41,19 @@ function examplesFor(trips: readonly Trip[], now: Date, daysBefore: readonly num
   const firstPlace = firstItem ? during?.places.find((place) => place.id === firstItem.placeId)?.name : undefined;
   return [
     {
-      when: days.length > 0 ? `출발 ${days.map(daysBeforeLabel).join('·')}` : '출발 전',
+      when: days.length > 0 ? days.map(ddayShort).join('·') : '출발 전',
       title: lead === undefined || lead === 0 ? `오늘 ${cityOf(departing)} 여행을 떠나요` : `${cityOf(departing)} 출발 ${lead}일 전이에요`,
       body: `챙길 것과 일정을 한 번 확인해 보세요${ready}`,
-      icon: PlaneTakeoff,
     },
     {
       when: '여행 중 그날',
       title: firstItem && firstPlace ? `오늘 첫 일정 · ${formatTimeKo(firstItem.start)} ${firstPlace}` : '오늘 첫 일정',
       body: during ? `${during.name} · 그날 일정을 알려 드려요` : '그날 일정을 알려 드려요',
-      icon: CalendarClock,
     },
     {
       when: '다녀온 뒤',
       title: '기록을 남겨 볼까요',
       body: past ? `${past.name} · 사진이나 한 줄 메모로 남겨 두면 오래 기억나요` : '사진이나 한 줄 메모로 남겨 두면 오래 기억나요',
-      icon: NotebookPen,
     },
   ];
 }
@@ -81,20 +79,20 @@ function OffPreviewTripi() {
   };
 
   return (
-    <Card labelledBy="notif-off-title" className={styles.empty}>
+    <Card labelledBy="notif-off-title" className={styles.offCard}>
       <div className={styles.off}>
+        <span className={styles.offBell} aria-hidden="true">
+          <Icon icon={Bell} size={26} />
+        </span>
         <h2 className={styles.offTitle} id="notif-off-title">
           여행 알림이 꺼져 있어요
         </h2>
-        <p className={styles.offSub}>켜면 이런 걸 알려 드려요 (예시)</p>
-        <ul className={styles.offList}>
+        <p className={styles.offSub}>켜면 이런 걸 알려 드려요</p>
+        <ul className={styles.offList} aria-label="알림 예시">
           {examples.map((example) => (
             <li key={example.when} className={styles.offItem}>
-              <span className={styles.offIcon} aria-hidden="true">
-                <Icon icon={example.icon} size={18} />
-              </span>
+              <span className={styles.offWhen}>{example.when}</span>
               <span className={styles.text}>
-                <span className={styles.offWhen}>{example.when}</span>
                 <span className={styles.title}>{example.title}</span>
                 <span className={styles.body}>{example.body}</span>
               </span>

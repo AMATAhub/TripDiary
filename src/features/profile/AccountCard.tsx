@@ -12,11 +12,28 @@ import styles from './profile.module.css';
 /**
  * 프로필 맨 위 계정 카드 (docs/design/login-external.md 2-5). 휴대폰에서는 헤더에 로그인 자리가 없어서 여기가 입구예요.
  * 클라우드 없는 빌드에서는 그리지 않아요.
+ * 새 디자인(조각 profile.body, variant="tripi"): 로그인 전에는 "이 기기에만 저장돼요" 안내 한 줄과 분홍 "로그인"만 둬요.
  */
-export function AccountCard() {
+export function AccountCard({ variant = 'classic' }: { variant?: 'classic' | 'tripi' }) {
   const auth = useSyncExternalStore(subscribeAuth, getAuthState, getAuthState);
   const { busy, logout } = useLogout();
   if (!isCloudConfigured() || auth.status === 'disabled') return null;
+
+  if (variant === 'tripi' && auth.status === 'signed-out') {
+    return (
+      <Card labelledBy="profile-account">
+        <div className={styles.localNotice}>
+          <div className={styles.localText}>
+            <h2 className={styles.localTitle} id="profile-account">
+              이 기기에만 저장돼요
+            </h2>
+            <p className={styles.meta}>로그인하면 다른 기기와 맞추고 같이 편집할 수 있어요</p>
+          </div>
+          <LoginLinkButton returnTo="/profile" />
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <Card labelledBy="profile-account">
