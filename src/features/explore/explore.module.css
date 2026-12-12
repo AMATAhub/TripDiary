@@ -602,17 +602,6 @@
   color: var(--ink);
 }
 
-/* 새 디자인(조각 explore.head): 이번 달 추천 사진 표지 */
-.head {
-  margin-bottom: var(--gap-card);
-}
-.headCta {
-  position: relative;
-  z-index: 1;
-  align-self: flex-start;
-  margin-top: 8px;
-}
-
 /* ───── 새 디자인(조각 explore.pick): 사진 순위 카드 ───── */
 .rk {
   display: flex;

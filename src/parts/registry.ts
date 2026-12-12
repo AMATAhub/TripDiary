@@ -34,7 +34,6 @@ export const UI_PARTS = [
   { id: 'trips.list', screen: '내 여행', name: '여행 목록', classic: '곧 떠나는 여행 배너·분류 칩·버튼 카드', tripi: '전환 버튼·사진 카드(⋯ 메뉴), 좁은 화면은 둘째부터 한 줄과 준비 막대' },
   { id: 'calendar.head', screen: '캘린더', name: '캘린더 위쪽', classic: '없음', tripi: '숫자 요약(이번 달 여행·올해 여행·다음 여행 D-day)' },
   { id: 'calendar.day', screen: '캘린더', name: '고른 날짜 칸', classic: '여행 카드·일정·방문 기록 목록과 분홍 "새 여행" 버튼', tripi: '날짜·몇 일 차 머리말과 "일정 보기", 시각·장소 사진 줄(폰은 달력 아래 시트처럼)' },
-  { id: 'explore.head', screen: '탐색', name: '탐색 위쪽', classic: '없음(바로 목록)', tripi: '이번 달 추천 도시 사진 표지' },
   { id: 'explore.pick', screen: '탐색', name: '추천 여행지 카드', classic: '순위·점수 막대·태그 칩·버튼 두 개', tripi: '사진 위 순위·점수·도시, 아래 한 줄 이유·예산과 "여행 만들기"' },
   { id: 'stats.head', screen: '통계', name: '통계 위쪽', classic: '숫자 여섯 개 표', tripi: '큰 숫자 세 칸 두 줄' },
   { id: 'settings.nav', screen: '설정', name: '설정 메뉴', classic: '위쪽 가로 탭', tripi: '넓은 화면은 왼쪽 세로 메뉴(지금 보는 곳이 늘 보여요), 폰은 가로 탭' },
