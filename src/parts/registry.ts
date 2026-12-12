@@ -70,6 +70,7 @@ export const FEATURE_FLAGS = [
   { id: 'calendar.monthTrips', screen: '캘린더', name: '이 달 여행 목록', description: '날짜 칸 아래에 보고 있는 달에 걸친 여행을 작은 사진·D-day 줄로 보여요(고른 날짜 칸이 새 디자인일 때).', defaultOn: true },
   { id: 'stats.plannedYears', screen: '통계', name: '해마다 계획한 날', description: '연도별 여행 일수에 아직 오지 않은 여행 날을 연두 막대로 함께 쌓아요(통계 위쪽이 새 디자인일 때).', defaultOn: true },
   { id: 'settings.quietButtons', screen: '설정', name: '권한 요청은 흰 버튼', description: '권한 탭의 "허용 요청"·"사진 고르러 가기"를 흰 버튼으로 바꿔 분홍은 꼭 할 일에만 써요(설정 메뉴가 새 디자인일 때).', defaultOn: true },
+  { id: 'account.guestLogin', screen: '공통', name: '게스트 계정 메뉴에 로그인', description: '로그인 전(게스트) 계정 메뉴의 "프로필" 자리를 "로그인"으로 바꿔요. 프로필은 로그인 뒤 메뉴와 설정에서 열어요.', defaultOn: true },
   { id: 'shell.onePink', screen: '공통', name: '머리 막대 분홍은 홈에서만', description: '위쪽 "새 여행 계획" 버튼을 홈에서만 분홍으로 두고, 다른 화면에서는 흰 버튼으로 바꿔 화면마다 분홍 버튼이 하나가 되게 해요.', defaultOn: true },
   { id: 'plan.addFab', screen: '여행 계획', name: '떠 있는 "일정 추가" 버튼', description: '날짜별 일정에서 오른쪽 아래 분홍 버튼으로 바로 장소를 찾아 넣어요. 켜면 다른 버튼은 흰색이 돼요.', defaultOn: true },
 ] as const satisfies readonly FeatureFlagInfo[];

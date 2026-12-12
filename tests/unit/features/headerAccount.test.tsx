@@ -108,7 +108,7 @@ describe('ProfileEntry — 오른쪽 프로필 아이콘 = 계정 메뉴', () =>
     expect(screen.getByRole('button', { name: '계정 메뉴, 로그인 전' })).toBeTruthy();
   });
 
-  it.each([true, false])('로그인 전(좁은 화면 %s): 메뉴 = 알림 · 프로필 · 회원가입, "회원가입"은 지금 주소를 돌아갈 경로로 저장해요', (narrow) => {
+  it.each([true, false])('로그인 전(좁은 화면 %s): 메뉴 = 알림 · 로그인 · 회원가입(플래그 account.guestLogin), "회원가입"은 지금 주소를 돌아갈 경로로 저장해요', (narrow) => {
     setNarrow(narrow);
     open('/plan?trip=t1', <ProfileEntry />);
     const button = screen.getByRole('button', { name: '계정 메뉴, 로그인 전' });
@@ -117,9 +117,9 @@ describe('ProfileEntry — 오른쪽 프로필 아이콘 = 계정 메뉴', () =>
     fireEvent.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');
     const items = screen.getAllByRole('menuitem') as [HTMLElement, HTMLElement, ...HTMLElement[]];
-    expect(items.map((item) => item.textContent)).toEqual(['알림', '프로필', '회원가입']);
+    expect(items.map((item) => item.textContent)).toEqual(['알림', '로그인', '회원가입']);
     expect(document.activeElement).toBe(items[0]);
-    expect(items.map((item) => item.getAttribute('href'))).toEqual(['/notifications', '/profile', '/auth']);
+    expect(items.map((item) => item.getAttribute('href'))).toEqual(['/notifications', '/auth', '/auth']);
     expect(screen.queryByRole('menuitem', { name: '로그아웃' })).toBeNull();
     fireEvent.click(items[2]!);
     expect(where()).toBe('/auth');
