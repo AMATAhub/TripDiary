@@ -13,11 +13,12 @@ import { Button, Card, Cover, LinkButton, Note, useToast } from '@/ui';
 import { Logo } from '@/ui/Logo';
 import { accountLine, signedInMessage } from './account';
 import type { LoginToastState } from './HeaderAccount';
-import { AUTH_COPY, legacyNotice, openingMessage } from './copy';
+import { AUTH_COPY, VERSION_COPY, legacyNotice, openingMessage } from './copy';
 import { ProviderButton } from './ProviderButton';
 import { ProviderMark } from './ProviderMark';
 import styles from './auth.module.css';
 import providerStyles from './provider.module.css';
+import { AuthHead } from './Head';
 
 function subscribeOnline(listener: () => void): () => void {
   window.addEventListener('online', listener);
@@ -197,11 +198,12 @@ export default function AuthPage() {
             </h1>
             {configured ? <p className={styles.sub}>{heading.sub}</p> : null}
           </div>
+          {configured && !signedIn ? <AuthHead /> : null}
 
           {!configured ? (
             <>
               <Note>
-                <strong>이 버전은 이 기기에만 저장해요.</strong> 로그인 없이 모든 기능을 쓸 수 있어요. 다른 기기로 옮길 때는 설정의 기록 백업을 써요.
+                <strong>{VERSION_COPY.local}</strong> {VERSION_COPY.localMove}
               </Note>
               <div className={styles.actions}>
                 <LinkButton to="/" variant="primary" icon={House} block>

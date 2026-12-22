@@ -108,7 +108,7 @@ describe('ProfileEntry — 오른쪽 프로필 아이콘 = 계정 메뉴', () =>
     expect(screen.getByRole('button', { name: '계정 메뉴, 로그인 전' })).toBeTruthy();
   });
 
-  it.each([true, false])('로그인 전(좁은 화면 %s): 메뉴 = 알림 · 프로필 · 회원가입, "회원가입"은 지금 주소를 돌아갈 경로로 저장해요', (narrow) => {
+  it.each([true, false])('로그인 전(좁은 화면 %s): 메뉴 = 알림 · 로그인 · 회원가입(플래그 account.guestLogin), "회원가입"은 지금 주소를 돌아갈 경로로 저장해요', (narrow) => {
     setNarrow(narrow);
     open('/plan?trip=t1', <ProfileEntry />);
     const button = screen.getByRole('button', { name: '계정 메뉴, 로그인 전' });
@@ -117,9 +117,9 @@ describe('ProfileEntry — 오른쪽 프로필 아이콘 = 계정 메뉴', () =>
     fireEvent.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');
     const items = screen.getAllByRole('menuitem') as [HTMLElement, HTMLElement, ...HTMLElement[]];
-    expect(items.map((item) => item.textContent)).toEqual(['알림', '프로필', '회원가입']);
+    expect(items.map((item) => item.textContent)).toEqual(['알림', '로그인', '회원가입']);
     expect(document.activeElement).toBe(items[0]);
-    expect(items.map((item) => item.getAttribute('href'))).toEqual(['/notifications', '/profile', '/auth']);
+    expect(items.map((item) => item.getAttribute('href'))).toEqual(['/notifications', '/auth', '/auth']);
     expect(screen.queryByRole('menuitem', { name: '로그아웃' })).toBeNull();
     fireEvent.click(items[2]!);
     expect(where()).toBe('/auth');
@@ -264,6 +264,30 @@ describe('프로필 › 계정 카드', () => {
     fake.configured = false;
     setAuthState({ status: 'disabled' });
     const { container } = open('/profile', <AccountCard />);
+    expect(container.querySelector('section')).toBeNull();
+  });
+
+  it('새 디자인(variant="tripi") 로그인 전: "이 기기에만 저장돼요" 안내와 분홍 "로그인" 하나', () => {
+    open('/profile', <AccountCard variant="tripi" />);
+    const card = screen.getByRole('region', { name: '이 기기에만 저장돼요' });
+    expect(card.textContent).toContain('로그인하면 다른 기기와 맞추고 같이 편집할 수 있어요');
+    fireEvent.click(screen.getByRole('link', { name: '로그인' }));
+    expect(where()).toBe('/auth');
+    expect(consumeReturnPath()).toBe('/profile');
+  });
+
+  it('새 디자인 로그인 뒤: 안내 대신 계정 카드(계정 줄·로그아웃)', () => {
+    setAuthState({ status: 'signed-in', user: { id: 'u1', email: null, provider: 'kakao' } });
+    open('/profile', <AccountCard variant="tripi" />);
+    expect(screen.queryByText('이 기기에만 저장돼요')).toBeNull();
+    expect(screen.getByRole('region', { name: '계정' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '로그아웃' })).toBeTruthy();
+  });
+
+  it('새 디자인도 클라우드 없는 빌드에서는 그리지 않아요(로그인할 곳이 없어요)', () => {
+    fake.configured = false;
+    setAuthState({ status: 'disabled' });
+    const { container } = open('/profile', <AccountCard variant="tripi" />);
     expect(container.querySelector('section')).toBeNull();
   });
 });

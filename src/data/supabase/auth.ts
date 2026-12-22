@@ -13,8 +13,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { getNativeApp } from '@/platform/native/bridge';
 import { type SignInRoute, appleConfirmRoute, appleNativeSignIn, createNonce, isAuthorizeUrl, openExternalAuth, providersFor, sha256Hex, signInRoute } from '@/platform/native/auth';
 import type { NativeAppInfo } from '@/platform/native/bridge';
-import { getSupabase, isSupabaseLoaded } from './client';
-import { AUTH_PROVIDERS, type AuthProvider, type AuthState, type SessionUserLike, getAuthState, setAuthState, subscribeAuth, toAuthUser } from './authState';
+import { AUTH_STORAGE_KEY, getSupabase, isSupabaseLoaded } from './client';
+import { AUTH_PROVIDERS, type AuthProvider, type AuthState, type AuthUser, type SessionUserLike, getAuthState, setAuthState, subscribeAuth, toAuthUser } from './authState';
 import { type AuthErrorInput, authErrorMessage, isCancelError } from './authErrors';
 import { authRedirectUrl, getCloudConfig, isCloudConfigured } from './config';
 import { consumeReturnPath, saveReturnPath } from './loginFlow';
@@ -39,6 +39,48 @@ function toUser(session: { user?: SessionUserLike | null } | null | undefined) {
 
 function isOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+/** SDK는 접속 표가 이만큼 남으면 지난 것으로 보고 새로 받아요 (auth-js EXPIRY_MARGIN_MS) */
+const EXPIRY_MARGIN_MS = 90_000;
+
+/**
+ * 이 기기에 남아 있는 로그인. 인터넷 없이 열었는데 접속 표(1시간)가 지났으면 SDK는 갱신하지 못해 "세션 없음"이라고 답해요.
+ * 그래도 세션은 지우지 않고 남겨 둬서(서버가 거절했을 때만 지우고 SIGNED_OUT을 알려요), 남아 있으면 아직 로그인한 상태로 봐요.
+ * 표를 새로 받을 때까지는 AuthState.kept가 true라 동기화·내 공유·프로필은 쉬어요.
+ */
+function keptLogin(): { user: AuthUser; expired: boolean } | null {
+  try {
+    const kept = JSON.parse(window.localStorage.getItem(AUTH_STORAGE_KEY) ?? 'null') as { refresh_token?: unknown; expires_at?: unknown; user?: SessionUserLike } | null;
+    const user = typeof kept?.refresh_token === 'string' && kept.refresh_token ? toUser(kept) : null;
+    return user ? { user, expired: typeof kept?.expires_at !== 'number' || kept.expires_at * 1000 - Date.now() < EXPIRY_MARGIN_MS } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** SDK가 준 세션 → 상태. 세션이 없어도 남은 로그인이 있으면(stay) 그 계정으로 봐요 */
+function loginState(session: { user?: SessionUserLike } | null | undefined, stay: boolean): Pick<AuthState, 'status' | 'user' | 'kept'> {
+  const user = toUser(session);
+  if (user) return { status: 'signed-in', user, kept: false };
+  const kept = stay ? keptLogin() : null;
+  return kept ? { status: 'signed-in', user: kept.user, kept: true } : { status: 'signed-out', user: null, kept: false };
+}
+
+let retryArmed = false;
+/** 연결되거나 화면을 다시 볼 때 로그인 확인을 한 번 더 해요 */
+function retryAuthLater(): void {
+  if (retryArmed) return;
+  retryArmed = true;
+  const retry = () => {
+    if (isOffline() || document.visibilityState === 'hidden') return;
+    retryArmed = false;
+    window.removeEventListener('online', retry);
+    document.removeEventListener('visibilitychange', retry);
+    void initAuth();
+  };
+  window.addEventListener('online', retry);
+  document.addEventListener('visibilitychange', retry);
 }
 
 /** SDK 오류 객체에서 코드·상태만 꺼내요 (원문은 쓰지 않아요) */
@@ -88,6 +130,12 @@ export function initAuth(): Promise<void> {
     initPromise = Promise.resolve();
     return initPromise;
   }
+  // 인터넷 없이 열었는데 접속 표가 지났으면 SDK를 부르지 않아요: 갱신에 한 번 실패하면 SDK가 1분 동안 다시 해 보지 않아서, 연결된 뒤가 늦어져요
+  if (isOffline() && keptLogin()?.expired) {
+    if (!getAuthState().kept) setState(loginState(null, true));
+    retryAuthLater();
+    return Promise.resolve();
+  }
   initPromise = (async () => {
     const linkError = readLinkError();
     // Apple 확인(회원탈퇴 전)을 취소하고 /auth?error= 로 돌아왔어요: 확인 표시와 탈퇴 화면으로 돌아갈 경로를 지워요
@@ -99,20 +147,19 @@ export function initAuth(): Promise<void> {
     const client = await getSupabase();
     if (!client) {
       // SDK 청크를 못 불러왔어요 (오프라인 등). 로컬 기록은 그대로 쓸 수 있어요.
-      setState({ status: 'signed-out', linkError });
+      const next = loginState(null, true);
+      setState({ ...next, linkError });
       initPromise = null;
+      if (next.kept) retryAuthLater();
       return;
     }
-    client.auth.onAuthStateChange((_event, session) => {
-      const user = toUser(session);
-      setState({ status: user ? 'signed-in' : 'signed-out', user, recovery: false });
-    });
+    client.auth.onAuthStateChange((event, session) => setState({ ...loginState(session, event === 'INITIAL_SESSION'), recovery: false }));
     try {
       const { data } = await client.auth.getSession();
-      const user = toUser(data.session);
-      setState({ status: user ? 'signed-in' : 'signed-out', user, linkError: linkError ?? (user ? null : unusedCodeError()), recovery: false });
+      const next = loginState(data.session, true);
+      setState({ ...next, linkError: linkError ?? (next.user ? null : unusedCodeError()), recovery: false });
     } catch {
-      setState({ status: 'signed-out', user: null, linkError });
+      setState({ ...loginState(null, true), linkError });
     }
   })();
   return initPromise;
@@ -218,11 +265,19 @@ async function startOAuth(client: SupabaseClient, provider: AuthProvider, route:
 
 /** 이 기기에서만 로그아웃해요. 기기에 저장된 여행 기록은 지우지 않아요. */
 export function signOut(): Promise<AuthResult> {
+  const done: AuthResult = { ok: true, message: '로그아웃했어요. 이 기기의 여행 기록은 그대로예요.' };
+  // 접속 표가 지난 채 인터넷이 없으면 SDK는 갱신을 포기할 때까지(약 30초) 기다려요 → 그 사이 창을 닫아도 로그인이 남지 않게 여기서 지워요
+  if (isOffline() && keptLogin()?.expired) {
+    window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    setState({ ...loginState(null, false), recovery: false });
+    return Promise.resolve(done);
+  }
   return withClient(async (client) => {
     const { error } = await client.auth.signOut({ scope: 'local' });
-    if (error) return { ok: false, error: authErrorMessage(errorInput(error), { fallback: '로그아웃하지 못했어요.' }) };
+    // 서버에 알리지 못해도 이 기기의 로그인을 지웠으면 로그아웃한 거예요
+    if (error && keptLogin()) return { ok: false, error: authErrorMessage(errorInput(error), { fallback: '로그아웃하지 못했어요.' }) };
     setState({ recovery: false });
-    return { ok: true, message: '로그아웃했어요. 이 기기의 여행 기록은 그대로예요.' };
+    return done;
   });
 }
 

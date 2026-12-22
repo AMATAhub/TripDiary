@@ -205,3 +205,249 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* 새 디자인(조각 stats.head): 카드 상자 없이 숫자 여섯 칸. 큰 숫자는 왼쪽, 이름은 아래 */
+.headTripi {
+  display: grid;
+  gap: 10px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--gap-card);
+  margin: 0;
+}
+@media (max-width: 899px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+.tile {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-media);
+  background: var(--glass-card);
+}
+.tileValue {
+  margin: 0;
+  font-size: calc(30px * var(--text-scale, 1));
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.tileLabel {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 767px) {
+  .tile {
+    padding: 10px 12px;
+  }
+  .tileValue {
+    font-size: calc(24px * var(--text-scale, 1));
+  }
+}
+.headTripi .invite {
+  margin-top: 0;
+}
+
+/* 새 디자인(기능 stats.plannedYears): 계획한 날은 연두로 위에 쌓아요 */
+.pillarPlan {
+  background: var(--lime);
+}
+.pillarPlan + .pillar {
+  border-radius: 0;
+}
+.yearLegend {
+  display: flex;
+  gap: 14px;
+  margin: 8px 0 0;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.yearLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatchDone,
+.swatchPlan {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--pink);
+}
+.swatchPlan {
+  background: var(--lime);
+}
+.pillarPlan + .pillar {
+  margin-top: -4px;
+}
+
+/* ───── 새 디자인 본문(조각 stats.body): 시안대로 숫자 3칸·지도·해마다·나라별 ───── */
+.tiles3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 899px) {
+  .tiles3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.yearPick {
+  min-width: 104px;
+}
+.yearPick select {
+  min-height: 40px;
+}
+.tHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tTitle {
+  margin: 0 0 10px;
+  font-size: calc(16px * var(--text-scale, 1));
+  font-weight: 800;
+  color: var(--ink);
+}
+.tHead .tTitle {
+  margin: 0;
+}
+.tLink {
+  flex: none;
+}
+.mapBig {
+  aspect-ratio: auto;
+  height: min(70vh, 560px);
+}
+/* 폰·태블릿은 한 줄로: 시안 순서(지도 → 해마다 → 나라별 → 종류 → 사진) */
+@media (max-width: 999px) {
+  .tCols {
+    display: flex;
+    flex-direction: column;
+  }
+  .tCols > .col {
+    display: contents;
+  }
+  .oMap {
+    order: 1;
+  }
+  .oYears {
+    order: 2;
+  }
+  .oCountries {
+    order: 3;
+  }
+  .oCats {
+    order: 4;
+  }
+  .oPhotos {
+    order: 5;
+  }
+}
+.countryText .countryName {
+  font-size: var(--fs-display-4);
+}
+.countryText .countryMeta {
+  text-align: left;
+  white-space: normal;
+}
+.countryList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.countryRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 0;
+}
+.countryRow + .countryRow {
+  border-top: 1px solid var(--hairline);
+}
+.countryFlag {
+  flex: none;
+  width: 28px;
+  font-size: calc(22px * var(--text-scale, 1));
+  line-height: 1;
+  text-align: center;
+}
+.countryText {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.yBars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 8px;
+  min-height: 170px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.yCol {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 96px;
+}
+.yDim {
+  opacity: 0.45;
+}
+.yStack {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 72px;
+  height: 120px;
+}
+.yBar {
+  display: block;
+  width: 100%;
+  min-height: 4px;
+  border-radius: 12px;
+  background: var(--pink);
+}
+.yBarPlan {
+  background: var(--lime);
+}
+.yBarPlan + .yBar {
+  margin-top: 2px;
+}
+.yYear {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.yDays {
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink);
+  text-align: center;
+}
+/* 넓은 화면: 짧은 쪽 칸의 마지막 카드를 늘려 두 칸의 아래를 맞춰요(빈 자리가 남지 않게) */
+@media (min-width: 1000px) {
+  .tCols {
+    align-items: stretch;
+  }
+  .tCols > .col > :last-child {
+    flex: 1 0 auto;
+  }
+}

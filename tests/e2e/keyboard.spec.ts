@@ -276,13 +276,6 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await page.keyboard.press('Enter');
   await expect(page.getByText('교토').first()).toBeVisible();
 
-  const name = page.getByLabel('여행 이름', { exact: false }).first();
-  await tabTo(page, name, { label: '여행 이름 입력' });
-  await expect(name).not.toHaveValue(''); // 저절로 채워진 이름
-  await page.keyboard.press('ControlOrMeta+A');
-  await page.keyboard.type('키보드 여행');
-  await expect(name).toHaveValue('키보드 여행');
-
   // 달력: 방향키로 이동, Enter로 출발일 → 도착일
   const startDay = page.locator('button[data-date][tabindex="0"]');
   await tabTo(page, startDay, { label: '달력 날짜' });
@@ -295,10 +288,21 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await expect(page.locator('button[data-date][aria-label$=", 도착"]')).toHaveCount(1);
   await expectVisibleFocus(page, '달력에서 도착일 고른 뒤');
 
+  // 새 디자인은 어디로 → 언제 → 이름 차례예요(넓은 화면은 이름 칸이 오른쪽 칸에 있어요)
+  const name = page.getByLabel('여행 이름', { exact: false }).first();
+  await tabTo(page, name, { label: '여행 이름 입력' });
+  await expect(name).not.toHaveValue(''); // 저절로 채워진 이름
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('키보드 여행');
+  await expect(name).toHaveValue('키보드 여행');
+
   const create = page.getByRole('button', { name: '여행 만들기' });
   await tabTo(page, create, { label: '여행 만들기 버튼' });
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/plan\?trip=/);
+  // 고른 출발일(오늘 기준이라 날마다 달라요). 다이어리는 다녀온·여행 중 여행만 보여서 5)에서 시각을 이 날로 맞춰요
+  const tripStart = await page.evaluate(() => (window as unknown as { __ttotteona: { store: { state: { trips: { name: string; startDate: string }[] } } } }).__ttotteona.store.state.trips.find((trip) => trip.name === '키보드 여행')?.startDate);
+  expect(tripStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
   // 2) 장소 담기: 계획은 날짜별 일정이 기본이라, 탭 목록에서 → 로 "일정 만들기"을 골라요 (검색창 → 결과 담기 버튼)
   await tabTo(page, page.getByRole('tab', { name: /^날짜별 일정/ }), { label: '계획 탭', max: 80 });
@@ -359,15 +363,16 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   // 순서를 바꾼 뒤에도 포커스는 화면 안에 남아 있어야 해요 (body로 사라지지 않아요)
   await expectVisibleFocus(page, '순서 바꾼 직후');
 
-  // 5) 다이어리 → 방문 기록 남기기 (다이어리는 여행이 시작된 뒤에 쓰므로 시각을 여행 기간 안(12월 21일)으로 맞춰요)
-  await setFakeNow(page, '2026-12-21T12:00:00Z');
+  // 5) 다이어리 → 방문 기록 남기기 (다이어리는 여행이 시작된 뒤에 쓰므로 시각을 출발일 낮으로 맞춰요)
+  await setFakeNow(page, `${tripStart}T17:00:00Z`);
   await fromTop(page);
   await tabTo(page, topLink(page, '다이어리'), { label: '다이어리 메뉴', max: 30 });
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/diary/);
   // 메뉴의 다이어리는 내 다이어리(책장)로 열려요 → 여행 표지 링크로 그 여행의 하루 보기에 들어가요
   await expect(page.getByRole('heading', { level: 1, name: '내 다이어리' })).toBeVisible();
-  const cover = page.getByRole('link', { name: /^키보드 여행 다이어리/ });
+  // 여행 중 카드의 링크 (책장 표지는 책을 펼치기만 해요)
+  const cover = page.getByRole('article').getByRole('link', { name: /^키보드 여행 다이어리/ });
   await tabTo(page, cover, { label: '키보드 여행 다이어리 표지', max: 40 });
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: '여행 다이어리' })).toBeVisible();

@@ -493,3 +493,373 @@
 .points svg {
   flex: none;
 }
+
+/* 설정 › 디자인: 모두 바꾸기 버튼 줄 */
+.designActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+/* ───── 새 디자인(조각 settings.nav): 넓은 화면 왼쪽 세로 메뉴 ───── */
+.sideLayout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--gap-card);
+  align-items: start;
+}
+.sideTabs {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  border-radius: var(--radius-card);
+  background: var(--glass-card);
+}
+.sideTab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.sideTab:hover {
+  background: var(--glass-chip);
+  color: var(--ink);
+}
+.sideTab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.sideTabActive,
+.sideTabActive:hover {
+  background: var(--ink);
+  color: var(--solid-card);
+}
+
+/* ───── 새 디자인(조각 settings.nav): 권한 한 줄 목록 (아이콘 · 이름과 한 줄 설명 · 상태 알약 · ›) ───── */
+.permSection {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+.permSectionLabel {
+  margin: 0;
+  padding-left: 4px;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.permListTripi .permRow + .permRow::before {
+  left: 16px;
+  right: 16px;
+}
+/* 줄 전체가 펼침 버튼이에요: 오른쪽 › 버튼의 ::after가 줄을 덮어요 */
+.permLine {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 6px 8px 16px;
+}
+.permLineIcon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  color: var(--ink);
+}
+.permLineText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.permLineName {
+  margin: 0;
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+}
+.permLineSub {
+  margin: 0;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.permPill {
+  flex: none;
+}
+/* 줄 오른쪽 버튼(settings.rowAction): 줄 전체를 덮는 펼치기 누름 칸 위에 둬요 */
+.permRowAction {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  min-height: 44px;
+}
+.permToggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.permToggle svg {
+  transition: transform 0.15s ease;
+}
+.permToggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.permToggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+.permLine:hover {
+  background: var(--glass-chip);
+}
+.permToggle:focus-visible {
+  outline: none;
+}
+.permToggle:focus-visible::after {
+  box-shadow: var(--focus-ring);
+}
+.permBodyTripi {
+  padding: 0 16px 14px 52px;
+}
+@media (max-width: 479px) {
+  .permBodyTripi {
+    padding-left: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .permToggle svg {
+    transition: none;
+  }
+}
+
+/* 새 디자인(조각 settings.nav): 사진 연결 기준 막대 두 개 */
+.matchBars {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.matchBar {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.matchLabel {
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.presetRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.presetRow > .matchLabel {
+  flex: 0 0 72px;
+}
+@media (max-width: 479px) {
+  .presetRow > .matchLabel {
+    flex-basis: 100%;
+  }
+}
+.matchTrack {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  overflow: hidden;
+}
+.matchFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lime);
+}
+.matchValue {
+  min-width: 48px;
+  text-align: right;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* (새 디자인, 플래그 settings.list) 폰·태블릿 설정 첫 화면: 묶음 목록 */
+.menuList {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 640px;
+}
+.listGroup {
+  display: grid;
+  gap: 6px;
+}
+.listGroupTitle {
+  margin: 0 4px;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.listCard {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border-radius: var(--radius-card);
+  background: var(--glass-card);
+}
+.listCard > li + li {
+  border-top: 1px solid var(--hairline);
+}
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px 8px 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.listRow:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+  border-radius: var(--radius-card);
+}
+.listText {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.listTitle {
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+}
+.listDesc {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.listPill {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  border: 1px solid var(--hairline);
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+}
+.listPillPink {
+  background: var(--pink);
+  border-color: transparent;
+  color: var(--pink-btn-text);
+}
+.listFont {
+  flex: none;
+  font-size: calc(16px * var(--text-scale, 1));
+  color: var(--ink);
+}
+.listChevron {
+  flex: none;
+  color: var(--ink-2);
+}
+/* 목록에서 들어간 설정 하나: ← 설정 + 제목 */
+.listHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.listBack {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--glass-card-strong);
+  color: var(--ink);
+}
+.listBack:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.listHeadTitle {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+/* (새 디자인, 플래그 settings.overview) 넓은 화면 권한 탭 아래: 다른 설정의 지금 값을 한눈에 보고 바로 가요 */
+.overview {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-card);
+  align-items: start;
+  margin-top: 4px;
+}
+
+/* 기록 가져오기: 파일 고르기 칸(끌어다 놓기). 진짜 파일 입력은 화면에서 숨기고 이 칸을 눌러 열어요 */
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.drop {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 20px 16px;
+  border: 1.5px dashed var(--hairline-strong);
+  border-radius: var(--radius-media);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.drop:hover:not(:disabled),
+.dropActive {
+  background: var(--glass-chip);
+  border-color: var(--ink-2);
+}
+.drop .desc {
+  font-weight: 400;
+}
+.drop:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

@@ -7,7 +7,7 @@ export class MemoryRepository implements Repository {
   readonly kind = 'memory' as const;
   private trips = new Map<string, Trip>();
   private photos = new Map<string, PhotoMeta>();
-  private blobs = new Map<string, PhotoBlobs>();
+  private blobs = new Map<string, Partial<PhotoBlobs>>();
   private shared = new Map<string, SharedItinerary>();
   private meta = new Map<string, unknown>();
   private preferences: Preferences | undefined;
@@ -40,6 +40,9 @@ export class MemoryRepository implements Repository {
   }
   async getPhotoBlob(id: string, variant: PhotoVariant): Promise<Blob | undefined> {
     return this.blobs.get(id)?.[variant];
+  }
+  async putPhotoBlob(id: string, variant: PhotoVariant, blob: Blob): Promise<void> {
+    if (this.photos.has(id)) this.blobs.set(id, { ...this.blobs.get(id), [variant]: blob });
   }
   async deletePhoto(id: string): Promise<void> {
     await applyWriteFaults();

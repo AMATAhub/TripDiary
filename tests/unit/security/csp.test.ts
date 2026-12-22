@@ -159,14 +159,14 @@ describe('그 밖의 보안 헤더', () => {
 });
 
 describe('SPA 다시쓰기(rewrites)', () => {
-  const rule = config.rewrites[0];
+  const rule = config.rewrites.find((candidate) => candidate.destination === '/index.html');
   // Vercel의 source는 path-to-regexp 문법이지만 이 규칙은 JS 정규식과 같은 뜻이에요
   const re = new RegExp(`^${rule?.source ?? ''}$`);
 
   it('앱 경로는 index.html로, 정적 파일 폴더는 그대로 둬요', () => {
     expect(rule?.destination).toBe('/index.html');
     for (const route of ['/', '/plan', '/diary', '/trips/new', '/trips/abc/edit', '/shared/abcd1234', '/settings', '/auth']) expect(re.test(route), route).toBe(true);
-    for (const asset of ['/assets/index-abc.js', '/fonts/pretendard.css', '/geo/countries-110m.json', '/img/kyoto-a.webp', '/bg/sea-768.webp', '/favicon.svg']) expect(re.test(asset), asset).toBe(false);
+    for (const asset of ['/assets/index-abc.js', '/fonts/pretendard.css', '/geo/countries-110m.json', '/img/kyoto-a.webp', '/bg/sea-768.webp', '/og/default.jpg', '/favicon.svg']) expect(re.test(asset), asset).toBe(false);
   });
 
   it('public/의 최상위 정적 파일은 favicon.svg뿐이에요 (다시쓰기에 삼켜질 파일이 없어요)', () => {
@@ -177,7 +177,7 @@ describe('SPA 다시쓰기(rewrites)', () => {
 
   it('캐시 헤더: 해시 붙은 정적 폴더만 immutable, HTML은 캐시 지시가 없어요', () => {
     for (const source of ['/assets/(.*)', '/fonts/(.*)', '/geo/(.*)']) expect(headerOf(source, 'Cache-Control'), source).toContain('immutable');
-    for (const source of ['/img/(.*)', '/bg/(.*)']) expect(headerOf(source, 'Cache-Control'), source).not.toContain('immutable');
+    for (const source of ['/img/(.*)', '/bg/(.*)', '/og/(.*)']) expect(headerOf(source, 'Cache-Control'), source).not.toContain('immutable');
     expect(headerOf('/(.*)', 'Cache-Control')).toBeUndefined();
   });
 });

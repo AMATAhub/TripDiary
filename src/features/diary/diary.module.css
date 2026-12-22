@@ -1690,3 +1690,17 @@
   font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
 }
+
+/* 폰 탭 네 개(diary.routeTab): 한 줄에 같은 너비로, 아이콘은 빼고 글자만 */
+.phoneTabs {
+  display: flex;
+  width: 100%;
+}
+.phoneTabs > button {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 0 6px;
+}
+.phoneTabs > button > svg {
+  display: none;
+}

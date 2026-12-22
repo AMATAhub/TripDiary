@@ -4,10 +4,13 @@ import { BookOpen, Compass, Plus, Search, X } from 'lucide-react';
 import { useAppState, useNow, usePhotos, useTrips } from '@/data/hooks';
 import { formatDday } from '@/domain/date';
 import { firstPhotoCover, planVsActual, planVsActualLabel, selectHome, tripToday } from '@/domain/trip';
-import { Button, Chip, EmptyState, IconButton, LinkButton, Note, PageHeader, Skeleton } from '@/ui';
+import { Button, Chip, EmptyState, FloatingAction, IconButton, LinkButton, Note, PageHeader, PillTabs, Skeleton, cx } from '@/ui';
+import { useFlag, useSkin } from '@/parts';
+import { usePhoneWidth } from '@/features/plan/usePhoneWidth';
 import { useTripActions } from './actions';
 import { NextBanner } from './NextBanner';
 import { TripCard } from './TripCard';
+import { TripCardTripi } from './TripCardTripi';
 import { FILTERS, type TripFilter, applyFilter, countByFilter, legacyTripsRedirect, parseFilter, toEntries } from './model';
 import styles from './trips.module.css';
 
@@ -103,6 +106,8 @@ function TripsList({ hold }: { hold: boolean }) {
   const entries = useMemo(() => toEntries(trips, now), [trips, now]);
   const counts = useMemo(() => countByFilter(entries), [entries]);
   const visible = useMemo(() => applyFilter(entries, filter, query), [entries, filter, query]);
+  // 가장 가까운 예정 여행 하나만 D-day를 연두로 강조해요
+  const leadIndex = visible.findIndex((entry) => entry.status === 'upcoming');
   const home = useMemo(() => selectHome(trips, now), [trips, now]);
   const photoCovers = useMemo(() => new Map(trips.map((trip) => [trip.id, firstPhotoCover(trip.id, allPhotos)] as const)), [trips, allPhotos]);
   const progress = useMemo(() => new Map(trips.map((trip) => [trip.id, planVsActualLabel(planVsActual(trip, allPhotos))] as const)), [trips, allPhotos]);
@@ -121,6 +126,11 @@ function TripsList({ hold }: { hold: boolean }) {
       { replace: true },
     );
 
+  // 옛/새 디자인(조각 trips.list): 새 디자인은 "곧 떠나는 여행" 배너를 목록 첫 카드와 합치고, 분류는 전환 버튼, 카드 버튼은 ⋯ 메뉴로
+  const tripi = useSkin('trips.list') === 'tripi';
+  // 새 디자인에도 맨 위 한 칸(플래그 trips.nextBanner): 1순위 여행 중, 2순위 곧 떠나는 여행. 이 칸의 버튼이 화면의 분홍 하나예요
+  const nextBannerOn = useFlag('trips.nextBanner');
+  const phone = usePhoneWidth();
   const loading = state.status === 'loading' || hold;
   const searching = query.trim() !== '';
   const filterLabel = FILTERS.find((item) => item.value === filter)?.label ?? '전체';
@@ -129,9 +139,61 @@ function TripsList({ hold }: { hold: boolean }) {
   // 계획 중·여행 중인 여행이 하나도 없으면(보관 포함) 목록 대신 다음 행동을 보여요
   const nothingAhead = counts.all + counts.archived === 0;
 
+  // 목록이 보이는 상태(분류·검색을 쓸 수 있을 때)
+  const listMode = !loading && state.status !== 'error' && trips.length > 0 && !nothingAhead;
+  const tripiBanner = tripi && nextBannerOn && listMode && bannerTrip !== null;
+  // 폰의 떠 있는 "+ 새 여행"(플래그 trips.newFab): 목록이 보일 때만. 켜지면 이 버튼이 화면의 분홍 하나라 맨 위 칸 버튼은 흰색이 돼요
+  const newFab = useFlag('trips.newFab') && tripi && phone && listMode;
+  const filterTabs = <PillTabs<TripFilter> label="여행 분류" value={filter} onChange={setFilter} className={cx(styles.tabs, styles.tTabs)} items={filters.map((item) => ({ value: item.value, label: `${item.label} ${counts[item.value]}` }))} />;
+
+  const searchBox = (
+    <div className={cx(styles.search, tripi && styles.tSearch)}>
+      <Search size={16} strokeWidth={1.5} aria-hidden="true" className={styles.searchIcon} />
+      <input
+        type="search"
+        className={styles.searchInput}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        placeholder="여행 이름이나 도시로 찾기"
+        aria-label="내 여행 검색"
+        autoComplete="off"
+        enterKeyHint="search"
+      />
+      {text ? <IconButton icon={X} label="내 여행 검색 지우기" size="sm" variant="bare" onClick={() => setText('')} /> : null}
+    </div>
+  );
+
   return (
-    <div className={styles.page}>
-      <PageHeader title="내 여행" />
+    <div className={cx(styles.page, newFab && styles.pageFab)}>
+      {newFab ? <FloatingAction to="/trips/new" label="새 여행" icon={Plus} /> : null}
+      {tripi ? (
+        // 새 디자인: 제목·전환 버튼·검색을 한 줄 머리말로 올려서 카드가 첫 화면에 바로 보여요(좁은 화면은 줄을 나눠요)
+        tripiBanner && bannerTrip ? (
+          // 맨 위 한 칸이 있으면: 제목 → 여행 중/곧 떠나는 여행 → 분류·검색 줄
+          <>
+            <header className={styles.tHead}>
+              <h1 className={styles.tTitle}>내 여행</h1>
+            </header>
+            <NextBanner trip={bannerTrip} photoCover={photoCovers.get(bannerTrip.id)} ongoing={home.ongoing !== null} now={now} quiet={newFab} tripi />
+            <div className={styles.tHead}>
+              {filterTabs}
+              {searchBox}
+            </div>
+          </>
+        ) : (
+          <header className={styles.tHead}>
+            <h1 className={styles.tTitle}>내 여행</h1>
+            {listMode ? (
+              <>
+                {filterTabs}
+                {searchBox}
+              </>
+            ) : null}
+          </header>
+        )
+      ) : (
+        <PageHeader title="내 여행" />
+      )}
 
       {loading ? (
         <ListSkeleton />
@@ -173,37 +235,35 @@ function TripsList({ hold }: { hold: boolean }) {
         />
       ) : (
         <>
-          <NextBanner trip={bannerTrip} photoCover={bannerTrip ? photoCovers.get(bannerTrip.id) : undefined} ongoing={home.ongoing !== null} now={now} />
+          {tripi ? null : <NextBanner trip={bannerTrip} photoCover={bannerTrip ? photoCovers.get(bannerTrip.id) : undefined} ongoing={home.ongoing !== null} now={now} />}
 
-          <div className={styles.toolbar}>
-            <div className={styles.search}>
-              <Search size={16} strokeWidth={1.5} aria-hidden="true" className={styles.searchIcon} />
-              <input
-                type="search"
-                className={styles.searchInput}
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                placeholder="여행 이름이나 도시로 찾기"
-                aria-label="내 여행 검색"
-                autoComplete="off"
-                enterKeyHint="search"
-              />
-              {text ? <IconButton icon={X} label="내 여행 검색 지우기" size="sm" variant="bare" onClick={() => setText('')} /> : null}
+          {tripi ? null : (
+            <div className={styles.toolbar}>
+              {searchBox}
+              <div className={styles.filters} role="group" aria-label="여행 분류">
+                {filters.map((item) => (
+                  <Chip key={item.value} selected={filter === item.value} onClick={() => setFilter(item.value)}>
+                    {item.label} {counts[item.value]}
+                  </Chip>
+                ))}
+              </div>
             </div>
-            <div className={styles.filters} role="group" aria-label="여행 분류">
-              {filters.map((item) => (
-                <Chip key={item.value} selected={filter === item.value} onClick={() => setFilter(item.value)}>
-                  {item.label} {counts[item.value]}
-                </Chip>
-              ))}
-            </div>
-          </div>
+          )}
 
-          <p className={styles.count} role="status">
+          {/* 새 디자인은 분류 탭에 개수가 있어서 이 줄은 화면 낭독기에만 알려요(검색 결과 수 안내) */}
+          <p className={tripi ? 'sr-only' : styles.count} role="status">
             {filterLabel} · {visible.length}개{searching ? ` · “${query.trim()}” 검색 결과` : ''}
           </p>
 
-          {visible.length > 0 ? (
+          {/* 새 디자인의 분류는 탭이라 목록을 탭 패널로 묶어요(옛 디자인 칩 묶음은 그대로) */}
+          <div role={tripi ? 'tabpanel' : undefined} aria-label={tripi ? `${filterLabel} 여행` : undefined}>
+          {visible.length > 0 && tripi ? (
+            <ul className={styles.tGrid} aria-label={`${filterLabel} 여행`}>
+              {visible.map(({ trip, status }, index) => (
+                <TripCardTripi key={trip.id} trip={trip} status={status} now={now} onArchive={actions.toggleArchive} onRemove={actions.remove} photoCover={photoCovers.get(trip.id)} progress={progress.get(trip.id)} dday={status === 'upcoming' ? formatDday(tripToday(trip, now), trip.startDate) : null} row={phone && index > 0} lead={index === leadIndex} focused={focusId === trip.id} />
+              ))}
+            </ul>
+          ) : visible.length > 0 ? (
             <div className={styles.grid}>
               {visible.map(({ trip, status }) => (
                 <TripCard key={trip.id} trip={trip} status={status} onArchive={actions.toggleArchive} onRemove={actions.remove} photoCover={photoCovers.get(trip.id)} progress={progress.get(trip.id)} dday={status === 'upcoming' ? formatDday(tripToday(trip, now), trip.startDate) : null} focused={focusId === trip.id} />
@@ -251,6 +311,7 @@ function TripsList({ hold }: { hold: boolean }) {
               }
             />
           )}
+          </div>
         </>
       )}
       {!loading && state.status !== 'error' && !nothingAhead ? <DiaryLink count={counts.past} /> : null}

@@ -168,10 +168,12 @@ test.describe('계정 입구', () => {
     await header.getByRole('button', { name: '계정 메뉴, 로그인 전' }).click();
     const menu = page.getByRole('menu', { name: '계정' });
     await expect(menu).toContainText(/게스트-\d{4}/);
-    await expect(menu.getByRole('menuitem')).toHaveText(['알림', '프로필', '회원가입']);
+    // 게스트 메뉴의 "프로필" 자리는 "로그인"이에요(플래그 account.guestLogin)
+    await expect(menu.getByRole('menuitem')).toHaveText(['알림', '로그인', '회원가입']);
+    await expect(menu.getByRole('menuitem', { name: '로그인' })).toHaveAttribute('href', '/auth');
     await menu.getByRole('menuitem', { name: '회원가입' }).click();
     await expect(page).toHaveURL(/\/auth$/);
-    // /auth에서도 프로필 버튼은 메뉴예요. 같은 화면으로 가는 "회원가입"만 빠져요
+    // /auth에서도 프로필 버튼은 메뉴예요. 같은 화면으로 가는 "로그인"·"회원가입"은 빠지고 프로필이 돌아와요
     await header.getByRole('button', { name: '계정 메뉴, 로그인 전' }).click();
     await expect(page.getByRole('menu', { name: '계정' }).getByRole('menuitem')).toHaveText(['알림', '프로필']);
   });
@@ -203,7 +205,7 @@ test.describe('계정 입구', () => {
     await mockCloud(context);
     await page.goto('/settings?tab=security');
     await expect(accountCard(page)).toContainText('로그인 전');
-    await expect(accountCard(page)).toContainText('로그인하지 않아도 모든 기능을 쓸 수 있어요. 기록은 이 기기에 저장돼요.');
+    await expect(accountCard(page)).toContainText('로그인하지 않아도 이 기기에서 여행을 계획하고 기록할 수 있어요. 여러 기기 동기화와 함께 편집은 로그인하면 쓸 수 있어요. 기록은 이 기기에 저장돼요.');
     await accountCard(page).getByRole('link', { name: '로그인', exact: true }).click();
     await expect(page).toHaveURL(/\/auth$/);
     await page.getByRole('button', { name: '나중에 할게요' }).click();

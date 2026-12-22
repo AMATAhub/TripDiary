@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Place } from '@/domain/types';
 import { Button } from '@/ui';
+import { useBackClose } from '@/ui/backClose';
 import { localTextOf } from './localText';
 import styles from './plan.module.css';
 
@@ -23,6 +24,8 @@ export function ShowLocalDialog({ place, onClose }: { place: Place; onClose: () 
       if (opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
     };
   }, []);
+
+  useBackClose(!!local, onClose);
 
   if (!local) return null;
   const name = localTextOf(local, 'name');

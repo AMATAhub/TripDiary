@@ -6,6 +6,7 @@
  */
 import { type DragEvent, useEffect, useRef, useState } from 'react';
 import { Download, FileArchive, ShieldCheck, Square, Upload } from 'lucide-react';
+import { inNativeWebView } from '@/platform/native/bridge';
 import { usePhotos, usePreferences, useStore, useTrips } from '@/data/hooks';
 import { Button, Card, CardHead, Icon, LinkButton, Note, useToast } from '@/ui';
 import {
@@ -58,6 +59,11 @@ function estimateLine(estimate: ZipEstimate | null, failed: boolean): string {
   return `사진 ${estimate.withFile}장 · ${size}${missing > 0 ? ` · ${missing}장은 이 기기에 파일이 없어 정보만 담아요` : ''}`;
 }
 
+/** 앱의 웹 화면은 파일을 저장하지 못해요: 내려받기 버튼 대신 사실대로 알려요 */
+export function AppBackupNote() {
+  return <Note tone="warn">앱에서는 아직 백업 파일을 저장할 수 없어요. 로그인하고 동기화를 켜 두면 여행 기록은 계정에도 남아요. 사진은 줄인 사본만 계정에 남아요. 휴대폰을 바꾸거나 앱을 지우기 전에 원본 사진을 따로 보관해 주세요.</Note>;
+}
+
 export function BackupCard() {
   const store = useStore();
   const toast = useToast();
@@ -73,6 +79,7 @@ export function BackupCard() {
   const [error, setError] = useState('');
   const [exportError, setExportError] = useState('');
   const [dragging, setDragging] = useState(false);
+  const inApp = inNativeWebView();
   const jsonMb = Math.round(MAX_BACKUP_BYTES / (1024 * 1024));
   const zipGb = Math.round(MAX_BACKUP_ZIP_BYTES / (1024 * 1024 * 1024));
 
@@ -181,6 +188,13 @@ export function BackupCard() {
       <CardHead icon={ShieldCheck} title="기록 백업" id="set-backup" />
       <div className={styles.panel}>
         <div className={styles.stack}>
+          {inApp ? (
+            <div className={styles.stack}>
+              <p className={styles.rowTitle}>기록 내려받기</p>
+              <AppBackupNote />
+            </div>
+          ) : (
+          <>
           <div className={styles.stack}>
             <p className={styles.rowTitle}>기록 내려받기</p>
             <p className={styles.desc}>
@@ -213,6 +227,8 @@ export function BackupCard() {
             </div>
             {exportError ? <Note tone="error">{exportError}</Note> : null}
           </div>
+          </>
+          )}
         </div>
         <div className={styles.stack}>
           <p className={styles.rowTitle}>기록 가져오기</p>

@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { buildDateIndex, entryFor, monthWeeks } from '@/domain/calendar';
-import { type LocalDate, addDays, addMonths, diffDays, endOfMonth, formatDayNumber, formatMonthDayWeek, formatTimeKo, minDate, parseDate, weekday } from '@/domain/date';
+import { type LocalDate, addDays, addMonths, diffDays, endOfMonth, formatDayNumber, formatMonthDayWeek, formatTimeKo, minDate, parseDate, weekday, weekdayKo } from '@/domain/date';
 import { tripDayNumber, tripStatus } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { cx } from '@/ui';
@@ -50,15 +50,20 @@ interface Props {
   selected: LocalDate | null;
   onCursor: (date: LocalDate) => void;
   onSelect: (date: LocalDate) => void;
+  /** 새 디자인의 작은 달력: 고른 날이 없을 때 안내 문구를 숨기고, 띠 줄을 넘긴 여행은 "+n" 글자 대신 칸 맨 아래 얇은 줄로 그려요(숫자 사이에 끼지 않게) */
+  quiet?: boolean;
+  /** 한 칸에 쌓는 띠 수를 정해요(없으면 화면 폭에 따라 1~2줄) */
+  lanes?: number;
 }
 
 /** 홈 캘린더의 "날짜별 보기": 한 달 격자 + 고른 날의 여행·일정. 모든 날짜가 버튼이고, 화살표 키로 옮겨 다녀요(roving tabindex). */
-export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, onSelect }: Props) {
+export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, onSelect, quiet, lanes }: Props) {
   const { y, m } = parseDate(cursor);
   const weeks = useMemo(() => monthWeeks(y, m), [y, m]);
   const index = useMemo(() => buildDateIndex(trips.filter((trip) => !trip.archived)), [trips]);
   const byId = useMemo(() => new Map(trips.map((trip) => [trip.id, trip] as const)), [trips]);
-  const bandLaneCount = useCompact() ? 1 : BAND_LANES;
+  const compact = useCompact();
+  const bandLaneCount = lanes ?? (compact ? 1 : BAND_LANES);
   const laneOf = useMemo(() => bandLanes(trips, `${y}-${String(m).padStart(2, '0')}-01`, endOfMonth(`${y}-${String(m).padStart(2, '0')}-01`)), [trips, y, m]);
   const gridRef = useRef<HTMLDivElement>(null);
   const focusPending = useRef(false);
@@ -88,10 +93,14 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
   };
 
   const entry = selected ? entryFor(index, selected) : null;
+  // 얇은 줄이 필요한 달만 띠를 조금 올려요(한 줄이라도 넘치면 달 전체의 띠 높이가 같아야 이어져 보여요)
+  const thinLines = !!quiet && [...laneOf.values()].some((lane) => lane >= bandLaneCount);
+  // 띠가 두 줄인 달은 위 띠가 날짜 숫자에 닿지 않게 칸을 조금 높여요
+  const twoLanes = !!quiet && bandLaneCount > 1 && [...laneOf.values()].some((lane) => lane === 1);
 
   return (
     <div className={styles.monthView}>
-      <div ref={gridRef} role="group" aria-label={`${y}년 ${m}월 날짜`} className={styles.dateGrid} onKeyDown={onKeyDown}>
+      <div ref={gridRef} role="group" aria-label={`${y}년 ${m}월 날짜`} className={cx(styles.dateGrid, twoLanes && styles.dateGridTwo, thinLines && styles.dateGridThin)} onKeyDown={onKeyDown}>
         {WEEKDAY_HEAD.map((label) => (
           <span key={label} className={styles.dateHead} aria-hidden="true">
             {label}
@@ -103,7 +112,8 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
           const column = cellIndex % 7;
           const dayEntry = entryFor(index, cell.date);
           const dayTrips = dayEntry.tripIds.map((id) => byId.get(id)).filter((trip): trip is Trip => !!trip);
-          const parts = [`${m}월 ${d}일`];
+          // 보이는 숫자로 이름을 시작해요(큰 캘린더 MonthGrid와 같은 꼴)
+          const parts = [`${d} ${weekdayKo(cell.date)}요일, ${m}월 ${d}일`];
           if (cell.date === today) parts.push('오늘');
           for (const trip of dayTrips) {
             const day = tripDayNumber(trip, cell.date);
@@ -111,14 +121,15 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
           }
           const monthEnd = endOfMonth(cell.date);
           const bands = Array.from({ length: bandLaneCount }, (_, lane) => dayTrips.find((trip) => laneOf.get(trip.id) === lane));
-          const extra = dayTrips.filter((trip) => (laneOf.get(trip.id) ?? 0) >= bandLaneCount).length;
+          const hiddenTrips = dayTrips.filter((trip) => (laneOf.get(trip.id) ?? 0) >= bandLaneCount);
+          const extra = quiet ? 0 : hiddenTrips.length;
+          const thin = quiet ? hiddenTrips[0] : undefined;
           return (
             <button
               key={cell.date}
               type="button"
               data-date={cell.date}
               tabIndex={cell.date === cursor ? 0 : -1}
-              aria-label={parts.join(', ')}
               aria-pressed={cell.date === selected}
               aria-current={cell.date === today ? 'date' : undefined}
               className={cx(styles.dateCell, cell.date === selected && styles.dateSelected, cell.date === today && styles.dateToday)}
@@ -127,11 +138,19 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
                 onSelect(cell.date);
               }}
             >
+              {/* 이름은 숨긴 글로 줘요(aria-label 대신): 띠 위 여행 이름이 보이는 글자로 잡혀 이름과 어긋나지 않게(label-content-name-mismatch) */}
+              <span className="sr-only">{parts.join(', ')}</span>
               <span className={styles.dateNumber} aria-hidden="true">{d}</span>
               {extra > 0 ? (
                 <span className={styles.dateMore} aria-hidden="true">
                   +{extra}
                 </span>
+              ) : null}
+              {thin ? (
+                <span
+                  aria-hidden="true"
+                  className={cx(styles.bandThin, tripStatus(thin, now) === 'past' ? styles.bandPast : styles.bandThinPlan, (cell.date === thin.startDate || column === 0) && styles.bandLeft, (cell.date === thin.endDate || column === 6 || cell.date === monthEnd) && styles.bandRight)}
+                />
               ) : null}
               {bands.map((trip, lane) => {
                 if (!trip) return null;
@@ -151,7 +170,7 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
                     style={{ bottom: `calc(var(--band-gap) + ${lane} * (var(--band-h) + 2px))` }}
                   >
                     {firstInRow ? (
-                      <span className={styles.bandLabel} style={{ width: `calc(${span * 100}% + ${(span - 1) * 2}px - 8px)` }}>
+                      <span className={styles.bandLabel} style={{ width: `calc(${span * 100}% + ${(span - 1) * 2}px - 16px)` }}>
                         {trip.name}
                       </span>
                     ) : null}
@@ -199,7 +218,7 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
               })}
             </ul>
           </>
-        ) : (
+        ) : quiet ? null : (
           <p className={styles.dateEmpty}>날짜를 고르면 그날의 여행과 일정이 보여요</p>
         )}
       </section>

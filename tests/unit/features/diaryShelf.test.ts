@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHELF_SEARCH_MIN, buildDiaryShelf, diaryView, filterShelf, plannedCount, shelfEntry, shelfSize } from '@/features/diary/model';
+import { SHELF_SEARCH_MIN, buildDiaryShelf, diaryView, filterShelf, hasDayNote, plannedCount, recordedDates, shelfEntry, shelfSize } from '@/features/diary/model';
 import { makeItem, makePhoto, makePlace, makeTrip } from '../helpers/factories';
 
 const STAMP = '2026-01-01T00:00:00.000Z';
@@ -98,6 +98,33 @@ describe('buildDiaryShelf: 칸과 순서', () => {
     expect(ids(filterShelf(shelf, '보관').archived)).toEqual(['arch']);
     expect(SHELF_SEARCH_MIN).toBe(7);
   });
+
+  it('검색: 감상·방문·사진 메모·일정에 넣은 곳에서도 찾고, 찾은 자리(hit)와 날짜를 알려요', () => {
+    const trip = makeTrip({
+      id: 'bohol',
+      name: '보홀',
+      startDate: '2026-10-01',
+      endDate: '2026-10-03',
+      notes: [note('2026-10-01', `${'가'.repeat(40)} 돌고래를 봤어요 ${'나'.repeat(60)}`)],
+      visits: [{ ...visit('v1', '2026-10-02'), title: '초콜릿 힐', memo: '전망대 바람' }],
+      places: [makePlace('p1', { name: '알로나 비치' })],
+      schedule: [makeItem('s1', 'p1', '2026-10-03', '10:00', '11:00')],
+    });
+    const own = [{ ...makePhoto('ph', 'bohol', { date: '2026-10-02' }), note: 'Tarsier 원숭이' }, { ...makePhoto('other', 'elsewhere', {}), note: '고양이' }];
+    const one = buildDiaryShelf([trip], own, NOW);
+    const hit = (query: string) => filterShelf(one, query, own).tidy[0]?.hit;
+    expect(hit('돌고래')).toMatchObject({ kind: '감상', date: '2026-10-01' });
+    expect(hit('돌고래')?.text).toMatch(/^….*돌고래를 봤어요.*…$/);
+    expect(hit('전망대')).toMatchObject({ kind: '방문', date: '2026-10-02', text: '초콜릿 힐 전망대 바람' });
+    expect(hit('TARSIER')).toMatchObject({ kind: '사진 메모', date: '2026-10-02' });
+    expect(hit('알로나')).toMatchObject({ kind: '계획한 곳', date: '2026-10-03' });
+    // 여행 이름과 섞어 찾아도 되고, 이름만으로 맞으면 hit은 없어요
+    expect(hit('보홀 돌고래')).toMatchObject({ kind: '감상' });
+    expect(filterShelf(one, '보홀', own).tidy).toEqual(one.tidy);
+    // 다른 여행의 사진 메모, 한 단어라도 없는 검색어는 맞지 않아요
+    expect(filterShelf(one, '고양이', own).tidy).toEqual([]);
+    expect(filterShelf(one, '돌고래 고래상어', own).tidy).toEqual([]);
+  });
 });
 
 describe('plannedCount', () => {
@@ -108,5 +135,19 @@ describe('plannedCount', () => {
     });
     expect(plannedCount(trip, '2026-11-20')).toBe(2);
     expect(plannedCount(trip, '2026-11-22')).toBe(0);
+  });
+});
+
+describe('감상만 저장한 날 (하루 상세와 책장이 같은 기준)', () => {
+  it('글이 있는 감상만 기록으로 쳐요 (공백만은 빈 날)', () => {
+    const trip = makeTrip({ startDate: '2026-11-01', endDate: '2026-11-02', notes: [note('2026-11-01'), note('2026-11-02', '   ')] });
+    expect(hasDayNote(trip, '2026-11-01')).toBe(true);
+    expect(hasDayNote(trip, '2026-11-02')).toBe(false);
+    expect([...recordedDates(trip, [])]).toEqual(['2026-11-01']);
+  });
+
+  it('이틀 모두 글만 남기면 책장에서 이틀 모두 기록한 날이에요', () => {
+    const trip = makeTrip({ startDate: '2026-11-01', endDate: '2026-11-02', notes: [note('2026-11-01'), note('2026-11-02')] });
+    expect(shelfEntry(trip, [], NOW).recordedDays).toBe(2);
   });
 });

@@ -1,9 +1,11 @@
-import { calendarTripChip, expect, openWith, test, waitPastLoad } from './fixtures';
+import { calendarTripChip, expect, openWith, showCalendar, test, waitPastLoad } from './fixtures';
 import { openWithTrips } from './prd-helpers';
 
 // 홈 카드 5장 (사진 카드는 없앴어요)
 const CARDS = ['home-account', 'home-calendar', 'home-next', 'home-region', 'home-map'] as const;
 const card = (page: import('@playwright/test').Page, id: (typeof CARDS)[number]) => page.locator(`section[aria-labelledby="${id}"]`);
+// 폰 홈에는 프로필 띠가 없어요(플래그 home.accountDesktopOnly): 프로필은 머리 막대 버튼·설정에서
+const NARROW_CARDS = CARDS.filter((id) => id !== 'home-account');
 
 /** 세계지도는 지도 칸이 화면 가까이 와야 불러와요(모바일은 아래쪽이라 스크롤해야 해요). 카드 머리 아이콘(svg)이 아니라 지도 svg를 기다려요. */
 async function waitForMap(page: import('@playwright/test').Page): Promise<void> {
@@ -43,7 +45,8 @@ test.describe('홈 (여행 4개)', () => {
   test('390×844에서 가로 스크롤이 없어요', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openWith(page, 4);
-    for (const id of CARDS) await expect(card(page, id)).toBeVisible();
+    for (const id of NARROW_CARDS) await expect(card(page, id)).toBeVisible();
+    await expect(card(page, 'home-account')).toHaveCount(0);
     await waitForMap(page);
     const metrics = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, bodyWidth: document.body.scrollWidth }));
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
@@ -61,18 +64,51 @@ test.describe('홈 (여행 4개)', () => {
     await openWithTrips(page, [
       { id: 'bohol-next', name: '보홀 여행', startDate: '2026-12-14', endDate: '2026-12-17', timezone: 'Asia/Manila', destinations: [{ city: '보홀', country: '필리핀', countryCode: '608', lat: 9.85, lng: 124.14 }], places: [], schedule: [] },
     ]);
-    const media = card(page, 'home-next').locator('a[title^="보홀 여행 여행 계획 열기"]');
-    await expect(media.locator('img')).toHaveAttribute('src', /\/img\/places\/bohol-chocolate-hills\.jpg$/);
-    await expect(media).toContainText('초콜릿 힐');
-    await expect(media).toContainText('샘플 사진');
-    // 사진 출처(위키미디어 공용)를 함께 알려요
-    await expect(media).toHaveAttribute('title', /샘플 사진: .+위키미디어 공용/);
+    const next = card(page, 'home-next');
+    await expect(next.locator('img').first()).toHaveAttribute('src', /\/img\/places\/bohol-chocolate-hills\.jpg$/);
+    await expect(next).toContainText('샘플 사진: 초콜릿 힐');
+    // 사진 출처(위키미디어 공용)를 제목 링크의 툴팁으로 함께 알려요
+    await expect(next.locator('a[title^="보홀 여행 여행 계획 열기"]')).toHaveAttribute('title', /샘플 사진: .+위키미디어 공용/);
   });
 
-  test('캘린더 카드에 여행 칩이 올라와요', async ({ page }, testInfo) => {
+  test('캘린더 카드에 여행이 올라와요', async ({ page }) => {
     await openWith(page, 4);
-    if (testInfo.project.name === 'mobile') await card(page, 'home-calendar').getByRole('button', { name: '달력 펼치기' }).click();
+    await showCalendar(page);
     await expect(await calendarTripChip(page, /파리 가을 산책/)).toBeVisible();
+  });
+
+  test('캘린더 카드(새 디자인): 접지 않는 작은 달력과 다가오는 여행 줄 목록', async ({ page }) => {
+    await openWith(page, 4);
+    const calendar = card(page, 'home-calendar');
+    // 좁은 화면에서도 접기 버튼 없이 늘 펼쳐져 있어요
+    await expect(calendar.getByRole('button', { name: /달력 (펼치기|접기)/ })).toHaveCount(0);
+    await expect(calendar.getByRole('group', { name: /^\d{4}년 \d{1,2}월 날짜$/ })).toBeVisible();
+    const rows = calendar.getByRole('list', { name: '다가오는 여행' }).getByRole('link');
+    await expect(rows.first()).toContainText('파리 가을 산책');
+    await expect(rows.first()).toHaveAttribute('href', '/plan?trip=demo-paris');
+    await expect(rows.first()).toContainText(/D-\d+|D-DAY|여행 중/);
+    await expect(calendar.getByRole('link', { name: '모두' })).toHaveAttribute('href', '/trips?filter=upcoming');
+    await expect(calendar.getByRole('link', { name: '크게 보기' })).toHaveAttribute('href', '/calendar');
+    // 다음 달로 넘기면 머리글의 달이 바뀌어요
+    const label = calendar.locator('p[aria-live="polite"]').first();
+    const before = await label.textContent();
+    await calendar.getByRole('button', { name: '다음 달' }).click();
+    await expect(label).not.toHaveText(before ?? '');
+  });
+
+  test('캘린더 카드(새 디자인): 기간 보기로 바꾸면 여행 칩에 사진이 붙고, 고른 보기는 다시 열어도 남아요', async ({ page }) => {
+    await openWith(page, 4);
+    const calendar = card(page, 'home-calendar');
+    await expect(calendar.getByRole('tab', { name: '날짜별 보기' })).toHaveAttribute('aria-selected', 'true');
+    await calendar.getByRole('tab', { name: '기간 보기' }).click();
+    await expect(calendar.getByRole('tab', { name: '기간 보기' })).toHaveAttribute('aria-selected', 'true');
+    const chip = calendar.getByRole('list', { name: '이 기간의 여행' }).getByRole('link', { name: /파리 가을 산책/ });
+    await expect(chip).toHaveAttribute('href', '/plan?trip=demo-paris');
+    await expect(chip.locator('img, [class*="cover" i]').first()).toBeVisible();
+    await expect(calendar.getByRole('combobox', { name: '연도 선택' })).toBeVisible();
+    await expect(calendar.getByRole('link', { name: '크게 보기' })).toHaveAttribute('href', '/calendar');
+    await page.reload();
+    await expect(card(page, 'home-calendar').getByRole('tab', { name: '기간 보기' })).toHaveAttribute('aria-selected', 'true');
   });
 
   test('지난 여행 카드는 홈에 없어요 (지난 여행은 다이어리 책장에서)', async ({ page }) => {
@@ -85,7 +121,7 @@ test.describe('홈 (여행 4개)', () => {
   test('지역 둘러보기: 다음 여행(파리)이 기본이고 ‹ ›·방향키·Home/End로 넘겨요', async ({ page }) => {
     await openWith(page, 4);
     const region = card(page, 'home-region');
-    await expect(region.getByRole('heading', { level: 2, name: '지역 둘러보기' })).toBeVisible();
+    await expect(region.getByRole('heading', { level: 2, name: '다른 지역 둘러보기' })).toBeVisible();
     await expect(region.getByRole('combobox', { name: '나라 선택' })).toHaveValue('250');
     await expect(region.getByRole('combobox', { name: '지역 선택' })).toHaveValue('paris');
     const list = region.getByRole('list', { name: '파리의 명소와 축제' });
@@ -127,6 +163,33 @@ test.describe('홈 (여행 4개)', () => {
     await expect(region.locator('p[aria-live="polite"]')).toContainText('4 / 7');
     // 스크롤 스냅: 카드가 줄 왼쪽 끝에 맞춰 멈춰요
     expect(await list.evaluate((el) => getComputedStyle(el).scrollSnapType)).toContain('mandatory');
+  });
+
+  test('지역 둘러보기: 폰에서는 카드가 한 장만 보이고, 손가락으로 밀면 한 장씩 넘어가요', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', '폰 화면 전용');
+    await openWith(page, 4);
+    const region = card(page, 'home-region');
+    const list = region.getByRole('list', { name: '파리의 명소와 축제' });
+    await list.scrollIntoViewIfNeeded();
+    const listBox = (await list.boundingBox())!;
+    const first = (await list.getByRole('listitem').first().boundingBox())!;
+    // 첫 카드가 줄 폭을 꽉 채워서 옆 카드가 보이지 않아요
+    expect(Math.abs(first.width - listBox.width)).toBeLessThan(2);
+    // 실제 터치로 왼쪽으로 밀기
+    const cdp = await page.context().newCDPSession(page);
+    const y = listBox.y + listBox.height / 2;
+    const swipe = async (fromX: number, toX: number) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: fromX, y }] });
+      for (let step = 1; step <= 8; step += 1) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: fromX + ((toX - fromX) * step) / 8, y }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const position = region.locator('p[aria-live="polite"]');
+    await swipe(listBox.x + listBox.width * 0.8, listBox.x + listBox.width * 0.2);
+    await expect(position).toContainText('2 / 7');
+    await swipe(listBox.x + listBox.width * 0.2, listBox.x + listBox.width * 0.8);
+    await expect(position).toContainText('1 / 7');
   });
 
   test('지역 둘러보기: 나라·지역을 바꾸면 그 지역의 명소·축제를 처음부터 보여 줘요', async ({ page }) => {
@@ -192,14 +255,20 @@ test.describe('홈 (여행 4개)', () => {
 });
 
 test.describe('홈 (4회차: 도식·달력 접기)', () => {
-  test('경로 미니 지도는 도식이라고 밝히고 가짜 길 무늬를 그리지 않아요', async ({ page }) => {
+  // 달력 접기는 옛 디자인 캘린더(조각 home.calendar classic)의 동작이에요
+  test.use({ parts: { 'home.calendar': 'classic' } });
+  test('다음 여행 카드(새 UI): 사진 표지 위에 숫자 요약, 좁은 화면에서는 첫날 일정까지 보여요', async ({ page }, testInfo) => {
     await openWith(page, 4);
     const next = card(page, 'home-next');
-    const note = next.getByText('경로 도식 · 실제 길과 달라요');
-    await expect(note).toBeVisible();
-    const diagram = next.getByRole('img', { name: /경로 미리보기/ });
-    await expect(diagram).toHaveAccessibleDescription('경로 도식 · 실제 길과 달라요');
-    await expect(diagram.locator('svg')).toHaveCount(0);
+    await expect(next.locator('dt')).toHaveText(['기간', '일정', '장소', '예산']);
+    // 숫자 칸 글자가 잘리지 않아요
+    const clipped = await next.locator('dd').evaluateAll((nodes) => nodes.filter((node) => node.scrollWidth > node.clientWidth + 1).length);
+    expect(clipped).toBe(0);
+    const firstDay = next.getByRole('list', { name: '첫날 일정' });
+    if (testInfo.project.name === 'mobile') {
+      await expect(firstDay).toBeVisible();
+      await expect(firstDay.getByRole('listitem')).toHaveCount(3);
+    }
   });
 
   test('좁은 화면에서 달력은 요약으로 접혀 있고 펼치기·접기 버튼으로 바뀌어요', async ({ page }, testInfo) => {
@@ -238,17 +307,18 @@ test.describe('홈 (4회차: 도식·달력 접기)', () => {
 
 test.describe('홈 (여행 0개)', () => {
   test('디자인된 빈 상태: 점선 칩, 이곳으로 계획, 첫 지역 둘러보기, 0 통계', async ({ page }, testInfo) => {
+    const narrow = testInfo.project.name === 'mobile';
     await openWith(page, 0);
-    for (const id of CARDS) await expect(card(page, id)).toBeVisible();
+    for (const id of narrow ? NARROW_CARDS : CARDS) await expect(card(page, id)).toBeVisible();
 
     const calendar = card(page, 'home-calendar');
-    if (testInfo.project.name === 'mobile') await calendar.getByRole('button', { name: '달력 펼치기' }).click();
+    await showCalendar(page);
     const dashed = calendar.getByRole('link', { name: '첫 여행 놓기' });
     await expect(dashed).toBeVisible();
     await expect(dashed).toHaveAttribute('href', '/trips/new');
     expect(await dashed.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('dashed');
 
-    await expect(card(page, 'home-next').getByText('이곳으로 계획')).toBeVisible();
+    await expect(card(page, 'home-next').getByRole('button', { name: /^.+ 여행 만들기$/ })).toBeVisible();
 
     // 여행이 없으면 지역 둘러보기는 사전의 첫 나라(일본·교토)이고, 교토는 보유 사진을 써요
     const region = card(page, 'home-region');
@@ -260,7 +330,8 @@ test.describe('홈 (여행 0개)', () => {
     await map.scrollIntoViewIfNeeded();
     await expect(map.locator('dl dd')).toHaveText(['0', '0', '0']);
     await expect(map.getByText('아직 다녀오거나 계획한 나라가 없어요')).toBeAttached();
-    await expect(card(page, 'home-account').getByText('첫 여행을 기다리는 중')).toBeVisible();
+    if (narrow) await expect(card(page, 'home-account')).toHaveCount(0);
+    else await expect(card(page, 'home-account').getByText('첫 여행을 기다리는 중')).toBeVisible();
   });
 
   test('빈 상태도 1280×800에서 스크롤 없이 한 화면이고, 390에서 가로로 넘치지 않아요', async ({ page }, testInfo) => {

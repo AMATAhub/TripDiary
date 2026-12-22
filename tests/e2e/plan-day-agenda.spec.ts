@@ -118,6 +118,9 @@ test.describe('숙소: 머무는 날짜를 따로', () => {
     await expect(day(page, /11월 4일/).getByRole('list', { name: '11월 4일 하루 목록' })).toContainText('하루 료칸 체크인');
     await expect(day(page, /11월 5일/).getByRole('list', { name: '11월 5일 하루 목록' })).toContainText('하루 료칸 체크아웃');
 
+    // 폰 좁은 화면에서는 여행 뼈대가 버튼으로 접혀 있어요(plan.compactPhone)
+    const frame = page.getByRole('button', { name: /^여행 뼈대/ });
+    if (await frame.count()) await frame.click();
     // 여행 뼈대의 숙소는 접혀 있고(주소·복사는 보여요), 펴면 주소와 날짜를 고쳐요
     const stayToggle = page.getByRole('button', { name: /하루 료칸 체크인 11월 4일 15:00 · 체크아웃 11월 5일 11:00/ });
     await expect(stayToggle).toHaveAttribute('aria-expanded', 'false');

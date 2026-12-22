@@ -19,6 +19,7 @@ const fake = vi.hoisted(() => ({
     user: { id: string; email: null } | null;
     recovery: boolean;
     linkError: null;
+    kept?: boolean;
   },
 }));
 
@@ -596,6 +597,18 @@ describe('신고·차단·복사 수', () => {
     await api.unblock(OTHER);
     expect(store.getState().preferences.blockedAuthors).toEqual([]);
     expect(db.blocks).toEqual([]);
+  });
+
+  it('접속 표를 아직 못 받았으면(kept) 내 공유·차단 목록을 묻지 않고 못 받은 것으로 답해요. 비어 있다고 하지 않아요', async () => {
+    const api = getSharedApi(store);
+    const before = fake.auth;
+    fake.auth = { ...before, kept: true };
+    db.calls.length = 0;
+    expect(await api.listMine()).toEqual({ ok: false, error: NETWORK_ERROR });
+    expect(await api.listBlocks()).toEqual({ ok: false, error: NETWORK_ERROR });
+    expect(db.calls).toEqual([]);
+    fake.auth = before;
+    expect((await api.listMine()).ok).toBe(true);
   });
 
   it('listBlocks는 서버 blocks(내 것만)를 읽고, 로그아웃이면 읽지 않고 빈 목록, 서버 오류면 실패예요', async () => {

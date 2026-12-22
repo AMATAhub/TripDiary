@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { isFramePlace } from '@/domain/dayPlan';
-import { CalendarPlus, CircleAlert, CircleCheck, MapPinOff, TriangleAlert } from 'lucide-react';
-import { type LocalDate, formatMonthDay } from '@/domain/date';
+import { CalendarPlus, CircleAlert, CircleCheck, MapPinOff, MapPinned, Plus, TriangleAlert } from 'lucide-react';
+import { type LocalDate, formatDayNumber, formatMonthDay } from '@/domain/date';
 import { type FarPlace, farPlacesMessage } from '@/domain/destinationFit';
-import { type Conflict, type UnplacedPlace, hoursUnconfirmed } from '@/domain/schedule';
+import { type Conflict, type UnplacedPlace, hoursUnconfirmed, sortItems } from '@/domain/schedule';
+import { tripDayNumber } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
-import { Card, CardHead, Chip, Icon, IconButton } from '@/ui';
+import { Button, Card, CardHead, Chip, Cover, Icon, IconButton, cx } from '@/ui';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
 
@@ -75,6 +77,64 @@ export function UnplacedPanel({ trip, unplaced, actions, defaultDate, onSelect }
           );
         })}
       </ul>
+    </Card>
+  );
+}
+
+/** 처음에 보여 주는 담은 장소 수 (더 있으면 "모두 보기") */
+const SAVED_PANEL_ROWS = 6;
+
+/**
+ * 넓은 화면 날짜별 일정 옆 "담은 장소"(플래그 plan.savedPanel): 아직 일정에 없는 곳과 그 이유가 위에, 이미 넣은 곳은 "2일에 있음"으로 아래에.
+ * +를 누르면 보고 있는 날(date)의 빈 시간에 바로 들어가요.
+ */
+export function SavedPanel({ trip, unplaced, actions, date, onSelect }: { trip: Trip; unplaced: readonly UnplacedPlace[]; actions: PlanActions; date: LocalDate; onSelect: (placeId: string) => void }) {
+  const [all, setAll] = useState(false);
+  const places = trip.places.filter((place) => !isFramePlace(place));
+  if (places.length === 0) return null;
+  const itemsOf = (placeId: string) => sortItems(trip.schedule.filter((item) => item.placeId === placeId));
+  const rows = places.map((place) => ({ place, items: itemsOf(place.id) })).sort((a, b) => Number(a.items.length > 0) - Number(b.items.length > 0));
+  const waiting = rows.filter((row) => row.items.length === 0).length;
+  // 아직 일정에 없는 곳은 접지 않아요
+  const limit = Math.max(SAVED_PANEL_ROWS, waiting);
+  const shown = all ? rows : rows.slice(0, limit);
+  const dayNumber = tripDayNumber(trip, date);
+  return (
+    <Card labelledBy="plan-saved-panel">
+      <CardHead id="plan-saved-panel" icon={MapPinned} title="담은 장소" right={waiting > 0 ? <Chip variant="dashed">아직 일정에 없는 곳 {waiting}</Chip> : <Chip variant="lime">모두 일정에 있음</Chip>} />
+      <p className={styles.fineNote}>
+        +를 누르면 {dayNumber ? `${formatDayNumber(dayNumber)}(${formatMonthDay(date)})` : formatMonthDay(date)} 빈 시간에 들어가요.
+      </p>
+      <ul className={cx(styles.unplacedList, styles.savedPanelList)}>
+        {shown.map(({ place, items }) => {
+          const first = items[0];
+          const firstDay = first ? tripDayNumber(trip, first.date) : null;
+          const reason = unplaced.find((entry) => entry.placeId === place.id);
+          return (
+            <li key={place.id} className={styles.unplacedRow}>
+              <Cover src={place.image} seed={place.name} variant="thumb" className={styles.panelThumb} />
+              <button type="button" className={styles.unplacedName} onClick={() => onSelect(place.id)}>
+                {place.name}
+                <span className={styles.unplacedReason}>
+                  {first
+                    ? `${firstDay ? formatDayNumber(firstDay, true) : formatMonthDay(first.date)} ${first.start}에 있음${items.length > 1 ? ` 외 ${items.length - 1}` : ''}`
+                    : place.category === '숙소'
+                      ? '여행 뼈대에서 체크인·체크아웃을 정하면 들어가요.'
+                      : (reason?.message ?? '추천 일정을 적용하면 들어갈 수 있어요.')}
+                </span>
+              </button>
+              {place.category === '숙소' && first ? null : (
+                <IconButton icon={Plus} label={`${place.name} ${formatMonthDay(date)} 일정에 ${first ? '한 번 더 ' : ''}넣기`} onClick={() => actions.addToSchedule(place.id, date)} />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {rows.length > limit ? (
+        <Button size="sm" variant="quiet" aria-expanded={all} onClick={() => setAll((value) => !value)}>
+          {all ? '줄여서 보기' : `담은 장소 ${rows.length}곳 모두 보기`}
+        </Button>
+      ) : null}
     </Card>
   );
 }

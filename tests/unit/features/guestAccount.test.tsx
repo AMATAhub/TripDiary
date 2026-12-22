@@ -20,6 +20,7 @@ vi.mock('@/data/hooks', () => ({
   useTrips: () => [],
   useAppState: () => ({ photos: [] }),
   useImageUrl: () => ({ url: null, loading: false, failed: false }),
+  useMyNickname: () => ({ status: 'idle', nickname: null, needsNickname: false, error: null, refresh: vi.fn(), save: vi.fn() }),
 }));
 
 const { GUEST_CODE_KEY, getGuestName } = await import('@/features/auth/guestName');

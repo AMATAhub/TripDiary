@@ -55,7 +55,7 @@ const ROUTES: RouteCase[] = [
   { name: '탐색 (여행지)', path: '/explore', tiles: false },
   { name: '탐색 (공유 일정)', path: '/explore?tab=shared', tiles: false },
   { name: '공유 일정 보기', path: '/shared/sample-kyoto', tiles: false },
-  { name: '통계', path: '/stats', tiles: false, after: async (page) => void (await expect(page.getByText('다녀온 나라 지도')).toBeVisible()) },
+  { name: '통계', path: '/stats', tiles: false, after: async (page) => void (await expect(page.getByRole('heading', { name: /^다녀온 나라( 지도)?$/ })).toBeVisible()) },
   { name: '프로필', path: '/profile', tiles: false },
   { name: '알림', path: '/notifications', tiles: false },
   { name: '설정 (권한)', path: '/settings?tab=permissions', tiles: false },

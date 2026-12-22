@@ -4,6 +4,7 @@ import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { type LocalDate, formatMonthDay } from '@/domain/date';
 import { sortSchedule } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
+import { useOfflineUi } from '@/features/offline/useOfflineUi';
 import { Card, CardHead, Chip, Skeleton } from '@/ui';
 import type { TileMapPoint } from '@/ui/TileMap';
 import styles from './plan.module.css';
@@ -28,6 +29,7 @@ export function PlanMap({
   /** 장소 찾기에서 펼친 후보(아직 담지 않은 곳). 지도에 임시로 보이고 그 위치로 확대해요. */
   focus?: TileMapPoint;
 }) {
+  const listWhenOffline = useOfflineUi();
   const points = useMemo<TileMapPoint[]>(() => {
     const byId = new Map(trip.places.map((place) => [place.id, place]));
     if (date) {
@@ -57,7 +59,7 @@ export function PlanMap({
       <div className={styles.mapBox}>
         <ErrorBoundary label="지도를">
           <Suspense fallback={<Skeleton height="100%" />}>
-            <TileMap points={points} route={!!date} selectedId={selectedId} onSelect={onSelect} focus={focus} ariaLabel={date ? `${formatMonthDay(date)} 일정 지도` : `${trip.name} 담은 장소 지도`} />
+            <TileMap points={points} route={!!date} selectedId={selectedId} onSelect={onSelect} focus={focus} listWhenOffline={listWhenOffline} ariaLabel={date ? `${formatMonthDay(date)} 일정 지도` : `${trip.name} 담은 장소 지도`} />
           </Suspense>
         </ErrorBoundary>
       </div>

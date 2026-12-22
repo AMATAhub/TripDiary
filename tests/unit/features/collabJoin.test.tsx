@@ -62,7 +62,7 @@ describe('미리보기와 참여', () => {
     await open();
     expect(await screen.findByText('교토 가을 산책')).toBeTruthy();
     expect(screen.getByText('지우님이 함께 편집하자고 초대했어요.')).toBeTruthy();
-    expect(screen.getByText('사진은 나누지 않아요. 각자 기기에만 있어요.')).toBeTruthy();
+    expect(screen.getByText('사진은 나누지 않아요. 넣은 사람만 볼 수 있어요.')).toBeTruthy();
     expect(screen.queryByLabelText('멤버에게 보일 닉네임')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '참여하기' }));
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/plan?trip=tr'));

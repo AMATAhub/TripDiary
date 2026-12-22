@@ -141,7 +141,8 @@ function PlaceConfirm({ item, thumbs, actions }: { item: Extract<ReviewItem, { k
         <Icon icon={MapPin} size={15} /> {stop.start} · &lsquo;{name}&rsquo;였나요?
       </p>
       <p className={styles.questionBody}>
-        사진 {stop.photoIds.length}장을 {name}{(stop.place?.meters ?? 0) < 30 ? '' : `에서 ${stop.place?.meters ?? 0}m 떨어진 곳`}에서 찍었어요. {stop.reasons[0] ?? ''}
+        {stop.place?.hint ? `그 날 일정 순서로 짐작한 곳이에요. 이 사진 ${stop.photoIds.length}장을 여기에서 찍었는지 봐 주세요.` : null}
+        {stop.place?.hint ? null : <>사진 {stop.photoIds.length}장을 {name}{(stop.place?.meters ?? 0) < 30 ? '' : `에서 ${stop.place?.meters ?? 0}m 떨어진 곳`}에서 찍었어요. {stop.reasons[0] ?? ''}</>}
       </p>
       <span className={styles.questionThumb} aria-hidden="true">
         <FlowThumb url={thumbs.get(stop.coverPhotoId)} />

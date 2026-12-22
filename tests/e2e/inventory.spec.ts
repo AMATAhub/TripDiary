@@ -8,6 +8,8 @@ import { openScheduleItem } from './plan-helpers';
 import { addPhoto, openWithTrips, tokyoDay } from './prd-helpers';
 
 test.describe('내 여행 (F04·F05·F06)', () => {
+  // 옛 디자인(배너·분류 칩·버튼 카드) 동작을 지켜요. 새 디자인은 trips-tripi.spec.ts
+  test.use({ parts: { 'trips.list': 'classic' } });
   test('F04: 필터(전체·예정·여행 중)와 검색으로 내 여행 목록을 걸러요 (지난 여행은 다이어리, 보관 칩은 보관한 예정 여행이 있을 때만)', async ({ page }) => {
     await openWith(page, 4, '/trips');
     const list = page.getByRole('main');
@@ -52,6 +54,8 @@ test.describe('내 여행 (F04·F05·F06)', () => {
 });
 
 test.describe('여행 만들기 (F09·F11)', () => {
+  // 옛 추천 카드의 "이곳으로 여행 계획 만들기"를 지켜요. 새 카드는 stage7-tripi.spec.ts
+  test.use({ parts: { 'explore.pick': 'classic' } });
   test('F09: 쓰던 여행 만들기 폼은 새로고침해도 이 탭에 임시 저장돼 있어요', async ({ page }) => {
     await openWith(page, 0, '/trips/new');
     await page.getByLabel('여행 이름').fill('임시 저장 시험');
@@ -175,10 +179,12 @@ test.describe('다이어리 (F26·F27·F29)', () => {
 });
 
 test.describe('탐색 (F31)', () => {
+  // 달 칩은 옛 디자인이에요. 새 디자인(explore.filters)은 이번 달·분기 칩으로 stage7-tripi에서 봐요
+  test.use({ parts: { 'explore.filters': 'classic' } });
   test('F31: 월 칩을 고르면 그 달의 추천 TOP 10을 보여 주고, 정보가 없는 달은 준비 중이라고 말해요', async ({ page }) => {
     await openWith(page, 0, '/explore');
     await page.getByRole('button', { name: '11월' }).click();
-    await expect(page.getByRole('heading', { name: /11월 추천 TOP 10/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /11월(에 가기 좋은 곳| 추천) TOP 10/ })).toBeVisible();
     await expect(page.getByRole('main')).toContainText('교토');
     await page.getByRole('button', { name: '6월' }).click();
     await expect(page.getByRole('main')).toContainText(/6월/);
@@ -192,6 +198,10 @@ test.describe('설정 (F39·F40·F44, X04·X05·X06)', () => {
     const main = page.getByRole('main');
     for (const name of ['위치', '사진', '알림']) await expect(main.getByRole('heading', { name, exact: true })).toBeVisible();
     await expect(main).toContainText('150m · 90분');
+    // 새 디자인(settings.nav)은 숫자를 막대로 보여 주고, 입력 칸은 "바꾸기"를 눌러야 펼쳐져요
+    const change = main.getByRole('button', { name: '사진 연결 기준 바꾸기' });
+    await expect(change).toHaveAttribute('aria-expanded', 'false');
+    await change.click();
     await main.getByLabel('장소와의 거리 (m)').fill('300');
     await main.getByLabel('장소와의 거리 (m)').press('Enter');
     await expect(main).toContainText('300m');
@@ -204,8 +214,9 @@ test.describe('설정 (F39·F40·F44, X04·X05·X06)', () => {
     await expect(page.getByRole('main')).toContainText('여행 알림이 꺼져 있어요');
     await page.goto('/settings?tab=notifications');
     const main = page.getByRole('main');
-    // 상세 설정은 여행 알림을 켰을 때만 펼쳐져요
-    await main.getByRole('switch', { name: '여행 알림 받기' }).click();
+    // 상세 설정은 여행 알림을 켰을 때만 펼쳐져요. 새 디자인은 꺼져 있을 때 알림 화면과 같은 예시 카드의 "알림 켜기"로 켜요(settings.notifPreview)
+    await main.getByRole('button', { name: '알림 켜기' }).click();
+    await expect(main.getByRole('switch', { name: '여행 알림 받기' })).toHaveAttribute('aria-checked', 'true');
     for (const label of ['14일 전', '7일 전', '3일 전', '1일 전', '출발 당일']) await expect(main.getByRole('button', { name: label })).toBeVisible();
     await expect(main).toContainText('방해 금지 시간');
     await expect(main).toContainText('앱을 닫아 둔 동안 기기로 알림을 보내지는 않아요'); // 웹 푸시 없음(원본과 같은 제약)
@@ -221,7 +232,8 @@ test.describe('설정 (F39·F40·F44, X04·X05·X06)', () => {
 
   test('X06: 기기 저장 상태줄 — 설정 > 계정·보안 "저장 상태"가 이 기기에 저장 / 마지막 저장을 알려요', async ({ page }) => {
     await openWith(page, 1, '/settings?tab=security');
-    await expect(page.getByText('이 기기에 저장', { exact: true })).toBeVisible();
+    // 계정·보안 칸 안에서 찾아요
+    await expect(page.getByRole('tabpanel', { name: '계정·보안' }).getByText('이 기기에 저장', { exact: true })).toBeVisible();
     await expect(page.getByText('모두 저장됐어요')).toBeVisible();
   });
 });
@@ -246,11 +258,16 @@ test.describe('횡단 (X10·X13·X14)', () => {
     expect(new Set(stops.map((stop) => stop.label)).size).toBeGreaterThan(8);
   });
 
-  // X13: 오프라인 앱 설치(PWA). 원본에는 안내 문구만 있고 서비스워커 등록이 확인되지 않았어요(B23). 개선판도 v2로 미뤘어요(PRD §11, NOTES §9 6단계).
-  test('X13: 서비스워커는 등록하지 않아요 (오프라인 설치는 v2 — 제외 사유: PRD §11)', async ({ page }) => {
-    await openWith(page, 0, '/');
-    const registrations = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
-    expect(registrations).toBe(0);
+  // X13: 원본에는 안내 문구만 있고 서비스워커가 확인되지 않았어요(B23). 지금은 "인터넷 없이 열기"용 워커 하나만 써요(docs/design/offline.md).
+  // 켜진 뒤의 동작은 offline.spec.ts가 봐요. 여기서는 끄면(플래그·옛 디자인) 원본처럼 하나도 없는지만 봐요. 앱 설치 안내(PWA)는 여전히 없어요(PRD §11).
+  test.describe('X13', () => {
+    test.use({ serviceWorkers: 'allow', flags: { 'shell.offline': false } });
+    test('X13: "인터넷 없이 열기"를 끄면 서비스워커가 없고, 앱 설치 안내(매니페스트)도 없어요', async ({ page }) => {
+      await openWith(page, 0, '/');
+      await page.waitForLoadState('networkidle');
+      expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+      await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
+    });
   });
 
   // X14: 네이티브 분기(Capacitor). 웹 전용이에요 (NOTES §9 7단계 앱 출시).

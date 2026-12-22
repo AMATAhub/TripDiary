@@ -6,7 +6,7 @@
  * 더는 맞지 않는 고침(가리키던 사진이 다른 묶음으로 갔거나 빠짐)은 조용히 건너뛰어요.
  */
 import { type LocalDate, addDays } from '@/domain/date';
-import { type Confidence, type FlowDay, type FlowMove, type FlowQuestion, type FlowStop, type MoveMode, type TripFlow, splitStopId } from '@/domain/photoFlow';
+import { type Confidence, type FlowDay, type FlowMove, type FlowQuestion, type FlowStop, type MoveMode, type TripFlow, moveMode, splitStopId } from '@/domain/photoFlow';
 import { haversineKm } from '@/domain/geo';
 import type { PhotoMeta, Trip } from '@/domain/types';
 
@@ -17,6 +17,8 @@ export type FlowOp =
   | { kind: 'split'; photoId: string }
   /** 이 사진이 있는 머문 곳을 같은 날 바로 앞 머문 곳과 합쳐요 */
   | { kind: 'merge'; photoId: string }
+  /** 고른 머문 곳들(각각 사진 하나로 가리켜요)을 날마다 한 곳으로 합쳐요 — 같은 날 순서에서 처음 고른 곳부터 마지막 고른 곳까지 */
+  | { kind: 'merge-many'; photoIds: string[] }
   /** 이 사진이 있는 머문 곳을 다른 날로 옮겨요 */
   | { kind: 'move-stop'; photoId: string; date: LocalDate }
   /** 위치 없는 사진을 다른 날로 옮겨요 */
@@ -32,21 +34,14 @@ export interface EditedFlow {
   userPlaced: Set<string>;
   /** 나누기·합치기·옮기기로 모양을 바꾼 머문 곳 id */
   reshaped: Set<string>;
+  /** 사용자가 다른 날로 옮긴 머문 곳 id */
+  moved: Set<string>;
 }
 
 /** 머문 곳을 가리키는 오래 가는 열쇠: 첫 사진 id */
 export const stopKey = (stop: Pick<FlowStop, 'photoIds' | 'id'>): string => stop.photoIds[0] ?? stop.id;
 
 const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-
-/** 거리·시간으로 이동 수단을 어림해요 (엔진이 준 이동이 없을 때만, 고친 뒤 생긴 새 구간) */
-export function estimateMode(km: number, minutes: number): MoveMode {
-  if (km >= 300) return 'flight';
-  if (km < 1.5) return 'walk';
-  const speed = minutes > 0 ? (km / minutes) * 60 : 0;
-  if (speed > 0 && speed < 6) return 'walk';
-  return km <= 40 ? 'transit' : 'drive';
-}
 
 function cloneFlow(flow: TripFlow): TripFlow {
   return {
@@ -78,15 +73,41 @@ function lowest(a: Confidence, b: Confidence): Confidence {
   return rank[a] <= rank[b] ? a : b;
 }
 
-/** 사진들의 위치 중심 (위치 있는 사진이 없으면 null) */
-function centerOf(flow: TripFlow, photoIds: readonly string[]): { lat: number; lng: number } | null {
-  const points = photoIds.flatMap((id) => {
-    const photo = flow.resolved.find((item) => item.id === id);
-    return photo && photo.lat !== undefined && photo.lng !== undefined ? [{ lat: photo.lat, lng: photo.lng }] : [];
-  });
-  if (points.length === 0) return null;
-  const sum = points.reduce((acc, point) => ({ lat: acc.lat + point.lat, lng: acc.lng + point.lng }), { lat: 0, lng: 0 });
-  return { lat: Number((sum.lat / points.length).toFixed(5)), lng: Number((sum.lng / points.length).toFixed(5)) };
+/**
+ * 사진들로 머문 곳의 자리를 다시 정해요. 엔진과 같은 규칙: 진짜 GPS → 짐작한 위치 → 자리만 잡은 좌표 순으로 가장 확실한 것만 써요.
+ * 위치 있는 사진이 하나도 없으면 원래 자리를 그대로 둬요.
+ */
+function reshapedTo(flow: TripFlow, stop: FlowStop, photoIds: string[]): FlowStop {
+  const ids = new Set(photoIds);
+  const photos = flow.resolved.filter((photo) => ids.has(photo.id));
+  const located = photos.filter((photo) => photo.lat !== undefined && photo.lng !== undefined);
+  const real = located.filter((photo) => !photo.approx && !photo.guess);
+  const guessed = located.filter((photo) => photo.guess);
+  const points = real.length > 0 ? real : guessed.length > 0 ? guessed : located;
+  const next: FlowStop = { ...stop, photoIds };
+  delete next.approx;
+  delete next.guess;
+  if (photos.length > 0 && photos.every((photo) => photo.approx)) next.approx = true;
+  else if (real.length === 0 && guessed.length > 0) next.guess = true;
+  if (next.approx || next.guess) next.confidence = 'low';
+  if (points.length === 0) return next;
+  const mean = (key: 'lat' | 'lng') => Number((points.reduce((sum, photo) => sum + (photo[key] as number), 0) / points.length).toFixed(5));
+  return { ...next, lat: mean('lat'), lng: mean('lng') };
+}
+
+/** 이어진 두 머문 곳을 한 곳으로 (앞 곳의 시작 → 뒤 곳의 끝, 자정을 넘어도 그대로) */
+function joinStops(flow: TripFlow, prev: FlowStop, stop: FlowStop): FlowStop {
+  const place = prev.place ?? stop.place;
+  const merged: FlowStop = {
+    ...prev,
+    end: stop.end,
+    kind: prev.kind === 'lodging' || stop.kind === 'lodging' ? 'lodging' : 'stop',
+    // 위치를 모르는 곳은 자리를 보태지 않아요 → 확실한 쪽의 신뢰도를 따라요
+    confidence: !!prev.approx === !!stop.approx ? lowest(prev.confidence, stop.confidence) : prev.approx ? stop.confidence : prev.confidence,
+    reasons: [...new Set([...prev.reasons, ...stop.reasons])],
+    ...(place ? { place } : {}),
+  };
+  return reshapedTo(flow, merged, [...prev.photoIds, ...stop.photoIds]);
 }
 
 function timeOf(flow: TripFlow, photoId: string): string | undefined {
@@ -137,17 +158,15 @@ function applyOne(flow: TripFlow, op: FlowOp, edited: EditedFlow): void {
       if (at <= 0) return;
       const before = stop.photoIds.slice(0, at);
       const after = stop.photoIds.slice(at);
-      const head: FlowStop = { ...stop, photoIds: before, coverPhotoId: before.includes(stop.coverPhotoId) ? stop.coverPhotoId : (before[0] as string), end: timeOf(flow, before.at(-1) as string) ?? stop.end, ...(centerOf(flow, before) ?? {}) };
-      const tail: FlowStop = {
+      const head = reshapedTo(flow, { ...stop, coverPhotoId: before.includes(stop.coverPhotoId) ? stop.coverPhotoId : (before[0] as string), end: timeOf(flow, before.at(-1) as string) ?? stop.end }, before);
+      const tail = reshapedTo(flow, {
         ...stop,
         // 여러 번 나눠도 저장 id 한도(80자) 안 (넘으면 저장할 때 stopId가 버려져요)
         id: splitStopId(stop.id, op.photoId),
-        photoIds: after,
         coverPhotoId: after.includes(stop.coverPhotoId) ? stop.coverPhotoId : op.photoId,
         start: timeOf(flow, op.photoId) ?? stop.start,
         kind: stop.kind,
-        ...(centerOf(flow, after) ?? {}),
-      };
+      }, after);
       if (stop.kind === 'lodging') head.kind = 'stop';
       day.stops.splice(index, 1, head, tail);
       edited.reshaped.add(head.id).add(tail.id);
@@ -159,22 +178,28 @@ function applyOne(flow: TripFlow, op: FlowOp, edited: EditedFlow): void {
       if (!found || found.index === 0) return;
       const { day, index, stop } = found;
       const prev = day.stops[index - 1] as FlowStop;
-      const photoIds = [...prev.photoIds, ...stop.photoIds];
-      // 머문 곳은 시간순이라 앞 곳의 시작 → 뒤 곳의 끝 (자정을 넘어도 그대로)
-      const merged: FlowStop = {
-        ...prev,
-        photoIds,
-        start: prev.start,
-        end: stop.end,
-        kind: prev.kind === 'lodging' || stop.kind === 'lodging' ? 'lodging' : 'stop',
-        confidence: lowest(prev.confidence, stop.confidence),
-        place: prev.place ?? stop.place,
-        reasons: [...new Set([...prev.reasons, ...stop.reasons])],
-        ...(centerOf(flow, photoIds) ?? {}),
-      };
+      const merged = joinStops(flow, prev, stop);
       day.stops.splice(index - 1, 2, merged);
       edited.reshaped.add(merged.id);
       if (edited.userPlaced.has(stop.id) && !prev.place) edited.userPlaced.add(merged.id);
+      return;
+    }
+    case 'merge-many': {
+      const picked = new Set(op.photoIds);
+      for (const day of flow.days) {
+        const at = day.stops.flatMap((stop, index) => (stop.photoIds.some((id) => picked.has(id)) ? [index] : []));
+        const first = at[0];
+        const last = at.at(-1);
+        if (first === undefined || last === undefined || first === last) continue;
+        const range = day.stops.slice(first, last + 1);
+        // 사용자가 장소를 정한 곳이 있으면 그 장소를 남겨요
+        const chosen = range.find((stop) => stop.place && edited.userPlaced.has(stop.id));
+        const merged = range.slice(1).reduce((prev, stop) => joinStops(flow, prev, stop), range[0] as FlowStop);
+        if (chosen?.place) merged.place = chosen.place;
+        day.stops.splice(first, range.length, merged);
+        edited.reshaped.add(merged.id);
+        if (chosen) edited.userPlaced.add(merged.id);
+      }
       return;
     }
     case 'move-stop': {
@@ -187,6 +212,7 @@ function applyOne(flow: TripFlow, op: FlowOp, edited: EditedFlow): void {
       target.stops.sort((a, b) => stopOrder(flow, a) - stopOrder(flow, b));
       // 다른 날로 옮긴 곳은 엔진의 장소 맞추기(그날 일정 시각)·근거가 더는 맞지 않아요 → 자동 연결로 저장하지 않아요
       edited.reshaped.add(moved.id);
+      edited.moved.add(moved.id);
       return;
     }
     case 'move-photos': {
@@ -213,26 +239,26 @@ function applyOne(flow: TripFlow, op: FlowOp, edited: EditedFlow): void {
   }
 }
 
-/** 하루의 이동 구간을 다시 맞춰요: 엔진이 준 구간은 그대로, 새로 생긴 구간만 어림해요 */
-function relinkMoves(flow: TripFlow, day: FlowDay, original: readonly FlowMove[]): FlowMove[] {
+/** 하루의 이동 구간을 다시 맞춰요: 엔진이 준 구간은 그대로, 새로 생겼거나 앞뒤 곳의 모양이 바뀐 구간은 같은 규칙으로 다시 어림해요 */
+function relinkMoves(flow: TripFlow, day: FlowDay, original: readonly FlowMove[], reshaped: ReadonlySet<string>): FlowMove[] {
   return day.stops.slice(1).map((stop, index) => {
     const from = day.stops[index] as FlowStop;
-    const known = original.find((move) => move.fromStopId === from.id && move.toStopId === stop.id);
+    const known = reshaped.has(from.id) || reshaped.has(stop.id) ? undefined : original.find((move) => move.fromStopId === from.id && move.toStopId === stop.id);
     if (known) return known;
     const km = Math.round(haversineKm(from, stop) * 10) / 10;
     const minutes = gapMinutes(flow, from, stop);
     if (from.approx || stop.approx) return { fromStopId: from.id, toStopId: stop.id, km, minutes, mode: 'unknown', approx: true };
-    return { fromStopId: from.id, toStopId: stop.id, km, minutes, mode: estimateMode(km, minutes) };
+    return { fromStopId: from.id, toStopId: stop.id, km, minutes, mode: moveMode(km, minutes, from, stop) };
   });
 }
 
 export function applyOps(source: TripFlow, ops: readonly FlowOp[]): EditedFlow {
   const flow = cloneFlow(source);
-  const edited: EditedFlow = { flow, userPlaced: new Set(), reshaped: new Set() };
+  const edited: EditedFlow = { flow, userPlaced: new Set(), reshaped: new Set(), moved: new Set() };
   for (const op of ops) applyOne(flow, op, edited);
   const moves = source.days.flatMap((day) => day.moves);
   flow.days = flow.days.filter((day) => day.stops.length > 0 || day.dayOnlyPhotoIds.length > 0 || day.skippedPlaceIds.length > 0);
-  for (const day of flow.days) day.moves = relinkMoves(flow, day, moves);
+  for (const day of flow.days) day.moves = relinkMoves(flow, day, moves, edited.reshaped);
   return edited;
 }
 
@@ -317,6 +343,8 @@ export interface PlannedPhoto {
   visit?: { key: string } | { id: string };
   linkSource: PhotoMeta['linkSource'];
   evidence?: string[];
+  /** 사용자가 이 날로 옮긴 곳의 사진 (사진을 더 올려 순서를 다시 나눠도 옮기지 않아요) */
+  moved?: boolean;
 }
 
 export interface PlannedVisit {
@@ -376,6 +404,7 @@ export function buildSavePlan(edited: EditedFlow, trip: Pick<Trip, 'visits'> | n
           placeId: linked ? stop.place?.id : undefined,
           visit,
           linkSource,
+          ...(edited.moved.has(stop.id) ? { moved: true } : {}),
           ...(auto ? { evidence: stop.reasons.slice(0, 5).map((reason) => reason.slice(0, 200)) } : {}),
         });
       }
@@ -389,7 +418,7 @@ export function buildSavePlan(edited: EditedFlow, trip: Pick<Trip, 'visits'> | n
 
 // ───────────── 보여 주기 도우미 ─────────────
 
-export const MODE_LABEL: Record<MoveMode, string> = { walk: '걸어서', transit: '대중교통', drive: '차', flight: '비행', unknown: '이동' };
+export const MODE_LABEL: Record<MoveMode, string> = { walk: '걸어서', transit: '대중교통', drive: '차', train: '기차', flight: '비행', unknown: '이동' };
 
 export const APPROX_MOVE_TEXT = '이동 (위치를 추정한 곳이라 거리는 몰라요)';
 
@@ -408,8 +437,19 @@ export function moveText(move: Pick<FlowMove, 'km' | 'minutes' | 'mode' | 'appro
  */
 /** 올린 순서·비슷함으로 놓은 곳 (위치·시각 모두 추정) */
 export const APPROX_LABEL = '올린 순서로 추정';
+/** 촬영 시각은 알지만 위치를 모르는 곳 */
+export const NO_PLACE_LABEL = '시각 확실 · 위치 모름';
+/** 앞뒤 사진·고른 장소로 위치를 짐작한 곳 */
+export const GUESS_LABEL = '가까운 사진으로 위치 추정';
 
 export const CONFIDENCE_LABEL: Record<Confidence, string> = { high: '위치·시각 확실', medium: '위치 확실 · 시각 추정', low: '위치 확실 · 시각 확인 필요' };
+
+/** 머문 곳 하나의 근거 표시 */
+export function stopLabel(stop: Pick<FlowStop, 'approx' | 'guess' | 'estimatedTime' | 'confidence'>): string {
+  if (stop.approx) return stop.estimatedTime ? APPROX_LABEL : NO_PLACE_LABEL;
+  if (stop.guess) return GUESS_LABEL;
+  return CONFIDENCE_LABEL[stop.confidence];
+}
 
 /** 흐름 안의 사진 수 (머문 곳 + 위치 없는 사진) */
 export function flowPhotoCount(flow: TripFlow): number {

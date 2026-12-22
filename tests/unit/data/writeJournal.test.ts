@@ -44,6 +44,9 @@ class FreezableRepository implements Repository {
   private waiting: (() => void)[] = [];
   private credits = 0;
   constructor(private readonly inner: Repository) {}
+  putPhotoBlob(...args: Parameters<Repository['putPhotoBlob']>): Promise<void> {
+    return this.gate(() => this.inner.putPhotoBlob(...args));
+  }
   get kind() {
     return this.inner.kind;
   }

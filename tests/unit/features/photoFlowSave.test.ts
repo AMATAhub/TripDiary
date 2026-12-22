@@ -8,7 +8,7 @@ import type { PhotoMeta, Trip } from '@/domain/types';
 import type { SavePlan } from '@/features/photoflow/flowEdit';
 import { saveFlow, saveMessages } from '@/features/photoflow/saveFlow';
 import type { FlowItem } from '@/features/photoflow/useFlowSession';
-import { makeTrip } from '../helpers/factories';
+import { makePhoto, makePlace, makeTrip } from '../helpers/factories';
 
 vi.mock('@/platform/photos', () => ({
   photoPlatform: { render: async () => ({ full: new Blob(['full']), thumb: new Blob(['t']), width: 40, height: 30 }) },
@@ -35,6 +35,9 @@ function fakeStore(initial: Trip[], drop: ReadonlySet<string> = new Set()) {
       state.photos = [...state.photos, meta];
       await Promise.resolve();
       if (drop.has(meta.id)) state.photos = state.photos.filter((item) => item.id !== meta.id);
+    },
+    updatePhoto: (id: string, patch: Partial<PhotoMeta>) => {
+      state.photos = state.photos.map((item) => (item.id === id ? { ...item, ...patch } : item));
     },
     removePhotos: (ids: string[]) => {
       state.photos = state.photos.filter((item) => !ids.includes(item.id));
@@ -121,7 +124,7 @@ describe('saveFlow — 조용히 되돌린 사진을 실패로 세요', () => {
   it('올린 순서로 그린 사진은 정한 시각을 사실(instant)로 남기지 않고 추정 위치(routePin)로 남겨요', async () => {
     const trip = baseTrip();
     const { state, store } = fakeStore([trip]);
-    const sequenced = new Map([['a1', { date: '2026-11-04', time: '12:00', approx: true, lat: 35.01, lng: 135.77, group: 'a1' }]]);
+    const sequenced = new Map([['a1', { date: '2026-11-04', time: '12:00', approx: true, lat: 35.01, lng: 135.77 }]]);
     await saveFlow({ store, trip, plan, items: IDS.map((id) => item(id)), resolved, sequenced, onProgress: () => undefined });
     const saved = state.photos.find((photo) => photo.id === 'a1');
     expect(saved?.routePin).toEqual({ lat: 35.01, lng: 135.77, time: '12:00', approx: true, source: 'auto' });
@@ -130,6 +133,60 @@ describe('saveFlow — 조용히 되돌린 사진을 실패로 세요', () => {
     expect(saved?.stopId).toBe('stop-a1');
     // 순서로 그리지 않은 사진은 그대로
     expect(state.photos.find((photo) => photo.id === 'a2')?.routePin).toBeUndefined();
+  });
+
+  it('추정한 사진에 장소를 확인했으면 그 장소의 좌표로, 다른 날로 옮겼으면 고정으로 남겨요', async () => {
+    const trip = { ...baseTrip(), places: [makePlace('kiyomizu', { name: '기요미즈데라', lat: 34.9949, lng: 135.785 })] };
+    const { state, store } = fakeStore([trip]);
+    const only: SavePlan = { ...plan, visits: [], photos: [{ id: 'a1', date: '2026-11-05', stopId: 'seq~a1', placeId: 'kiyomizu', linkSource: 'user', moved: true }] };
+    const sequenced = new Map([['a1', { date: '2026-11-04', time: '12:00', approx: true, lat: 35.01, lng: 135.77 }]]);
+    await saveFlow({ store, trip, plan: only, items: [item('a1')], resolved, sequenced, onProgress: () => undefined });
+    expect(state.photos[0]?.routePin).toEqual({ lat: 34.9949, lng: 135.785, placeId: 'kiyomizu', time: '12:00', source: 'auto', fixed: true });
+  });
+
+  it('도시 위치도 모르면 좌표 없이 순서만 남기고, 위치만 모르는 사진은 찍은 순간을 그대로 지켜요', async () => {
+    const trip = baseTrip();
+    const { state, store } = fakeStore([trip]);
+    const sequenced = new Map([
+      ['b1', { date: '2026-11-04', time: '12:00', approx: true }],
+      ['a1', { date: '2026-11-04', time: '10:00', approx: false, guess: true, timed: true, lat: 35.01, lng: 135.77 }],
+    ]);
+    await saveFlow({ store, trip, plan, items: IDS.map((id) => item(id)), resolved, sequenced, onProgress: () => undefined });
+    expect(state.photos.find((photo) => photo.id === 'b1')?.routePin).toEqual({ approx: true, time: '12:00', source: 'auto' });
+    expect(state.photos.find((photo) => photo.id === 'a1')).toMatchObject({ instant: Date.parse('2026-11-04T01:00:00Z'), routePin: { lat: 35.01, lng: 135.77, source: 'auto' } });
+    expect(state.photos.find((photo) => photo.id === 'a1')?.routePin?.time).toBeUndefined();
+  });
+
+  it('함께 다시 나눈 먼저 올린 사진은 새 날짜·시각으로 옮기고, 되돌리면 원래 자리로 돌아와요', async () => {
+    const trip = baseTrip();
+    const { state, store } = fakeStore([trip]);
+    const old = makePhoto('old', trip.id, { date: '2026-11-04', stopId: 'seq~old', routePin: { approx: true, time: '15:00', source: 'auto' } });
+    state.photos = [old];
+    const moved = new Map([['old', { date: '2026-11-05', time: '09:30' }]]);
+    const result = await saveFlow({ store, trip, plan, items: IDS.map((id) => item(id)), resolved, moved, onProgress: () => undefined });
+    expect(state.photos.find((photo) => photo.id === 'old')).toMatchObject({ date: '2026-11-05', stopId: 'seq~old', routePin: { approx: true, time: '09:30', source: 'auto' } });
+    result.undo();
+    expect(state.photos).toEqual([old]);
+  });
+
+  it('오늘 사진만 담을 때는 먼저 올린 사진을 옮기지 않고, 날을 골라 그린 사진은 그 날에 고정해요', async () => {
+    const trip = baseTrip();
+    const { state, store } = fakeStore([trip]);
+    const old = makePhoto('old', trip.id, { date: '2026-11-04', stopId: 'stop-old', routePin: { approx: true, time: '15:00', source: 'auto' } });
+    state.photos = [old];
+    const sequenced = new Map([['a1', { date: '2026-11-04', time: '12:00', approx: true }]]);
+    await saveFlow({ store, trip, plan: { ...plan, skipped: { ...plan.skipped, otherDays: 2 } }, items: IDS.map((id) => item(id)), resolved, sequenced, chosenDay: true, moved: new Map([['old', { date: '2026-11-05', time: '09:30' }]]), onProgress: () => undefined });
+    expect(state.photos.find((photo) => photo.id === 'old')).toEqual(old);
+    expect(state.photos.find((photo) => photo.id === 'a1')?.routePin?.fixed).toBe(true);
+  });
+
+  it('새 사진이 하나도 저장되지 않으면 먼저 올린 사진도 옮기지 않아요', async () => {
+    const trip = baseTrip();
+    const { state, store } = fakeStore([trip], new Set(IDS));
+    const old = makePhoto('old', trip.id, { date: '2026-11-04', stopId: 'seq~old', routePin: { approx: true, time: '15:00', source: 'auto' } });
+    state.photos = [old];
+    await saveFlow({ store, trip, plan, items: IDS.map((id) => item(id)), resolved, moved: new Map([['old', { date: '2026-11-05', time: '09:30' }]]), onProgress: () => undefined });
+    expect(state.photos).toEqual([old]);
   });
 
   it('모두 실패하면 되돌리기 없이 실패만 알리고, 방문 기록도 남기지 않아요', async () => {

@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { fieldPath, useNow, useStore } from '@/data/hooks';
 import { eachDate, formatMonthDay, zonedNow } from '@/domain/date';
-import { CURRENCIES, ME, defaultCurrency, travelers } from '@/domain/expenses';
+import { CURRENCIES, ME, defaultCurrency, formatMoney, parseAmount, travelers } from '@/domain/expenses';
 import { EXPENSE_CATEGORIES, expenseSchema, newId, type Expense, type ExpenseCategory, type Trip } from '@/domain/types';
 import { PresenceCell, usePresenceHold } from '@/features/collab-presence';
+import { useOfflineSavedMessage } from '@/features/offline/useOfflineUi';
 import { getNow } from '@/platform/clock';
 import { Button, Chip, Dialog, SelectField, TextField, useToast } from '@/ui';
 import { CategoryIcon } from './categoryIcon';
@@ -15,7 +16,10 @@ export function ExpenseDialog({ trip, expense, onClose, initialCategory }: { tri
   const store = useStore();
   const toast = useToast();
   const now = useNow();
-  const people = travelers(trip);
+  const offlineSaved = useOfflineSavedMessage();
+  const everyone = travelers(trip);
+  // 동행에서 뺀 사람도 이 경비에 이름이 있으면 보여요
+  const people = [...new Set([...everyone, ...(expense ? [expense.payer, ...expense.split] : [])])];
   const dates = eachDate(trip.startDate, trip.endDate);
   const local = zonedNow(now, trip.timezone);
   const during = local.date >= trip.startDate && local.date <= trip.endDate;
@@ -26,7 +30,7 @@ export function ExpenseDialog({ trip, expense, onClose, initialCategory }: { tri
   const [date, setDate] = useState(expense?.date ?? (during ? local.date : trip.startDate));
   const [time, setTime] = useState(expense?.time ?? (during && !expense ? local.time.slice(0, 5) : ''));
   const [payer, setPayer] = useState(expense?.payer ?? ME);
-  const [split, setSplit] = useState<string[]>(expense?.split.length ? expense.split : people);
+  const [split, setSplit] = useState<string[]>(expense?.split.length ? expense.split : everyone);
   const [memo, setMemo] = useState(expense?.memo ?? '');
   const [error, setError] = useState<string | null>(null);
   // 쓰던 내용이 있으면 바깥을 눌러도 바로 닫지 않고 "저장되지 않아요" 확인을 띄워요
@@ -37,11 +41,16 @@ export function ExpenseDialog({ trip, expense, onClose, initialCategory }: { tri
   const presencePath = (field?: string) => (expense ? fieldPath('expenses', expense.id, field) : null);
   usePresenceHold(presencePath());
 
+  // 쉼표를 소수점으로 읽었거나 점 뒤가 세 자리면(1.250) 저장하기 전에 보여 줘요
+  const read = /,|\.\d{3}$/.test(amount) ? parseAmount(amount, currency) : null;
+  const amountHint = read !== null && !Number.isInteger(read) ? `${formatMoney(read, currency)}로 저장해요` : undefined;
+
   const toggleSplit = (name: string) => setSplit((current) => (current.includes(name) ? current.filter((item) => item !== name) : [...current, name]));
 
   const save = () => {
-    const value = Number(amount.replace(/,/g, ''));
-    if (!Number.isFinite(value) || value <= 0) {
+    // 금액을 건드리지 않았으면 저장된 값 그대로
+    const value = expense && amount === String(expense.amount) ? expense.amount : parseAmount(amount, currency);
+    if (value === null || value <= 0) {
       setError('금액을 숫자로 적어 주세요.');
       return;
     }
@@ -60,7 +69,7 @@ export function ExpenseDialog({ trip, expense, onClose, initialCategory }: { tri
       time: time || undefined,
       payer,
       // 모두가 나누면 빈 목록으로 저장해요(나중에 동행이 늘면 함께 나눠요)
-      split: split.length === people.length ? [] : split,
+      split: split.length === everyone.length && everyone.every((name) => split.includes(name)) ? [] : split,
       memo: memo.trim() || undefined,
       createdAt: expense?.createdAt ?? stamp,
       updatedAt: stamp,
@@ -74,6 +83,7 @@ export function ExpenseDialog({ trip, expense, onClose, initialCategory }: { tri
       const next = expense ? list.map((item) => (item.id === expense.id ? parsed.data : item)) : [...list, parsed.data];
       return { ...current, expenses: next, updatedAt: stamp };
     });
+    if (offlineSaved) toast.show({ message: offlineSaved, key: 'offline-saved' });
     onClose();
   };
 
@@ -108,7 +118,7 @@ export function ExpenseDialog({ trip, expense, onClose, initialCategory }: { tri
       <div className={styles.form}>
         <div className={styles.amountRow}>
           <PresenceCell path={presencePath('amount')}>
-            <TextField label="금액" value={amount} onChange={(value) => setAmount(value.replace(/[^\d.,]/g, ''))} inputMode="decimal" placeholder="0" autoFocus onEnter={save} className={styles.amountField} />
+            <TextField label="금액" value={amount} onChange={(value) => setAmount(value.replace(/[^\d.,]/g, ''))} inputMode="decimal" placeholder="0" hint={amountHint} autoFocus onEnter={save} className={styles.amountField} />
           </PresenceCell>
           <SelectField label="통화" value={currency} onChange={setCurrency} options={[...new Set([currency, ...CURRENCIES])].map((code) => ({ value: code, label: code }))} className={styles.currencyField} />
         </div>

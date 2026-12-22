@@ -79,6 +79,11 @@ export class IdbRepository implements Repository {
   getPhotoBlob(id: string, variant: PhotoVariant): Promise<Blob | undefined> {
     return this.conn.get('photoBlobs', `${id}:${variant}`);
   }
+  async putPhotoBlob(id: string, variant: PhotoVariant, blob: Blob): Promise<void> {
+    const tx = this.conn.transaction(['photos', 'photoBlobs'], 'readwrite');
+    if ((await tx.objectStore('photos').getKey(id)) !== undefined) await tx.objectStore('photoBlobs').put(blob, `${id}:${variant}`);
+    await tx.done;
+  }
   async deletePhoto(id: string): Promise<void> {
     await applyWriteFaults();
     const tx = this.conn.transaction(['photos', 'photoBlobs'], 'readwrite');

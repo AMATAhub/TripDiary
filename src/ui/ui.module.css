@@ -229,6 +229,16 @@ a.chip {
   overflow-x: auto;
   scrollbar-width: none;
 }
+/* 가로로 넘치면 가려진 쪽 끝을 흐리게 해서 탭이 더 있다는 걸 알려요 */
+.track[data-more='right'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.track[data-more='left'] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+.track[data-more='both'] {
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
 .track::-webkit-scrollbar {
   display: none;
 }
@@ -679,6 +689,10 @@ a.chip {
   /* 하단 메뉴가 토스트를 가리지 않게 */
   .toasts {
     bottom: calc(84px + var(--safe-bottom));
+  }
+  /* 팝업 안의 알림: 아래 메뉴는 팝업 뒤에 있으니 화면 맨 아래에 둬서 팝업의 닫기·저장 버튼을 덮지 않아요 */
+  .dialog > .toasts {
+    bottom: calc(10px + var(--safe-bottom));
   }
 }
 

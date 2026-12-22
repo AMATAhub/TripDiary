@@ -185,6 +185,9 @@ test('세계지도: 마우스로 끌면 이동해요', async ({ page, isMobile }
   await expect.poll(async () => (await viewOf(svg))!.x).toBeGreaterThan(before.x + 5);
 });
 
+test.describe('경로 도식 (옛 홈 다음 여행)', () => {
+  // 경로 도식은 옛 디자인 홈 다음 여행 카드에만 있어요
+  test.use({ parts: { 'home.next': 'classic' } });
 test('경로 도식: 휠로 확대하고 "원래 크기"로 되돌려요, 지도 밖 휠·설명 글은 그대로예요', async ({ page, isMobile }) => {
   test.skip(isMobile, '휴대폰에는 마우스 휠이 없어요');
   await openWith(page, 4);
@@ -219,7 +222,11 @@ test('경로 도식: 휠로 확대하고 "원래 크기"로 되돌려요, 지도
   expect(await kOf(svg)).toBe(1);
   expect((await wheelLog()).at(-1)).toBe(false);
 });
+});
 
+test.describe('경로 도식 (옛 홈 다음 여행)', () => {
+  // 경로 도식은 옛 디자인 홈 다음 여행 카드에만 있어요
+  test.use({ parts: { 'home.next': 'classic' } });
 test('경로 도식: 키보드 +/-와 끌기로도 움직여요', async ({ page, isMobile }) => {
   test.skip(isMobile, '키보드·마우스 조작');
   await openWith(page, 4);
@@ -241,6 +248,7 @@ test('경로 도식: 키보드 +/-와 끌기로도 움직여요', async ({ page,
   await page.mouse.move(at.x - 25, at.y - 15, { steps: 4 });
   await page.mouse.up();
   await expect.poll(async () => (await viewOf(svg))!.x).toBeLessThan(before.x - 5);
+});
 });
 
 // ───── 터치: 한 손가락은 페이지, 두 손가락은 지도 (CDP 터치 입력) ─────
@@ -282,6 +290,9 @@ test('세계지도(터치): 두 손가락 모아쥐기로 확대하고, 한 손�
   await expect.poll(() => kOf(svg)).toBeGreaterThan(k0 * 1.5);
 });
 
+test.describe('경로 도식 (옛 홈 다음 여행)', () => {
+  // 경로 도식은 옛 디자인 홈 다음 여행 카드에만 있어요
+  test.use({ parts: { 'home.next': 'classic' } });
 test('경로 도식(터치): 두 손가락 모아쥐기로 확대하고, 한 손가락 끌기는 안내만 보여요', async ({ page, isMobile }) => {
   test.skip(!isMobile, '터치 전용');
   await openWith(page, 4);
@@ -295,6 +306,7 @@ test('경로 도식(터치): 두 손가락 모아쥐기로 확대하고, 한 손
   await touchGesture(page, spread(c, 15, 60));
   await expect.poll(() => kOf(svg)).toBeGreaterThan(1.5);
   await expect(page.getByRole('button', { name: '원래 크기' })).toBeVisible();
+});
 });
 
 test('거리 지도(터치): 두 손가락으로 확대하고, 한 손가락 끌기는 지도를 움직이지 않고 안내만 보여요', async ({ page, allowConsole, isMobile }) => {

@@ -31,40 +31,57 @@
   margin-left: 2px;
 }
 
-/* ───── 여행 요약 ───── */
-.summary {
-  flex-direction: row;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
+/* ───── 여행 머리말 (새 UI, 조각 plan.summary: 한 줄 머리 + 숫자 요약) ───── */
+.head {
+  gap: 10px;
 }
-.summaryCover {
-  position: relative;
-  flex: none;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--radius-media);
-  overflow: hidden;
-}
-.summaryBody {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  /* 열을 카드 폭에 맞춰요. 기본(auto) 열은 줄바꿈 없는 긴 칩만큼 늘어나 카드 밖으로 나가요 */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.summaryTitleRow {
+.headRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
-.summaryName {
+.headThumbBox {
+  display: flex;
+  flex: none;
+}
+.headThumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.headText {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.headName {
   margin: 0;
-  font-size: var(--fs-display-3);
-  line-height: 1.1;
-  color: var(--ink);
+  font-size: var(--fs-display-1);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.headMeta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.headStats {
+  margin: 0;
 }
 .summaryFacts {
   list-style: none;
@@ -74,13 +91,14 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.summaryEdit {
-  flex: none;
-  align-self: flex-start;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
+.summaryFacts > li {
+  max-width: 100%;
+  min-width: 0;
+}
+.summaryFacts > li > * {
+  height: auto;
+  min-height: 28px;
+  white-space: normal;
 }
 
 /* ───── 배치 ───── */
@@ -849,8 +867,8 @@ button.resultText:hover {
   gap: 8px;
   /* 담은 장소가 늘어도 페이지가 끝없이 길어지지 않게: 지도 옆에서 화면 안에 들어오는 높이, 모바일은 화면의 60% */
   max-height: max(360px, calc(100dvh - 300px));
+  /* overscroll-behavior: contain을 두지 않아요: 목록이 짧아도 크롬이 휠을 붙잡아요 */
   overflow-y: auto;
-  overscroll-behavior: contain;
   scroll-padding-block: 8px;
 }
 .savedCard {
@@ -1386,35 +1404,16 @@ button.resultText:hover {
   .savedList {
     max-height: none;
     overflow-y: visible;
-    overscroll-behavior: auto;
   }
-  .summary {
-    flex-wrap: wrap;
-    align-items: flex-start;
+  /* 폰: 버튼은 이름 아래 줄로, 숫자 요약은 두 칸씩(긴 값이 잘리지 않게). StatStrip이 칸 수를 style로 정해서 !important */
+  .headActions {
+    margin-left: 0;
   }
-  .summaryCover {
-    width: 52px;
-    height: 52px;
-  }
-  .summaryBody {
-    flex-basis: calc(100% - 66px);
-  }
-  /* 폰에서는 버튼 줄이 카드 폭을 넘지 않게: 한 줄 전체를 쓰고 넘치면 다음 줄로 (변경 저장이 잘리지 않게) */
-  .summaryEdit {
-    flex: 1 1 100%;
-    min-width: 0;
-    align-items: center;
-  }
-  /* 긴 칩(현지 시간 · 시간대 · 시차)은 카드 밖으로 나가지 않고 줄을 바꿔요 */
-  .summaryFacts > li {
-    max-width: 100%;
-    min-width: 0;
+  .headStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
   .summaryFacts > li > * {
-    height: auto;
-    min-height: 28px;
     padding-block: 4px;
-    white-space: normal;
     overflow-wrap: anywhere;
   }
   .tripSelect {
@@ -1556,6 +1555,12 @@ button.resultText:hover {
   margin: 0;
   color: var(--ink);
 }
+.itemFacts .itemAddress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
 .itemEdit {
   display: grid;
   gap: 10px;
@@ -1566,6 +1571,56 @@ button.resultText:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+/* 새 UI(플래그 plan.rowPhotos): 장소 사진이 있는 시간표 줄 */
+.rowThumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.rowOpenPhoto {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: 12px;
+}
+.rowSummaryRich {
+  min-height: 64px;
+  gap: 12px;
+}
+.rowSummaryRich .rowSummaryTime {
+  min-width: 44px;
+  font-size: calc(15px * var(--text-scale, 1));
+  color: var(--ink);
+}
+.rowSummaryText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.rowSummarySub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.rowSummaryTravel {
+  display: none;
+  margin: 0;
+  padding: 2px 0 4px 70px;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+@media (max-width: 767px) {
+  .rowSummaryTravel {
+    display: block;
+  }
+  .rowSummaryRich .rowThumb {
+    width: 44px;
+    height: 44px;
+  }
 }
 @media (max-width: 767px) {
   /* 폰: 일정은 "시간 · 이름" 한 줄 요약만. 줄을 누르면 자세한 카드가 열려요 */
@@ -1842,6 +1897,8 @@ button.resultText:hover {
 .dayBarScale {
   position: relative;
   height: 12px;
+  /* 숫자 글자 상자가 위 막대(색 칸)에 닿지 않게 띄워요(다크 화면 대비) */
+  margin-top: 3px;
   font-size: calc(12px * var(--text-scale, 1));
   line-height: 1;
   color: var(--muted);
@@ -2456,4 +2513,399 @@ button.resultText:hover {
 .slotRowEditing {
   outline: 2px solid var(--lime-ink);
   outline-offset: -2px;
+}
+
+/* 떠 있는 "일정 추가"(플래그 plan.addFab)가 마지막 줄을 가리지 않게 */
+.pageFab {
+  padding-bottom: 72px;
+}
+
+/* 넓은 화면에서는 셸이 유리(backdrop-filter)라 position: fixed가 셸 맨 아래에 붙어 안 보였어요 → sticky로 보이는 화면 아래에 띄워요 */
+@media (min-width: 768px) {
+  .page > .planFab {
+    position: sticky;
+    right: auto;
+    justify-self: end;
+  }
+  .pageFab {
+    padding-bottom: 0;
+  }
+}
+
+/* 장소를 담은 직후: 담은 장소·일정 개수와 '일정에 넣기' */
+.justAdded {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-card);
+  background: var(--lime-soft);
+}
+.justAddedHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.justAddedTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 800;
+  color: var(--on-lime);
+}
+.justAddedCounts,
+.justAddedDone {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink);
+}
+.justAddedRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ───── 담은 장소 바로 넣기 (플래그 plan.quickAdd · plan.insertBetween · plan.timeNudge · plan.savedPanel) ───── */
+.dayEmpty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dayEmpty > p {
+  margin: 0;
+}
+.dayAdd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 6px 14px;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+.dayAdd:hover {
+  background: var(--glass-chip);
+}
+.insertButton {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  margin-left: auto;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+  font: inherit;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+/* 보이는 크기는 작게, 누르는 곳은 44px로 */
+.insertButton::after {
+  content: '';
+  position: absolute;
+  inset: -8px -6px;
+}
+.insertButton:hover {
+  filter: brightness(0.96);
+}
+.dayAdd:focus-visible,
+.insertButton:focus-visible,
+.addSheetPlace:focus-visible,
+.compactFrame:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.rowSummaryTravelInsert {
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 70px;
+}
+.addSheet {
+  display: grid;
+  gap: 10px;
+}
+.addSheetDays {
+  display: flex;
+  gap: 6px;
+  margin: 0 -4px;
+  padding: 2px 4px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.addSheetDays > * {
+  flex: none;
+}
+.addSheetWhere {
+  margin: 0;
+  color: var(--ink-2);
+}
+.addSheetList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.addSheetPlace {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--glass-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.addSheetPlace:hover {
+  border-color: var(--hairline-strong);
+}
+.addSheetPlaceDone {
+  border-color: var(--lime);
+  background: var(--lime-soft);
+}
+.addSheetText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+  line-height: 1.4;
+}
+.addSheetName {
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.addSheetMeta,
+.addSheetHint,
+.addSheetDone {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.addSheetHint[data-tone='ok'],
+.addSheetDone {
+  color: var(--lime-ink);
+  font-weight: 600;
+}
+.addSheetHint[data-tone='warn'] {
+  color: var(--warn-ink);
+  font-weight: 600;
+}
+.addSheetDone {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.addSheetPlus {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--on-lime);
+}
+.addSheetEmpty {
+  margin: 0;
+  padding: 12px 4px;
+  color: var(--ink-2);
+}
+.savedPanelList {
+  max-height: none;
+}
+.panelThumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.stayNudge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.stayNudge > p {
+  flex: 1 1 200px;
+  color: var(--ink-2);
+}
+
+/* 이동 수단별 어림 시간 (플래그 plan.travelModes) */
+.travelModes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.travelMode,
+.travelModeLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  cursor: pointer;
+}
+.travelModeOn {
+  border-color: transparent;
+  background: var(--lime-soft);
+  color: var(--on-lime);
+}
+.travelModeLink {
+  border-color: transparent;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.travelMode:focus-visible,
+.travelModeLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.travelModes > p {
+  flex: 1 1 100%;
+  color: var(--ink-2);
+}
+
+/* ───── 폰에서 일정이 첫 화면에 (플래그 plan.compactPhone, 767px 이하) ───── */
+.compactTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.compactFrame {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+.compactFold {
+  display: flex;
+  margin-left: auto;
+}
+@media (max-width: 767px) {
+  .addSheetDays > * {
+    height: 40px;
+  }
+  .compact > header {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .compact > header > :last-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .compact > header h1 {
+    white-space: nowrap;
+  }
+  .rowSummaryTravel.rowSummaryTravelInsert {
+    display: flex;
+  }
+  .compact .head {
+    gap: 8px;
+  }
+  .compact .headThumb {
+    width: 48px;
+    height: 48px;
+  }
+  .compact .headActions {
+    flex-wrap: wrap;
+  }
+  /* 숫자 네 칸을 한 줄로 */
+  .compact .headStats {
+    grid-template-columns: repeat(4, auto) !important;
+    gap: 4px;
+  }
+  .compact .headStats > div {
+    padding: 6px 4px;
+  }
+  .compact .headStats dd {
+    font-size: calc(14px * var(--text-scale, 1));
+  }
+  /* 기간·현지 시각 칩은 옆으로 미는 한 줄 */
+  .compact .summaryFacts {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -4px;
+    padding-inline: 4px;
+  }
+  .compact .summaryFacts > li {
+    flex: none;
+    max-width: none;
+  }
+  .compact .summaryFacts > li > * {
+    white-space: nowrap;
+  }
+  .scheduleTabCompact {
+    gap: 10px;
+  }
+  .scheduleTabCompact .dayChips > * {
+    height: 40px;
+  }
+  .scheduleTabCompact .day {
+    gap: 6px;
+  }
+  /* 막대: 보이는 두께는 24px, 누르는 곳은 44px */
+  .scheduleTabCompact .dayBarTrackOpen {
+    height: 44px;
+    margin-block: -10px;
+    border-radius: 0;
+    background: none;
+  }
+  .scheduleTabCompact .dayBarTrackOpen::before {
+    content: '';
+    position: absolute;
+    inset: 10px 0;
+    border-radius: 8px;
+    background: rgb(127 127 127 / 0.16);
+  }
+  .scheduleTabCompact .dayBarTrackOpen:hover {
+    box-shadow: none;
+  }
+  .scheduleTabCompact .dayBarTrackOpen > .dayBarSeg,
+  .scheduleTabCompact .dayBarTrackOpen > .dayBarTick {
+    top: 10px;
+    bottom: 10px;
+  }
 }

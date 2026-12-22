@@ -1,6 +1,6 @@
 import { type CSSProperties, type ComponentType, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
-import { useAppState, usePreferences, useStore } from '@/data/hooks';
+import { useAppState, usePreferences, useStore, useTrips } from '@/data/hooks';
 import {
   HOME_COLUMNS,
   type HomeBreakpoint,
@@ -27,8 +27,10 @@ import { CalendarCard } from './CalendarCard';
 import { CardControls, EditBar, dragStyle, useCardDrag } from './HomeEditor';
 import { MapCard } from './MapCard';
 import { NextTripCard } from './NextTripCard';
+import { useCompactHome } from './compact';
 import { RegionGuideCard } from './RegionGuideCard';
 import styles from './home.module.css';
+import { useFlag, useSkin } from '@/parts';
 
 interface HomeCard {
   id: HomeWidgetId;
@@ -156,6 +158,9 @@ export default function HomePage() {
   const loading = useAppState().status === 'loading';
   const preferences = usePreferences();
   const store = useStore();
+  // 샘플(교토 등)만 있어도 "내 여행"은 0개로 봐요 → 홈 위에 "내 여행 만들기"를 글자로 보여 줘요(다음 여행 카드가 새 디자인일 때)
+  const nextSkin = useSkin('home.next');
+  const hasOwnTrip = useTrips().some((trip) => !trip.isSample);
   const toast = useToast();
   const { breakpoint, wide } = useBreakpoint();
   const saved = useMemo(() => normalizeHomeLayout(preferences.homeLayout), [preferences.homeLayout]);
@@ -168,11 +173,21 @@ export default function HomePage() {
   const gridRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   /** 단추로 옮긴 뒤 같은 단추(없으면 옆 단추)에 포커스를 돌려줘요 (카드 자리가 바뀌면 포커스를 잃어요) */
+  const returnFocus = useRef(false);
   const pendingFocus = useRef<string[] | null>(null);
 
-  const order = visibleWidgets(layout, breakpoint);
-  const hidden = hiddenWidgets(layout, breakpoint);
+  // 폰에서는 내 계정 띠를 빼요(플래그 home.accountDesktopOnly): 프로필은 위쪽 사람 버튼으로 가고, 첫 화면은 다음 여행이 차지해요
+  const accountDesktopOnly = useFlag('home.accountDesktopOnly');
+  // 폰 홈을 두 화면 안에(플래그 home.compactPhone): 새 디자인 카드에만. 옛 디자인을 고르면 높이도 옛날 그대로예요
+  const compact = useCompactHome() && breakpoint === 'mobile';
+  const skipped = (id: HomeWidgetId) => accountDesktopOnly && breakpoint === 'mobile' && id === 'account';
+  const shownOf = (value: HomeLayout) => visibleWidgets(value, breakpoint).filter((id) => !skipped(id));
+  const order = shownOf(layout);
+  const hidden = hiddenWidgets(layout, breakpoint).filter((id) => !skipped(id));
   const desktop = useMemo(() => desktopPlaces(layout), [layout]);
+  // 두 칸 배치(768~1199px): 반 칸 카드가 홀수면 마지막 한 장이 짝 없이 남아요 → 줄을 다 쓰게 해요(캘린더와 L은 늘 한 줄)
+  const halves = order.filter((id) => id !== 'calendar' && widgetSize(layout, id) !== 'L');
+  const alone = halves.length % 2 === 1 ? halves.at(-1) : undefined;
 
   const announce = (message: string) => setAnnouncement((previous) => (previous === message ? `${message}\u00a0` : message));
   const nameOf = (id: HomeWidgetId) => CARD_BY_ID.get(id)?.name ?? id;
@@ -205,7 +220,7 @@ export default function HomePage() {
       if (!draft) return;
       const next = placeWidget(draft, breakpoint, id, target, side);
       if (next === draft) return;
-      const position = visibleWidgets(next, breakpoint).indexOf(id) + 1;
+      const position = shownOf(next).indexOf(id) + 1;
       change(next, `${nameOf(id)} 카드를 ${nameOf(target)} 카드 ${side === 'before' ? '앞' : '뒤'}으로 옮겼어요. ${order.length}장 중 ${position}번째예요.`);
     },
   });
@@ -221,8 +236,14 @@ export default function HomePage() {
     setSaving(false);
     setSaveError(false);
     announce(message);
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-home-edit-start]')?.focus());
+    returnFocus.current = true;
   };
+  // 편집이 끝나면 "홈 편집" 버튼이 다시 그려진 바로 뒤에 포커스를 돌려줘요(프레임에 맡기면 바쁜 기기에서 버튼보다 먼저 불려 포커스가 사라져요)
+  useLayoutEffect(() => {
+    if (editing || !returnFocus.current) return;
+    returnFocus.current = false;
+    document.querySelector<HTMLElement>('[data-home-edit-start]')?.focus();
+  }, [editing]);
   const cancel = () => finish('홈 편집을 취소했어요. 배치는 그대로예요.');
   const reset = () => change(defaultHomeLayout(), '기본 배치로 되돌렸어요. 저장하면 적용돼요.');
   const save = async () => {
@@ -248,7 +269,7 @@ export default function HomePage() {
   const move = (id: HomeWidgetId, delta: -1 | 1) => {
     const next = moveWidget(layout, breakpoint, id, delta);
     if (next === layout) return;
-    const position = visibleWidgets(next, breakpoint).indexOf(id) + 1;
+    const position = shownOf(next).indexOf(id) + 1;
     const key = delta < 0 ? 'earlier' : 'later';
     change(next, `${nameOf(id)} 카드를 ${delta < 0 ? '앞으로' : '뒤로'} 옮겼어요. ${order.length}장 중 ${position}번째예요.`, [`${id}:${key}`, `${id}:${key === 'earlier' ? 'later' : 'earlier'}`]);
   };
@@ -269,7 +290,7 @@ export default function HomePage() {
 
   return (
     <>
-      <div className={cx(styles.home, editing && styles.homeEditing)}>
+      <div className={cx(styles.home, compact && styles.homeCompact, editing && styles.homeEditing)}>
         <h1 className="sr-only">홈</h1>
         <EditBar
           editing={editing}
@@ -285,6 +306,7 @@ export default function HomePage() {
           onReset={reset}
           onCancel={cancel}
           onSave={() => void save()}
+          showCreate={nextSkin === 'tripi' && !loading && !hasOwnTrip}
         />
         <div
           ref={gridRef}
@@ -305,6 +327,7 @@ export default function HomePage() {
                 data-slot-id={id}
                 data-size={sizeOf(id)}
                 data-tall={desktop.tall.has(id) ? 'true' : undefined}
+                data-alone={id === alone ? 'true' : undefined}
                 data-dragging={drag?.id === id ? 'true' : undefined}
                 data-drop={dropSide}
                 style={{ ...desktop.places.get(id), ...dragStyle(drag, id) }}

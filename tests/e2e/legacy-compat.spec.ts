@@ -272,9 +272,11 @@ test.describe('원본 저장값 → 새 앱', () => {
     await expect(page.getByRole('main').getByText('기요미즈데라 전망대').first()).toBeVisible();
     await expect(page.getByRole('main').getByText('골목 찻집').first()).toBeVisible();
 
-    await page.goto('/?debug=1');
+    // 이름: 넓은 화면은 홈 프로필 띠, 폰은 프로필 화면(폰 홈에는 띠가 없어요, home.accountDesktopOnly)
+    const narrow = test.info().project.name === 'mobile';
+    await page.goto(narrow ? '/profile?debug=1' : '/?debug=1');
     await debugReady(page);
-    await expect(page.locator('section[aria-labelledby="home-account"]')).toContainText('민지');
+    await expect(narrow ? page.getByRole('main') : page.locator('section[aria-labelledby="home-account"]')).toContainText('민지');
   });
 
   test('두 번째 로드는 다시 가져오지 않아요: 새 앱에서 고치고 지운 것이 되돌아오지 않아요', async ({ page }) => {

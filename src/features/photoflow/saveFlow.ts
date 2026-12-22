@@ -4,13 +4,13 @@
  * store.addPhoto는 저장에 실패해도 던지지 않고 되돌리기만 해서, 끝난 뒤 저장소에 정말 남았는지 확인해 실패로 세요.
  */
 import type { LocalDate } from '@/domain/date';
-import { type PhotoMeta, type Trip, type Visit, newId } from '@/domain/types';
+import { type PhotoMeta, type PhotoRoutePin, type Trip, type Visit, newId } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import { photoPlatform, yieldToUi } from '@/platform/photos';
 import type { useStore } from '@/data/hooks';
 import type { ResolvedPhoto } from '@/domain/photoFlow';
 import type { SequencedPhoto } from '@/domain/photoSequence';
-import type { SavePlan } from './flowEdit';
+import type { PlannedPhoto, SavePlan } from './flowEdit';
 import type { FlowItem } from './useFlowSession';
 
 type Store = ReturnType<typeof useStore>;
@@ -25,7 +25,29 @@ export interface SaveResult {
   undo: () => void;
 }
 
-export async function saveFlow({ store, trip, newTrip, plan, items, resolved, sequenced, onProgress }: {
+/** 추정으로 놓은 사진의 추정 위치: 확인한 장소가 있으면 그 장소 좌표로, 모르면 자리만 */
+function pinOf(placed: SequencedPhoto, planned: PlannedPhoto, trip: Trip, chosenDay: boolean): PhotoRoutePin {
+  const common = { ...(placed.timed ? {} : { time: placed.time }), source: 'auto' as const, ...(planned.moved || (chosenDay && !placed.timed) ? { fixed: true } : {}) };
+  const place = placed.approx && planned.placeId ? trip.places.find((item) => item.id === planned.placeId) : undefined;
+  if (place?.lat !== undefined && place.lng !== undefined) return { lat: place.lat, lng: place.lng, placeId: place.id, ...common };
+  const point = placed.lat !== undefined && placed.lng !== undefined ? { lat: placed.lat, lng: placed.lng } : undefined;
+  return { ...point, ...(place ? { placeId: place.id } : {}), ...(placed.approx || !point ? { approx: true } : {}), ...common };
+}
+
+/** 먼저 올린 묶음에 이어진 머문 곳은 그 묶음의 id로 저장해요 (다이어리에서 한 곳으로 보이게). 나누거나 다른 날로 옮긴 곳은 새 곳이에요 */
+function joinedStops(plan: SavePlan, sequenced: ReadonlyMap<string, SequencedPhoto> | undefined): Map<string, string> {
+  const out = new Map<string, string>();
+  const used = new Set<string>();
+  for (const { id, date, stopId } of plan.photos) {
+    const placed = sequenced?.get(id);
+    if (!stopId || !placed?.joins || !placed.stopId || used.has(placed.stopId)) continue;
+    used.add(placed.stopId);
+    if (placed.date === date && !out.has(stopId)) out.set(stopId, placed.stopId);
+  }
+  return out;
+}
+
+export async function saveFlow({ store, trip, newTrip, plan, items, resolved, sequenced, chosenDay = false, moved, onProgress }: {
   store: Store;
   /** 사진을 담을 여행 (newTrip이 있으면 무시) */
   trip: Trip | null;
@@ -36,10 +58,14 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, se
   /** 엔진이 정한 순간·시각 근거 (사진 메타에 함께 남겨요) */
   resolved: readonly ResolvedPhoto[];
   /**
-   * 촬영 시각이 없어 올린 순서·비슷함으로 놓은 사진: 정한 시각·자리는 사실이 아니라 추정이라 instant로 남기지 않고
+   * 시각이나 위치를 추정해 놓은 사진: 정한 시각·자리는 사실이 아니라 추정이라 instant로 남기지 않고
    * 추정 위치(routePin, source auto)로 남겨요. 다이어리 사진 동선이 같은 모양으로 다시 그려요.
    */
   sequenced?: ReadonlyMap<string, SequencedPhoto>;
+  /** 시각 없는 사진을 놓을 날을 사용자가 골랐는지 (그 날에 고정해요) */
+  chosenDay?: boolean;
+  /** 함께 다시 나눈 먼저 올린 사진의 새 날짜·시각 (되돌리면 원래대로) */
+  moved?: ReadonlyMap<string, { date: LocalDate; time: string }>;
   onProgress: (done: number) => void;
 }): Promise<SaveResult> {
   const stamp = getNow().toISOString();
@@ -63,6 +89,7 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, se
 
   const byId = new Map(items.map((item) => [item.id, item]));
   const timeOf = new Map(resolved.map((photo) => [photo.id, photo]));
+  const joined = joinedStops(plan, sequenced);
   const photoIds: string[] = [];
   const dates = new Set<LocalDate>();
   /** 사진이 한 장이라도 저장된 새 방문 기록 */
@@ -76,7 +103,8 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, se
       const rendition = await photoPlatform.render(photo.file);
       const visitId = planned.visit ? ('id' in planned.visit ? planned.visit.id : visitIds.get(planned.visit.key)) : undefined;
       const placed = sequenced?.get(planned.id);
-      const time = placed ? undefined : timeOf.get(planned.id);
+      // 위치만 모르는 사진은 촬영 시각이 사실이라 그대로 남겨요
+      const time = placed && !placed.timed ? undefined : timeOf.get(planned.id);
       const meta: PhotoMeta = {
         // 분석할 때 정한 id 그대로 (엔진의 머문 곳 id와 이어져요)
         id: planned.id,
@@ -101,8 +129,8 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, se
         ...(time?.instant !== undefined ? { instant: Math.round(time.instant) } : {}),
         ...(time && time.timeSource !== 'none' ? { timeSource: time.timeSource } : {}),
         ...(time?.local?.timezone ? { localTimezone: time.local.timezone } : {}),
-        ...(planned.stopId ? { stopId: planned.stopId } : {}),
-        ...(placed ? { routePin: { lat: placed.lat, lng: placed.lng, time: placed.time, ...(placed.approx ? { approx: true } : {}), source: 'auto' as const } } : {}),
+        ...(planned.stopId ? { stopId: joined.get(planned.stopId) ?? planned.stopId } : {}),
+        ...(placed ? { routePin: pinOf(placed, planned, target, chosenDay) } : {}),
         createdAt: getNow().toISOString(),
       };
       await store.addPhoto(meta, { full: rendition.full, thumb: rendition.thumb });
@@ -126,9 +154,25 @@ export async function saveFlow({ store, trip, newTrip, plan, items, resolved, se
     await yieldToUi();
   }
 
+  // 새 사진이 하나라도 저장됐으면 먼저 올린 사진도 새 자리로 (순서가 이어지게). 이번 사진을 한 날 것만 담았으면 그대로 둬요
+  const before: PhotoMeta[] = [];
+  if (photoIds.length > 0 && moved && plan.skipped.otherDays === 0) {
+    for (const [id, at] of moved) {
+      const photo = store.getState().photos.find((item) => item.id === id);
+      if (!photo?.routePin || (photo.date === at.date && photo.routePin.time === at.time)) continue;
+      try {
+        store.updatePhoto(id, { date: at.date, routePin: { ...photo.routePin, time: at.time } });
+        before.push(photo);
+      } catch {
+        /* 이 사진만 원래 자리에 남아요 */
+      }
+    }
+  }
+
   const tripId = target.id;
   const undo = () => {
     store.removePhotos(photoIds, 0);
+    for (const photo of before) store.updatePhoto(photo.id, { date: photo.date, routePin: photo.routePin });
     if (newTrip) {
       store.removeTrip(tripId);
       return;

@@ -1,0 +1,83 @@
+/* 여행 계획 위쪽 여행 요약의 옛 디자인 (TripSummaryClassic, 조각 id plan.summary) */
+.summary {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+}
+.summaryCover {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+}
+.summaryBody {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  /* 열을 카드 폭에 맞춰요. 기본(auto) 열은 줄바꿈 없는 긴 칩만큼 늘어나 카드 밖으로 나가요 */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.summaryTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.summaryName {
+  margin: 0;
+  font-size: var(--fs-display-3);
+  line-height: 1.1;
+  color: var(--ink);
+}
+.summaryFacts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.summaryEdit {
+  flex: none;
+  align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+@media (max-width: 767px) {
+  .summary {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .summaryCover {
+    width: 52px;
+    height: 52px;
+  }
+  .summaryBody {
+    flex-basis: calc(100% - 66px);
+  }
+  /* 폰에서는 버튼 줄이 카드 폭을 넘지 않게: 한 줄 전체를 쓰고 넘치면 다음 줄로 (변경 저장이 잘리지 않게) */
+  .summaryEdit {
+    flex: 1 1 100%;
+    min-width: 0;
+    align-items: center;
+  }
+  /* 긴 칩(현지 시간 · 시간대 · 시차)은 카드 밖으로 나가지 않고 줄을 바꿔요 */
+  .summaryFacts > li {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .summaryFacts > li > * {
+    height: auto;
+    min-height: 28px;
+    padding-block: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

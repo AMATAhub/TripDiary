@@ -291,7 +291,7 @@ function JoinPreview({ token }: { token: string }) {
         </div>
         <ul className={styles.joinList}>
           <li>참여하면 일정·장소·방문 기록·감상·경비·준비물을 함께 고쳐요.</li>
-          <li>사진은 나누지 않아요. 각자 기기에만 있어요.</li>
+          <li>사진은 나누지 않아요. 넣은 사람만 볼 수 있어요.</li>
           <li>멤버에게는 내 닉네임만 보여요. 이메일은 보이지 않아요.</li>
         </ul>
         {askName ? (

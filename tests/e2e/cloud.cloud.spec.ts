@@ -97,7 +97,8 @@ test.describe('클라우드 빌드 — 로그인한 사용자', () => {
     await dialog.getByRole('button', { name: '탈퇴하고 클라우드 기록 지우기' }).click();
     await expect(accountCard(page)).toContainText('탈퇴했어요. 클라우드의 계정과 기록을 모두 지웠어요. 이 기기의 기록은 그대로예요.');
     await expect(accountCard(page).getByRole('link', { name: '로그인', exact: true })).toBeVisible();
-    const order = cloud.calls.map((call) => call.path).filter((p) => /photos|remaining_photo_objects|delete_my_account|logout/.test(p));
+    // 프로필 사진 맞추기(…/profile 목록)는 탈퇴와 상관없이 따로 물어요
+    const order = cloud.calls.filter((call) => !JSON.stringify(call.body ?? '').includes('/profile')).map((call) => call.path).filter((p) => /photos|remaining_photo_objects|delete_my_account|logout/.test(p));
     expect(order).toEqual(['/storage/v1/object/list/photos', '/rest/v1/rpc/remaining_photo_objects', '/rest/v1/rpc/delete_my_account', '/auth/v1/logout']);
   });
 

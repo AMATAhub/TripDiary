@@ -49,9 +49,9 @@ export const webNotifications: NotificationsAdapter = {
     if (!supported() || Notification.permission !== 'granted') return false;
     try {
       const options: NotificationOptions = { body: notice.body, tag: notice.tag, icon: '/favicon.svg' };
-      // 서비스 워커가 있으면 그쪽으로 띄워요 (모바일 크롬은 new Notification을 막아요)
+      // 켜진 서비스 워커가 있으면 그쪽으로 띄워요 (모바일 크롬은 new Notification을 막아요). 준비 중이면 옛 방법으로 띄워요
       const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
-      if (registration) await registration.showNotification(notice.title, options);
+      if (registration?.active) await registration.showNotification(notice.title, options);
       else new Notification(notice.title, options);
       return true;
     } catch {

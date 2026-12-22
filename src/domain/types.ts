@@ -29,6 +29,8 @@ export const LIMITS = {
   maxPackingItems: 200,
   maxPackingTemplates: 5,
   packingTemplateName: 30,
+  /** 다이어리 꾸미기: 책 한 권에 붙이는 것(사진·메모지·스티커·테이프) 수 */
+  maxDecorItems: 400,
 } as const;
 
 const zDate = z.string().refine(isValidDate, '날짜 형식이 맞지 않아요');
@@ -234,6 +236,44 @@ export const tripMemberSchema = z.object({
 });
 export type TripMember = z.infer<typeof tripMemberSchema>;
 
+/**
+ * 다이어리 꾸미기(다꾸) 한 조각. 종이 한 장은 가로 350 × 세로 530 칸이고, 위치·크기는 그 칸 수예요(화면 크기와 무관).
+ * 글·사진은 담지 않아요: 메모지는 날짜, 사진은 사진 id만 가리켜요(사진 파일은 여행에 담지 않아요).
+ * 모르는 종류(k)·재료 이름은 버리지 않고 그리지만 않아요(나중 버전에서 붙인 것을 지키려고).
+ */
+export const decorItemSchema = z.object({
+  id: z.string().min(1).max(40),
+  /** sticker | tape | memo | photo */
+  k: z.string().min(1).max(12),
+  /** 스티커·테이프 재료 이름, 메모지 = 날짜, 사진 = 사진 id 또는 'cover'(여행 표지) */
+  ref: zId,
+  /** 메모지 종이 이름 */
+  v: z.string().max(20).optional(),
+  /** 몇째 장 (0부터) */
+  p: z.number().int().min(0).max(80),
+  x: z.number().int().min(-400).max(800),
+  y: z.number().int().min(-600).max(1200),
+  w: z.number().int().min(8).max(400),
+  h: z.number().int().min(8).max(600),
+  r: z.number().int().min(-180).max(180),
+});
+export type DecorItem = z.infer<typeof decorItemSchema>;
+
+/** 여행 하나의 다이어리 꾸미기 (2026-12 추가, 선택). 공유 일정에는 들어가지 않아요. */
+export const diaryDecorSchema = z.object({
+  /** 분위기·표지·속지 이름 (모르는 이름이면 기본으로 그려요) */
+  mood: z.string().min(1).max(20),
+  cover: z.string().min(1).max(20),
+  paper: z.string().min(1).max(20),
+  font: z.enum(['clean', 'hand']).catch('clean'),
+  size: z.union([z.literal(-1), z.literal(0), z.literal(1)]).catch(0),
+  /** 직접 꾸미지 않음: 조각은 저장하지 않고 늘 자동으로 배치해요 */
+  auto: z.boolean().optional(),
+  items: z.array(decorItemSchema).max(LIMITS.maxDecorItems),
+  updatedAt: zIso,
+});
+export type DiaryDecor = z.infer<typeof diaryDecorSchema>;
+
 export const tripSchema = z.object({
   id: zId,
   name: z.string().trim().min(1).max(LIMITS.tripName),
@@ -267,6 +307,8 @@ export const tripSchema = z.object({
   expenses: z.array(expenseSchema).max(3000).optional().catch(undefined),
   /** 경비 환율: 통화 1단위 = 몇 원 (사용자가 적은 값). 예: { JPY: 9.1 } */
   expenseRates: z.record(z.string().regex(/^[A-Z]{3}$/), z.number().positive().max(1_000_000)).optional().catch(undefined),
+  /** 다이어리 꾸미기(2026-12 추가, 선택). 형식이 틀리면 이 칸만 버려요. 합칠 때는 나중에 꾸민 쪽을 써요(merge.ts pickDecor). */
+  decor: diaryDecorSchema.optional().catch(undefined),
   /** 지운 항목의 표식. 없거나 형식이 틀리면 표식 없음으로 봐요(여행 전체를 버리지 않아요). */
   deleted: tombstonesSchema.optional().catch(undefined),
   /** 저장할 때마다 1씩 올라가요. 탭·기기 사이 충돌 감지에 써요. */
@@ -286,16 +328,19 @@ const PHOTO_INSTANT_RANGE = { min: -2_208_988_800_000, max: 32_503_680_000_000 }
 /**
  * 사진 동선에 직접·자동으로 그린 위치 (2026-12 추가). EXIF 위치가 없는 사진만 써요 — EXIF lat·lng·takenAt은 그대로 두고, 이 칸은 추정이에요.
  * time은 촬영 시각이 없는 사진에만 넣어요(사진 날짜 + 이 시각으로 동선에 놓아요). 위치·시각이 모두 없는 사진도 그릴 수 있어요.
+ * lat·lng는 둘 다 있거나 둘 다 없어요: 여행지 도시의 위치도 모르면 비워 두고 approx로 둬요(0,0을 넣지 않아요, 2026-12).
  */
 export const photoRoutePinSchema = z.object({
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
   time: zTime.optional(),
   placeId: zId.optional(),
   /** 장소 좌표가 없어 여행지 도시 좌표로 대신했어요 (동선의 거리·이동 수단을 믿을 수 없어요) */
   approx: z.boolean().optional(),
   source: z.enum(['manual', 'auto']),
-});
+  /** 사용자가 날을 옮긴 곳: 사진을 더 올려 순서를 다시 나눌 때 옮기지 않아요 (2026-12 추가) */
+  fixed: z.boolean().optional(),
+}).refine((pin) => (pin.lat === undefined) === (pin.lng === undefined) && (pin.lat !== undefined || pin.approx === true), { message: '위치를 모르면 approx여야 해요' });
 export type PhotoRoutePin = z.infer<typeof photoRoutePinSchema>;
 
 export const photoMetaSchema = z.object({
@@ -397,6 +442,11 @@ export const preferencesSchema = z.object({
    * (예전 `cloudSync`는 "켰는지"라서 기본값 false와 "직접 끔"을 구별할 수 없어 더 읽지 않아요.)
    */
   cloudSyncOff: z.boolean().default(false),
+  /**
+   * 여행 사진을 내 계정에 저장할지. 기본(없음)은 로그인한 뒤 새로 넣는 사진을 저절로 저장하고, 그 전에 넣어 둔 사진은 한 번 물어요.
+   * on = 전에 넣은 사진까지 모두, new = 새 사진만(물었을 때 "그대로 두기"), off = 이 기기에만(받지도 않아요).
+   */
+  photoCloud: z.enum(['on', 'new', 'off']).optional().catch(undefined),
   /** 샘플 여행을 숨겼는지 */
   sampleDismissed: z.boolean().default(false),
   blockedAuthors: z.array(z.object({ id: z.string().max(80), name: z.string().max(40) })).max(500).default([]),

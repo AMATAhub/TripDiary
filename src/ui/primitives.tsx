@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
   useEffect,
@@ -17,6 +18,7 @@ import { flushSync } from 'react-dom';
 import { Link, type To } from 'react-router';
 import { CircleAlert, Info, type LucideIcon, TriangleAlert } from 'lucide-react';
 import styles from './ui.module.css';
+import { useBackClose } from './backClose';
 import { ToastOutlet } from './toast';
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
@@ -247,10 +249,36 @@ export function useSlidingThumb(ref: { current: HTMLElement | null }, selector: 
 }
 
 /** 하나의 트랙 안에서 흰 알약이 미끄러지는 탭. 화살표 키로 이동해요. */
+/**
+ * 가로로 넘치는 탭 줄: 가려진 쪽이 있으면 'left' · 'right' · 'both'를 돌려줘요(그쪽 끝을 흐리게 해서 더 있다는 단서를 줘요).
+ */
+function useScrollMore(ref: RefObject<HTMLElement | null>): 'left' | 'right' | 'both' | null {
+  const [more, setMore] = useState<'left' | 'right' | 'both' | null>(null);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return undefined;
+    const update = () => {
+      const left = element.scrollLeft > 2;
+      const right = element.scrollLeft + element.clientWidth < element.scrollWidth - 2;
+      setMore(left && right ? 'both' : left ? 'left' : right ? 'right' : null);
+    };
+    update();
+    element.addEventListener('scroll', update, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(element);
+    return () => {
+      element.removeEventListener('scroll', update);
+      observer?.disconnect();
+    };
+  }, [ref]);
+  return more;
+}
+
 export function PillTabs<T extends string>({ items, value, onChange, label, className }: { items: readonly TabItem<T>[]; value: T; onChange: (value: T) => void; label: string; className?: string }) {
   const trackRef = useRef<HTMLDivElement>(null);
   // items는 부르는 쪽에서 매번 새 배열로 오는 일이 많아서(계획 화면) 내용으로 비교해요.
   const thumb = useSlidingThumb(trackRef, '[aria-selected="true"]', `${value}\u0000${items.map((item) => `${item.value}\u0001${item.label}`).join('\u0000')}`);
+  const more = useScrollMore(trackRef);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = items.findIndex((item) => item.value === value);
@@ -267,7 +295,7 @@ export function PillTabs<T extends string>({ items, value, onChange, label, clas
   };
 
   return (
-    <div className={cx(styles.track, className)} role="tablist" aria-label={label} ref={trackRef} onKeyDown={onKeyDown}>
+    <div className={cx(styles.track, className)} role="tablist" aria-label={label} ref={trackRef} onKeyDown={onKeyDown} data-more={more ?? undefined}>
       {thumb ? <span className={styles.trackThumb} style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w }} aria-hidden="true" /> : null}
       {items.map((item) => {
         const active = item.value === value;
@@ -453,11 +481,11 @@ function restoreFocus(target: HTMLElement | null) {
 }
 
 /**
- * 대화상자. 바깥(배경)을 누르거나 Esc를 누르면 닫혀요.
+ * 대화상자. 바깥(배경)을 누르거나 Esc를 누르거나 뒤로 가면 닫혀요(화면은 그대로).
  * unsaved가 true면(쓰던 내용이 있으면) 바로 닫지 않고 "지금 나가면 저장되지 않아요" 확인을 대화상자 안에 띄워요.
  * 행동 줄의 "취소"처럼 직접 닫는 버튼은 확인 없이 onClose를 불러요.
  */
-export function Dialog({ open, onClose, title, children, actions, wide, unsaved = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; actions?: ReactNode; wide?: boolean; unsaved?: boolean }) {
+export function Dialog({ open, onClose, title, children, actions, wide, unsaved = false, backCloses = true }: { open: boolean; onClose: () => void; title: string; children: ReactNode; actions?: ReactNode; wide?: boolean; unsaved?: boolean; /** 뒤로가기를 직접 다루는 창(새 여행의 "저장하지 않고 나갈까요?")만 false */ backCloses?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const confirmId = useId();
@@ -467,6 +495,12 @@ export function Dialog({ open, onClose, title, children, actions, wide, unsaved 
     if (unsaved) setConfirming(true);
     else onClose();
   };
+  // Esc와 뒤로가기는 같아요. 확인이 떠 있을 때는 "계속 쓰기"
+  const step = () => {
+    if (confirming) setConfirming(false);
+    else dismiss();
+  };
+  useBackClose(open && backCloses, step);
   useEffect(() => {
     if (confirming) stayRef.current?.focus();
   }, [confirming]);
@@ -505,9 +539,14 @@ export function Dialog({ open, onClose, title, children, actions, wide, unsaved 
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        // 확인이 떠 있을 때 Esc는 "계속 쓰기"
-        if (confirming) setConfirming(false);
-        else dismiss();
+        step();
+      }}
+      onClose={(event) => {
+        // 브라우저가 우리에게 묻지 않고 직접 닫은 경우(안드로이드 뒤로가기를 연달아 누름 등): 화면 상태와 맞춰요
+        if (event.target !== ref.current || !open || ref.current.open) return;
+        if (!unsaved) return onClose();
+        ref.current.showModal();
+        setConfirming(true);
       }}
       onClick={(event) => {
         if (event.target === ref.current) dismiss();

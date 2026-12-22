@@ -28,4 +28,9 @@ describe('cloudSyncTarget — 동기화할 계정', () => {
     expect(cloudSyncTarget({ ...signedIn, status: 'signed-out', user: null }, prefs())).toBeNull();
     expect(cloudSyncTarget({ ...signedIn, status: 'loading', user: null }, prefs())).toBeNull();
   });
+
+  it('기기에 남은 로그인으로만 본 상태(접속 표를 아직 못 받음)면 표를 받을 때까지 기다려요', () => {
+    expect(cloudSyncTarget({ ...signedIn, kept: true }, prefs())).toBeNull();
+    expect(cloudSyncTarget({ ...signedIn, kept: false }, prefs())).toBe('user-1');
+  });
 });

@@ -9,7 +9,16 @@ import { test as base, expect, type Page } from '@playwright/test';
  * 알려진 결함으로 따로 기록한 경고. shell.spec.ts의 "모바일 배경 preload" 테스트(test.fail)가 이 결함을 문서화해요.
  * (index.html이 모바일(390px, DPR 2)에서 sea-1280.webp를 preload하는데 셸은 sea-768.webp를 써서 3초 뒤 경고가 떠요.)
  */
-const KNOWN_WARNINGS: RegExp[] = [];
+const KNOWN_WARNINGS: RegExp[] = [
+  // playwright.config.ts가 서비스 워커를 막아 둬서(serviceWorkers: 'block') 앱이 켜려고 할 때마다 Playwright가 남기는 말이에요
+  /Service Worker registration blocked by Playwright/,
+];
+
+/** 어느 테스트에서 나와도 괜찮은 콘솔 줄인지. 자기 감시를 따로 두는 spec(새로 연 브라우저 등)도 이걸로 걸러요 */
+export const isKnownWarning = (text: string): boolean => KNOWN_WARNINGS.some((pattern) => pattern.test(text));
+
+/** 투명한 1×1 PNG (지도 타일 대신) */
+export const BLANK_TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 interface Fixtures {
   allowedConsole: RegExp[];
@@ -21,11 +30,20 @@ interface Fixtures {
    * (홈의 대화상자가 다른 점검을 가리지 않게). 튜토리얼 자체를 보는 spec은 `test.use({ tutorial: true })`.
    */
   tutorial: boolean;
+  /**
+   * 화면 조각(src/parts)을 이 테스트에서 고정해요. 예: `test.use({ parts: { 'home.calendar': 'classic' } })`.
+   * 옛 디자인 전용 동작(기간 타임라인 등)을 보는 spec이 써요. 비어 있으면 앱 기본(새 디자인)이에요.
+   */
+  parts: Record<string, 'classic' | 'tripi'>;
+  /** 새 UI 기능(src/parts FEATURE_FLAGS)을 이 테스트에서 켜거나 꺼요. 예: `test.use({ flags: { 'plan.addFab': false } })` */
+  flags: Record<string, boolean>;
 }
 
 export const test = base.extend<Fixtures>({
   fakeTime: [process.env.E2E_FAKE_TIME ?? '', { option: true }],
   tutorial: [false, { option: true }],
+  parts: [{}, { option: true }],
+  flags: [{}, { option: true }],
   // eslint-disable-next-line no-empty-pattern
   allowedConsole: async ({}, provide) => {
     await provide([]);
@@ -33,7 +51,17 @@ export const test = base.extend<Fixtures>({
   allowConsole: async ({ allowedConsole }, provide) => {
     await provide((pattern) => allowedConsole.push(pattern));
   },
-  page: async ({ page, context, allowedConsole, fakeTime, tutorial }, provide) => {
+  page: async ({ page, context, allowedConsole, fakeTime, tutorial, parts, flags }, provide) => {
+    if (Object.keys(parts).length + Object.keys(flags).length > 0) {
+      // 이동할 때마다 넣어요(테스트가 저장소를 비워도 고정이 유지돼요)
+      await context.addInitScript((choice) => {
+        try {
+          localStorage.setItem('tripi:parts', JSON.stringify(choice));
+        } catch {
+          /* 저장소를 막은 테스트는 기본 디자인 그대로예요 */
+        }
+      }, { skins: parts, flags });
+    }
     if (!tutorial) {
       // 처음 한 번만 넣어요. 테스트가 저장소를 비우면(localStorage.clear) 다음 이동 때 다시 넣어요.
       await context.addInitScript(() => {
@@ -46,6 +74,9 @@ export const test = base.extend<Fixtures>({
         }
       });
     }
+    // 지도 타일 서버(OpenStreetMap)는 부르지 않아요: 막힌 환경에서 콘솔 오류로 떨어지지 않게, 그리고 남의 서버에 테스트 요청을 보내지 않게 1×1 그림으로 답해요.
+    // 타일 실패를 보는 테스트는 page.route로 덮어써요(page.route가 먼저예요).
+    await context.route(/^https:\/\/([a-c]\.)?tile\.openstreetmap\.org\//, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }));
     const problems: string[] = [];
     const allowed = (text: string) => [...KNOWN_WARNINGS, ...allowedConsole].some((pattern) => pattern.test(text));
     // 새 탭(context.newPage)도 같은 감시를 받아요.
@@ -203,6 +234,8 @@ export async function showCalendar(page: Page): Promise<void> {
   if ((page.viewportSize()?.width ?? 1280) > 767) return;
   // 같은 화면에서 두 번 불러도 되게: 이미 펼쳐져 있으면 그대로 둬요
   const toggle = section.getByRole('button', { name: /^달력 (펼치기|접기)$/ });
+  // 새 디자인(조각 home.calendar)은 늘 펼쳐져 있어서 버튼이 없어요(카드와 같은 그리기에서 나와요)
+  if ((await toggle.count()) === 0) return;
   await expect(toggle).toBeVisible();
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { BookOpen, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings } from 'lucide-react';
 import { type BgVariant, getLoadVariant, nextVariant, warmOtherVariant, writeStoredVariant } from './background';
@@ -6,14 +6,18 @@ import { afterPriorityImages, priorityImagesSettled, subscribePriorityImages } f
 import { SaveIndicator } from './SaveIndicator';
 import { useHideOnScroll } from './useHideOnScroll';
 import { useAppState } from '@/data/hooks';
+import { inNativeWebView } from '@/platform/native/bridge';
 import { FirstRunGate, LoginToast, ProfileEntry } from '@/features/auth/HeaderAccount';
 import { CollabNoticeHost, CollabNoticeNote } from '@/features/collab/CollabNoticeHost';
 import { useUnreadNotifications } from '@/features/notifications/NotificationBell';
+import { OfflineNote } from '@/features/offline/lazy';
 import { TutorialGate } from '@/features/tutorial/TutorialGate';
 import { ThemeMenu } from '@/features/profile/ThemeMenu';
+import { ProfileSync } from '@/features/profile/ProfileSync';
 import { Icon, IconLink, LinkButton, Note, cx, useSlidingThumb } from '@/ui';
 import { Logo } from '@/ui/Logo';
 import styles from './Shell.module.css';
+import { useFlag } from '@/parts';
 
 const NAV = [
   { key: 'home', to: '/', label: '홈', icon: House },
@@ -79,7 +83,7 @@ function StorageBanner() {
   if (storage.kind === 'memory') {
     return (
       <Note tone="warn" className={styles.banner}>
-        이 브라우저에서는 기기 저장소를 쓸 수 없어요. 지금 만든 기록은 이 탭을 닫으면 사라져요. 설정에서 기록 파일로 내려받아 두세요.
+        {inNativeWebView() ? '기기 저장소를 쓸 수 없어요. 지금 만든 기록은 앱을 닫으면 사라져요. 휴대폰 저장 공간을 확인한 뒤 앱을 다시 열어 주세요.' : '이 브라우저에서는 기기 저장소를 쓸 수 없어요. 지금 만든 기록은 이 탭을 닫으면 사라져요. 설정에서 기록 파일로 내려받아 두세요.'}
       </Note>
     );
   }
@@ -151,6 +155,7 @@ export function Shell({ children }: { children?: ReactNode }) {
       <TutorialGate />
       <LoginToast />
       <CollabNoticeHost />
+      <ProfileSync />
       <a href="#main" className={styles.skip}>
         본문으로 건너뛰기
       </a>
@@ -179,6 +184,9 @@ export function Shell({ children }: { children?: ReactNode }) {
         </header>
         <main id="main" className={cx(styles.main, moved && styles.mainAnimated)} tabIndex={-1} ref={mainRef} key={location.pathname}>
           <StorageBanner />
+          <Suspense fallback={null}>
+            <OfflineNote />
+          </Suspense>
           <CollabNoticeNote />
           {children ?? <Outlet />}
         </main>
@@ -195,8 +203,12 @@ function HeaderProfile() {
 
 /** 상단 바의 "새 여행 계획" (넓은 화면은 글자 포함, 1024px 미만·폰은 + 아이콘만) */
 function NewTripButton({ className }: { className?: string }) {
+  // 화면마다 분홍 버튼은 하나(플래그 shell.onePink): 홈에서만 분홍, 다른 화면은 그 화면의 할 일이 분홍을 가져요(내 여행은 맨 위 여행 칸의 버튼)
+  const { pathname } = useLocation();
+  const onePink = useFlag('shell.onePink');
+  const pink = !onePink || pathname === '/';
   return (
-    <LinkButton to="/trips/new" variant="primary" className={cx(styles.cta, className)} ariaLabel="새 여행 계획">
+    <LinkButton to="/trips/new" variant={pink ? 'primary' : 'ghost'} className={cx(styles.cta, !pink && styles.ctaQuiet, className)} ariaLabel="새 여행 계획">
       <Icon icon={Plus} size={18} />
       <span className={styles.ctaLabel}>새 여행 계획</span>
     </LinkButton>

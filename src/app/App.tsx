@@ -5,6 +5,7 @@ import type { AppStore, StoreNotice } from '@/data/store';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { getFaults, subscribeFaults } from '@/debug/faults';
 import { hasCapability } from '@/platform/native/bridge';
+import { OfflineHost } from '@/features/offline/lazy';
 import { useThemeChoice } from '@/features/profile/theme';
 import { applyTheme, subscribeSystemDark } from '@/features/profile/themeSession';
 import { ToastProvider, useToast } from '@/ui';
@@ -113,6 +114,9 @@ export function App({ store }: { store: AppStore }) {
           <DisplayFontSync />
           <TextSizeSync />
           <StoreNotices />
+          <Suspense fallback={null}>
+            <OfflineHost />
+          </Suspense>
           <AppRoutes />
           {widget ? (
             <Suspense fallback={null}>

@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useCollabActions } from '@/data/hooks';
+import { inNativeWebView } from '@/platform/native/bridge';
 import type { SkippedClash } from '@/data/supabase/sync';
 import { Button, Card, CardHead, LinkButton, Note, useToast } from '@/ui';
 import { COLLAB_COPY } from './model';
@@ -62,7 +63,7 @@ function ClashRow({ clash }: { clash: SkippedClash }) {
         </>
       ) : (
         <>
-          <p className={styles.fine}>다른 기기에서 같은 계정으로 로그인하면 볼 수 있어요. 이 기기에서 보려면 기록 내려받기로 보관해 둔 뒤 문의해 주세요.</p>
+          <p className={styles.fine}>다른 기기에서 같은 계정으로 로그인하면 볼 수 있어요. {inNativeWebView() ? '이 기기에서 봐야 하면 문의해 주세요.' : '이 기기에서 보려면 기록 내려받기로 보관해 둔 뒤 문의해 주세요.'}</p>
           <div className={styles.row}>
             <LinkButton size="sm" to="/settings?tab=help">
               도움말

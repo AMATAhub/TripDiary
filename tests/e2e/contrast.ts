@@ -15,7 +15,8 @@ export async function lowContrastText(page: Page): Promise<string[]> {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = (node.textContent ?? '').trim();
       const el = node.parentElement;
-      if (!text || !el || el.closest('[data-debug-root], svg, .sr-only, [aria-hidden="true"] [aria-hidden="true"]')) continue;
+      // 닫힌 <details> 안의 글자는 그려지지 않지만 상자 크기는 남아 있어요(content-visibility) — 재지 않아요
+      if (!text || !el || el.closest('[data-debug-root], svg, .sr-only, [aria-hidden="true"] [aria-hidden="true"], details:not([open]) > :not(summary)')) continue;
       const style = getComputedStyle(el);
       const range = document.createRange();
       range.selectNodeContents(node);
@@ -27,7 +28,11 @@ export async function lowContrastText(page: Page): Promise<string[]> {
         const cs = getComputedStyle(anc);
         if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
         const ar = anc.getBoundingClientRect();
-        box = { l: Math.max(box.l, ar.left), t: Math.max(box.t, ar.top), r: Math.min(box.r, ar.right), b: Math.min(box.b, ar.bottom) };
+        // 옆으로 더 있다고 가장자리를 흐린 가로 스크롤 줄: 흐린 곳(36px)의 글자는 밀면 온전히 보이니, 잘린 글자처럼 흐리지 않은 곳까지만 재요
+        const faded = cs.maskImage.startsWith('linear-gradient') && anc.scrollWidth > anc.clientWidth + 1;
+        const fadeL = faded && anc.scrollLeft > 0 ? 36 : 0;
+        const fadeR = faded && anc.scrollLeft + anc.clientWidth < anc.scrollWidth - 1 ? 36 : 0;
+        box = { l: Math.max(box.l, ar.left + fadeL), t: Math.max(box.t, ar.top), r: Math.min(box.r, ar.right - fadeR), b: Math.min(box.b, ar.bottom) };
       }
       // 화면 밖으로 걸친 글자는 보이는 부분만 재요 (스크롤하며 잴 때 위·아래에 걸치는 일이 많아요)
       box = { l: Math.max(box.l, 0), t: Math.max(box.t, 0), r: Math.min(box.r, innerWidth), b: Math.min(box.b, innerHeight) };

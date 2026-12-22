@@ -33,6 +33,9 @@ async function storeSnapshot(page: Page): Promise<string> {
 const checkDialog = (page: Page) => page.getByRole('dialog', { name: '카메라가 시간과 위치를 남기는지 확인해요' });
 
 async function openFromSettings(page: Page) {
+  // 새 디자인(settings.nav)은 사진 줄을 눌러 펼쳐야 "카메라 확인하기"가 보여요(옛 디자인은 ⓘ 짧은 줄만 펼쳐져요)
+  const more = page.getByRole('main').getByRole('button', { name: '사진 자세히' });
+  if ((await more.getAttribute('aria-expanded')) === 'false') await more.click();
   await page.getByRole('main').getByRole('button', { name: '카메라 확인하기' }).click();
   const dialog = checkDialog(page);
   await expect(dialog).toBeVisible();

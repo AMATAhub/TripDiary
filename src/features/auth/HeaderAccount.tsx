@@ -5,12 +5,13 @@
  */
 import { type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { Bell, LogOut, UserPlus, UserRound } from 'lucide-react';
+import { Bell, LogIn, LogOut, UserPlus, UserRound } from 'lucide-react';
 import { usePreferences } from '@/data/hooks';
 import { type AuthState, getAuthState, subscribeAuth } from '@/data/supabase/authState';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { deferLogin, isLoginDeferred, saveReturnPath, shouldOfferLogin } from '@/data/supabase/loginFlow';
 import { badgeText, bellLabel } from '@/features/notifications/model';
+import { useFlag } from '@/parts';
 import { Icon, IconButton, cx, useToast } from '@/ui';
 import { accountDisplayName, viaProvider } from './account';
 import { useGuestName } from './guestName';
@@ -77,7 +78,7 @@ function entryLabel(auth: AuthState, unread: number): string {
  * 메뉴 맨 위는 언제나 "알림"(→ /notifications)이에요. 따로 있던 종 버튼을 여기로 옮겨서(소유자 결정 2026-12-10),
  * 안 읽은 알림이 있으면 프로필 아이콘에 배지 하나를 달고 "알림" 줄에 개수를 보여요. 수는 셸이 세어 넘겨요(unread).
  * - 클라우드 없는 빌드·상태 확인 중: 머리 없이 알림 · 프로필
- * - 로그인 전: 메뉴 머리 = 게스트 이름("게스트-4821", 프로필 이름을 정했으면 그 이름) · 알림 · 프로필 · 회원가입
+ * - 로그인 전: 메뉴 머리 = 게스트 이름("게스트-4821", 프로필 이름을 정했으면 그 이름) · 알림 · 로그인(플래그 account.guestLogin, 끄면 프로필) · 회원가입
  *   (→ /auth, 지금 주소를 돌아갈 경로로 저장. 로그인 화면 자신에서는 같은 화면으로 가는 줄이 되지 않게 빼요)
  * - 로그인 뒤: 아이콘에 제공자 작은 표시, 메뉴 = 계정 이름(제공자) · 알림 · 프로필 · 로그아웃 (계정·보안은 설정에서)
  * 키보드: Enter·Space·↓로 열고, ↑↓·Home·End로 옮기고, Esc로 닫아요. 바깥을 누르거나 Tab이면 닫혀요.
@@ -92,6 +93,8 @@ export function ProfileEntry({ unread = 0 }: { unread?: number }) {
   const wrapRef = useRef<HTMLSpanElement>(null);
   const menuId = useId();
   const { busy, logout } = useLogout();
+  // 게스트("나중에 로그인하기")일 때 메뉴의 "프로필" 자리를 "로그인"으로(플래그 account.guestLogin)
+  const guestLogin = useFlag('account.guestLogin');
 
   useEffect(() => {
     if (!open) return undefined;
@@ -183,10 +186,26 @@ export function ProfileEntry({ unread = 0 }: { unread?: number }) {
               </span>
             ) : null}
           </Link>
-          <Link role="menuitem" tabIndex={-1} to="/profile" className={styles.menuItem} onClick={() => setOpen(false)}>
-            <Icon icon={UserRound} size={16} />
-            프로필
-          </Link>
+          {guestLogin && signedOut && !isAuthPath(location.pathname) ? (
+            <Link
+              role="menuitem"
+              tabIndex={-1}
+              to="/auth"
+              className={styles.menuItem}
+              onClick={() => {
+                saveReturnPath(`${location.pathname}${location.search}${location.hash}`);
+                setOpen(false);
+              }}
+            >
+              <Icon icon={LogIn} size={16} />
+              로그인
+            </Link>
+          ) : (
+            <Link role="menuitem" tabIndex={-1} to="/profile" className={styles.menuItem} onClick={() => setOpen(false)}>
+              <Icon icon={UserRound} size={16} />
+              프로필
+            </Link>
+          )}
           {signedOut && !isAuthPath(location.pathname) ? (
             <Link
               role="menuitem"

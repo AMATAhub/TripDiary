@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { BarChart3, Coins, HandCoins, Plus, Receipt } from 'lucide-react';
 import { fieldPath } from '@/data/hooks';
 import { formatMonthDay, weekdayKo } from '@/domain/date';
-import { TIME_SLOTS, expenseDays, formatMoney, formatWon, missingRates, shareOf, toKrw, travelers } from '@/domain/expenses';
+import { TIME_SLOTS, expenseDays, expensePeople, formatMoney, formatWon, missingRates, shareOf, toKrw, travelers } from '@/domain/expenses';
 import type { Expense, Trip } from '@/domain/types';
 import { PresenceScope, usePresenceRow } from '@/features/collab-presence';
 import { Button, Chip, EmptyState, Note, cx } from '@/ui';
@@ -16,7 +16,7 @@ import styles from './expenses.module.css';
 type Open = { kind: 'edit'; expense: Expense | null } | { kind: 'ratio' } | { kind: 'settle' } | { kind: 'rates' } | null;
 
 /** 경비 한 줄 (누르면 고치기). 같이 쓰는 여행이면 다른 멤버가 고치는 중일 때 줄에 표시해요. */
-function ExpenseItem({ trip, item, people, onEdit }: { trip: Trip; item: Expense; people: string[]; onEdit: () => void }) {
+function ExpenseItem({ trip, item, people, shared, onEdit }: { trip: Trip; item: Expense; people: string[]; /** 나눌 사람이 있는 여행 */ shared: boolean; onEdit: () => void }) {
   const krw = toKrw(item.amount, item.currency, trip.expenseRates);
   const share = shareOf(item, people);
   const presence = usePresenceRow<HTMLButtonElement>(fieldPath('expenses', item.id));
@@ -29,7 +29,7 @@ function ExpenseItem({ trip, item, people, onEdit }: { trip: Trip; item: Expense
           <span className={styles.itemTitle}>{item.title || item.category}</span>
           <span className={styles.itemMeta}>
             {item.category}
-            {people.length > 1 ? ` · ${item.payer} 냄 · ${share.length === people.length ? '모두' : share.join('·')} 나눔` : ''}
+            {shared ? ` · ${item.payer} 냄 · ${share.length === people.length && people.every((name) => share.includes(name)) ? '모두' : share.join('·')} 나눔` : ''}
           </span>
         </span>
         <span className={styles.itemAmount}>
@@ -60,6 +60,8 @@ function ExpensesTabBody({ trip }: { trip: Trip }) {
   const [open, setOpen] = useState<Open>(null);
   const days = useMemo(() => expenseDays(trip), [trip]);
   const people = travelers(trip);
+  // 동행을 모두 뺐어도 경비에 이름이 남아 있으면 정산할 수 있어요
+  const shared = expensePeople(trip).length > 1;
   const missing = missingRates(trip);
   const expenses = trip.expenses ?? [];
   const totalKrw = days.reduce((sum, day) => sum + day.krw, 0);
@@ -93,7 +95,7 @@ function ExpensesTabBody({ trip }: { trip: Trip }) {
           <Button size="sm" icon={BarChart3} onClick={() => setOpen({ kind: 'ratio' })} disabled={expenses.length === 0}>
             비율 보기
           </Button>
-          {people.length > 1 ? (
+          {shared ? (
             <Button size="sm" icon={HandCoins} onClick={() => setOpen({ kind: 'settle' })} disabled={expenses.length === 0}>
               정산
             </Button>
@@ -134,7 +136,7 @@ function ExpensesTabBody({ trip }: { trip: Trip }) {
               </div>
               <ul className={styles.items}>
                 {day.items.map((item) => (
-                  <ExpenseItem key={item.id} trip={trip} item={item} people={people} onEdit={() => setOpen({ kind: 'edit', expense: item })} />
+                  <ExpenseItem key={item.id} trip={trip} item={item} people={people} shared={shared} onEdit={() => setOpen({ kind: 'edit', expense: item })} />
                 ))}
               </ul>
             </li>

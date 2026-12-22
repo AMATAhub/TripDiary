@@ -12,6 +12,9 @@ test.beforeEach(async ({ page }) => {
 const calendar = (page: Page) => page.locator('section[aria-labelledby="home-calendar"]');
 const lanes = (page: Page) => calendar(page).getByRole('list', { name: '이 기간의 여행' });
 
+// 이 파일은 옛 디자인 캘린더(기간 타임라인, 조각 home.calendar classic)를 봐요. 새 디자인은 home.spec.ts에서 봐요.
+test.use({ parts: { 'home.calendar': 'classic' } });
+
 const LONG = '아주아주 긴 이름의 여행 제목이라서 칩 안에 다 들어가지 않는 경우';
 
 /** 다가오는 여행(파리)을 같은 날짜로 6개 더 복제해요 → 한 칸에 7개가 겹쳐요 */
@@ -304,7 +307,7 @@ test('날짜별 보기에서 여행은 날짜를 가로지르는 띠로 보여�
   await expect(cell('2026-11-27')).toContainText('파리 가을 산책');
   await expect(cell('2026-11-29')).toContainText('겹치는 여행');
   // 띠는 눌림을 가로채지 않고 날짜 이름은 그대로예요
-  await expect(cell('2026-11-29')).toHaveAccessibleName(/^11월 29일, 파리 가을 산책 3일 차, 겹치는 여행 1일 차$/);
+  await expect(cell('2026-11-29')).toHaveAccessibleName(/^29 일요일, 11월 29일, 파리 가을 산책 3일 차, 겹치는 여행 1일 차$/);
   await cell('2026-11-28').click();
   await expect(cell('2026-11-28')).toHaveAttribute('aria-pressed', 'true');
   // 오늘 표시(aria-current)와 고른 날 표시가 같이 있어요
@@ -365,9 +368,15 @@ test('날짜 격자는 화살표 키로 움직이고 탭 정지는 하나예요'
   await expect(grid.locator('button[tabindex="0"]')).toHaveCount(1);
 });
 
-test('홈 프로필 카드는 통째로 /profile 링크이고 안에 다른 눌림 요소가 없어요', async ({ page }) => {
+test('홈 프로필 카드는 통째로 /profile 링크이고 안에 다른 눌림 요소가 없어요 (폰 홈에는 없어요)', async ({ page }, testInfo) => {
   await openWith(page, 4);
   const card = page.locator('section[aria-labelledby="home-account"]');
+  if (testInfo.project.name === 'mobile') {
+    // 폰 홈에는 프로필 띠가 없어요(플래그 home.accountDesktopOnly)
+    await expect(page.locator('section[aria-labelledby="home-calendar"]')).toBeVisible();
+    await expect(card).toHaveCount(0);
+    return;
+  }
   const link = card.getByRole('link', { name: '내 프로필 열기' });
   await expect(link).toHaveAttribute('href', '/profile');
   await expect(link.locator('a, button, [role="button"], input, select')).toHaveCount(0);

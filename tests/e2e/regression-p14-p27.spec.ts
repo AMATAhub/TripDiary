@@ -276,6 +276,8 @@ test.describe('P15 저장 용량', () => {
 const accountLine = (page: Page) => page.locator('section[aria-labelledby="home-account"]').innerText();
 
 test.describe('P16 샘플·실제 기록 분리', () => {
+  // 홈 프로필 띠(여행 수 줄)는 넓은 화면에만 있어요(home.accountDesktopOnly)
+  test.use({ viewport: { width: 1280, height: 800 } });
   test('P16: 샘플 모드 → 백업 → 빈 여행장 → 가져오기 왕복에서 샘플이 섞이거나 내 기록으로 둔갑하지 않아요', async ({ page }) => {
     // 처음 실행한 상태 (체험용 샘플 여행이 들어 있어요) + 내 여행
     await page.goto('/?debug=1');
@@ -635,7 +637,7 @@ test.describe('P25 플랫폼 순환', () => {
 
   test('P25: 로그인 화면은 연결되지 않은 기능을 되는 척하지 않고 이 기기 저장만으로 쓸 수 있다고 알려요', async ({ page }) => {
     await page.goto('/auth?debug=1');
-    await expect(page.getByText('이 버전은 이 기기에만 저장해요. 로그인 없이 모든 기능을 쓸 수 있어요.')).toBeVisible();
+    await expect(page.getByText(/이 기기에서 로그인 없이 여행을 계획하고 기록할 수 있어요\. 동기화와 함께 편집은 이 버전에서 제공하지 않아요\./)).toBeVisible();
     await expect(page.getByText(/Supabase 연결이 필요합니다|아직 연결되지 않았습니다/)).toHaveCount(0);
     await page.goto('/shared/abc?debug=1');
     await expect(page.getByText(/더 이상 볼 수 없|찾을 수 없|열 수 없/).first()).toBeVisible();
@@ -701,6 +703,9 @@ async function importOnePhotoViaDiary(page: Page, tripId: string): Promise<void>
   await chooser.setFiles([{ name: 'test-1-exif-gps.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(bytes) }]);
   await page.getByRole('button', { name: /^1장 적용$/ }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().photos.length)).toBe(1);
+  // 창이 닫히며 기록 칸을 거두는 중(history.back)에 주소를 옮기면 이동이 취소돼요 → 다 거둔 뒤에 넘어가요
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => Object.keys((window.history.state as object | null) ?? {}).some((key) => key.startsWith('tripiBackGuard')))).toBe(false);
   await flushStore(page);
 }
 

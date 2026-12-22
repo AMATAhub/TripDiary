@@ -79,6 +79,8 @@ interface JournalWrite {
   value?: unknown;
 }
 
+export type PhotoSource = (id: string, variant: PhotoVariant) => Promise<Blob | undefined>;
+
 export class AppStore {
   private state: AppState;
   private listeners = new Set<Listener>();
@@ -96,6 +98,9 @@ export class AppStore {
   private readonly unloadGuard: boolean;
   /** 큐 key → 이 탭이 마지막으로 기록한 쓰기 (entry가 null이면 기록하지 못한 쓰기 → 닫기 경고) */
   private journaled = new Map<string, { seq: number; entry: JournalEntry | null }>();
+  /** 이 기기에 파일이 없는 사진을 계정에서 받아 오는 곳 (사진 동기화가 켜져 있을 때만) */
+  private photoSource: PhotoSource | null = null;
+  private fetching = new Map<string, Promise<Blob | undefined>>();
   /** 지금 고치는 사람(로그인한 계정 id). 항목의 updatedBy로 남아요(같이 편집). 로그인하지 않았으면 null */
   private actor: string | null = null;
 
@@ -731,8 +736,49 @@ export class AppStore {
     };
   }
 
-  getPhotoBlob(id: string, variant: PhotoVariant): Promise<Blob | undefined> {
-    return this.repo.getPhotoBlob(id, variant);
+  /** 사진 파일. 이 기기에 없고 계정에 있으면 받아서 이 기기에도 남겨요 */
+  async getPhotoBlob(id: string, variant: PhotoVariant): Promise<Blob | undefined> {
+    const local = await this.repo.getPhotoBlob(id, variant);
+    const source = this.photoSource;
+    if (local || !source) return local;
+    const key = `${id}:${variant}`;
+    const running = this.fetching.get(key);
+    if (running) return running;
+    const fetching = source(id, variant)
+      .then(async (blob) => {
+        // 기기 저장 공간이 모자라도 화면에는 보여 줘요
+        if (blob) await this.repo.putPhotoBlob(id, variant, blob).catch(() => undefined);
+        return blob;
+      })
+      .finally(() => this.fetching.delete(key));
+    this.fetching.set(key, fetching);
+    return fetching;
+  }
+
+  /** 계정에서 사진 파일을 받아 오는 곳을 정해요. 못 읽었던 사진 칸이 다시 읽게 목록도 새로 알려요 */
+  setPhotoSource(source: PhotoSource | null): void {
+    this.photoSource = source;
+    if (source) this.set({ photos: [...this.state.photos] });
+  }
+
+  /** 다른 기기에서 넣은 사진의 정보를 한 번에 받아요. 파일은 처음 볼 때 받아요(getPhotoBlob) */
+  async receivePhotos(metas: readonly PhotoMeta[]): Promise<void> {
+    const have = new Set(this.state.photos.map((photo) => photo.id));
+    const fresh = metas.map((meta) => photoMetaSchema.parse(meta)).filter((photo) => !have.has(photo.id));
+    if (fresh.length === 0) return;
+    const ids = new Set(fresh.map((photo) => photo.id));
+    this.set({ photos: [...this.state.photos, ...fresh] });
+    await this.enqueue(
+      'photos:receive',
+      async () => {
+        for (const photo of fresh) await this.repo.putPhoto(photo);
+      },
+      () => this.set({ photos: this.state.photos.filter((photo) => !ids.has(photo.id)) }),
+      () => {
+        for (const photo of fresh) this.savedPhotos.set(photo.id, photo);
+        this.broadcast({ type: 'photos' });
+      },
+    );
   }
 
   // ───────────── 설정 ─────────────

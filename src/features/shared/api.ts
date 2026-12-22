@@ -68,11 +68,11 @@ function useSharedVersion(): number {
 }
 
 /** 클라우드 요청을 보낼 준비가 됐는지 (기기 저장소와 로그인 상태를 다 읽었는지) */
-function useCloudReady(): { enabled: boolean; ready: boolean; userId: string | null } {
+function useCloudReady(): { enabled: boolean; ready: boolean; userId: string | null; kept: boolean } {
   const enabled = isCloudConfigured();
   const auth = useAuth();
   const status = useAppState().status;
-  return { enabled, ready: enabled && auth.status !== 'loading' && status !== 'loading', userId: auth.status === 'signed-in' ? (auth.user?.id ?? null) : null };
+  return { enabled, ready: enabled && auth.status !== 'loading' && status !== 'loading', userId: auth.status === 'signed-in' ? (auth.user?.id ?? null) : null, kept: auth.kept === true };
 }
 
 // ───────────── 목록 ─────────────
@@ -121,7 +121,7 @@ function useLocalCatalog(): SharedCatalog {
 function useCloudCatalogData(): { data: CloudCatalogData | null; retry: () => void } {
   const store = useStore();
   const api = useSharedApi();
-  const { ready, userId } = useCloudReady();
+  const { ready, userId, kept } = useCloudReady();
   const version = useSharedVersion();
   const savedKey = usePreferences().savedShared.join('\n');
   const [attempt, setAttempt] = useState(0);
@@ -137,7 +137,8 @@ function useCloudCatalogData(): { data: CloudCatalogData | null; retry: () => vo
     return () => {
       cancelled = true;
     };
-  }, [ready, api, store, userId, version, attempt, savedKey]);
+    // kept: 접속 표를 새로 받으면 내 공유까지 다시 받아요
+  }, [ready, api, store, userId, kept, version, attempt, savedKey]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   // 다른 계정으로 바뀌면 이전 계정의 목록을 보여 주지 않아요. 같은 계정의 다시 받기 중에는 이전 결과를 보여 줘요(깜빡임 없음).

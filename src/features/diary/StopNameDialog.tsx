@@ -11,6 +11,8 @@ export interface StopNameTarget {
   lng: number;
   /** "20:09–20:10" */
   time: string;
+  /** 위치를 몰라 도시에 자리만 잡은 곳 (거리를 말하지 않아요) */
+  approx?: boolean;
 }
 
 /**
@@ -26,7 +28,7 @@ export function StopNameDialog({ trip, stop, photos, onClose }: { trip: Trip; st
 
   const options = useMemo(() => {
     const near = trip.places
-      .map((place) => ({ place, meters: place.lat !== undefined && place.lng !== undefined ? Math.round(haversineKm(stop, { lat: place.lat, lng: place.lng }) * 1000) : undefined }))
+      .map((place) => ({ place, meters: !stop.approx && place.lat !== undefined && place.lng !== undefined ? Math.round(haversineKm(stop, { lat: place.lat, lng: place.lng }) * 1000) : undefined }))
       .sort((a, b) => (a.meters ?? Infinity) - (b.meters ?? Infinity));
     return [
       { value: '', label: '새 이름으로 정하기' },
@@ -50,6 +52,7 @@ export function StopNameDialog({ trip, stop, photos, onClose }: { trip: Trip; st
     <Dialog
       open
       onClose={onClose}
+      unsaved={!!placeId || !!name.trim()}
       title="머문 곳 이름 정하기"
       actions={
         <>

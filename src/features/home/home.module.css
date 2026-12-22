@@ -76,6 +76,22 @@
   .slot[data-slot-id='calendar']:has([data-view='month']) { height: auto; min-height: 380px; }
   .slot[data-slot-id='region'],
   .slot[data-slot-id='map'] { height: 360px; }
+  /* 다음 여행(새 디자인): 표지 + 첫날 일정이 다 보이게 높이를 내용에 맞춰요 */
+  .slot[data-slot-id='next']:has(.nextCover) { height: auto; min-height: 300px; }
+}
+/* 두 칸 배치: 옆 카드가 더 크면 같은 높이로 늘어나 줄 아래에 빈칸이 남지 않아요.
+   contain: size라 카드 내용이 줄 높이를 밀어 올리지 않고, 최소 높이나 옆 카드 높이만 따라가요 */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .slot:not([data-slot-id='calendar']) {
+    height: auto;
+    min-height: 300px;
+    contain: size;
+  }
+  .slot[data-slot-id='region'],
+  .slot[data-slot-id='map'] { min-height: 360px; }
+  .slot[data-slot-id='next']:has(.nextCover) { contain: none; }
+  /* 반 칸 카드가 홀수면 마지막 한 장은 줄을 다 써요 */
+  .slot[data-alone='true'] { grid-column: 1 / -1; }
 }
 @media (max-width: 767px) {
   .grid {
@@ -85,6 +101,8 @@
   .slot[data-size='L'],
   .slot[data-slot-id='calendar'] { grid-column: auto; }
   .slot[data-slot-id='next'] { height: 318px; }
+  /* 새 디자인은 표지 + 첫날 일정이 다 보이게 높이를 내용에 맞춰요 */
+  .slot[data-slot-id='next']:has(.nextCover) { height: auto; }
   .slot[data-slot-id='calendar'] { height: 400px; }
   /* 접힌 달력은 요약 한 줄만큼만 */
   .slot[data-slot-id='calendar']:has([data-collapsed='true']) { height: auto; min-height: 0; }
@@ -102,6 +120,14 @@
   flex: none;
   min-height: 28px;
   margin: -4px 0 6px;
+}
+.editBarCreate {
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 var(--gap-card);
+}
+.createTrip {
+  min-height: 36px;
 }
 .editStart {
   min-height: 28px;
@@ -788,20 +814,33 @@
 .bandPast {
   background: var(--pink);
 }
+/* 새 디자인 작은 달력: 띠 줄을 넘긴 여행은 칸 맨 아래 얇은 줄로(이름은 날짜를 누르면 보여요) */
+.bandThin {
+  position: absolute;
+  right: -1px;
+  bottom: calc(var(--thin-gap, 0px) + 0px);
+  left: -1px;
+  height: 3px;
+  pointer-events: none;
+}
+.bandThinPlan {
+  background: var(--lime-ink);
+}
 .bandPlan {
   /* 사선 무늬: 색을 못 봐도 분홍(실선)과 구분돼요 */
   background: repeating-linear-gradient(135deg, var(--lime) 0 6px, color-mix(in srgb, var(--lime) 62%, white) 6px 10px);
 }
+/* 띠의 둥근 양 끝과 띠 밖(다크에서 어두운 바탕)에 글자 상자가 걸치지 않게: 양옆 8px(너비는 CalendarMonth에서 16px 뺌), 줄 높이 1 */
 .bandLabel {
   position: absolute;
   top: 50%;
-  left: 5px;
+  left: 8px;
   z-index: 2;
   overflow: hidden;
   transform: translateY(-50%);
   font-size: calc(12px * var(--text-scale, 1));
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: left;
@@ -899,9 +938,10 @@
   .calendarBody[data-view='month'] {
     overflow-y: auto;
   }
+  /* 오늘 테두리(1.5px, 둥근 모서리)에 숫자 글자 상자가 닿지 않게 띄워요(대비) */
   .dateNumber {
-    top: 2px;
-    left: 5px;
+    top: 4px;
+    left: 6px;
     font-size: calc(12px * var(--text-scale, 1));
   }
   .dateMore {
@@ -943,6 +983,30 @@
   border-radius: var(--radius-pill);
   background: var(--lime-soft);
 }
+/* 샘플 여행 카드 아래 한 줄: 안내 · 샘플 지우기 (PR #42) */
+.sampleActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 0 14px 12px;
+  flex: none;
+}
+.sampleNote {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.regionNow {
+  margin: -4px 0 8px;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+/* 폰은 바로 아래 나라·지역 칸이 같은 말을 해서 줄을 줄여요 */
+@media (max-width: 767px) {
+  .regionNow {
+    display: none;
+  }
+}
 .nextMeta {
   margin-top: 2px;
   font-size: calc(13px * var(--text-scale, 1));
@@ -957,6 +1021,7 @@
   min-width: 0;
   flex: none;
 }
+/* 옛 디자인(NextTripClassic) */
 .avatars {
   display: flex;
   flex: none;
@@ -1068,6 +1133,7 @@
   transform: translate(-50%, -50%);
   z-index: 2;
 }
+/* 옛 디자인(NextTripClassic) 오늘 일정 */
 .todayList {
   flex: 1;
   min-height: 0;
@@ -1122,6 +1188,56 @@
   gap: 6px;
   margin-top: 8px;
   flex: none;
+}
+
+/* 새 UI: 사진 표지 + 숫자 요약 + 첫날 일정 (src/ui/tripi.tsx) */
+.nextCard {
+  display: flex;
+  flex-direction: column;
+}
+.nextCover {
+  flex: 1 1 auto;
+  min-height: 210px;
+  border-radius: 0;
+}
+.nextBadges {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.nextPlan {
+  flex: none;
+  padding: 10px 12px 12px 4px;
+}
+.nextPlanHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 6px 14px;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.nextMore {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.todayScroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin-top: 10px;
+}
+/* 넓은 화면의 홈 격자(한 줄 높이 고정)에서는 표지와 숫자만 보여요. 두 줄 높이 칸이면 첫날 일정도 보여요 */
+@media (min-width: 1200px) {
+  .slot:not([data-tall='true']) .nextPlan {
+    display: none;
+  }
+  .nextCover {
+    min-height: 0;
+  }
 }
 
 /* ───── ④ 지역 둘러보기 ───── */
@@ -1197,6 +1313,17 @@
   border-radius: var(--radius-media);
   overflow: hidden;
   scroll-snap-align: start;
+  /* 한 번 밀면 한 장씩만 넘어가요 */
+  scroll-snap-stop: always;
+}
+/* 폰에서는 카드 한 장만 꽉 차게 보여요(옆 카드 안 보임). 손가락으로 좌우로 밀어 넘겨요 */
+@media (max-width: 767px) {
+  .regionTrack {
+    touch-action: pan-x pan-y;
+  }
+  .regionSlide {
+    flex-basis: 100%;
+  }
 }
 .regionCover {
   position: absolute;
@@ -1355,5 +1482,226 @@
     justify-content: space-between;
     gap: 8px;
     padding-bottom: 0;
+  }
+}
+
+/* 새 디자인 오늘 일정: 지금 + 계획/다녀옴 알약 */
+.todayPills {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* 새 디자인 캘린더(조각 home.calendar): 접지 않는 작은 달력 + 다가오는 여행 줄 목록 */
+.calTripi {
+  display: flex;
+  flex-direction: column;
+}
+.calTripiBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  /* overscroll-behavior: contain을 두지 않아요: 안에서 넘치지 않아도 크롬이 휠을 붙잡아서 카드 위에서 페이지가 안 움직여요 */
+  overflow-y: auto;
+}
+/* 새 디자인 홈 달력의 "기간 보기": 타임라인이 줄(최대 3줄)을 잴 수 있게 높이를 정해 둬요 */
+.calTripiPeriod {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  height: 236px;
+  min-height: 0;
+}
+.slot .calTripi .monthView {
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  margin-top: 0;
+}
+.slot .calTripi .dateGrid {
+  grid-template-rows: 18px;
+  grid-auto-rows: 48px;
+  --band-h: 13px;
+  --band-gap: 2px;
+}
+.slot .calTripi .dateDetail:empty {
+  display: none;
+}
+.upcoming {
+  display: grid;
+  gap: 6px;
+  flex: none;
+}
+.upcomingHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 800;
+  color: var(--ink);
+}
+.upcomingList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.upcomingRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 14px;
+  background: var(--glass-chip);
+  color: var(--ink);
+  text-decoration: none;
+}
+.upcomingRow:hover {
+  background: var(--glass-card-strong);
+}
+.upcomingRow:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.upcomingEmpty {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  border: 1.5px dashed var(--hairline-strong);
+  background: transparent;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+}
+.upcomingThumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.upcomingText {
+  display: grid;
+  min-width: 0;
+}
+.upcomingName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 700;
+}
+.upcomingSub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.slot .calTripi .dateGridThin {
+  grid-auto-rows: 51px;
+  --band-gap: 5px;
+}
+/* 띠가 두 줄인 달: 위 띠가 숫자에 닿지 않게 숫자를 올리고 칸을 조금 높여요 */
+.slot .calTripi .dateGridTwo .dateNumber {
+  top: 1px;
+}
+@media (min-width: 1200px) {
+  /* 카드 높이가 정해진 넓은 화면: 남는 높이는 날짜 칸이 나눠 써요(카드 아래가 비지 않게) */
+  .calTripiPeriod {
+    flex: 1 0 236px;
+    height: auto;
+  }
+  .slot .calTripi .monthView {
+    flex: 1 0 auto;
+    grid-template-rows: 1fr auto;
+  }
+  .slot .calTripi .dateGrid {
+    grid-template-rows: 16px;
+    grid-auto-rows: minmax(44px, 1fr);
+    /* 칸이 높아져도 띠는 자기 날짜 바로 아래에(다음 주 숫자에 붙어 보이지 않게) */
+    --band-gap: calc(100% - 42px);
+  }
+  .slot .calTripi .dateGridTwo {
+    grid-auto-rows: minmax(47px, 1fr);
+    --band-gap: calc(100% - 45px);
+  }
+  .slot .calTripi .dateGridThin {
+    grid-auto-rows: minmax(49px, 1fr);
+    --band-gap: calc(100% - 44px);
+    --thin-gap: calc(100% - 49px);
+  }
+}
+@media (max-width: 767px) {
+  /* 좁은 화면: 작은 달력(띠 1줄) */
+  .slot .calTripi .dateGrid {
+    grid-template-rows: 16px;
+    grid-auto-rows: 34px;
+  }
+  /* 달 넘기기: 폰에서는 눈에 보이는 크기도 키워요(누르는 자리는 44px) */
+  .calTripi .period > button {
+    width: 36px;
+    height: 36px;
+  }
+  .calTripi .period > button::after {
+    inset: -4px;
+  }
+  .calTripiBody {
+    gap: 8px;
+  }
+  .upcomingRow {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    padding: 4px 8px 4px 4px;
+  }
+  .upcomingThumb {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (max-width: 1199px) {
+  .slot[data-slot-id='calendar']:has(.calTripi) {
+    height: auto;
+    min-height: 0;
+  }
+}
+
+/* 폰 홈을 두 화면 안에(플래그 home.compactPhone, 다음 여행·캘린더가 새 디자인일 때): 카드 차례·내용은 그대로, 높이만 줄여요 */
+@media (max-width: 767px) {
+  .homeCompact .slot[data-slot-id='region'] {
+    height: 298px;
+  }
+  .homeCompact .slot[data-slot-id='map'] {
+    height: 256px;
+  }
+  .homeCompact .editBar:not(.editBarOpen, .editBarCreate) {
+    margin: -6px 0 0;
+  }
+  .homeCompact .nextCover {
+    min-height: 196px;
+  }
+  .homeCompact .nextPlan {
+    padding: 8px 12px 8px 4px;
+  }
+  .homeCompact .nextPlanHead {
+    margin-bottom: 4px;
+  }
+  .homeCompact .regionPickers {
+    margin-bottom: 8px;
+  }
+  .homeCompact .regionNote {
+    margin-top: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* 장소 넘기기: 눈에 보이는 크기도 키워요 */
+  .homeCompact .regionNav button {
+    width: 36px;
+    height: 36px;
+  }
+  .homeCompact .regionNav button::after {
+    inset: -4px;
   }
 }

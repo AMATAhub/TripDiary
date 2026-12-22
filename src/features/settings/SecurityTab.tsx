@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Cloud, HardDrive, RefreshCw, Trash2, Users } from 'lucide-react';
 import { useAppState, useStore, usePreferences, useSharedTripCounts, useSharedTripIds, useTripAccess, useTripMembers } from '@/data/hooks';
+import { inNativeWebView } from '@/platform/native/bridge';
 import { getNow } from '@/platform/clock';
 import { appleConfirmState, appleRevokeAvailable, cancelAppleConfirm, confirmAppleForDeletion, deleteAccount, hasAppleLogin, signOut, useAuth } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
+import { VERSION_COPY } from '@/features/auth/copy';
+import { type PhotoSyncStatus, usePhotoSyncStatus } from '@/data/supabase/photoSyncState';
+import type { Preferences } from '@/domain/types';
 import { useSharedApi } from '@/data/supabase/sharedApi';
 import { type CloudStatus, type SyncConflict, dismissConflicts, resolveAccountSwitch, resolveConflict, syncNow, useCloudStatus } from '@/data/supabase/sync';
 import { Button, Card, CardHead, Chip, Dialog, EmptyState, Note, useToast } from '@/ui';
@@ -13,6 +17,8 @@ import { ProviderMark } from '@/features/auth/ProviderMark';
 import { ClashCard } from '@/features/collab/ClashCard';
 import { InviteInbox } from '@/features/collab/InviteInbox';
 import { conflictWording, deleteWarningLines } from '@/features/collab/model';
+import { useOfflineReady } from '@/features/offline/useOfflineUi';
+import { forgetProfileAccount } from '@/features/profile/profileSync';
 import { BackupCard } from './BackupCard';
 import { Row, Switch } from './parts';
 import styles from './settings.module.css';
@@ -25,6 +31,7 @@ function StorageCard() {
   const [refused, setRefused] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const wasSaving = useRef(false);
+  const offline = useOfflineReady();
 
   useEffect(() => setPersisted(state.storage.persisted), [state.storage.persisted]);
   useEffect(() => {
@@ -52,7 +59,7 @@ function StorageCard() {
 
   const saveLine =
     state.failedWrites > 0
-      ? `저장하지 못한 변경이 ${state.failedWrites}건 있어요. 기록 내려받기로 먼저 보관해 두세요.`
+      ? `저장하지 못한 변경이 ${state.failedWrites}건 있어요. ${inNativeWebView() ? '휴대폰 저장 공간을 확인한 뒤 앱을 다시 열어 주세요.' : '기록 내려받기로 먼저 보관해 두세요.'}`
       : state.save === 'saving'
         ? '저장하고 있어요…'
         : savedAt
@@ -63,11 +70,11 @@ function StorageCard() {
     <Card labelledBy="set-storage">
       <CardHead icon={HardDrive} title="저장 상태" id="set-storage" right={<Chip variant={durable ? 'light' : 'warn'}>{durable ? '이 기기에 저장' : '임시 저장'}</Chip>} />
       <div className={styles.stack}>
-        <Row title="저장소" desc={durable ? (cloud.enabled ? '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 로그인해서 여행 기록은 클라우드에도 저절로 올려요. 사진 파일과 설정은 이 기기에만 있어요.' : '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 서버로 보내지 않아요.') : '기기 저장소를 쓸 수 없어서 이 탭을 닫으면 기록이 사라져요. 기록 내려받기로 보관해 두세요.'} />
+        <Row title="저장소" desc={durable ? (cloud.enabled ? '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 로그인해서 여행 기록은 클라우드에도 저절로 올려요. 여행 사진은 줄인 사본을 내 계정에 저장해요(아래에서 끌 수 있어요). 설정은 이 기기에만 있어요.' : '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 서버로 보내지 않아요.') : inNativeWebView() ? '기기 저장소를 쓸 수 없어서 앱을 닫으면 기록이 사라져요. 휴대폰 저장 공간을 확인해 주세요.' : '기기 저장소를 쓸 수 없어서 이 탭을 닫으면 기록이 사라져요. 기록 내려받기로 보관해 두세요.'} />
         <hr className={styles.divider} />
         <Row
           title="오래 보관"
-          desc={persisted === true ? '브라우저가 이 기록을 오래 보관하도록 설정됐어요.' : refused ? '브라우저가 지금은 요청을 받아들이지 않았어요. 사이트를 자주 쓰면 나중에 허용될 수 있어요. 그동안 기록 내려받기로 보관해 두세요.' : persisted === false ? '저장 공간이 부족하면 브라우저가 이 기록을 정리할 수 있어요. 오래 보관해 달라고 요청해 볼게요.' : '브라우저가 이 기록을 오래 보관하도록 요청해 볼게요.'}
+          desc={persisted === true ? '브라우저가 이 기록을 오래 보관하도록 설정됐어요.' : refused ? `브라우저가 지금은 요청을 받아들이지 않았어요. 사이트를 자주 쓰면 나중에 허용될 수 있어요.${inNativeWebView() ? '' : ' 그동안 기록 내려받기로 보관해 두세요.'}` : persisted === false ? '저장 공간이 부족하면 브라우저가 이 기록을 정리할 수 있어요. 오래 보관해 달라고 요청해 볼게요.' : '브라우저가 이 기록을 오래 보관하도록 요청해 볼게요.'}
         >
           {persisted === true || !durable ? null : (
             <Button size="sm" onClick={() => void requestPersist()} disabled={asking}>
@@ -77,6 +84,15 @@ function StorageCard() {
         </Row>
         <hr className={styles.divider} />
         <Row title="마지막 저장" desc={saveLine} />
+        {offline === null || !durable ? null : (
+          <>
+            <hr className={styles.divider} />
+            <Row
+              title="인터넷 없이 열기"
+              desc={offline ? '준비됐어요. 인터넷이 없어도 이 브라우저에서 앱이 열리고 일정·메모·경비·준비물을 볼 수 있어요. 지도 그림과 공유 일정은 연결되면 보여요.' : '아직 준비되지 않았어요. 인터넷에 연결된 채로 앱을 잠시 켜 두면 저절로 준비돼요.'}
+            />
+          </>
+        )}
       </div>
     </Card>
   );
@@ -152,9 +168,19 @@ const APPLE_MANUAL_STEPS = '아이폰 설정 › 내 이름 › 로그인 및 �
 const APPLE_MANUAL_NOTICE = `Apple 연결은 끊지 못했어요. ${APPLE_MANUAL_STEPS}`;
 const APPLE_KEPT_NOTICE = `Apple 연결은 그대로예요. ${APPLE_MANUAL_STEPS}`;
 
+function photoCloudLine(sync: PhotoSyncStatus, choice: Preferences['photoCloud']): string {
+  if (choice === 'off') return '꺼져 있어요. 사진을 이 기기에만 두고, 다른 기기에서 넣은 사진도 받지 않아요.';
+  if (sync.uploading > 0) return `사진을 올리고 있어요. ${sync.uploading}장 남았어요.`;
+  if (sync.failed) return '사진을 계정에 저장하지 못했어요. 이 기기 사진은 그대로이고, 잠시 뒤 다시 시도해요.';
+  if (!sync.active) return '사진을 확인하고 있어요.';
+  if (sync.waiting > 0) return `새로 넣는 사진은 저절로 저장돼요. 전에 넣은 사진 ${sync.waiting}장은 다이어리에서 저장할지 골라 주세요.`;
+  return '새로 넣는 사진은 저절로 저장돼서 다른 기기에서도 똑같이 보여요. 나만 볼 수 있어요.';
+}
+
 function AccountCard() {
   const auth = useAuth();
   const cloud = useCloudStatus();
+  const photoSync = usePhotoSyncStatus();
   const preferences = usePreferences();
   const store = useStore();
   const toast = useToast();
@@ -245,6 +271,7 @@ function AccountCard() {
     const result = await deleteAccount(revokeApple ? { revokeApple: true } : {});
     setDeleting(false);
     if (result.ok) {
+      forgetProfileAccount();
       setAppleStep('ask');
       setConfirmOpen(false);
       setDeletedMessage(result.message);
@@ -280,7 +307,7 @@ function AccountCard() {
   };
 
   const syncReason = !configured
-    ? '이 앱에는 아직 서버가 연결되어 있지 않아서 켤 수 없어요. 기록은 이 기기에만 저장돼요.'
+    ? '동기화는 이 버전에서 제공하지 않아요. 기록은 이 기기에만 저장돼요.'
     : signedIn
       ? '로그인하면 저절로 동기화해서 여러 기기에서 기록을 이어 볼 수 있어요. 끄면 이 기기에서는 클라우드에 올린 기록을 그대로 두고 더 주고받지 않아요.'
       : '로그인하면 저절로 켜져요. 기록은 지금 이 기기에만 저장돼요.';
@@ -290,7 +317,9 @@ function AccountCard() {
       <CardHead icon={Cloud} title="계정·동기화" id="set-account" right={<Chip variant={signedIn ? 'pink' : 'light'}>{chip}</Chip>} />
       <div className={styles.stack}>
         {auth.status === 'disabled' ? (
-          <p className={styles.desc}>이 버전은 로그인 없이 쓰도록 만들어졌어요. 모든 기능을 그대로 쓸 수 있고, 기록은 이 기기에 저장돼요.</p>
+          <p className={styles.desc}>
+            {VERSION_COPY.local} {VERSION_COPY.localMove}
+          </p>
         ) : auth.status === 'loading' ? (
           <p className={styles.desc}>로그인 상태를 확인하고 있어요. 기록은 이 기기에 저장돼 있어요.</p>
         ) : signedIn ? (
@@ -312,7 +341,7 @@ function AccountCard() {
           </>
         ) : (
           <>
-            <p className={styles.desc}>로그인하지 않아도 모든 기능을 쓸 수 있어요. 기록은 이 기기에 저장돼요.</p>
+            <p className={styles.desc}>{VERSION_COPY.cloud} 기록은 이 기기에 저장돼요.</p>
             {auth.linkError ? <Note tone="warn">{auth.linkError}</Note> : null}
             <div className={styles.actions}>
               <LoginLinkButton returnTo="/settings?tab=security" />
@@ -332,6 +361,9 @@ function AccountCard() {
         </Row>
         {cloud.enabled ? (
           <>
+            <Row title="여행 사진 계정에 저장" desc={photoCloudLine(photoSync, preferences.photoCloud)}>
+              <Switch label="여행 사진 계정에 저장" checked={preferences.photoCloud !== 'off'} onChange={(on) => store.updatePreferences((p) => ({ ...p, photoCloud: on ? 'on' : 'off' }))} />
+            </Row>
             <Row
               title="동기화 상태"
               desc={
@@ -576,7 +608,7 @@ function BlockedCard() {
     return () => {
       live = false;
     };
-  }, [server, api, reloads]);
+  }, [server, auth.kept, api, reloads]);
 
   // 로그인했으면 서버 차단 + 이 기기 차단을 합쳐서 보여요 (같은 작성자는 한 번만)
   const blocked = server ? [...remote, ...preferences.blockedAuthors.filter((author) => !remote.some((entry) => entry.id === author.id))] : preferences.blockedAuthors;
