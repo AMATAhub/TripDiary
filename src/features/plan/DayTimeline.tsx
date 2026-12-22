@@ -1,14 +1,14 @@
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
-import { BedDouble, ChevronDown } from 'lucide-react';
+import { BedDouble, ChevronDown, Plus } from 'lucide-react';
 import { type LocalDate, formatMonthDay, formatMonthDayWeek, formatDayNumber } from '@/domain/date';
 import { type Conflict } from '@/domain/schedule';
 import { staySpans } from '@/domain/dayPlan';
 import { placeById } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
-import { IconButton, cx } from '@/ui';
+import { Button, IconButton, cx } from '@/ui';
 import { daySummary } from './dayCollapse';
 import { DayBar, stayText } from './DayBar';
-import { ScheduleRow } from './ScheduleRow';
+import { ScheduleRow, scheduleItemName } from './ScheduleRow';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
 
@@ -22,6 +22,9 @@ interface DragState {
   from: number;
   over: number;
 }
+
+/** 앞 일정 이름(일정 사이 "넣기" 버튼을 읽어 줄 때) */
+const itemName = (trip: Trip, item: ScheduleItem | undefined) => (item ? scheduleItemName(trip, item, placeById(trip, item.placeId)) : undefined);
 
 /**
  * 하루 일정. 손잡이를 끌어 순서를 바꾸고(포인터), 키보드는 손잡이에서 위·아래 화살표 또는 위로/아래로 버튼을 써요.
@@ -41,6 +44,9 @@ export function DayTimeline({
   onToggle,
   onMake,
   onOpen,
+  onAdd,
+  onInsertAt,
+  compact,
 }: {
   trip: Trip;
   date: LocalDate;
@@ -57,6 +63,12 @@ export function DayTimeline({
   onMake?: () => void;
   /** 일정 줄을 누르면 팝업을 열어요 */
   onOpen: (id: string) => void;
+  /** 담은 장소 창을 열어 이날 빈 시간에 넣어요(플래그 plan.quickAdd). 없으면 버튼을 두지 않아요 */
+  onAdd?: () => void;
+  /** 폰 좁은 화면: 막대 아래 쓰는 법 안내를 빼요 (막대는 그대로 눌려요) */
+  compact?: boolean;
+  /** 일정 사이 "넣기": 그날 index번째 자리에 넣어요(플래그 plan.insertBetween) */
+  onInsertAt?: (index: number) => void;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -121,7 +133,7 @@ export function DayTimeline({
           <span className={styles.dayCount}>{items.length > 0 ? `${items.length}곳` : ''}</span>
         </h3>
         {/* 날짜 옆 24시간 막대: 마우스를 올리면 어떤 일정이 몇 시부터 몇 시까지인지 보이고, 누르면 그날 일정 만들기로 가요 */}
-        <DayBar trip={trip} date={date} items={items} onOpenDay={onMake} />
+        <DayBar trip={trip} date={date} items={items} onOpenDay={onMake} compact={compact} />
         <IconButton icon={ChevronDown} size="sm" variant="bare" label={`${formatMonthDay(date)} 일정 ${collapsed ? '펴기' : '접기'}`} aria-expanded={!collapsed} aria-controls={bodyId} className={cx(styles.chevron, !collapsed && styles.chevronOpen)} onClick={onToggle} />
       </div>
       {collapsed ? (
@@ -141,14 +153,21 @@ export function DayTimeline({
           </p>
         ))}
         {items.length === 0 ? (
-          <p className={styles.dayEmpty}>
-            아직 정한 일정이 없어요.{' '}
-            {onMake ? (
-              <button type="button" className={styles.inlineLink} onClick={onMake}>
-                일정 만들기에서 시간 정하기
-              </button>
+          <div className={styles.dayEmpty}>
+            <p>
+              아직 정한 일정이 없어요.{' '}
+              {onMake ? (
+                <button type="button" className={styles.inlineLink} onClick={onMake}>
+                  일정 만들기에서 시간 정하기
+                </button>
+              ) : null}
+            </p>
+            {onAdd ? (
+              <Button size="sm" icon={Plus} onClick={onAdd} aria-label={`${formatMonthDay(date)}에 장소 넣기`}>
+                장소 넣기
+              </Button>
             ) : null}
-          </p>
+          </div>
         ) : (
           <ol className={cx(styles.timeline, drag && styles.timelineDragging)} aria-label={`${formatMonthDay(date)} 하루 목록`} ref={listRef} onPointerMove={onPointerMove} onPointerUp={(event) => finish(event, false)} onPointerCancel={(event) => finish(event, true)}>
             {items.map((item) => {
@@ -172,11 +191,19 @@ export function DayTimeline({
                   dropMark={dropMarkFor(index)}
                   onHandlePointerDown={onHandlePointerDown}
                   onOpen={onOpen}
+                  previousName={index > 0 ? itemName(trip, items[index - 1]) : undefined}
+                  onInsertBefore={onInsertAt && index > 0 ? () => onInsertAt(index) : undefined}
                 />
               );
             })}
           </ol>
         )}
+        {items.length > 0 && onAdd ? (
+          <button type="button" className={styles.dayAdd} onClick={onAdd}>
+            <Plus size={16} strokeWidth={2} aria-hidden="true" />
+            {dayNumber ? formatDayNumber(dayNumber) : formatMonthDay(date)}에 장소 넣기
+          </button>
+        ) : null}
       </div>
     </section>
   );

@@ -1,14 +1,15 @@
 import { Suspense, lazy, useMemo } from 'react';
-import { ArrowDown, ArrowUp, MapPin, Pin, PinOff, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, MapPin, Minus, Pin, PinOff, Plus, Trash2 } from 'lucide-react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { type LocalDate, eachDate, formatDayNumber, formatDuration, formatMonthDayWeek, timeToMinutes } from '@/domain/date';
 import { fieldPath } from '@/data/hooks';
-import { displayTravel } from '@/domain/schedule';
+import { displayTravel, pushSummary, setItemTime } from '@/domain/schedule';
 import { sortSchedule } from '@/domain/trip';
 import type { Place, ScheduleItem, Trip } from '@/domain/types';
 import { PresenceCell } from '@/features/collab-presence';
 import { Button, Chip, Dialog, Icon, SelectField, Skeleton } from '@/ui';
 import type { TileMapPoint } from '@/ui/TileMap';
+import { useFlag, useSkin } from '@/parts';
 import { MemoField, NumberDraftField, TextDraftField, TimeField } from './fields';
 import type { PlanActions } from './usePlanActions';
 import styles from './plan.module.css';
@@ -32,6 +33,7 @@ interface Props {
  * 칸은 벗어날 때(또는 Enter) 바로 저장돼요 — 줄에서 고치던 것과 같아요.
  */
 export function ScheduleItemDialog({ trip, item, place, name, actions, canUp, canDown, onClose }: Props) {
+  const planSkin = useSkin('plan.summary');
   const travel = displayTravel(trip, item);
   const duration = timeToMinutes(item.end) - timeToMinutes(item.start);
   const reserved = !!place && place.reservedDate === item.date && place.reservedTime === item.start;
@@ -49,6 +51,7 @@ export function ScheduleItemDialog({ trip, item, place, name, actions, canUp, ca
     }
     return out;
   }, [trip.places, trip.schedule, item.date]);
+  const nudge = useFlag('plan.timeNudge') && planSkin === 'tripi';
   const hasSpot = !!place && place.lat !== undefined && place.lng !== undefined;
 
   return (
@@ -155,6 +158,7 @@ export function ScheduleItemDialog({ trip, item, place, name, actions, canUp, ca
               />
             </PresenceCell>
           </div>
+          {nudge ? <StayNudge trip={trip} item={item} duration={duration} onStay={(minutes) => actions.setTime(item.id, { stayMinutes: minutes })} /> : null}
           <div className={styles.travelEdit}>
             <PresenceCell path={fieldPath('schedule', item.id, 'travel')}>
               <NumberDraftField
@@ -193,5 +197,31 @@ export function ScheduleItemDialog({ trip, item, place, name, actions, canUp, ca
         </section>
       </div>
     </Dialog>
+  );
+}
+
+const NUDGE = 30;
+
+/** 머무는 시간을 30분씩: 누르기 전에 뒤 일정이 실제로 어떻게 되는지 알려 줘요(뒤 일정은 밀기만 하고 당기지 않아요). */
+function StayNudge({ trip, item, duration, onStay }: { trip: Trip; item: ScheduleItem; duration: number; onStay: (minutes: number) => void }) {
+  const longer = useMemo(() => setItemTime(trip, item.id, { stayMinutes: duration + NUDGE }), [trip, item.id, duration]);
+  const { pushed, maxDelay } = pushSummary(longer, item.id);
+  const note = longer.error
+    ? '더 늘리면 다음 날로 넘어가요. 시작 시각을 앞당겨 주세요.'
+    : pushed > 0
+      ? `늘리면 뒤 일정 ${pushed}개가 최대 ${formatDuration(maxDelay)} 밀려요. 줄여도 뒤 일정은 그대로예요.`
+      : '늘리거나 줄여도 뒤 일정은 그대로예요.';
+  return (
+    <div className={styles.stayNudge} role="group" aria-label="머무는 시간 30분씩 바꾸기">
+      <Button size="sm" icon={Minus} disabled={duration - NUDGE < 5} onClick={() => onStay(duration - NUDGE)}>
+        30분 줄이기
+      </Button>
+      <Button size="sm" icon={Plus} disabled={!!longer.error} onClick={() => onStay(duration + NUDGE)}>
+        30분 늘리기
+      </Button>
+      <p className={styles.fineNote} aria-live="polite">
+        {note}
+      </p>
+    </div>
   );
 }

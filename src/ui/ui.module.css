@@ -690,6 +690,10 @@ a.chip {
   .toasts {
     bottom: calc(84px + var(--safe-bottom));
   }
+  /* 팝업 안의 알림: 아래 메뉴는 팝업 뒤에 있으니 화면 맨 아래에 둬서 팝업의 닫기·저장 버튼을 덮지 않아요 */
+  .dialog > .toasts {
+    bottom: calc(10px + var(--safe-bottom));
+  }
 }
 
 /* ───── 지도 ───── */

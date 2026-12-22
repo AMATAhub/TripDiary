@@ -6,6 +6,7 @@ import { placeById } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
 import { cx } from '@/ui';
 import { AGENDA_KIND_LABEL, agendaKindOf, itemColors } from './agendaKind';
+import { usePhoneWidth } from './usePhoneWidth';
 import styles from './plan.module.css';
 
 const toMin = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
@@ -39,6 +40,7 @@ export function DayBar({
   onPickCommit,
   onOpenDay,
   large,
+  compact = false,
 }: {
   trip: Trip;
   date: string;
@@ -57,9 +59,12 @@ export function DayBar({
   /** 날짜별 일정에서: 막대 전체가 버튼이 되어, 누르면 그날 일정 만들기로 가요 (칸은 마우스를 올리면 설명만 보여요) */
   onOpenDay?: () => void;
   large?: boolean;
+  /** 폰 좁은 화면: 고른 칸이 없으면 안내 줄을 비워요(일정 줄이 첫 화면에 보이게). 여행지에 머무는 숙소는 그대로 알려요 */
+  compact?: boolean;
 }) {
   const [active, setActive] = useState<string | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const phone = usePhoneWidth();
   const [dragging, setDragging] = useState<'from' | 'to' | 'move' | null>(null);
   // 손잡이를 잡은 곳과 칸 끝 사이 거리(px): 끌 때 칸 끝이 튀지 않게 빼 줘요
   const grabOffset = useRef(0);
@@ -156,6 +161,15 @@ export function DayBar({
   const shown = segments.find((segment) => segment.id === active) ?? stays.find((span) => span.id === active);
   const ticks = large ? [3, 6, 9, 12, 15, 18, 21] : [6, 12, 18];
   const scale = large ? [0, 3, 6, 9, 12, 15, 18, 21, 24] : [0, 6, 12, 18, 24];
+  // 폰에는 마우스가 없어서 "올리면" 대신 누르는 것만 알려 줘요
+  const hint = onOpenDay
+    ? phone
+      ? '막대를 누르면 이날 일정 만들기로 가요'
+      : '칸에 마우스를 올리면 일정이 보여요 · 막대를 누르면 이날 일정 만들기로 가요'
+    : `${phone ? '칸을 누르면' : '칸에 마우스를 올리거나 누르면'} 일정이 보여요${large ? ' · 회색은 아직 일정이 없는 시간이에요' : ''}`;
+  const emptyHint = large ? '아직 일정이 없어요 · 회색은 아직 일정이 없는 시간이에요' : '아직 일정이 없어요';
+  const stayHint = stays.length > 0 ? `숙소 ${stays.map((span) => span.name).join(', ')}에 머무는 날이에요 · 아직 다른 일정은 없어요` : null;
+  const caption = shown ? shown.text : compact ? (segments.length === 0 ? stayHint : null) : segments.length > 0 ? hint : (stayHint ?? emptyHint);
   const onTrack = (event: ReactMouseEvent<HTMLDivElement>) => {
     // 일정 칸(버튼)이 아닌 회색 빈 곳을 눌렀을 때만
     if (!onPickHour || event.target !== event.currentTarget) return;
@@ -279,19 +293,11 @@ export function DayBar({
           </span>
         ))}
       </div>
-      <p className={styles.dayBarCaption} aria-live="polite">
-        {shown
-          ? shown.text
-          : segments.length > 0
-            ? onOpenDay
-              ? '칸에 마우스를 올리면 일정이 보여요 · 막대를 누르면 이날 일정 만들기로 가요'
-              : `칸에 마우스를 올리거나 누르면 일정이 보여요${large ? ' · 회색은 아직 일정이 없는 시간이에요' : ''}`
-            : stays.length > 0
-              ? `숙소 ${stays.map((span) => span.name).join(', ')}에 머무는 날이에요 · 아직 다른 일정은 없어요`
-              : large
-                ? '아직 일정이 없어요 · 회색은 아직 일정이 없는 시간이에요'
-                : '아직 일정이 없어요'}
-      </p>
+      {caption === null ? null : (
+        <p className={styles.dayBarCaption} aria-live="polite">
+          {caption}
+        </p>
+      )}
     </div>
   );
 }

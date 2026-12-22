@@ -81,6 +81,11 @@ export const FEATURE_FLAGS = [
   { id: 'account.guestLogin', screen: '공통', name: '게스트 계정 메뉴에 로그인', description: '로그인 전(게스트) 계정 메뉴의 "프로필" 자리를 "로그인"으로 바꿔요. 프로필은 로그인 뒤 메뉴와 설정에서 열어요.', defaultOn: true },
   { id: 'shell.onePink', screen: '공통', name: '머리 막대 분홍은 홈에서만', description: '위쪽 "새 여행 계획" 버튼을 홈에서만 분홍으로 두고, 다른 화면에서는 흰 버튼으로 바꿔 화면마다 분홍 버튼이 하나가 되게 해요.', defaultOn: true },
   { id: 'plan.addFab', screen: '여행 계획', name: '떠 있는 "일정 추가" 버튼', description: '날짜별 일정에서 오른쪽 아래 분홍 버튼으로 바로 장소를 찾아 넣어요. 켜면 다른 버튼은 흰색이 돼요.', defaultOn: true },
+  { id: 'plan.compactPhone', screen: '여행 계획', name: '폰에서 일정이 첫 화면에', description: '폰에서는 여행 머리말·숫자·정보를 한 줄씩으로 줄이고, 여행 뼈대는 눌러 펴는 버튼으로, 다시 추천·접기는 날짜 아래 한 줄로 모아 첫 일정이 첫 화면에 보여요(여행 머리말이 새 디자인일 때).', defaultOn: true },
+  { id: 'plan.quickAdd', screen: '여행 계획', name: '담은 장소 바로 넣기', description: '"일정 추가"와 빈 날의 "장소 넣기"가 탭을 옮기지 않고 담은 장소 창을 열어요. 한 번 누르면 그날 빈 시간에 들어가고, 새 장소는 창 아래 "새 장소 찾기"로 가요(여행 머리말이 새 디자인일 때).', defaultOn: true },
+  { id: 'plan.insertBetween', screen: '여행 계획', name: '일정 사이에 넣기', description: '일정과 일정 사이에 "넣기" 버튼을 둬요. 그 자리에 들어가고, 뒤 일정이 얼마나 밀리는지 장소마다 먼저 보여 줘요(여행 머리말이 새 디자인일 때).', defaultOn: true },
+  { id: 'plan.timeNudge', screen: '여행 계획', name: '머무는 시간 30분씩', description: '일정 팝업에 "30분 줄이기·늘리기" 버튼을 두고, 누르면 뒤 일정이 어떻게 되는지 알려 줘요(여행 머리말이 새 디자인일 때).', defaultOn: true },
+  { id: 'plan.savedPanel', screen: '여행 계획', name: '넓은 화면 담은 장소 칸', description: '넓은 화면 날짜별 일정 오른쪽의 "아직 일정에 없는 곳"을 담은 장소 전체 칸으로 넓혀, 보고 있는 날에 바로 넣어요(여행 머리말이 새 디자인일 때).', defaultOn: true },
 ] as const satisfies readonly FeatureFlagInfo[];
 
 export type FeatureFlagId = (typeof FEATURE_FLAGS)[number]['id'];

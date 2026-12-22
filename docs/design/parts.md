@@ -55,7 +55,12 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 | `home.firstDay` | 홈 | 다음 여행 카드 아래 첫날 일정 3개 |
 | `plan.onePink` | 여행 계획 | 일정이 있으면 "다시 추천"을 흰 버튼으로 |
 | `plan.rowPhotos` | 여행 계획 | 일정 줄에 큰 시각·장소 사진·종류와 머무는 시간, 폰에서도 사이에 이동 시간. `plan.summary`가 새 디자인일 때만 |
-| `plan.addFab` | 여행 계획 | 날짜별 일정에서 떠 있는 분홍 "일정 추가"(장소 찾기로 바로). 켜지면 "변경 저장"·"다시 추천"은 흰 버튼. `plan.summary`가 새 디자인일 때만 |
+| `plan.addFab` | 여행 계획 | 날짜별 일정에서 떠 있는 분홍 "일정 추가"(담은 장소 창, `plan.quickAdd`를 끄면 장소 찾기로 바로). 켜지면 "변경 저장"·"다시 추천"은 흰 버튼. `plan.summary`가 새 디자인일 때만 |
+| `plan.compactPhone` | 여행 계획 | 폰(767px 이하) 날짜별 일정: 머리말·숫자·정보를 한 줄씩, 여행 뼈대는 눌러 펴는 버튼, 다시 추천·모두 접기/펴기는 날짜 아래 한 줄. 첫 일정이 첫 화면에 보여요. `plan.summary`가 새 디자인일 때만 |
+| `plan.quickAdd` | 여행 계획 | "일정 추가"·빈 날 "장소 넣기"·하루 끝 "N일 차에 장소 넣기"가 담은 장소 창(`AddPlaceSheet`)을 열어요. 한 번 누르면 보고 있는 날 첫 빈 시간에(`addPlaceToSchedule`), 이어서 넣을 수 있어요. `plan.summary`가 새 디자인일 때만 |
+| `plan.insertBetween` | 여행 계획 | 일정 사이 "넣기"와 창의 "넣을 자리"(맨 앞·사이·맨 뒤). 장소마다 뒤 일정이 얼마나 밀리는지 먼저 보여요(`insertPlaceAt`·`previewPlaceAt`). `plan.summary`가 새 디자인일 때만 |
+| `plan.timeNudge` | 여행 계획 | 일정 팝업에 머무는 시간 30분 줄이기·늘리기와 뒤 일정이 어떻게 되는지 한 줄. `plan.summary`가 새 디자인일 때만 |
+| `plan.savedPanel` | 여행 계획 | 넓은 화면 날짜별 일정 오른쪽 "아직 일정에 없는 곳"을 담은 장소 전체 칸으로. +는 보고 있는 날 빈 시간에. `plan.summary`가 새 디자인일 때만 |
 | `trips.nextBanner` | 내 여행 | 새 디자인 맨 위 한 칸: 1순위 여행 중(오늘 기록하기), 2순위 곧 떠나는 여행(일정 계획). 이 칸의 버튼이 분홍 하나 |
 | `trips.newFab` | 내 여행 | 폰(767px 이하) 목록 오른쪽 아래 떠 있는 분홍 "+ 새 여행". 켜지면 맨 위 칸 버튼은 흰색(분홍 하나). `trips.list`가 새 디자인일 때만 |
 | `diary.routeTab` | 다이어리 | 폰(767px 이하)에서 "사진 동선"을 탭(하루 기록 · 사진 앨범 · 사진 동선 · 지도)으로. 넓은 화면은 오른쪽 칸 그대로 |

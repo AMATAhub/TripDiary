@@ -13,7 +13,7 @@ import { tripStatus } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import type { PlaceCandidate } from '@/platform/places';
-import { Button, Card, Chip, EmptyState, FloatingAction, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, useToast } from '@/ui';
+import { Button, Card, Chip, EmptyState, FloatingAction, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, cx, useToast } from '@/ui';
 import { useDayCollapse } from './dayCollapse';
 import { PlaceSearch } from './PlaceSearch';
 import { PlanMap } from './PlanMap';
@@ -22,7 +22,8 @@ import { RecommendDialog } from './RecommendDialog';
 import { SavedPlaces } from './SavedPlaces';
 import { JustAddedBar } from './JustAddedBar';
 import { ScheduleTab } from './ScheduleTab';
-import { ConflictPanel, UnplacedPanel } from './SidePanels';
+import { type AddTarget, AddPlaceSheet, insertablePlaces } from './AddPlaceSheet';
+import { ConflictPanel, SavedPanel, UnplacedPanel } from './SidePanels';
 import { TripSummary } from './TripSummary';
 import { usePlanActions } from './usePlanActions';
 import { usePlanTrip } from './usePlanTrip';
@@ -53,6 +54,15 @@ function scrollToId(id: string) {
   requestAnimationFrame(() => {
     document.getElementById(id)?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   });
+}
+
+/** 전체 보기에서 지금 화면에 보이는 날: 위쪽 절반에 제목이 들어온 마지막 날이에요. 아직 아무 날도 안 보이면 null */
+function dayInView(): LocalDate | null {
+  let found: LocalDate | null = null;
+  for (const heading of document.querySelectorAll<HTMLElement>('h3[id^="day-"]')) {
+    if (heading.getBoundingClientRect().top < window.innerHeight / 2) found = heading.id.slice(4);
+  }
+  return found;
 }
 
 /** 여행 계획: 장소 담기 → 추천 일정(미리 보고 적용) → 날짜별 일정 다듬기 → 충돌 확인 */
@@ -107,9 +117,13 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
   const actions = useMemo(
     () => ({
       ...baseActions,
-      addToSchedule: (placeId: string, day: LocalDate) => {
+      addToSchedule: (placeId: string, day: LocalDate, options?: { onlyLast?: boolean }) => {
         expandDay(day);
-        baseActions.addToSchedule(placeId, day);
+        return baseActions.addToSchedule(placeId, day, options);
+      },
+      insertAt: (placeId: string, day: LocalDate, index: number) => {
+        expandDay(day);
+        return baseActions.insertAt(placeId, day, index);
       },
       moveToDate: (itemId: string, day: LocalDate) => {
         expandDay(day);
@@ -228,11 +242,52 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
   };
 
   const hasSchedule = trip.schedule.length > 0;
+  // 항공편·빠른 채우기(식사·이동 등)는 일정 뼈대라 "일정 만들기" 장소 수에서 빼요
+  const wishCount = trip.places.filter((place) => !isFramePlace(place)).length;
   // 떠 있는 "일정 추가"(플래그 plan.addFab): 날짜별 일정에서만. 켜져 있으면 이 버튼이 화면의 분홍 하나예요
   // 옛 디자인(계획 머리말 classic)에서는 버튼을 띄우지 않고 "변경 저장"도 분홍 그대로예요
   const addFabOn = useFlag('plan.addFab');
   const planSkin = useSkin('plan.summary');
   const addFab = addFabOn && planSkin === 'tripi' && tab === 'schedule' && !inEditFlow;
+  // 담은 장소 창(플래그 plan.quickAdd): 탭을 옮기지 않고 날짜별 일정에서 바로 넣어요
+  const quickAdd = useFlag('plan.quickAdd') && planSkin === 'tripi';
+  const insertBetween = useFlag('plan.insertBetween') && planSkin === 'tripi';
+  const savedPanel = useFlag('plan.savedPanel') && planSkin === 'tripi' && !phone && tab === 'schedule';
+  // 폰에서 첫 일정이 첫 화면에 보이게 위쪽을 줄여요(플래그 plan.compactPhone)
+  const compact = useFlag('plan.compactPhone') && planSkin === 'tripi' && phone;
+  const recommendButton = (
+    /* 분홍(주요 행동)은 화면에 하나(플래그 plan.onePink): 일정이 있으면 "변경 저장"이 주요 행동이라 다시 추천은 보조 버튼이에요 */
+    <Button
+      variant={(hasSchedule && onePink) || addFab ? 'ghost' : 'primary'}
+      size="sm"
+      icon={hasSchedule ? RefreshCw : Sparkles}
+      onClick={recommend}
+      disabled={wishCount === 0}
+      title={wishCount === 0 ? '장소를 담으면 추천할 수 있어요' : undefined}
+      aria-label={compact && hasSchedule ? '고정하지 않은 일정 다시 추천' : undefined}
+    >
+      {hasSchedule ? (compact ? '다시 추천' : '고정하지 않은 일정 다시 추천') : '추천 일정 적용'}
+    </Button>
+  );
+  const [adding, setAdding] = useState<{ target: AddTarget; closeOnPick: boolean } | null>(null);
+  const openAdd = (target: AddTarget, closeOnPick = false) => {
+    // 담은 장소가 하나도 없으면 고를 것이 없어서 바로 장소 찾기로 가요
+    if (insertablePlaces(trip).length === 0) findNewPlace(target.date);
+    else setAdding({ target, closeOnPick });
+  };
+  const closeAdd = (last?: ScheduleItem) => {
+    setAdding(null);
+    if (!last) return;
+    setSelectedPlaceId(last.placeId);
+    if (date && last.date !== date) onDate(null);
+    scrollToId(`item-${last.id}`);
+  };
+  const findNewPlace = (day: LocalDate) => {
+    setAdding(null);
+    setSlotDate(day);
+    setSlot(null);
+    openPlaceSearch();
+  };
   const openPlaceSearch = () => {
     setTab('places');
     // 탭이 바뀐 다음 프레임에 장소 찾기 칸으로 옮기고 커서를 둬요
@@ -244,10 +299,8 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
     });
   };
 
-  // 항공편·빠른 채우기(식사·이동 등)는 일정 뼈대라 "일정 만들기" 장소 수에서 빼요
-  const wishCount = trip.places.filter((place) => !isFramePlace(place)).length;
   return (
-    <div className={addFab ? `${styles.page} ${styles.pageFab}` : styles.page}>
+    <div className={cx(styles.page, addFab && styles.pageFab, compact && styles.compact)}>
       <PageHeader
         title="여행 계획"
         actions={<SelectField label="선택한 여행" hideLabel value={trip.id} onChange={onTrip} options={tripOptions} className={styles.tripSelect} />}
@@ -269,10 +322,8 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                 { value: 'expenses', label: `여행 경비 ${trip.expenses?.length ?? 0}`, icon: Wallet, accent: true },
               ]}
             />
-            {/* 분홍(주요 행동)은 화면에 하나(플래그 plan.onePink): 일정이 있으면 "변경 저장"이 주요 행동이라 다시 추천은 보조 버튼이에요 */}
-            <Button variant={(hasSchedule && onePink) || addFab ? 'ghost' : 'primary'} size="sm" icon={hasSchedule ? RefreshCw : Sparkles} onClick={recommend} disabled={wishCount === 0} title={wishCount === 0 ? '장소를 담으면 추천할 수 있어요' : undefined}>
-              {hasSchedule ? '고정하지 않은 일정 다시 추천' : '추천 일정 적용'}
-            </Button>
+            {/* 폰 좁은 화면의 날짜별 일정에서는 날짜 아래 도구 줄에 있어요 */}
+            {compact && tab === 'schedule' ? null : recommendButton}
           </div>
           {applied ? (
             <RecommendBanner
@@ -392,6 +443,10 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                   window.requestAnimationFrame(() => document.getElementById('slot-title')?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
                 }}
                 collapse={collapse}
+                compact={compact}
+                recommendButton={recommendButton}
+                onAddDay={quickAdd ? (day) => openAdd({ date: day, index: null }) : undefined}
+                onInsertAt={insertBetween ? (day, index) => openAdd({ date: day, index }, true) : undefined}
               />
             )}
           </div>
@@ -409,7 +464,11 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
             />
           ) : null}
           <ConflictPanel trip={trip} conflicts={conflicts} onOpen={openConflict} far={far} destinationNames={trip.destinations.map((destination) => destination.city).join('·')} />
-          <UnplacedPanel trip={trip} unplaced={background.unplaced} actions={actions} defaultDate={defaultDate} onSelect={(id) => select(id, true)} />
+          {savedPanel ? (
+            <SavedPanel trip={trip} unplaced={background.unplaced} actions={actions} date={defaultDate} onSelect={(id) => select(id, true)} />
+          ) : (
+            <UnplacedPanel trip={trip} unplaced={background.unplaced} actions={actions} defaultDate={defaultDate} onSelect={(id) => select(id, true)} />
+          )}
           <p className={styles.fineNote}>
             <Chip variant="dashed" className={styles.fineChip}>추정</Chip> 이동 시간은 직선거리로 계산해요. 직접 정한 시간은 그대로 둬요.
           </p>
@@ -423,7 +482,18 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
         </div>
       ) : null}
 
-      {addFab ? <FloatingAction label="일정 추가" icon={Plus} onClick={openPlaceSearch} /> : null}
+      {addFab ? <FloatingAction label="일정 추가" icon={Plus} className={styles.planFab} onClick={() => (quickAdd ? openAdd({ date: date ?? dayInView() ?? defaultDate, index: null }) : openPlaceSearch())} /> : null}
+      {adding ? (
+        <AddPlaceSheet
+          trip={trip}
+          target={adding.target}
+          closeOnPick={adding.closeOnPick}
+          canPlaceAt={insertBetween}
+          onAdd={(placeId, target) => (target.index === null ? actions.addToSchedule(placeId, target.date, { onlyLast: true }) : actions.insertAt(placeId, target.date, target.index))}
+          onClose={closeAdd}
+          onFindNew={findNewPlace}
+        />
+      ) : null}
 
       <RecommendDialog
         trip={trip}
