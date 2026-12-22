@@ -310,6 +310,17 @@ describe('시각을 아는 사진·고정한 묶음과 섞일 때', () => {
     }
   });
 
+  it('이른 아침·늦은 밤 기준점 옆에 일정이 있어도 기준점을 넘지 않아요', () => {
+    const known = (id: string, time: string): SequencePhoto => ({ input: { id, takenAt: `2019-05-01T${time}:00` }, known: { date: '2019-05-01', time, instant: Date.parse(`2019-05-01T${time}:00Z`) }, look: L.night });
+    const far: SequencePhoto = { input: { id: 'g', lat: 35, lng: 135 }, look: L.sea };
+    const place = { point: { lat: 35.04, lng: 135 } };
+    const early = sequencePhotos({ photos: [far, { input: { id: 'u' }, look: L.temple }, known('k', '07:51')], days: ['2019-05-01'], hintEvery: true, schedule: () => [{ placeId: 'a', start: '06:23', end: '07:09' }, { placeId: 'b', start: '07:26', end: '09:23', ...place }] });
+    for (const id of ['g', 'u']) expect((early.placed.get(id)?.time as string) <= '07:51').toBe(true);
+    const late = sequencePhotos({ photos: [known('k', '22:10'), { input: { id: 'u' }, look: L.temple }, far], days: ['2019-05-01'], hintEvery: true, schedule: () => [{ placeId: 'a', start: '22:20', end: '22:50' }] });
+    for (const id of ['g', 'u']) expect((late.placed.get(id)?.time as string) >= '22:10').toBe(true);
+    expect((late.placed.get('u')?.time as string) <= (late.placed.get('g')?.time as string)).toBe(true);
+  });
+
   it('시각을 아는 사진 바로 앞뒤에 끼워도 올린 순서가 뒤바뀌지 않아요', () => {
     const at = (id: string, time?: string, look?: PhotoLook): SequencePhoto => ({ input: { id, ...(time ? { takenAt: `2019-05-01T${time}:00` } : {}) }, ...(time ? { known: { date: '2019-05-01', time, instant: Date.parse(`2019-05-01T${time}:00Z`) } } : {}), ...(look ? { look } : {}) });
     const timesOf = (photos: SequencePhoto[], earlier: SequenceRequest['earlier'] = []) => {
@@ -319,6 +330,9 @@ describe('시각을 아는 사진·고정한 묶음과 섞일 때', () => {
     // 활동 시간이 막 시작한 때의 기준점: 앞에 놓은 다른 곳보다 이르게 가지 않아요
     const early = timesOf([at('a', undefined, L.sea), at('b', undefined, L.temple), at('c', undefined, L.temple), at('d', '09:01', L.temple), at('e', undefined, L.temple)]);
     expect(early).toEqual([...early].sort());
+    // 하루 끝에 붙은 두 기준점 사이: 앞 기준점 옆에 놓은 사진보다 이르게 가지 않아요
+    const tight = timesOf([at('a', '23:57', L.temple), at('b', undefined, L.temple), at('c', undefined, L.temple), at('d', undefined, L.sea), at('e', undefined, L.sea), at('f', '23:59', L.sea)]);
+    expect(tight).toEqual([...tight].sort());
     // 한 곳에 머문 사이에 먼저 올린 묶음의 시각이 끼어 있어도 마지막 사진 뒤에 와요
     const inside = timesOf([at('a', '18:55', L.temple), at('b', '20:10', L.temple), at('c', undefined, L.temple)], [{ stopId: 'e', ids: ['e1', 'e2'], date: '2019-05-01', time: '19:19' }]);
     expect(inside).toEqual([...inside].sort());
