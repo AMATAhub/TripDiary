@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useStore } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
 import { pickGuide } from '@/domain/destinations';
-import { Button, Card, Chip, Cover, RouteMap, cx } from '@/ui';
+import { useSkin } from '@/parts';
+import { Button, Card, Chip, Cover, RouteMap, cx, useToast } from '@/ui';
 import styles from './home.module.css';
 
 /**
@@ -15,33 +16,29 @@ export const NEXT_MEDIA_SIZES = '(max-width: 767px) calc(100vw - 28px), (max-wid
 /** 옛 디자인·추천 카드의 사진 칸(object-fit: cover라 "높이 × 1.5"와 너비 중 큰 쪽): 390~412px 화면에서 약 180×182px → 270px */
 export const CLASSIC_NEXT_MEDIA_SIZES = '(max-width: 767px) 270px, 250px';
 
-export type SamplePhoto = { image: string; name: string; credit: { author: string; license: string } | null };
+/** 여행지 샘플 사진 훅은 다른 화면도 같이 써서 shared로 옮겼어요 */
+export { useCitySamplePhoto, type SamplePhoto } from '@/features/shared/cityCover';
 
-/**
- * 여행에 사진이 없을 때 쓰는 여행지 샘플 사진(일정 샘플 장소 사진). 샘플 목록은 커서 필요할 때만 따로 불러요(첫 화면 코드에 넣지 않아요).
- */
-export function useCitySamplePhoto(city: string | undefined, needed: boolean): SamplePhoto | null {
-  const [photo, setPhoto] = useState<SamplePhoto | null>(null);
-  useEffect(() => {
-    if (!needed || !city) {
-      setPhoto(null);
-      return undefined;
-    }
-    let alive = true;
-    void import('@/platform/citySamples').then(
-      ({ citySamplePhoto }) => alive && setPhoto(citySamplePhoto(city)),
-      () => alive && setPhoto(null),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [city, needed]);
-  return photo;
+/** 체험용 샘플 지우기 (설정 › 화면·데이터의 '샘플 여행 지우기'와 같은 동작, 되돌리기 가능) */
+export function useRemoveSamples(): () => void {
+  const store = useStore();
+  const toast = useToast();
+  return () => {
+    const samples = store.getState().trips.filter((trip) => trip.isSample);
+    const undos = samples.map((trip) => store.removeTrip(trip.id));
+    const before = store.getState().preferences.sampleDismissed;
+    store.updatePreferences((p) => ({ ...p, sampleDismissed: true }));
+    toast.undo('체험용 샘플을 지웠어요. 내 여행은 그대로예요.', () => {
+      undos.forEach((undo) => undo());
+      store.updatePreferences((p) => ({ ...p, sampleDismissed: before }));
+    });
+  };
 }
 
-/** 여행이 없을 때: 이번 달 추천 도시 (두 디자인 같이 써요) */
+/** 여행이 없을 때: 이번 달 추천 도시 (두 디자인 같이 써요. 옛 디자인은 예전 글 그대로) */
 export function SuggestionCard({ now }: { now: Date }) {
   const navigate = useNavigate();
+  const renewed = useSkin('home.next') === 'tripi';
   const today = parseDate(dateInTimeZone(now, deviceTimeZone()));
   const guide = pickGuide(today.m, today.d);
   if (!guide) return null;
@@ -54,7 +51,7 @@ export function SuggestionCard({ now }: { now: Date }) {
           </h2>
         </div>
         <p className={styles.nextMeta}>
-          {today.m}월에 가기 좋아요 · 추천 {guide.days}일 · 샘플 정보
+          {today.m}월에 가기 좋아요 · 추천 {guide.days}일 · {renewed ? '날짜는 다음 화면에서 선택해요' : '샘플 정보'}
         </p>
         <div className={styles.nextRow}>
           <div className={styles.tags} style={{ justifyContent: 'flex-start' }}>
@@ -75,7 +72,7 @@ export function SuggestionCard({ now }: { now: Date }) {
           </p>
         </div>
         <Button variant="primary" className={styles.suggestCta} onClick={() => navigate(`/trips/new?city=${encodeURIComponent(guide.city)}`)}>
-          이곳으로 계획
+          {renewed ? `${guide.city} 여행 만들기` : '이곳으로 계획'}
         </Button>
       </div>
     </Card>

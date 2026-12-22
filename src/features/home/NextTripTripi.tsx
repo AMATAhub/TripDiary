@@ -1,13 +1,15 @@
 import { Link } from 'react-router';
-import { BookOpen, MapPinned, Settings } from 'lucide-react';
+import { BookOpen, MapPinned, Settings, Trash2 } from 'lucide-react';
 import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { countDays, formatDday, formatRange, formatTimeKo, zonedNow } from '@/domain/date';
 import { isFramePlace } from '@/domain/dayPlan';
 import { placeById, scheduleForDate, selectHome, tripDayNumber, tripTitlePlace, tripToday, visitedScheduleItems } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
-import { Card, IconLink, LinkButton, PhotoCover, type StatItem, StatusPill, Timeline, type TimelineItem } from '@/ui';
+import { Button, Card, IconLink, LinkButton, PhotoCover, type StatItem, StatusPill, Timeline, type TimelineItem } from '@/ui';
 import { useFlag } from '@/parts';
-import { NEXT_MEDIA_SIZES, SuggestionCard, useCitySamplePhoto } from './nextTripCommon';
+import { NEXT_MEDIA_SIZES, SuggestionCard, useCitySamplePhoto, useRemoveSamples } from './nextTripCommon';
+import { useCompactHome } from './compact';
+import { useNarrow } from './useNarrow';
 import styles from './home.module.css';
 import { SharedTripChipFor } from '@/features/collab/chips';
 
@@ -72,6 +74,10 @@ function TodayCard({ trip, now }: { trip: Trip; now: Date }) {
 /** ③ 다음 여행(새 디자인): 사진 표지 + 숫자 요약 + 첫날 일정. 여행 중이면 오늘 일정 시간표, 여행이 없으면 이번 달 추천 도시. */
 export function NextTripCardTripi() {
   const showFirstDay = useFlag('home.firstDay');
+  const compact = useCompactHome();
+  const narrow = useNarrow();
+  const dense = compact && narrow;
+  const removeSamples = useRemoveSamples();
   const trips = useTrips();
   const now = useNow();
   const { ongoing, next } = selectHome(trips, now);
@@ -118,12 +124,12 @@ export function NextTripCardTripi() {
         sub={
           <>
             {formatRange(trip.startDate, trip.endDate)}
-            {trip.isSample ? ' · 샘플 여행' : ''}
             {useSample ? ` · 샘플 사진: ${sample.name}` : ''}
           </>
         }
         badge={
           <span className={styles.nextBadges}>
+            {trip.isSample ? <StatusPill>체험용 샘플</StatusPill> : null}
             {dday ? <StatusPill tone="lime">{dday}</StatusPill> : null}
             <SharedTripChipFor tripId={trip.id} />
           </span>
@@ -137,8 +143,17 @@ export function NextTripCardTripi() {
           <span>첫날 일정</span>
           {firstDay.length > 3 ? <Link to={planHref} className={styles.nextMore}>{`+${firstDay.length - 3}개 더`}</Link> : null}
         </p>
-        <Timeline items={firstRows} label="첫날 일정" emptyText="아직 일정이 없어요. 장소를 담아 볼까요?" />
+        <Timeline items={firstRows} label="첫날 일정" dense={dense} emptyText="아직 일정이 없어요. 장소를 담아 볼까요?" />
       </div>
+      ) : null}
+      {trip.isSample ? (
+        // 샘플은 내 여행에 세지 않아요. 새 여행 만들기는 홈 맨 위 "내 여행 만들기"가 맡아서 여기엔 지우기만 둬요 (PR #42)
+        <div className={styles.sampleActions}>
+          <span className={styles.sampleNote}>체험용 샘플이라 내 여행에는 세지 않아요</span>
+          <Button size="sm" variant="quiet" icon={Trash2} onClick={removeSamples}>
+            샘플 지우기
+          </Button>
+        </div>
       ) : null}
     </Card>
   );

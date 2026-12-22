@@ -213,8 +213,38 @@ describe.each(SKINS)('거절된 권한 카드 ($skin)', ({ skin, labels }) => {
   });
 });
 
-describe('새 디자인 권한 줄 (settings.nav tripi)', () => {
+describe('새 디자인 권한 줄, 줄에 바로 버튼 (settings.rowAction, PR #43)', () => {
   beforeEach(() => pinSkin('tripi'));
+
+  it('펼치지 않아도 "허용 요청"·"고르러 가기"가 줄에 있고, 순서는 위치·알림·사진이에요', async () => {
+    fake.states = { location: 'unknown', photos: 'granted', notifications: 'denied' };
+    render(wrap(<PermissionsTab />));
+    await act(async () => undefined);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['위치', '알림', '사진']);
+    const row = screen.getByRole('region', { name: '위치' });
+    expect(within(row).getByRole('button', { name: '위치 자세히' }).getAttribute('aria-expanded')).toBe('false');
+    expect(within(row).queryByText('묻기 전')).toBeNull();
+    fake.states.location = 'granted';
+    fireEvent.click(within(row).getByRole('button', { name: '지금 위치 허용 요청' }));
+    await act(async () => undefined);
+    expect(fake.request).toHaveBeenCalledWith('location');
+    // 결과가 나오면 같은 자리에 상태 알약
+    expect(within(row).getByText('허용')).toBeTruthy();
+    expect(within(row).queryByRole('button', { name: '지금 위치 허용 요청' })).toBeNull();
+    // 꺼진 권한은 알약 그대로, 사진은 고르러 가기 하나(펼쳐도 두 번 나오지 않아요)
+    expect(within(screen.getByRole('region', { name: '알림' })).getByText('꺼짐')).toBeTruthy();
+    const photos = screen.getByRole('region', { name: '사진' });
+    fireEvent.click(within(photos).getByRole('button', { name: '사진 자세히' }));
+    expect(within(photos).getAllByRole('link', { name: '사진 고르러 가기' })).toHaveLength(1);
+    expect(within(photos).getByRole('button', { name: '카메라 확인하기' })).toBeTruthy();
+  });
+});
+
+describe('새 디자인 권한 줄 (settings.nav tripi, settings.rowAction 끔)', () => {
+  beforeEach(() => {
+    currentSkin = 'tripi';
+    window.localStorage.setItem(PARTS_KEY, JSON.stringify({ skins: { 'settings.nav': 'tripi' }, flags: { 'settings.rowAction': false } }));
+  });
 
   it('"권한" 소제목 아래 줄마다 이름 · 한 줄 설명 · 상태 알약 · ›, 처음에는 접혀 있어요', async () => {
     fake.states = { location: 'unknown', photos: 'granted', notifications: 'denied' };

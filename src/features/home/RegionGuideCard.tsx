@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Compass, ExternalLink, Leaf, M
 import { useNow, useTrips } from '@/data/hooks';
 import { REGION_COUNTRIES, REGION_GUIDE_CHECKED, REGION_ITEM_KIND_LABEL, type RegionItemKind, defaultRegionGuide, findRegionGuide } from '@/domain/regionGuide';
 import { selectHome } from '@/domain/trip';
+import { useSkin } from '@/parts';
 import { Card, CardHead, Chip, Cover, IconButton, SelectField } from '@/ui';
 import styles from './home.module.css';
 
@@ -14,6 +15,23 @@ const SLIDE_SIZES = '(max-width: 767px) 92vw, 380px';
 /** 스크롤이 끝났을 때 한 번 오는 이벤트(scrollend). 없는 브라우저는 스크롤이 잠깐 멈추면 끝난 것으로 봐요. */
 const SCROLL_END = typeof window !== 'undefined' && 'onscrollend' in window;
 
+/** 사람이 고른 지역은 이 탭이 열려 있는 동안 기억해요(홈을 다시 열어도 여행 목적지로 덮어쓰지 않게) */
+const CHOICE_KEY = 'ttotteona:home-region';
+function readChoice(): string | null {
+  try {
+    return sessionStorage.getItem(CHOICE_KEY);
+  } catch {
+    return null;
+  }
+}
+function saveChoice(regionId: string): void {
+  try {
+    sessionStorage.setItem(CHOICE_KEY, regionId);
+  } catch {
+    // 저장 못 하면 이 화면에서만 기억해요
+  }
+}
+
 function reducedMotion(): boolean {
   return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
@@ -24,13 +42,15 @@ function reducedMotion(): boolean {
  * 내용은 자체 작성 참고 정보(src/domain/regionGuide.ts)예요.
  */
 export function RegionGuideCard() {
+  // 제목·"지금 보는 곳"·고른 지역 기억하기는 새 디자인에서만(옛 디자인은 예전 그대로)
+  const renewed = useSkin('home.next') === 'tripi';
   const trips = useTrips();
   const now = useNow();
   const { ongoing, next } = selectHome(trips, now);
   const destination = (ongoing ?? next)?.destinations[0];
   const fallback = defaultRegionGuide(destination ? { city: destination.city, countryCode: destination.countryCode } : undefined);
   // 사람이 고르기 전에는 여행이 바뀌면 기본 지역도 따라 바뀌어요
-  const [choice, setChoice] = useState<string | null>(null);
+  const [choice, setChoice] = useState<string | null>(() => (renewed ? readChoice() : null));
   const region = (choice ? findRegionGuide(choice) : undefined) ?? fallback;
   const country = REGION_COUNTRIES.find((entry) => entry.code === region.countryCode);
   const count = region.items.length;
@@ -97,6 +117,7 @@ export function RegionGuideCard() {
     clearTimeout(settleTimer.current);
     pending.current = null;
     setChoice(regionId);
+    if (renewed) saveChoice(regionId);
   };
   const current = region.items[index];
 
@@ -104,7 +125,7 @@ export function RegionGuideCard() {
     <Card variant="strong" labelledBy="home-region">
       <CardHead
         icon={Compass}
-        title="지역 둘러보기"
+        title={renewed ? '다른 지역 둘러보기' : '지역 둘러보기'}
         id="home-region"
         right={
           <div className={styles.regionNav}>
@@ -119,6 +140,11 @@ export function RegionGuideCard() {
           </div>
         }
       />
+      {renewed ? (
+        <p className={styles.regionNow}>
+          지금 보는 곳: {region.city}, {country?.name ?? ''}
+        </p>
+      ) : null}
       <div className={styles.regionPickers}>
         <SelectField
           label="나라 선택"

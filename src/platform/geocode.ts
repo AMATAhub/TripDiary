@@ -222,3 +222,10 @@ export function googleMapsPlaceUrl(result: Pick<GeocodeResult, 'id' | 'name' | '
   }
   return `https://www.google.com/maps/search/?api=1&query=${result.lat.toFixed(6)}%2C${result.lng.toFixed(6)}`;
 }
+
+/** 두 곳 사이 길찾기를 구글 지도에서 여는 주소(새 창). 앱 안 시간은 직선거리 어림이라, 실제 노선·시간은 여기서 확인해요. */
+export function mapsDirectionsUrl(from: { lat: number; lng: number }, to: { lat: number; lng: number }, mode: 'walk' | 'transit' | 'drive'): string {
+  const point = (value: { lat: number; lng: number }) => `${value.lat.toFixed(6)}%2C${value.lng.toFixed(6)}`;
+  const travel = { walk: 'walking', transit: 'transit', drive: 'driving' }[mode];
+  return `https://www.google.com/maps/dir/?api=1&origin=${point(from)}&destination=${point(to)}&travelmode=${travel}`;
+}

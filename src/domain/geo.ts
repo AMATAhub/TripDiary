@@ -38,6 +38,38 @@ export function estimateTravelMinutes(a: LatLng | undefined, b: LatLng | undefin
   return Math.max(5, Math.ceil(minutes / 5) * 5);
 }
 
+export type TravelMode = 'walk' | 'transit' | 'drive';
+
+/** 걸어서 이보다 오래 걸리면(분) 걷기는 고를 거리로 보여 주지 않아요 */
+const MAX_WALK_MINUTES = 90;
+
+const roundUp5 = (minutes: number) => Math.max(5, Math.ceil(minutes / 5) * 5);
+
+/**
+ * 이동 수단별로 어림한 시간(분, 5분 단위 올림). 직선거리에 우회 계수 1.3을 곱해요 — 길찾기 결과가 아니라서 화면에 늘 "어림"이라고 적어요.
+ * - 걷기 시속 4.5km, 대중교통 시속 18km + 대기 8분({@link estimateTravelMinutes}와 같은 값)
+ * - 차 10km까지 시속 25km(도심), 그 뒤 시속 50km, 타고 내리는 5분
+ * `likely`는 지금 추정이 고른 수단(걷기·대중교통 중 빠른 쪽)이에요. 추정할 수 없거나 바로 옆(50m 안)이면 null.
+ */
+export function travelModeEstimates(a: LatLng | undefined, b: LatLng | undefined): { modes: { mode: TravelMode; minutes: number }[]; likely: 'walk' | 'transit' } | null {
+  if (!a || !b) return null;
+  const straight = haversineKm(a, b);
+  const km = straight * 1.3;
+  if (straight > MAX_ESTIMATE_KM || km < 0.05) return null;
+  const walk = (km / 4.5) * 60;
+  const transit = (km / 18) * 60 + 8;
+  const drive = 5 + (Math.min(km, 10) / 25) * 60 + (Math.max(0, km - 10) / 50) * 60;
+  const likely = walk <= transit ? 'walk' : 'transit';
+  return {
+    likely,
+    modes: [
+      ...(walk <= MAX_WALK_MINUTES ? [{ mode: 'walk' as const, minutes: roundUp5(walk) }] : []),
+      { mode: 'transit' as const, minutes: roundUp5(transit) },
+      { mode: 'drive' as const, minutes: roundUp5(drive) },
+    ],
+  };
+}
+
 export function hasCoords<T extends { lat?: number; lng?: number }>(value: T | undefined): value is T & LatLng {
   return !!value && typeof value.lat === 'number' && typeof value.lng === 'number';
 }

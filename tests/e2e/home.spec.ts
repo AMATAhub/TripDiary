@@ -121,7 +121,7 @@ test.describe('홈 (여행 4개)', () => {
   test('지역 둘러보기: 다음 여행(파리)이 기본이고 ‹ ›·방향키·Home/End로 넘겨요', async ({ page }) => {
     await openWith(page, 4);
     const region = card(page, 'home-region');
-    await expect(region.getByRole('heading', { level: 2, name: '지역 둘러보기' })).toBeVisible();
+    await expect(region.getByRole('heading', { level: 2, name: '다른 지역 둘러보기' })).toBeVisible();
     await expect(region.getByRole('combobox', { name: '나라 선택' })).toHaveValue('250');
     await expect(region.getByRole('combobox', { name: '지역 선택' })).toHaveValue('paris');
     const list = region.getByRole('list', { name: '파리의 명소와 축제' });
@@ -318,7 +318,7 @@ test.describe('홈 (여행 0개)', () => {
     await expect(dashed).toHaveAttribute('href', '/trips/new');
     expect(await dashed.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('dashed');
 
-    await expect(card(page, 'home-next').getByText('이곳으로 계획')).toBeVisible();
+    await expect(card(page, 'home-next').getByRole('button', { name: /^.+ 여행 만들기$/ })).toBeVisible();
 
     // 여행이 없으면 지역 둘러보기는 사전의 첫 나라(일본·교토)이고, 교토는 보유 사진을 써요
     const region = card(page, 'home-region');

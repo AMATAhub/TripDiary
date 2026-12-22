@@ -1,7 +1,8 @@
 import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, EyeOff, GripVertical, PencilLine, RotateCcw, TriangleAlert } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, EyeOff, GripVertical, PencilLine, Plus, RotateCcw, TriangleAlert } from 'lucide-react';
 import { HOME_SIZES, type HomeBreakpoint, type HomeSize, type HomeWidgetId } from '@/domain/homeLayout';
-import { Button, IconButton, Note, cx } from '@/ui';
+import { Button, IconButton, LinkButton, Note, cx } from '@/ui';
+import { useFlag } from '@/parts';
 import styles from './home.module.css';
 
 const SIZE_TITLE: Record<HomeSize, string> = { S: '작게', M: '보통', L: '크게' };
@@ -26,12 +27,21 @@ interface EditBarProps {
   onReset: () => void;
   onCancel: () => void;
   onSave: () => void;
+  /** 내 여행(샘플 제외)이 하나도 없으면 "내 여행 만들기"를 글자 버튼으로 보여 줘요 */
+  showCreate?: boolean;
 }
 
-export function EditBar({ editing, disabled, overflow, saving, error, hidden, breakpoint, titleRef, onStart, onShow, onReset, onCancel, onSave }: EditBarProps) {
+export function EditBar({ editing, disabled, overflow, saving, error, hidden, breakpoint, titleRef, onStart, onShow, onReset, onCancel, onSave, showCreate = false }: EditBarProps) {
+  // 분홍은 화면에 하나(shell.onePink): 다음 여행 카드·머리 막대에 분홍이 있어서 여기는 흰 버튼이에요
+  const onePink = useFlag('shell.onePink');
   if (!editing) {
     return (
-      <div className={styles.editBar}>
+      <div className={cx(styles.editBar, showCreate && styles.editBarCreate)}>
+        {showCreate ? (
+          <LinkButton to="/trips/new" variant={onePink ? 'ghost' : 'primary'} size="sm" icon={Plus} className={styles.createTrip}>
+            내 여행 만들기
+          </LinkButton>
+        ) : null}
         <Button size="sm" variant="quiet" icon={PencilLine} className={styles.editStart} onClick={onStart} disabled={disabled} data-home-edit-start="">
           홈 편집
         </Button>

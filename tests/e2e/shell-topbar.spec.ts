@@ -211,7 +211,7 @@ test.describe('알림 설정과 받은 알림', () => {
     await expect(main.getByRole('switch', { name: '당일 일정 요약' })).toHaveAttribute('aria-checked', 'false');
 
     // 앱 안 스위치를 켰다고 기기 권한이 허용된 것처럼 보이지 않아요(이 브라우저는 허용하지 않았어요)
-    const permission = page.locator('section[aria-labelledby="set-notif-permission"]');
+    const permission = page.getByTestId('set-notif-permission');
     await expect(permission).toBeVisible();
     await expect(permission).not.toContainText('허용됨');
 

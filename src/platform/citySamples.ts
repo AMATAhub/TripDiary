@@ -799,3 +799,11 @@ export function citySamplePhoto(city: string): { image: string; name: string; cr
     .sort((a, b) => (a.sample.priority ?? 3) - (b.sample.priority ?? 3) || a.index - b.index)[0]?.sample;
   return found?.image ? { image: found.image, name: found.name, credit: samplePhoto(found.providerId) } : null;
 }
+
+/** 샘플 장소 사진 전체의 출처 목록(설정 › 도움말). 도시·장소 차례 그대로예요 */
+export function samplePhotoList(): { id: string; place: string; credit: PhotoCredit }[] {
+  return CITY_SAMPLE_CATALOG.flatMap((sample) => {
+    const credit = samplePhoto(sample.providerId);
+    return credit ? [{ id: sample.providerId, place: `${sample.city} · ${sample.name}`, credit }] : [];
+  });
+}
