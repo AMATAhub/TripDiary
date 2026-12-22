@@ -7,9 +7,11 @@ import { displayTravel, pushSummary, setItemTime, travelModes } from '@/domain/s
 import { sortSchedule } from '@/domain/trip';
 import type { Place, ScheduleItem, Trip } from '@/domain/types';
 import { PresenceCell } from '@/features/collab-presence';
+import { useOfflineUi } from '@/features/offline/useOfflineUi';
 import { Button, Chip, Dialog, Icon, SelectField, Skeleton } from '@/ui';
 import type { TileMapPoint } from '@/ui/TileMap';
 import { useFlag, useSkin } from '@/parts';
+import { CopyButton } from './CopyButton';
 import { MemoField, NumberDraftField, TextDraftField, TimeField } from './fields';
 import type { PlanActions } from './usePlanActions';
 import { TravelModes } from './TravelModes';
@@ -53,6 +55,7 @@ export function ScheduleItemDialog({ trip, item, place, name, actions, canUp, ca
     return out;
   }, [trip.places, trip.schedule, item.date]);
   const nudge = useFlag('plan.timeNudge') && planSkin === 'tripi';
+  const offlineUi = useOfflineUi();
   const modesOn = useFlag('plan.travelModes') && planSkin === 'tripi';
   const modes = useMemo(() => (modesOn ? travelModes(trip, item) : null), [modesOn, trip, item]);
   const hasSpot = !!place && place.lat !== undefined && place.lng !== undefined;
@@ -86,7 +89,7 @@ export function ScheduleItemDialog({ trip, item, place, name, actions, canUp, ca
           {hasSpot ? (
             <ErrorBoundary label="지도를">
               <Suspense fallback={<Skeleton height="100%" />}>
-                <TileMap points={points} route selectedId={place?.id} ariaLabel={`${formatMonthDayWeek(item.date)} 동선 지도, ${name} 강조`} />
+                <TileMap points={points} route selectedId={place?.id} listWhenOffline={offlineUi} ariaLabel={`${formatMonthDayWeek(item.date)} 동선 지도, ${name} 강조`} />
               </Suspense>
             </ErrorBoundary>
           ) : (
@@ -110,7 +113,10 @@ export function ScheduleItemDialog({ trip, item, place, name, actions, canUp, ca
           {place?.address ? (
             <div>
               <dt>주소</dt>
-              <dd>{place.address}</dd>
+              <dd className={styles.itemAddress}>
+                {place.address}
+                {offlineUi ? <CopyButton text={place.address} label="복사" what="주소" /> : null}
+              </dd>
             </div>
           ) : null}
           {travel && travel.minutes !== null ? (

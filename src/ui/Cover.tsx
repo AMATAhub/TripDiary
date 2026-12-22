@@ -1,4 +1,4 @@
-import { type SyntheticEvent, useEffect, useSyncExternalStore } from 'react';
+import { type SyntheticEvent, useEffect, useState, useSyncExternalStore } from 'react';
 import { openPriorityGateWhenSettled, priorityImagesSettled, subscribePriorityImages } from '@/app/idle';
 import { hintKey, priorityImagesIn, recordHints } from '@/app/lcpHint';
 import { useImageUrl } from '@/data/hooks';
@@ -115,7 +115,16 @@ export function Cover({ src, seed, alt = '', variant = 'full', className, eager,
     if (lazy) openPriorityGateWhenSettled();
   }, [lazy]);
   const waiting = lazy && !settled && !!url;
-  const sources = url && !waiting ? coverSources(url, variant, lazy, sizes) : null;
+  // 정적 사진을 못 받으면(오프라인 등) 깨진 그림 표시 대신 자체 그림을 그리고, 연결되면 다시 받아요.
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const broken = !!url && brokenUrl === url;
+  useEffect(() => {
+    if (!broken) return;
+    const retry = () => setBrokenUrl(null);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [broken]);
+  const sources = url && !waiting && !broken ? coverSources(url, variant, lazy, sizes) : null;
   // 첫 화면 사진(priority)을 받으면 다음에 열 때 앱 코드보다 먼저 받을 수 있게 적어 둬요(src/app/lcpHint.ts).
   const onLoad = priority && sources ? (event: SyntheticEvent<HTMLImageElement>) => rememberPriorityImages(event.currentTarget) : undefined;
   return (
@@ -132,6 +141,7 @@ export function Cover({ src, seed, alt = '', variant = 'full', className, eager,
           src={sources.src}
           alt={alt}
           onLoad={onLoad}
+          onError={url?.startsWith('/') ? () => setBrokenUrl(url) : undefined}
         />
       ) : loading || waiting ? null : (
         <CoverArt seed={artSeed} />

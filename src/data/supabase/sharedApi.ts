@@ -265,6 +265,8 @@ function unblockLocally(store: AppStore, authorId: string): void {
 function cloudApi(store: AppStore, fallback: SharedApi): SharedApi {
   const client = (): Promise<SupabaseClient | null> => getSupabase();
   const signedIn = () => getAuthState().status === 'signed-in';
+  /** 접속 표를 아직 받지 못했어요: 지금 물으면 내 링크 공유·차단 목록이 빠진 채로 와요 → 못 받은 것으로 답해요 */
+  const waiting = () => getAuthState().kept === true;
   const prefs = () => store.getState().preferences;
 
   return {
@@ -359,7 +361,7 @@ function cloudApi(store: AppStore, fallback: SharedApi): SharedApi {
     },
     async listMine() {
       const supabase = await client();
-      if (!supabase || isOffline()) return { ok: false, error: NETWORK_ERROR };
+      if (!supabase || isOffline() || waiting()) return { ok: false, error: NETWORK_ERROR };
       const uid = getAuthState().user?.id;
       if (!signedIn() || !uid) return { ok: true, data: [], mode: 'cloud' };
       try {
@@ -444,6 +446,7 @@ function cloudApi(store: AppStore, fallback: SharedApi): SharedApi {
     async listBlocks() {
       const supabase = await client();
       if (!supabase || !signedIn()) return { ok: true, data: [], mode: 'local' };
+      if (waiting()) return { ok: false, error: NETWORK_ERROR };
       try {
         const { data, error } = await supabase.from('blocks').select('blocked_id, blocked_name').order('created_at', { ascending: false });
         if (error) throw error;

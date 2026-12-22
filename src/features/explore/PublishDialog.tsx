@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link2, Share2 } from 'lucide-react';
+import { isCloudConfigured } from '@/data/supabase/config';
 import { useJoinedTripIds, useNow, usePreferences, useShared, useTrips } from '@/data/hooks';
 import { formatRange } from '@/domain/date';
 import { tripStatus, tripTitlePlace } from '@/domain/trip';
@@ -248,6 +249,7 @@ function DoneStep({ outcome, onClose, onDismiss }: { outcome: PublishOutcome & {
             링크 복사
           </Button>
         </div>
+        {isCloudConfigured() && <p className={styles.choiceHint}>메신저로 링크를 보내면 여행 이름과 며칠, 몇 곳인지, 도시 사진이 먼저 보여요. 사진이 없는 도시는 기본 그림이에요.</p>}
       </div>
     </Dialog>
   );

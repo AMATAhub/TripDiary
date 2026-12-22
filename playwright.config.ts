@@ -24,6 +24,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: 'off',
     locale: 'ko-KR',
+    // 서비스 워커가 켜지면 page.route가 못 보는 요청이 생겨요. "인터넷 없이 열기"를 보는 spec만 'allow'로 켜요(offline.spec.ts).
+    serviceWorkers: 'block',
   },
   webServer: {
     command: `npm run build -- --outDir ${OUT_DIR} --emptyOutDir && npx vite preview --outDir ${OUT_DIR} --port ${PORT} --strictPort`,

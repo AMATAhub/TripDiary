@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserContext, Locator, Page, TestInfo } from '@playwright/test';
-import { test as base, debugReady, expect, flushStore, openWith, reset, showCalendar } from './fixtures';
+import { debugReady, expect, flushStore, isKnownWarning, openWith, reset, showCalendar, test as base } from './fixtures';
 import { closeScheduleItem, openScheduleItem, scheduleRow } from './plan-helpers';
 
 
@@ -174,7 +174,7 @@ function watchConsole(context: BrowserContext): string[] {
   const problems: string[] = [];
   const watch = (target: Page) => {
     target.on('console', (message) => {
-      if (message.type() === 'error' || message.type() === 'warning') problems.push(`[console.${message.type()}] ${message.text()}`);
+      if ((message.type() === 'error' || message.type() === 'warning') && !isKnownWarning(message.text())) problems.push(`[console.${message.type()}] ${message.text()}`);
     });
     target.on('pageerror', (error) => problems.push(`[pageerror] ${error.message}`));
   };

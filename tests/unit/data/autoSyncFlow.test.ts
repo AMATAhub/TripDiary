@@ -69,7 +69,7 @@ vi.mock('@/data/supabase/remoteTrips', () => ({
 
 const { AppStore } = await import('@/data/store');
 const { MemoryRepository } = await import('@/data/memoryRepository');
-const { startCloudSync } = await import('@/data/supabase/sync');
+const { getCloudStatus, startCloudSync } = await import('@/data/supabase/sync');
 
 const signedIn: AuthState = { status: 'signed-in', user: { id: 'user-1', email: 'a@example.com' }, recovery: false, linkError: null };
 const realTrips = (store: InstanceType<typeof AppStore>) => store.getState().trips.filter((trip) => !trip.isSample);
@@ -109,6 +109,31 @@ describe('로그인하면 저절로 동기화', () => {
 
     await store.importTrips([makeTrip('local-1', '이 기기에서 만든 여행')], []);
     await vi.waitFor(() => expect(server.get('local-1')?.trip?.name).toBe('이 기기에서 만든 여행'), { timeout: 5_000 });
+  });
+
+  it('인터넷 없이 연 동안(kept)에는 서버를 부르지 않고 "연결되면 올려요"로 보이고, 표를 받으면 그동안 만든 것을 올려요', async () => {
+    const store = new AppStore(new MemoryRepository());
+    await store.init();
+    stop = startCloudSync(store);
+    setAuth({ ...signedIn, kept: true });
+    await store.importTrips([makeTrip('local-1', '오프라인에서 만든 여행')], []);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(calls.list).toBe(0);
+    expect(getCloudStatus()).toMatchObject({ enabled: true, state: 'offline' });
+
+    setAuth({ ...signedIn, kept: false });
+    await vi.waitFor(() => expect(server.get('local-1')?.trip?.name).toBe('오프라인에서 만든 여행'), { timeout: 5_000 });
+    expect(calls.push).toHaveLength(1);
+  });
+
+  it('기다리던 로그인을 서버가 거절하면 동기화 상태도 꺼져요. 서버는 부르지 않아요', async () => {
+    const store = new AppStore(new MemoryRepository());
+    await store.init();
+    stop = startCloudSync(store);
+    setAuth({ ...signedIn, kept: true });
+    setAuth(signedOut);
+    expect(getCloudStatus()).toMatchObject({ enabled: false, state: 'idle' });
+    expect(calls.list).toBe(0);
   });
 
   it('이 기기에서 동기화를 끈 경우에는 로그인해도 주고받지 않아요', async () => {

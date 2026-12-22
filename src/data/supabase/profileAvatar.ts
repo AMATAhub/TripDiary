@@ -24,7 +24,10 @@ async function client(): Promise<SupabaseClient> {
 
 /** 서버의 프로필 사진 판. 없으면 null */
 export async function getRemoteAvatar(uid: string): Promise<RemoteAvatar | null> {
-  const { data, error } = await (await client()).storage.from(BUCKET).list(folder(uid), { limit: 10, search: 'avatar' });
+  const supabase = await client();
+  // 접속 표가 지난 채로 물으면 오류가 아니라 빈 목록이 와요 → "사진을 지웠다"로 잘못 읽지 않게 여기서 멈춰요
+  if (!(await supabase.auth.getSession()).data.session) throw new Error('no-session');
+  const { data, error } = await supabase.storage.from(BUCKET).list(folder(uid), { limit: 10, search: 'avatar' });
   if (error) throw error;
   const full = data.find((entry) => entry.name === FULL && entry.id !== null);
   if (!full) return null;

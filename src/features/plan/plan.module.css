@@ -1555,6 +1555,12 @@ button.resultText:hover {
   margin: 0;
   color: var(--ink);
 }
+.itemFacts .itemAddress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
 .itemEdit {
   display: grid;
   gap: 10px;

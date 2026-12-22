@@ -1,4 +1,4 @@
-import { accountMenuItem, expect, openDebug, test, waitPastLoad } from './fixtures';
+import { accountMenuItem, expect, isKnownWarning, openDebug, test, waitPastLoad } from './fixtures';
 
 const isMobile = (name: string) => name === 'mobile';
 
@@ -217,7 +217,7 @@ test.describe('배경 preload', () => {
   test('모바일 배경 preload가 실제로 쓰여서 콘솔 경고가 없어요', async ({ page }, testInfo) => {
     test.skip(!isMobile(testInfo.project.name), '모바일 전용');
     const warnings: string[] = [];
-    page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text()));
+    page.on('console', (message) => message.type() === 'warning' && !isKnownWarning(message.text()) && warnings.push(message.text()));
     await page.goto('/');
     await expect(page.getByRole('navigation', { name: '주 메뉴' })).toBeVisible();
     await waitPastLoad(page, 4500);
