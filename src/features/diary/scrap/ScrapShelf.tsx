@@ -73,7 +73,7 @@ export function ScrapShelf({ entries, photos, searching, upcoming, onArchive, on
   const room = side ? sideShelf(width - size.width - SIDE_GAP, entries.length) : undefined;
   const shown = searching || all ? entries : room ? firstVolumes(entries, open, room.count) : entries.slice(0, SHELF_FIRST);
 
-  // 책장에서 고르면 위에 펼친 책으로 올라가요
+  // 책장에서 고르면 포커스를 펼친 책으로 옮겨요. 화면은 책장이 아래에 있어 책 윗부분이 화면 밖일 때만 올라가요
   const previous = useRef(requested);
   useEffect(() => {
     if (previous.current === requested) return;
@@ -81,8 +81,9 @@ export function ScrapShelf({ entries, photos, searching, upcoming, onArchive, on
     // 꾸미기를 열 때도 book이 바뀌어요: 그때는 포커스를 그대로 둬요(닫으면 누른 버튼으로 돌아가요)
     if (!requested || !openRef.current || params.get('decorate') === '1') return;
     openRef.current.focus({ preventScroll: true });
+    if (side || openRef.current.getBoundingClientRect().top >= 0) return;
     openRef.current.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }, [requested, params]);
+  }, [requested, params, side]);
 
   const pick = (id: string) => {
     const next = new URLSearchParams(params);
