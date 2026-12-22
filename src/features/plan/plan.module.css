@@ -867,8 +867,8 @@ button.resultText:hover {
   gap: 8px;
   /* 담은 장소가 늘어도 페이지가 끝없이 길어지지 않게: 지도 옆에서 화면 안에 들어오는 높이, 모바일은 화면의 60% */
   max-height: max(360px, calc(100dvh - 300px));
+  /* overscroll-behavior: contain을 두지 않아요: 목록이 짧아도 크롬이 휠을 붙잡아요 */
   overflow-y: auto;
-  overscroll-behavior: contain;
   scroll-padding-block: 8px;
 }
 .savedCard {
@@ -1404,7 +1404,6 @@ button.resultText:hover {
   .savedList {
     max-height: none;
     overflow-y: visible;
-    overscroll-behavior: auto;
   }
   /* 폰: 버튼은 이름 아래 줄로, 숫자 요약은 두 칸씩(긴 값이 잘리지 않게). StatStrip이 칸 수를 style로 정해서 !important */
   .headActions {

@@ -1488,8 +1488,8 @@
   gap: 10px;
   flex: 1;
   min-height: 0;
+  /* overscroll-behavior: contain을 두지 않아요: 안에서 넘치지 않아도 크롬이 휠을 붙잡아서 카드 위에서 페이지가 안 움직여요 */
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 /* 새 디자인 홈 달력의 "기간 보기": 타임라인이 줄(최대 3줄)을 잴 수 있게 높이를 정해 둬요 */
 .calTripiPeriod {
