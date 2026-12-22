@@ -9,7 +9,8 @@
  */
 import { CITIES, type CityEntry } from './countries';
 import { type LocalDate, diffDays, formatDuration, formatMonthDay, isValidDate } from './date';
-import { haversineKm } from './geo';
+import { type LatLng, haversineKm } from './geo';
+import { acrossSea } from './landmass';
 import { DEFAULT_MATCH_THRESHOLDS, type MatchThresholds } from './photoMatch';
 import { deviceClockHints } from './photoFlowDevices';
 import { type DayPhoto, clusterDay, matchStopPlace } from './photoFlowStops';
@@ -34,10 +35,23 @@ export interface FlowPhotoInput {
   /** 흐름으로 이미 저장한 사진의 결과 (다이어리에서 다시 그릴 때). 있는 칸은 다시 정하지 않고 그대로 써요 */
   saved?: SavedFlowFacts;
   /**
-   * 위치를 추정한 사진 (사진에 GPS가 없어 올린 순서·비슷함이나 도시 좌표로 놓았어요).
-   * 이런 사진만 든 머문 곳은 장소를 맞추지 않고, 거리·이동 수단도 추정하지 않아요.
+   * 위치를 모르는 사진 (사진에 GPS가 없어 올린 순서·비슷함으로 자리만 잡았어요). 좌표는 여행지 도시이거나 없어요.
+   * 이런 사진만 든 머문 곳은 장소를 맞추지 않고, 거리·이동 수단도 추정하지 않아요. 진짜 위치가 있는 사진과 묶이면 진짜 위치만 써요.
    */
   approx?: boolean;
+  /**
+   * 좌표가 이 사진의 GPS가 아니라 가까운 시각의 다른 사진·고른 장소에서 온 짐작이에요.
+   * 머문 곳에는 함께 묶지만, 진짜 GPS 사진이 있으면 중심·근거 계산에서 빼요.
+   */
+  guess?: boolean;
+  /** approx 사진을 묶을 때 쓰는 "같은 곳" 표시 (좌표 없는 장소 id 등). 같은 표시가 이어지고 시간이 가까우면 한 곳이에요 */
+  spot?: string;
+  /** approx 사진의 장소 후보 (그 날 일정 시각에 맞춘 담은 장소 id). 확인하기 전에는 연결하지 않아요 */
+  hintPlaceId?: string;
+  /** takenAt이 사진의 촬영 시각이 아니라 올린 순서로 정한 시각이에요 */
+  estimatedTime?: boolean;
+  /** 같은 순간인 사진끼리의 순서 (올린 순서). 없으면 id 순 */
+  order?: number;
 }
 
 /**
@@ -70,6 +84,10 @@ export interface ResolvedPhoto {
   stopId?: string;
   /** 자정~04시 새벽 사진으로 앞 사진과 이어졌는지 */
   lateNight?: boolean;
+  /** 위치를 몰라 자리만 잡은 사진 (FlowPhotoInput.approx) */
+  approx?: boolean;
+  /** 다른 사진·고른 장소에서 짐작한 위치 (FlowPhotoInput.guess) */
+  guess?: boolean;
   /** GPS 위성 시각과 촬영 시각(벽시계)이 30분 넘게 달라 벽시계 쪽을 썼는지 (확인이 필요해요) */
   timeConflict?: boolean;
 }
@@ -98,7 +116,7 @@ export interface FlowStop {
   /** 대표 사진 (흐름 지도 썸네일) */
   coverPhotoId: string;
   /** 담은 장소와 맞으면 */
-  place?: { id: string; name: string; meters: number };
+  place?: { id: string; name: string; meters: number; /** 그 날 일정 시각으로 짐작한 곳 (거리 근거가 없어 꼭 확인이 필요해요) */ hint?: boolean };
   kind: 'stop' | 'lodging';
   /** 계획과 비교: planned = 계획한 곳, unplanned = 계획 밖, unknown = 계획 없음 */
   plan: 'planned' | 'unplanned' | 'unknown';
@@ -107,9 +125,13 @@ export interface FlowStop {
   reasons: string[];
   /** 위치를 추정한 사진만 든 곳 (FlowPhotoInput.approx) — 좌표는 자리만 잡은 값이에요 */
   approx?: boolean;
+  /** 짐작한 위치만 든 곳 (FlowPhotoInput.guess) */
+  guess?: boolean;
+  /** 올린 순서로 시각을 정한 사진이 든 곳 (FlowPhotoInput.estimatedTime) */
+  estimatedTime?: boolean;
 }
 
-export type MoveMode = 'walk' | 'transit' | 'drive' | 'flight' | 'unknown';
+export type MoveMode = 'walk' | 'transit' | 'drive' | 'train' | 'flight' | 'unknown';
 
 export interface FlowMove {
   fromStopId: string;
@@ -179,6 +201,20 @@ export const LODGING_M = 300;
 export const MOVE_LONG_GAP_MIN = 360;
 /** 위치를 추정한 머문 곳의 근거 */
 export const APPROX_REASON = '사진에 위치 정보가 없어 올린 순서와 비슷한 사진끼리 묶어 자리를 잡았어요.';
+/** 시각은 알지만 위치를 모르는 머문 곳의 근거 */
+export const NO_PLACE_REASON = '사진에 위치 정보가 없어 촬영 시각과 비슷한 사진끼리 묶었어요. 어디인지는 몰라요.';
+/** 앞뒤 사진·고른 장소로 위치를 짐작한 머문 곳의 근거 */
+export const GUESS_REASON = '사진에 위치 정보가 없어 가까운 시각에 찍은 다른 사진이나 고른 장소로 위치를 짐작했어요.';
+/** 일정 시각으로 장소를 짐작한 머문 곳의 근거 */
+export const HINT_REASON = '그 날 일정 시각에 맞춰 짐작한 곳이라 맞는지 확인이 필요해요.';
+/** 위치를 모르는 사진(표시가 같은 것끼리)이 이만큼 넘게 떨어지면 다른 곳으로 봐요 */
+export const APPROX_GAP_MIN = 90;
+/** 고른 장소(좌표 없음)가 같은 사진은 다른 곳 없이 이어지면 이 안까지 한 곳이에요 (clusterDay의 "이어진 같은 곳"과 같아요) */
+export const APPROX_PLACE_GAP_MIN = 180;
+/** 장소도 모르는 사진의 spot */
+export const UNKNOWN_SPOT = 'city';
+/** 이 거리를 넘으면 시간과 상관없이 비행기로 봐요 */
+export const FLIGHT_KM = 500;
 
 const MINUTE = 60_000;
 const SOURCES: readonly TimeSource[] = ['exif-offset', 'gps-utc', 'place-timezone', 'assumed-trip-tz', 'none'];
@@ -187,18 +223,27 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
 const minutesOfTime = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
-/** 거리·시간으로 이동 수단 추정 (관찰 아님). 시간은 실제 사진 순간 차이만 써요. */
-export function moveMode(km: number, minutes: number): MoveMode {
-  if (km > 500) return 'flight';
+/**
+ * 거리·시간으로 이동 수단 추정 (관찰 아님). 시간은 실제 사진 순간 차이만 써요(머문 시간이 섞여 실제 이동보다 길 수 있어요).
+ * - 걷기는 직선 3km까지. 3~6km는 쉬지 않고 걸은 속도일 때만(그보다 느리면 타고 가서 머문 거예요)
+ * - 직선 속도가 시속 90km를 넘으면 차로는 어려워요 → 땅으로 이어지면 기차, 바다를 건너면 비행기
+ * 두 곳의 좌표를 주면 바다를 건너는지 봐요 (안 주면 땅으로 이어진 것으로 봐요).
+ */
+export function moveMode(km: number, minutes: number, from?: LatLng, to?: LatLng): MoveMode {
+  if (km > FLIGHT_KM) return 'flight';
+  const sea = km >= 100 && !!from && !!to && acrossSea(from, to);
+  if (sea) return 'flight';
   if (minutes <= 0) return 'unknown';
   const speed = km / (minutes / 60);
   // 100km도 안 되는데 시속 250km를 넘으면 GPS 오류일 가능성이 커서 비행기로 보지 않아요
-  if (speed >= 250 && km >= 100) return 'flight';
+  if (speed >= 250) return km >= 100 ? 'flight' : 'unknown';
   if (minutes > MOVE_LONG_GAP_MIN) return 'unknown';
-  if (speed < 6) return 'walk';
+  if (km <= 3 && speed < 6) return 'walk';
+  if (km <= 6 && speed >= 3 && speed < 6) return 'walk';
   if (speed < 40) return km > 2 ? 'transit' : 'unknown';
-  if (speed < 120) return 'drive';
-  return 'unknown';
+  if (speed <= 90) return 'drive';
+  if (km >= 60) return 'train';
+  return speed < 120 ? 'drive' : 'unknown';
 }
 
 function fnv(text: string): string {
@@ -263,7 +308,14 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
     const dominant = dominantTimezone(resolved);
     if (dominant) resolved = inputs.map((photo) => resolvePhotoTime(photo, { hint, assumedTimezone: dominant, deviceOffsets: options.deviceOffsets }));
   }
-  resolved.sort((a, b) => (a.instant ?? Infinity) - (b.instant ?? Infinity) || a.id.localeCompare(b.id));
+  const inputOf = new Map(inputs.map((photo) => [photo.id, photo]));
+  for (const photo of resolved) {
+    const input = inputOf.get(photo.id);
+    if (input?.approx) photo.approx = true;
+    else if (input?.guess) photo.guess = true;
+  }
+  const orderOf = (photo: ResolvedPhoto) => inputOf.get(photo.id)?.order ?? Number.MAX_SAFE_INTEGER;
+  resolved.sort((a, b) => (a.instant ?? Number.MAX_VALUE) - (b.instant ?? Number.MAX_VALUE) || orderOf(a) - orderOf(b) || a.id.localeCompare(b.id));
 
   // ② 기기 시계 (제안만)
   const deviceHints = deviceClockHints(resolved);
@@ -333,10 +385,12 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
   const days: FlowDay[] = [];
   const savedStop = new Map<string, string>();
   for (const photo of inputs) if (photo.saved?.stopId) savedStop.set(photo.id, photo.saved.stopId);
-  const approxIds = new Set(inputs.filter((photo) => photo.approx).map((photo) => photo.id));
+  const placeById = new Map((trip?.places ?? []).map((place) => [place.id, place]));
+  /** 담은 장소가 서로 다르게 맞는 두 묶음은 걸어서 이어져도 한 곳으로 합치지 않아요 */
+  const placeNear = (center: LatLng) => nearestPlaceId(center, trip, thresholds.distanceMeters);
   for (const date of [...byDay.keys()].sort()) {
     const dayPhotos = byDay.get(date) as DayPhoto[];
-    const { clusters, dayOnly, radius, keptIds } = clusterWithSaved(dayPhotos, savedStop);
+    const { clusters, dayOnly, radius, keptIds } = clusterWithSaved(dayPhotos, savedStop, inputOf, placeNear);
     const stops: FlowStop[] = [];
     const seenPlaces = new Set<string>();
     for (const cluster of clusters) {
@@ -344,18 +398,27 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
       const last = cluster.photos.at(-1) as DayPhoto;
       const id = stopIdFor(first.id, usedIds);
       const photoIds = cluster.photos.map((photo) => photo.id);
-      const located = cluster.photos.filter((photo) => !cluster.inferredIds.includes(photo.id));
+      const inferred = new Set(cluster.inferredIds);
+      const placedOnly = cluster.photos.filter((photo) => !inferred.has(photo.id));
+      const real = placedOnly.filter((photo) => !photo.approx && !photo.guess);
+      const guess = real.length === 0;
+      const located = guess ? placedOnly : real;
       const sources = located.map((photo) => photo.timeSource);
       const kept = keptIds.has(first.id);
-      const reasons = [timeReason(sources), kept ? `흐름에서 확인해 저장한 머문 곳이에요 (사진 ${photoIds.length}장).` : `사진 ${photoIds.length}장이 반경 ${radius}m 안에 모여 있어요.`];
+      const reasons = [guess ? GUESS_REASON : timeReason(sources), kept ? `흐름에서 확인해 저장한 머문 곳이에요 (사진 ${photoIds.length}장).` : `사진 ${photoIds.length}장이 ${cluster.wide ? '이어서 걸으며 둘러본 넓은 곳에' : `반경 ${radius}m 안에`} 모여 있어요.`];
+      const borrowed = guess ? 0 : placedOnly.length - real.length;
+      if (borrowed > 0) reasons.push(`위치 없는 사진 ${borrowed}장은 순서·시각이 가까워 이곳으로 봤어요.`);
       if (located.some((photo) => photo.timeConflict)) reasons.push(TIME_CONFLICT_REASON);
       if (cluster.jitterIds.length) reasons.push(`위치가 잠깐 튄 사진 ${cluster.jitterIds.length}장을 같은 곳으로 봤어요.`);
       if (cluster.inferredIds.length) reasons.push(`위치 없는 사진 ${cluster.inferredIds.length}장은 앞뒤 사진이 이곳이라 함께 넣었어요.`);
       const start = first.local.time;
       const end = last.local.time;
-      const approx = cluster.photos.every((photo) => approxIds.has(photo.id));
+      const estimatedTime = cluster.photos.some((photo) => inputOf.get(photo.id)?.estimatedTime);
+      const approx = cluster.photos.every((photo) => photo.approx);
       if (approx) {
-        // 위치를 추정한 곳: 자리만 잡은 좌표라 장소를 맞추지 않아요
+        // 위치를 모르는 곳: 자리만 잡은 좌표라 거리로 장소를 맞추지 않아요. 일정 시각으로 짐작한 곳은 후보로만 둬요(확인해야 연결)
+        const hintPlace = placeById.get(commonHint(cluster.photos, inputOf) ?? '');
+        if (hintPlace) seenPlaces.add(hintPlace.id);
         stops.push({
           id,
           date,
@@ -366,18 +429,20 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
           lng: round5(cluster.center.lng),
           photoIds,
           coverPhotoId: photoIds[Math.floor((photoIds.length - 1) / 2)] as string,
+          ...(hintPlace ? { place: { id: hintPlace.id, name: hintPlace.name, meters: 0, hint: true } } : {}),
           kind: 'stop',
           plan: 'unknown',
           confidence: 'low',
-          reasons: [APPROX_REASON],
+          reasons: [estimatedTime ? APPROX_REASON : NO_PLACE_REASON, ...(hintPlace ? [HINT_REASON] : [])],
           approx: true,
+          ...(estimatedTime ? { estimatedTime: true } : {}),
         });
         times.set(id, { first: first.instant, last: last.instant });
         stopPhotos.set(id, cluster.photos);
         for (const photo of cluster.photos) photo.stopId = id;
         continue;
       }
-      const match = matchStopPlace(cluster.center, date, start, end, trip, thresholds);
+      const match = matchStopPlace(cluster.center, date, start, end, trip, thresholds, cluster.wide ? cluster.points : undefined);
       let place: FlowStop['place'];
       let plan: FlowStop['plan'] = hasPlan ? 'unplanned' : 'unknown';
       if (match.status === 'matched') {
@@ -416,8 +481,10 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
         ...(place ? { place } : {}),
         kind: isLodgingPlace ? 'lodging' : 'stop',
         plan,
-        confidence: sources.every((source) => STRONG.has(source)) ? 'high' : 'medium',
+        confidence: guess ? 'low' : sources.every((source) => STRONG.has(source)) ? 'high' : 'medium',
         reasons,
+        ...(guess ? { guess: true } : {}),
+        ...(estimatedTime ? { estimatedTime: true } : {}),
       });
       times.set(id, { first: first.instant, last: last.instant });
       stopPhotos.set(id, cluster.photos);
@@ -454,7 +521,7 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
     const km = round1(haversineKm(from, to));
     const minutes = Math.max(0, Math.round(((times.get(to.id) as StopTimes).first - (times.get(from.id) as StopTimes).last) / MINUTE));
     if (from.approx || to.approx) day.moves.push({ fromStopId: from.id, toStopId: to.id, km, minutes, mode: 'unknown', approx: true });
-    else day.moves.push({ fromStopId: from.id, toStopId: to.id, km, minutes, mode: moveMode(km, minutes) });
+    else day.moves.push({ fromStopId: from.id, toStopId: to.id, km, minutes, mode: moveMode(km, minutes, from, to) });
   }
 
   // 기기 시계 질문
@@ -482,43 +549,92 @@ export function buildPhotoFlow(photos: FlowPhotoInput[], trip: FlowTrip | null, 
     deviceHints,
     ...(suggestedTrip ? { suggestedTrip } : {}),
     resolved,
-    stats: { total: resolved.length, withTime: timed.length, withGps: resolved.filter((photo) => photo.lat !== undefined).length, bySource },
+    stats: { total: resolved.length, withTime: timed.length, withGps: resolved.filter((photo) => photo.lat !== undefined && !photo.approx && !photo.guess).length, bySource },
   };
 }
 
+/** 묶음 사진들의 장소 후보 중 가장 많은 것 (같으면 먼저 나온 것) */
+function commonHint(photos: readonly DayPhoto[], inputOf: ReadonlyMap<string, FlowPhotoInput>): string | undefined {
+  const counts = new Map<string, number>();
+  for (const photo of photos) {
+    const id = inputOf.get(photo.id)?.hintPlaceId;
+    if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  let best: string | undefined;
+  for (const [id, count] of counts) if (best === undefined || count > (counts.get(best) as number)) best = id;
+  return best;
+}
+
+/** 기준 거리 안 가장 가까운 담은 장소 */
+function nearestPlaceId(center: LatLng, trip: FlowTrip | null, distanceMeters: number): string | undefined {
+  let best: { id: string; km: number } | undefined;
+  for (const place of trip?.places ?? []) {
+    if (typeof place.lat !== 'number' || typeof place.lng !== 'number') continue;
+    const km = haversineKm(center, { lat: place.lat, lng: place.lng });
+    if (km * 1000 <= distanceMeters && (!best || km < best.km)) best = { id: place.id, km };
+  }
+  return best?.id;
+}
+
+const pointOf = (photo: DayPhoto): LatLng[] => (typeof photo.lat === 'number' && typeof photo.lng === 'number' ? [{ lat: photo.lat, lng: photo.lng }] : []);
+
 /**
- * 하루 사진 묶기: 저장해 둔 머문 곳(saved.stopId가 같은 사진)은 그 모양 그대로 두고, 나머지만 clusterDay로 묶어요.
+ * 하루 사진 묶기.
+ * - 저장해 둔 머문 곳(saved.stopId가 같은 사진)은 그 모양 그대로 둬요.
+ * - 위치를 모르는 사진(approx)은 거리로 묶지 않아요: 같은 표시(spot)가 다른 곳 없이 이어지고 90분(고른 장소면 3시간) 안이면 한 곳이에요.
+ * - 나머지만 clusterDay로 묶어요.
+ * 중심은 진짜 GPS → 짐작한 위치 → 자리만 잡은 좌표 순서로, 가장 확실한 것만으로 정해요 (섞어서 평균 내지 않아요).
  * 위치 있는 사진이 하나도 없는 저장 묶음은 날짜에만 둬요. 묶음은 첫 사진 순간 순서예요.
  */
-function clusterWithSaved(photos: readonly DayPhoto[], savedStop: ReadonlyMap<string, string>): ReturnType<typeof clusterDay> & { keptIds: Set<string> } {
+function clusterWithSaved(photos: readonly DayPhoto[], savedStop: ReadonlyMap<string, string>, inputOf: ReadonlyMap<string, FlowPhotoInput>, placeNear: (center: LatLng) => string | undefined): ReturnType<typeof clusterDay> & { keptIds: Set<string> } {
   const groups = new Map<string, DayPhoto[]>();
+  const runs: DayPhoto[][] = [];
   const free: DayPhoto[] = [];
+  let run: { spot: string | undefined; photos: DayPhoto[] } | undefined;
   for (const photo of photos) {
     const key = savedStop.get(photo.id);
-    if (!key) {
-      free.push(photo);
+    if (key) {
+      const list = groups.get(key) ?? [];
+      list.push(photo);
+      groups.set(key, list);
+      if (pointOf(photo).length > 0 || photo.approx) run = undefined;
       continue;
     }
-    const list = groups.get(key) ?? [];
-    list.push(photo);
-    groups.set(key, list);
+    if (!photo.approx) {
+      free.push(photo);
+      if (pointOf(photo).length > 0) run = undefined;
+      continue;
+    }
+    const spot = inputOf.get(photo.id)?.spot;
+    if (run && run.spot === spot && photo.instant - (run.photos.at(-1) as DayPhoto).instant <= (spot && spot !== UNKNOWN_SPOT ? APPROX_PLACE_GAP_MIN : APPROX_GAP_MIN) * MINUTE) run.photos.push(photo);
+    else {
+      run = { spot, photos: [photo] };
+      runs.push(run.photos);
+    }
   }
   const keptIds = new Set<string>();
-  if (groups.size === 0) return { ...clusterDay(photos), keptIds };
-  const { clusters, dayOnly, radius } = clusterDay(free);
-  for (const group of groups.values()) {
-    const points = group.flatMap((photo) => (typeof photo.lat === 'number' && typeof photo.lng === 'number' ? [{ lat: photo.lat, lng: photo.lng }] : []));
-    if (points.length === 0) {
-      dayOnly.push(...group.map((photo) => photo.id));
-      continue;
-    }
-    const center = { lat: points.reduce((sum, point) => sum + point.lat, 0) / points.length, lng: points.reduce((sum, point) => sum + point.lng, 0) / points.length };
-    const inferredIds = group.filter((photo) => typeof photo.lat !== 'number' || typeof photo.lng !== 'number').map((photo) => photo.id);
+  const { clusters, dayOnly, radius } = clusterDay(free, placeNear);
+  const add = (group: DayPhoto[]) => {
+    const real = group.filter((photo) => !photo.approx && !photo.guess).flatMap(pointOf);
+    const guessed = group.filter((photo) => photo.guess).flatMap(pointOf);
+    const points = real.length > 0 ? real : guessed.length > 0 ? guessed : group.flatMap(pointOf);
+    if (points.length === 0 && !group.every((photo) => photo.approx)) return false;
+    const count = Math.max(1, points.length);
+    const center = { lat: points.reduce((sum, point) => sum + point.lat, 0) / count, lng: points.reduce((sum, point) => sum + point.lng, 0) / count };
+    const inferredIds = group.filter((photo) => !photo.approx && pointOf(photo).length === 0).map((photo) => photo.id);
     clusters.push({ photos: group, points, jitterIds: [], inferredIds, center });
-    keptIds.add((group[0] as DayPhoto).id);
+    return true;
+  };
+  for (const group of groups.values()) {
+    if (add(group)) keptIds.add((group[0] as DayPhoto).id);
+    else dayOnly.push(...group.map((photo) => photo.id));
   }
-  const firstOf = (cluster: (typeof clusters)[number]) => cluster.photos[0] as DayPhoto;
-  clusters.sort((a, b) => firstOf(a).instant - firstOf(b).instant || firstOf(a).id.localeCompare(firstOf(b).id));
+  for (const group of runs) add(group);
+  if (groups.size + runs.length > 0) {
+    const position = new Map(photos.map((photo, index) => [photo.id, index]));
+    const firstOf = (cluster: (typeof clusters)[number]) => position.get((cluster.photos[0] as DayPhoto).id) as number;
+    clusters.sort((a, b) => firstOf(a) - firstOf(b));
+  }
   return { clusters, dayOnly, radius, keptIds };
 }
 
@@ -535,7 +651,13 @@ function suggestTrip(days: readonly FlowDay[], stopPhotos: ReadonlyMap<string, D
   const real = days.filter((day) => day.stops.some((stop) => !stop.approx));
   const first = real[0];
   const last = real.at(-1);
-  if (!first || !last) return undefined;
+  if (!first || !last) {
+    // 위치를 아는 사진이 하나도 없어도 촬영 시각이 있으면 기간은 제안해요 (여행지·시간대는 사용자가 적어요)
+    const dated = days.filter((day) => day.dayOnlyPhotoIds.length > 0 || day.stops.some((stop) => !stop.estimatedTime));
+    const from = dated[0];
+    const to = dated.at(-1);
+    return from && to ? { startDate: from.date, endDate: to.date, timezone: dominantTimezone(resolved) ?? '', destinations: [] } : undefined;
+  }
   const stops = real.flatMap((day) => day.stops).filter((stop) => !stop.approx);
   const cities = stops.map((stop) => nearestCity(stop));
   const runs: { city: CityEntry | undefined; stopIds: string[] }[] = [];

@@ -14,6 +14,8 @@ const ICONS: Record<BoardMode | 'house', { d: string; fill?: string; dots?: [num
   transit: { d: 'M5.2 4.6h13.6a1.7 1.7 0 0 1 1.7 1.7v10.6H3.5V6.3a1.7 1.7 0 0 1 1.7-1.7zM3.5 11.2h17M12 4.8v6.2M3.5 14h2M18.5 14h2', fill: 'M5.2 4.6h13.6a1.7 1.7 0 0 1 1.7 1.7v10.6H3.5V6.3a1.7 1.7 0 0 1 1.7-1.7z', dots: [[7.4, 18.6, 1.8], [16.6, 18.6, 1.8]] },
   // 작은 자동차
   drive: { d: 'M3 16.2v-3.3c0-.9.6-1.6 1.4-1.8l2.6-.7 2-3.5c.3-.5.8-.8 1.4-.8h3.4c.6 0 1.1.3 1.4.8l2 3.5 2.4.7c.8.2 1.4.9 1.4 1.8v3.3zM8.7 10.4l1.4-2.5h3.9l1.4 2.5z', fill: 'M3 16.2v-3.3c0-.9.6-1.6 1.4-1.8l2.6-.7 2-3.5c.3-.5.8-.8 1.4-.8h3.4c.6 0 1.1.3 1.4.8l2 3.5 2.4.7c.8.2 1.4.9 1.4 1.8v3.3z', dots: [[7.6, 16.8, 2], [16.4, 16.8, 2]] },
+  // 앞코가 둥근 고속 열차
+  train: { d: 'M2.8 6.4h9.4c4.6 0 8.2 3.6 9 7.4.2 1-.6 1.8-1.6 1.8H2.8zM2.8 10.4h5M10.6 10.4h5.8M2.8 18.6h18.4M6 15.8v2.6M12 15.8v2.6M18 15.8v2.6', fill: 'M2.8 6.4h9.4c4.6 0 8.2 3.6 9 7.4.2 1-.6 1.8-1.6 1.8H2.8z' },
   // 비행기 (오른쪽으로)
   flight: { d: 'M21 12.3c0-.8-.7-1.3-1.5-1.3h-4.7L9.9 4H8l2.4 7H6.2L4.6 8.8H3.2l.9 3.4-.9 3.4h1.4l1.6-2.2h4.2L8 20h1.9l4.9-7h4.7c.8 0 1.5-.5 1.5-.7z', fill: 'M21 12.3c0-.8-.7-1.3-1.5-1.3h-4.7L9.9 4H8l2.4 7H6.2L4.6 8.8H3.2l.9 3.4-.9 3.4h1.4l1.6-2.2h4.2L8 20h1.9l4.9-7h4.7c.8 0 1.5-.5 1.5-.7z' },
   // 어디로인지 모르는 이동: 꼬불 화살표
@@ -25,7 +27,7 @@ const ICONS: Record<BoardMode | 'house', { d: string; fill?: string; dots?: [num
 };
 
 /** 스티커 바탕색 (5가지 파스텔) */
-const STICKER_TONE: Record<BoardMode | 'house', number> = { walk: 2, transit: 3, drive: 4, flight: 1, unknown: 5, night: 4, house: 1 };
+const STICKER_TONE: Record<BoardMode | 'house', number> = { walk: 2, transit: 3, drive: 4, train: 2, flight: 1, unknown: 5, night: 4, house: 1 };
 
 function IconLines({ kind }: { kind: BoardMode | 'house' }) {
   const icon = ICONS[kind];

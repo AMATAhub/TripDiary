@@ -24,6 +24,13 @@ Full license texts for fonts, map data and photos are in `docs/licenses/`.
 Background photographs and their authors, sources and licenses (for example the Pexels License) are listed in
 `docs/licenses/background-photos.txt`.
 
+## Image model (`src/platform/models/scene-v1.bin`)
+
+Weights derived from MobileNetV2 (alpha 0.35, 160×160, ImageNet) as distributed with Keras Applications / TensorFlow Models,
+Copyright The TensorFlow Authors and The Keras Authors, licensed under the Apache License, Version 2.0
+(full text: `docs/licenses/Apache-2.0.txt`). Changes: classification layer removed, batch normalization folded into the
+convolutions, weights quantized to 8-bit integers and repacked. See `docs/photo-scene-model.md`.
+
 ## Runtime dependencies (`package.json` "dependencies")
 
 License fields as published in each package's `package.json` (versions from the installed lockfile at the time of writing).

@@ -105,7 +105,9 @@ export function useDiaryActions(trip: Trip | undefined) {
         return;
       }
       // 직접 고른 연결이면 자동 연결 근거는 더 이상 맞지 않아요
-      store.updatePhoto(photo.id, { date: link.date, placeId: link.placeId, visitId: link.visitId, linkSource: link.placeId || link.visitId ? 'user' : 'none', evidence: undefined });
+      // 날짜를 바꾼 사진은 그 날에 고정해요 — 사진을 더 올려 여행 기간에 다시 나눠도 옮기지 않아요
+      const pin = photo.routePin && link.date !== photo.date ? { routePin: { ...photo.routePin, fixed: true } } : {};
+      store.updatePhoto(photo.id, { date: link.date, placeId: link.placeId, visitId: link.visitId, linkSource: link.placeId || link.visitId ? 'user' : 'none', evidence: undefined, ...pin });
     },
     [store, toast],
   );

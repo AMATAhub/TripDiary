@@ -21,6 +21,8 @@ import type { AnalyseResult } from '@/platform/photos';
 import { makeTrip } from '../helpers/factories';
 
 const fake = vi.hoisted(() => ({
+  /** 비교를 붙잡아 두는 약속 (없으면 바로 끝나요) */
+  comparing: undefined as Promise<void> | undefined,
   facts: new Map<string, PhotoFacts>(),
   picked: [] as File[],
   analyse: 0,
@@ -51,6 +53,8 @@ vi.mock('@/platform/photos', async (importOriginal) => {
     },
   };
 });
+
+vi.mock('@/platform/photoLook', () => ({ photoLook: async () => { await fake.comparing; return undefined; } }));
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
@@ -235,6 +239,8 @@ async function openFlow(files: File[], trip: Trip | null, onSaved = vi.fn()) {
   render(wrap(<PhotoFlowScreen trip={trip} trips={trip ? [trip] : []} allPhotos={[]} today="2026-11-28" onClose={vi.fn()} onSaved={onSaved} />));
   fireEvent.click(screen.getByRole('button', { name: '사진 고르기' }));
   await screen.findByRole('heading', { name: '이렇게 다니셨어요' }, { timeout: 3000 });
+  // 비슷한 사진 비교가 끝나야 저장할 수 있어요
+  await waitFor(() => expect(screen.queryByText(/비슷한 사진끼리 살펴보는 중이에요/)).toBeNull());
   return { onSaved };
 }
 
@@ -291,6 +297,18 @@ describe('사진 흐름 미리보기 — 안내 (AC-PL-3·4·5)', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalled(), { timeout: 3000 });
     expect(onSaved.mock.calls[0]?.[0].photoIds).toHaveLength(3);
     expect(fake.render).toBe(3);
+  });
+
+  it('비슷한 사진을 살펴보는 동안에는 저장할 수 없고, 끝나면 시각 없는 사진까지 모두 담아요', async () => {
+    let finish = () => {};
+    fake.comparing = new Promise((resolve) => { finish = resolve; });
+    const opened = openFlow(photos({ 'time-only': 1, none: 3 }), tokyoTrip());
+    await screen.findAllByText(/비슷한 사진끼리 살펴보는 중/);
+    expect(footerButtons().filter((label) => /저장|확인/.test(label)).every((label) => label.endsWith('(막힘)'))).toBe(true);
+    finish();
+    fake.comparing = undefined;
+    await opened;
+    expect(footerButtons()).toContain('사진 4장 저장');
   });
 
   it('안내가 보일 때와 안 보일 때 같은 장수면 저장 버튼이 같아요', async () => {

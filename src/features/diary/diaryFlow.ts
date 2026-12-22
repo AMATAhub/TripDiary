@@ -7,31 +7,64 @@
  * - 장소는 사진에 저장한 연결(placeId)이 먼저, 없으면 엔진이 맞춘 담은 장소예요.
  */
 import type { LocalDate } from '@/domain/date';
-import { type FlowDay, type FlowMove, type FlowPhotoInput, type FlowStop, type FlowTrip, type MoveMode, type TripFlow, buildPhotoFlow } from '@/domain/photoFlow';
+import { type FlowDay, type FlowMove, type FlowPhotoInput, type FlowStop, type FlowTrip, type MoveMode, type TripFlow, UNKNOWN_SPOT, buildPhotoFlow } from '@/domain/photoFlow';
 import { haversineKm } from '@/domain/geo';
 import type { MatchThresholds } from '@/domain/photoMatch';
+import { importOrder, lacksGps, needsPinTime } from '@/domain/photoRoutePin';
 import type { PhotoMeta, Trip } from '@/domain/types';
 import { moveText, stopTimeText } from '@/features/photoflow/flowEdit';
 
-/** 저장한 사진 정보 → 엔진 입력 */
-export function flowInputFromMeta(photo: PhotoMeta): FlowPhotoInput {
+const NO_STOPS: ReadonlySet<string> = new Set();
+
+/** 추정한 장소가 둘 넘게 섞인 머문 곳 id: 옛 버전은 자동 그리기로 장소를 다시 정해도 예전 묶음 id를 남겨서, 그대로 묶으면 다른 장소가 한 곳이 돼요 */
+function mixedStops(photos: readonly PhotoMeta[]): Set<string> {
+  const placeOf = new Map<string, string>();
+  const mixed = new Set<string>();
+  for (const photo of photos) {
+    const pin = lacksGps(photo) ? photo.routePin : undefined;
+    if (!photo.stopId || !pin?.placeId || pin.source !== 'auto') continue;
+    const seen = placeOf.get(photo.stopId);
+    if (seen === undefined) placeOf.set(photo.stopId, pin.placeId);
+    else if (seen !== pin.placeId) mixed.add(photo.stopId);
+  }
+  return mixed;
+}
+
+/** 저장한 사진 정보 → 엔진 입력. order는 가져온 순서예요 (같은 시각이면 이 순서로 놓아요) */
+export function flowInputFromMeta(photo: PhotoMeta, order?: number, mixedStops: ReadonlySet<string> = NO_STOPS): FlowPhotoInput {
   const input: FlowPhotoInput = { id: photo.id };
+  if (order !== undefined) input.order = order;
   if (photo.takenAt) input.takenAt = photo.takenAt;
   if (photo.offset) input.offset = photo.offset;
   if (photo.gpsUtc) input.gpsUtc = photo.gpsUtc;
+  // EXIF 위치가 없을 때만 쓰는, 직접·자동 그리기로 정한 추정 위치 (EXIF가 생기면 EXIF가 이겨요)
+  const pin = lacksGps(photo) ? photo.routePin : undefined;
   if (photo.lat !== undefined && photo.lng !== undefined) {
     input.lat = photo.lat;
     input.lng = photo.lng;
-  } else if (photo.routePin) {
-    // EXIF 위치가 없을 때만: 직접·자동 그리기로 정한 추정 위치 (EXIF가 생기면 EXIF가 이겨요)
-    input.lat = photo.routePin.lat;
-    input.lng = photo.routePin.lng;
-    // 도시 좌표로 자리만 잡은 곳: 엔진이 장소를 맞추거나 거리를 추정하지 않아요
-    if (photo.routePin.approx) input.approx = true;
+  } else if (pin) {
+    if (pin.lat !== undefined && pin.lng !== undefined) {
+      input.lat = pin.lat;
+      input.lng = pin.lng;
+    }
+    if (pin.approx || pin.lat === undefined) {
+      // 자리만 잡은 곳: 엔진이 장소를 맞추거나 거리를 추정하지 않아요. 좌표 없는 다른 장소가 한 곳으로 합쳐지지 않게 장소를 표시해요
+      input.approx = true;
+      input.spot = pin.placeId ?? UNKNOWN_SPOT;
+    } else {
+      // 고른 장소·가까운 사진의 위치: 함께 묶되, 진짜 GPS 사진이 있으면 머문 곳의 자리는 GPS로만 정해요
+      input.guess = true;
+    }
   }
   // 촬영 시각이 없으면 사진 날짜 + 그린(정한) 시각을 벽시계로 써요
-  if (!photo.takenAt && photo.instant === undefined && photo.routePin?.time && photo.date) input.takenAt = `${photo.date}T${photo.routePin.time}:00`;
+  const pinTime = needsPinTime(photo) && photo.date ? photo.routePin?.time : undefined;
+  if (pinTime) {
+    input.takenAt = `${photo.date}T${pinTime}:00`;
+    input.estimatedTime = true;
+  }
   if (photo.device) input.device = photo.device;
+  // 직접 고른 위치는 그 사진만의 답이라 예전 묶음에 매이지 않아요. 순서로 그린 사진은 그때 묶음 그대로예요
+  const stopId = pin && (pin.source === 'manual' || (photo.stopId && !pin.approx && mixedStops.has(photo.stopId))) ? undefined : photo.stopId;
   if (photo.instant !== undefined && photo.timeSource && photo.timeSource !== 'none') {
     // 흐름으로 저장한 사진: 그때 확인한 그대로
     input.saved = {
@@ -39,23 +72,20 @@ export function flowInputFromMeta(photo: PhotoMeta): FlowPhotoInput {
       timeSource: photo.timeSource,
       ...(photo.localTimezone ? { timezone: photo.localTimezone } : {}),
       ...(photo.date ? { day: photo.date } : {}),
-      ...(photo.stopId ? { stopId: photo.stopId } : {}),
+      ...(stopId ? { stopId } : {}),
     };
   } else if (photo.date) {
     // 흐름 밖에서 저장한 사진(예전 가져오기·사진 가져오기): 저장한 날짜를 그대로 지켜요 — 앨범과 사진 동선이 같은 날에 보여요
-    input.saved = { day: photo.date };
-  }
-  // 도시 좌표로 대신한 핀: 거리로 묶지 않고 같은 장소(또는 같은 "어딘가")끼리 한 머문 곳으로 둬요 — 좌표 없는 다른 장소가 한 곳으로 합쳐지지 않게
-  // 사진 흐름에서 올린 순서로 묶은 사진은 그때 묶음(stopId) 그대로예요
-  if ((photo.lat === undefined || photo.lng === undefined) && photo.routePin?.approx && !input.saved?.stopId) {
-    input.saved = { ...input.saved, stopId: `pin~${photo.stopId ?? photo.routePin.placeId ?? 'city'}` };
+    input.saved = { day: photo.date, ...(stopId && (pinTime || pin) ? { stopId } : {}) };
   }
   return input;
 }
 
 /** 여행 전체 사진 흐름 (다이어리가 날짜를 바꿔도 다시 계산하지 않아요) */
 export function diaryFlow(trip: FlowTrip, photos: readonly PhotoMeta[], thresholds: MatchThresholds): TripFlow {
-  return buildPhotoFlow(photos.map(flowInputFromMeta), trip, { thresholds });
+  const order = new Map([...photos].sort(importOrder).map((photo, index) => [photo.id, index]));
+  const mixed = mixedStops(photos);
+  return buildPhotoFlow(photos.map((photo) => flowInputFromMeta(photo, order.get(photo.id), mixed)), trip, { thresholds });
 }
 
 /**
@@ -116,7 +146,8 @@ function savedPlace(stop: FlowStop, photos: ReadonlyMap<string, PhotoMeta>, trip
   for (const [id, count] of counts) if (!best || count > best.count) best = { id, count };
   const place = best ? trip.places.find((item) => item.id === best.id) : undefined;
   if (!place) return undefined;
-  const meters = place.lat !== undefined && place.lng !== undefined ? Math.round(haversineKm(stop, { lat: place.lat, lng: place.lng }) * 1000) : undefined;
+  // 위치를 짐작한 곳은 거리를 말하지 않아요 (고른 장소 좌표라 늘 0m예요)
+  const meters = !stop.approx && !stop.guess && place.lat !== undefined && place.lng !== undefined ? Math.round(haversineKm(stop, { lat: place.lat, lng: place.lng }) * 1000) : undefined;
   return { id: place.id, name: place.name, ...(meters !== undefined ? { meters } : {}) };
 }
 
@@ -128,7 +159,7 @@ export function routeDay(flow: TripFlow, trip: Trip, photos: readonly PhotoMeta[
   const visits = trip.visits.filter((visit) => visit.date === date);
   const visitIds = new Set(trip.visits.map((visit) => visit.id));
   const stops = day.stops.map((stop): RouteStop => {
-    const place = savedPlace(stop, byId, trip) ?? stop.place;
+    const place = savedPlace(stop, byId, trip) ?? (stop.place && stop.guess ? { id: stop.place.id, name: stop.place.name } : stop.place);
     const time = stopTimeText(stop, flow);
     const sameDayTimes = !time.startsWith('다음 날') && stop.start <= stop.end;
     // 사진에 연결한 방문 기록이 먼저, 없으면 같은 장소·그 시간대의 기록

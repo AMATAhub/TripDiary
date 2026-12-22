@@ -121,13 +121,81 @@ describe('사진 동선 직접·자동 그리기', () => {
     expect(screen.getByRole('button', { name: '니시키 시장 자동 그림 사진 1장 보기' })).toBeTruthy();
   });
 
-  it('자동 그리기를 할 수 없으면 이유를 보여 주고 아무것도 저장하지 않아요', async () => {
-    const metas = [makePhoto('a', base.id, { date: D1 })];
+  it('일정도 도시 위치도 모르면: 좌표를 지어내지 않고 "장소 모름"으로 순서만 그려요', async () => {
+    const metas = [makePhoto('a', base.id, { date: D1 }), makePhoto('b', base.id, { date: D1 })];
+    const trip = { ...(await seed(metas)), places: [], schedule: [], destinations: [{ city: '어딘가모를마을', country: '', countryCode: '' }] };
+    render(wrap(<PhotoRoute trip={trip} date={D1} photos={metas} onWriteVisit={vi.fn()} onOpenPhotos={vi.fn()} />));
+    fireEvent.click(screen.getByRole('button', { name: '위치 없는 사진 2장 자동 그리기' }));
+    const dialog = await screen.findByRole('dialog', { name: '자동 그리기' });
+    const select = within(dialog).getByLabelText('사진 1 찍은 곳') as HTMLSelectElement;
+    expect(select.selectedOptions[0]?.text).toMatch(/^장소 모름/);
+    fireEvent.click(within(dialog).getByRole('button', { name: '동선 저장' }));
+    const pins = photosNow().map((photo) => photo.routePin);
+    for (const pin of pins) {
+      expect(pin).toMatchObject({ approx: true, source: 'auto' });
+      expect(pin?.lat).toBeUndefined();
+      expect(pin?.time).toMatch(/^\d{2}:\d{2}$/);
+    }
+    expect((pins[0]?.time ?? '') < (pins[1]?.time ?? '')).toBe(true);
+  });
+
+  it('가까운 시각에 찍은 위치 있는 사진이 있으면 먼 일정이 아니라 그 사진의 자리에 그려요', async () => {
+    const spot = { lat: 35.0394, lng: 135.7292 };
+    const metas = [makePhoto('g', base.id, { date: D1, takenAt: `${D1}T10:50:00`, offset: '+09:00', ...spot }), makePhoto('a', base.id, { date: D1, takenAt: `${D1}T10:55:00`, offset: '+09:00' })];
     const trip = await seed(metas);
-    render(wrap(<PhotoRoute trip={{ ...trip, schedule: [], destinations: [{ city: '어딘가모를마을', country: '', countryCode: '' }] }} date={D1} photos={metas} onWriteVisit={vi.fn()} onOpenPhotos={vi.fn()} />));
+    render(wrap(<PhotoRoute trip={trip} date={D1} photos={metas} onWriteVisit={vi.fn()} onOpenPhotos={vi.fn()} />));
     fireEvent.click(screen.getByRole('button', { name: '위치 없는 사진 1장 자동 그리기' }));
-    expect(screen.getByText(/여행지 도시의 위치를 알 수 없어/)).toBeTruthy();
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(photosNow()[0]?.routePin).toBeUndefined();
+    const dialog = screen.getByRole('dialog', { name: '자동 그리기' });
+    expect((within(dialog).getByLabelText('사진 1 찍은 곳') as HTMLSelectElement).selectedOptions[0]?.text).toBe('10:50에 찍은 사진과 같은 곳');
+    fireEvent.click(within(dialog).getByRole('button', { name: '동선 저장' }));
+    expect(photosNow().find((photo) => photo.id === 'a')?.routePin).toEqual({ ...spot, source: 'auto' });
+  });
+
+  it('직접 그리기로 위치 있는 다른 사진과 같은 곳을 고를 수 있어요', async () => {
+    const spot = { lat: 35.0394, lng: 135.7292 };
+    const metas = [makePhoto('g', base.id, { date: D1, takenAt: `${D1}T10:50:00`, offset: '+09:00', ...spot }), makePhoto('a', base.id, { date: D1 })];
+    const trip = await seed(metas);
+    render(wrap(<PhotoRoute trip={trip} date={D1} photos={metas} onWriteVisit={vi.fn()} onOpenPhotos={vi.fn()} />));
+    fireEvent.click(screen.getByRole('button', { name: '위치 없는 사진 1장 직접 그리기' }));
+    const dialog = screen.getByRole('dialog', { name: '직접 그리기' });
+    fireEvent.change(within(dialog).getByLabelText('사진 1 찍은 곳'), { target: { value: '__photo:g' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '동선 저장' }));
+    expect(photosNow().find((photo) => photo.id === 'a')?.routePin).toMatchObject({ ...spot, source: 'manual' });
+  });
+
+  it('먼저 그려 둔 위치를 건드리지 않고 저장하면 아무것도 바뀌지 않아요', async () => {
+    const pin = { lat: 35.1, lng: 135.9, time: '10:00', source: 'auto' as const };
+    const metas = [makePhoto('a', base.id, { date: D1, routePin: pin, stopId: 'seq~a' })];
+    const trip = await seed(metas);
+    render(wrap(<PhotoRoute trip={trip} date={D1} photos={metas} onWriteVisit={vi.fn()} onOpenPhotos={vi.fn()} />));
+    fireEvent.click(screen.getByRole('button', { name: '위치 없는 사진 1장 직접 그리기' }));
+    const dialog = screen.getByRole('dialog', { name: '직접 그리기' });
+    expect((within(dialog).getByLabelText('사진 1 찍은 곳') as HTMLSelectElement).selectedOptions[0]?.text).toBe('지금 그려진 위치 그대로');
+    fireEvent.click(within(dialog).getByRole('button', { name: '동선 저장' }));
+    expect(photosNow()[0]).toMatchObject({ routePin: pin, stopId: 'seq~a' });
+  });
+
+  it('한 곳으로 저장한 사진 사이의 위치 없는 사진을 자동으로 그리면 그 곳에 그대로 남아요', async () => {
+    const spot = { lat: 35.0394, lng: 135.7292 };
+    const saved = (id: string, time: string, over: Partial<PhotoMeta>) => makePhoto(id, base.id, { date: D1, takenAt: `${D1}T${time}:00`, offset: '+09:00', instant: Date.parse(`${D1}T${time}:00+09:00`), timeSource: 'exif-offset', localTimezone: 'Asia/Tokyo', stopId: 'stop-p1', ...over });
+    const metas = [saved('p1', '15:00', spot), saved('p2', '15:10', {}), saved('p3', '15:20', spot)];
+    const trip = await seed(metas);
+    const view = render(wrap(<PhotoRoute trip={trip} date={D1} photos={metas} onWriteVisit={vi.fn()} onOpenPhotos={vi.fn()} />));
+    fireEvent.click(screen.getByRole('button', { name: '위치 없는 사진 1장 자동 그리기' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: '자동 그리기' })).getByRole('button', { name: '동선 저장' }));
+    expect(photosNow().find((photo) => photo.id === 'p2')).toMatchObject({ stopId: 'stop-p1', routePin: { ...spot, source: 'auto' } });
+    view.rerender(wrap(<PhotoRoute trip={trip} date={D1} photos={photosNow()} onWriteVisit={vi.fn()} onOpenPhotos={vi.fn()} />));
+    expect(screen.getByText('1곳', { exact: true })).toBeTruthy();
+  });
+
+  it('직접 그리기: 다른 사진과 같은 곳을 고르고 시각을 비우면 그 사진 시각 곁에 놓아요', async () => {
+    const metas = [makePhoto('g', base.id, { date: D1, takenAt: `${D1}T10:50:00`, offset: '+09:00', lat: 35.0394, lng: 135.7292 }), makePhoto('a', base.id, { date: D1 })];
+    const trip = await seed(metas);
+    render(wrap(<PhotoRoute trip={trip} date={D1} photos={metas} onWriteVisit={vi.fn()} onOpenPhotos={vi.fn()} />));
+    fireEvent.click(screen.getByRole('button', { name: '위치 없는 사진 1장 직접 그리기' }));
+    const dialog = screen.getByRole('dialog', { name: '직접 그리기' });
+    fireEvent.change(within(dialog).getByLabelText('사진 1 찍은 곳'), { target: { value: '__photo:g' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '동선 저장' }));
+    expect(photosNow().find((photo) => photo.id === 'a')?.routePin?.time).toBe('10:50');
   });
 });

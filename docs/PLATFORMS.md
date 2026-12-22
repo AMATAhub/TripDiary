@@ -54,12 +54,14 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
+| 웹 (사진 동선 알고리즘) | `claude/project-thread-901upx` | `src/domain/types.ts` `photoRoutePinSchema`(선택 칸만, §6 맨 위) | New-Test 대상 |
 | 프로필 기기 간 동기화 | `claude/project-thread-xfix9e` | `src/data/supabase/profileAvatar.ts`(새 파일, 추가만) | PR 열림 |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 
 | 날짜 | 커밋 | 바뀐 것 | 다른 쪽이 할 일 |
 |---|---|---|---|
+| 2026-12-22 | `claude/project-thread-901upx` (사진 동선 알고리즘 개선, New-Test 대상) | `src/domain/types.ts` `photoRoutePinSchema`: `lat`·`lng`를 선택 칸으로(둘 다 있거나, `approx`와 함께 둘 다 없음 = 도시 위치도 몰라 순서만 그림), 선택 칸 `fixed?: boolean`(사용자가 날을 옮긴 곳, 사진을 더 올려도 옮기지 않음) 추가. 옛 번들은 좌표 없는 핀을 버려서 그 사진이 "위치 없음"으로 보일 뿐 사진·EXIF는 그대로예요. 엔진 `photoFlow.ts`에 선택 칸 추가(`guess`·`spot`·`hintPlaceId`·`estimatedTime`·`order`), `MoveMode`에 `'train'`. 새 파일: `photoLook.ts`·`photoSequence.ts` 다시 씀·`photoNameDate.ts`·`landmass.ts`·`sceneNet.ts`, 기기 안 사진 비교 모델 `src/platform/models/scene-v1.bin`(440KB, 시각이나 위치 없는 사진을 비교할 때만 한 번 받음, `docs/photo-scene-model.md`). 서버·동기화 변경 없음 | 앱도 같은 웹 코드라 할 일 없음 |
 | 2026-12-22 | `claude/project-thread-ubyifm` (New-Test 반영) | 점검 결과 적용. 저장 모양·서버·연결 메시지 변경 없음, 함수 추가만: `src/domain/schedule.ts`에 `insertPlaceAt`(그날 몇 번째 자리에 넣기, 뒤 일정은 필요한 만큼만 밀고 고정 일정은 그대로)·`previewPlaceAt`(넣기 전 결과)·`pushSummary`·`overlapCount`·`travelModes`, `src/domain/geo.ts`에 `travelModeEstimates`(걸어서·대중교통·차 어림 시간), `src/platform/geocode.ts`에 `mapsDirectionsUrl`. 이동 수단은 저장하지 않고 고른 시간만 기존 `travelMinutes`·`travelSource:'user'`로 저장해요. `vite.config.ts`는 개발·미리보기 서버의 `/api/flight`가 노선 조회 키 `AIRLABS_API_KEY`(서버 전용)도 읽어요 | 앱도 같은 웹 코드라 할 일 없음 |
 | 2026-12-11 | `claude/project-thread-ubyifm` (PR #55, New-Test 반영) | `src/ui/tokens.css`: 사진 위 글자 판 색 `--photo-plate`·`--photo-plate-strong` 추가만(라이트·다크 같은 값) | 할 일 없음 |
 | 2026-12-12 | `claude/project-thread-v40vtu` (정보 없는 사진 순서 그리기) | 저장 모양 변경 없음(기존 `PhotoMeta.routePin`·`stopId` 재사용). 엔진 `src/domain/photoFlow.ts`에 선택 칸 추가만: `FlowPhotoInput.approx`·`FlowStop.approx`·`FlowMove.approx`(위치 추정 곳은 장소 맞추기·숙소·거리·수단 추정 안 함, 여행 제안에서 빼요). 새 `src/domain/photoSequence.ts`(올린 순서+사진 비슷함 묶기), `src/platform/imageResize.ts`에 `tinyPixels` 추가만(기기 안 16×16 픽셀). 사진 흐름 저장은 순서로 놓은 사진의 시각을 `instant`로 남기지 않고 `routePin{time, approx, source:'auto'}`로 남겨요 | 앱도 같은 웹 코드라 할 일 없음 |
