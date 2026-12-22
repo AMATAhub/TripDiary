@@ -1,22 +1,22 @@
 /**
- * 내 다이어리 첫 화면(플래그 diary.scrapbook): 펼친 책 한 권 + 내 책장.
- * - 펼친 책: 고른 여행(?book=)이 없으면 기록이 있는 가장 최근 여행. 메모지를 누르면 그날 기록이 열려요
+ * 내 다이어리 첫 화면(플래그 diary.scrapbook): 펼친 책 한 권 + 내 책장. 넓은 화면은 책장이 책 옆에 있어요.
+ * - 펼친 책: 고른 여행(?book=)이 없으면 기록이 있는 가장 최근 여행. 메모지를 누르면 그날 기록이 열리고, 사진 단추로 그날 사진을 바로 넣어요
  * - 책장: 여행마다 표지 한 권. 누르면 위에 펼쳐요. 검색 중에는 바로 그 기록으로 가요
  */
 import { type ComponentType, type ReactNode, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { BookOpen, ChevronLeft, ChevronRight, Footprints, ImageDown, ImagePlus, Layers, Sparkles, Sticker } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, Footprints, ImageDown, ImagePlus, Layers, Sticker } from 'lucide-react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
-import { diffDays } from '@/domain/date';
-import { planVsActual, planVsActualLabel, tripToday } from '@/domain/trip';
+import { planVsActual, planVsActualLabel } from '@/domain/trip';
 import type { PhotoMeta, Trip } from '@/domain/types';
 import { Button, Chip, Cover, Icon, IconButton, LinkButton, cx, useToast } from '@/ui';
 import { useFlag } from '@/parts';
 import type { ShelfEntry } from '../model';
 import { RecordPastButton } from '../RecordPastButton';
 import { ShelfMenu } from '../ShelfMenu';
+import { useDayPhotos } from '../import/useDayPhotos';
 import { HitLine, entryHref } from '../ShelfTripi';
-import { Book, useBookSize, useTypeScale } from './Book';
+import { Book, type BookSize, SIDE_GAP, homeSize, useBox, useTypeScale } from './Book';
 import { settleAll } from './edit';
 import { memoText, ownCover, pageCount, pickPhotos, resolveLook } from './layout';
 import { autoCover, coverId, isSticker, isWord, stickerSrc } from './materials';
@@ -32,9 +32,6 @@ interface CardActions {
 
 /** 책장에 먼저 보여 줄 권 수 */
 const SHELF_FIRST = 10;
-/** 비어 있는 다이어리를 알려 주는 기간(일): 오래된 여행까지 재촉하지 않아요 */
-const STARTER_DAYS = 90;
-
 const PLAIN_KEY = 'tripi:diary-plain';
 function readPlain(): boolean {
   try {
@@ -62,13 +59,19 @@ export function decorateHref(tripId: string): string {
   return `/diary?book=${encodeURIComponent(tripId)}&decorate=1`;
 }
 
-export function ScrapShelf({ entries, photos, now, searching, upcoming, onArchive, onRemove }: { /** 여행 중·다녀온 여행, 최근 것부터 */ entries: readonly ShelfEntry[]; photos: readonly PhotoMeta[]; now: Date; searching: boolean; /** 떠나기 전 여행 안내 링크 */ upcoming?: ReactNode } & CardActions) {
+export function ScrapShelf({ entries, photos, searching, upcoming, onArchive, onRemove }: { /** 여행 중·다녀온 여행, 최근 것부터 */ entries: readonly ShelfEntry[]; photos: readonly PhotoMeta[]; searching: boolean; /** 떠나기 전 여행 안내 링크 */ upcoming?: ReactNode } & CardActions) {
   const [params, setParams] = useSearchParams();
   const requested = params.get('book');
   const open = searching ? undefined : openEntry(entries, requested);
   const openRef = useRef<HTMLElement>(null);
   const [all, setAll] = useState(false);
-  const shown = searching || all ? entries : entries.slice(0, SHELF_FIRST);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const { w: width } = useBox(rootRef);
+  const size = useMemo(() => homeSize(width), [width]);
+  const side = size.side && !!open;
+  // 책 옆 책장은 책 높이에 두 줄을 꽉 채워요. 자리가 남으면 "새 다이어리"까지
+  const room = side ? sideShelf(width - size.width - SIDE_GAP, entries.length) : undefined;
+  const shown = searching || all ? entries : room ? firstVolumes(entries, open, room.count) : entries.slice(0, SHELF_FIRST);
 
   // 책장에서 고르면 위에 펼친 책으로 올라가요
   const previous = useRef(requested);
@@ -92,37 +95,40 @@ export function ScrapShelf({ entries, photos, now, searching, upcoming, onArchiv
   const decorated = useMemo(() => photos.filter((photo) => photo.tripId === decorating?.id), [photos, decorating?.id]);
   const closeEditor = () => setParams({ book: requested ?? '' }, { replace: true });
 
-  const blank = searching ? undefined : entries.find((entry) => entry !== open && entry.status !== 'ongoing' && isBlank(entry) && diffDays(entry.trip.endDate, tripToday(entry.trip, now)) < STARTER_DAYS);
+  const more = shown.length < entries.length;
+  const toggle = (
+    <Button className={room ? undefined : styles.more} size={room ? 'sm' : undefined} variant={room ? 'quiet' : undefined} aria-expanded={room ? all : undefined} onClick={() => setAll(!all)}>
+      {all ? '접기' : `책장 모두 보기 ${entries.length}권`}
+    </Button>
+  );
+  const newTile = !searching && (!room || all || room.count > entries.length);
 
   return (
-    <div className={styles.scrap}>
-      {blank ? <Starter trip={blank.trip} /> : null}
+    <div ref={rootRef} className={cx(styles.scrap, side && styles.withSide)} style={side ? { gridTemplateColumns: `${size.width}px minmax(0, 1fr)`, columnGap: SIDE_GAP } : undefined}>
       {open ? (
         <section ref={openRef} tabIndex={-1} className={styles.scrap} aria-label={`펼친 다이어리: ${open.trip.name}`} style={{ outline: 'none', scrollMarginTop: 12 }}>
-          <OpenBook key={open.trip.id} entry={open} photos={photos} onArchive={onArchive} onRemove={onRemove} />
+          <OpenBook key={open.trip.id} entry={open} photos={photos} size={size} onArchive={onArchive} onRemove={onRemove} />
         </section>
       ) : null}
-      <div className={styles.shelfHead}>
-        <h2 className={styles.shelfTitle} id="scrap-shelf">
-          {searching ? '찾은 다이어리' : '내 책장'}
-        </h2>
-        {upcoming}
+      <div className={side ? styles.sidePanel : styles.scrap}>
+        <div className={styles.shelfHead}>
+          <h2 className={styles.shelfTitle} id="scrap-shelf">
+            {searching ? '찾은 다이어리' : '내 책장'}
+          </h2>
+          {side ? (more || all ? toggle : null) : upcoming}
+        </div>
+        <ul className={cx(styles.shelf, side && all && styles.shelfAll)} aria-labelledby="scrap-shelf" style={room ? { gridTemplateColumns: `repeat(${room.cols}, minmax(0, 1fr))` } : undefined}>
+          {shown.map((entry) => (
+            <Volume key={entry.trip.id} entry={entry} photos={photos} open={entry === open} to={searching ? entryHref(entry) : pick(entry.trip.id)} onArchive={onArchive} onRemove={onRemove} />
+          ))}
+          {newTile ? (
+            <li className={styles.newVolume} style={room && !all ? { gridColumn: `span ${room.cols - (entries.length % room.cols)}` } : undefined}>
+              <RecordPastButton tile={styles.newTile} />
+            </li>
+          ) : null}
+        </ul>
+        {side ? upcoming : more ? toggle : null}
       </div>
-      <ul className={styles.shelf} aria-labelledby="scrap-shelf">
-        {shown.map((entry) => (
-          <Volume key={entry.trip.id} entry={entry} photos={photos} open={entry === open} to={searching ? entryHref(entry) : pick(entry.trip.id)} onArchive={onArchive} onRemove={onRemove} />
-        ))}
-        {searching ? null : (
-          <li className={styles.newVolume}>
-            <RecordPastButton tile={styles.newTile} />
-          </li>
-        )}
-      </ul>
-      {shown.length < entries.length ? (
-        <Button className={styles.more} onClick={() => setAll(true)}>
-          책장 모두 보기 {entries.length}권
-        </Button>
-      ) : null}
       {decorating ? (
         <ErrorBoundary label="다이어리 꾸미기" resetKey={decorating.id}>
           <Suspense fallback={null}>
@@ -134,28 +140,21 @@ export function ScrapShelf({ entries, photos, now, searching, upcoming, onArchiv
   );
 }
 
-/** 얼마 전 다녀왔는데 아직 빈 다이어리 하나 */
-function Starter({ trip }: { trip: Trip }) {
-  return (
-    <aside className={styles.starter} aria-label="비어 있는 다이어리">
-      <span className={styles.starterIcon} aria-hidden="true">
-        <Icon icon={BookOpen} size={20} />
-      </span>
-      <p className={styles.starterText}>
-        <strong>{trip.name}</strong> 다이어리가 아직 비어 있어요. 사진 몇 장이면 첫 장이 채워져요.
-      </p>
-      <LinkButton to={decorateHref(trip.id)} icon={Sparkles}>
-        첫 장 꾸미기
-      </LinkButton>
-    </aside>
-  );
+/** 책 옆 책장: 너비에 맞는 칸 수와 두 줄에 놓을 권 수 */
+function sideShelf(width: number, volumes: number): { cols: number; count: number } {
+  const cols = volumes < 2 ? 1 : width >= 440 ? 3 : 2;
+  return { cols, count: cols * 2 };
+}
+/** 먼저 보여 줄 책: 최근 것부터, 펼친 책은 꼭 넣어요 */
+function firstVolumes(entries: readonly ShelfEntry[], open: ShelfEntry | undefined, count: number): readonly ShelfEntry[] {
+  const first = entries.slice(0, count);
+  return !open || first.includes(open) ? first : [...first.slice(0, -1), open];
 }
 
-function OpenBook({ entry, photos, onArchive, onRemove }: { entry: ShelfEntry; photos: readonly PhotoMeta[] } & CardActions) {
+function OpenBook({ entry, photos, size, onArchive, onRemove }: { entry: ShelfEntry; photos: readonly PhotoMeta[]; size: BookSize } & CardActions) {
   const { trip } = entry;
   const toast = useToast();
-  const boxRef = useRef<HTMLDivElement>(null);
-  const size = useBookSize(boxRef);
+  const dayPhotos = useDayPhotos(trip);
   const scale = useTypeScale(size.k);
   const own = useMemo(() => photos.filter((photo) => photo.tripId === trip.id), [photos, trip.id]);
   // 화면 크기마다 글이 차지하는 자리가 달라요: 보여 줄 때도 스티커가 글을 비켜요(저장한 자리는 그대로)
@@ -215,8 +214,8 @@ function OpenBook({ entry, photos, onArchive, onRemove }: { entry: ShelfEntry; p
           </div>
         )}
       </div>
-      <div ref={boxRef} className={styles.bookBox}>
-        <Book trip={trip} photos={own} look={look} page={page} size={size} scale={scale} plain={plain} />
+      <div className={styles.bookBox}>
+        <Book trip={trip} photos={own} look={look} page={page} size={size} scale={scale} plain={plain} onAddPhotos={dayPhotos.add} />
       </div>
       <div className={styles.under}>
         {turns > 1 ? (
@@ -250,6 +249,7 @@ function OpenBook({ entry, photos, onArchive, onRemove }: { entry: ShelfEntry; p
           </span>
         </div>
       </div>
+      {dayPhotos.dialogs}
       {CardDialog ? <CardDialog trip={trip} onClose={() => setCardDialog(null)} /> : null}
     </>
   );

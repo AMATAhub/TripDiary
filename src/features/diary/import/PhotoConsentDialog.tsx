@@ -8,7 +8,7 @@ import styles from '../diary.module.css';
  * 사진을 고르기 직전에만 묻는 안내. 무엇을 왜 읽는지 말하고, 거절해도 다이어리는 그대로 쓸 수 있어요.
  * dropped: 아직 허용하지 않은 채 사진 파일을 끌어다 놓았을 때 그 장수 — 같은 안내를 보이고, 받아들이면 놓은 사진만 정리해요.
  */
-export function PhotoConsentDialog({ open, onAccept, onDecline, dropped }: { open: boolean; onAccept: () => void; onDecline: () => void; dropped?: number }) {
+export function PhotoConsentDialog({ open, onAccept, onDecline, dropped, canDrop = true }: { open: boolean; onAccept: () => void; onDecline: () => void; dropped?: number; /** 사진 파일을 끌어다 놓을 수 있는 화면인지 */ canDrop?: boolean }) {
   // 대화상자가 닫힐 때도 close 이벤트가 와요. 이미 고른 뒤라면 거절로 보지 않아요.
   const answered = useRef(false);
   const answer = (accept: boolean) => {
@@ -48,7 +48,7 @@ export function PhotoConsentDialog({ open, onAccept, onDecline, dropped }: { ope
           <li>앱에는 작게 줄인 사본만 저장하고, 기기의 원본은 건드리지 않아요.</li>
           {systemAsk ? <li>{systemAsk}</li> : null}
         </ul>
-        <Note>사진 없이도 방문 기록과 감상은 그대로 남길 수 있어요. 사진 파일을 이 화면에 끌어다 놓아도 돼요.</Note>
+        <Note>사진 없이도 방문 기록과 감상은 그대로 남길 수 있어요.{canDrop ? ' 사진 파일을 이 화면에 끌어다 놓아도 돼요.' : ''}</Note>
       </div>
     </Dialog>
   );

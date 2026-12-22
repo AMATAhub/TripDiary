@@ -316,7 +316,7 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
 
   let pastShelf = null;
   if (scrap) {
-    if (books.length > 0) pastShelf = <ScrapShelf entries={books} photos={photos} now={now} searching={searching} upcoming={upcomingLink} {...card} />;
+    if (books.length > 0) pastShelf = <ScrapShelf entries={books} photos={photos} searching={searching} upcoming={upcomingLink} {...card} />;
   } else if (past.length > 0 && !tripi) {
     pastShelf = <Shelf id="shelf-past" title="다녀온 여행" entries={past} photos={photos} tone="past" priorityId={priorityId} {...card} />;
   } else if (past.length > 0) {

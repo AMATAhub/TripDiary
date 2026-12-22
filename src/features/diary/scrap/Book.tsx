@@ -1,17 +1,17 @@
 /**
  * 꾸민 다이어리 책 한 권: 표지 · 고리 · 종이 한두 장과 그 위에 붙인 사진·메모지·테이프·스티커.
  * 첫 화면(보기)과 꾸미기 화면이 같은 부품으로 그려서, 꾸민 모습 그대로 보여요.
- * 메모지의 글은 여행 기록에서 읽어요. 누르면(보기) 그날 기록이 열려요.
+ * 메모지 한 장이 하루예요: 글과 사진은 여행 기록에서 읽어요. 누르면(보기) 그날 기록이 열리고, 사진 단추로 그날 사진을 바로 넣어요.
  */
 import { type CSSProperties, type PointerEvent, type KeyboardEvent, type ReactNode, type RefObject, useLayoutEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { ImagePlus, Trash2, RotateCw } from 'lucide-react';
 import { TEXT_SCALE } from '@/app/textSize';
 import { usePreferences } from '@/data/hooks';
-import { formatRangeShort } from '@/domain/date';
+import { type LocalDate, formatRangeShort } from '@/domain/date';
 import type { DecorItem, PhotoMeta, Trip } from '@/domain/types';
 import { Cover, Icon, cx } from '@/ui';
-import { COVER_PHOTO, type Look, type MemoText, PAGE_GAP, PAGE_H, PAGE_W, RIGHT_X, type TypeScale, isEmptyPhoto, memoFit, memoFont, memoText, ownCover, photoCaption } from './layout';
+import { CARD_PHOTOS, COVER_PHOTO, type Look, type MemoText, PAGE_GAP, PAGE_H, PAGE_W, RIGHT_X, type TypeScale, cardPhotos, isEmptyPhoto, memoFit, memoFont, memoText, ownCover, photoCaption, pickPhotos, stuckPhotos } from './layout';
 import { STICKERS, coverId, isSticker, isTape, memoId, moodOf, paperId, stickerSrc } from './materials';
 import styles from './scrap.module.css';
 
@@ -21,7 +21,7 @@ const BAND: Record<string, number> = { photo: 100, memo: 1000, tape: 2000, stick
 const KIND_ORDER = ['photo', 'memo', 'tape', 'sticker'];
 
 /** 펼친 책 가장자리(px) */
-const EDGE_WIDE = 18;
+const EDGE_WIDE = 14;
 const EDGE_ONE = 12;
 /** 한 장짜리 책의 왼쪽(고리 자리) */
 const GUTTER = 24;
@@ -37,19 +37,37 @@ export interface BookSize {
   height: number;
 }
 
+/** 첫 화면의 책이 가장 클 때의 한 칸(px). 노트북 첫 화면에 책 한 권이 다 들어오는 크기예요(소유자 결정 2026-12-22) */
+const HOME_MAX = 0.94;
+/** 책장을 책 옆에 두는 너비와 그때 책장의 최소 너비(px) */
+const SIDE_MIN = 920;
+const SIDE_SHELF = 250;
+export const SIDE_GAP = 18;
+
+const sized = (k: number, single: boolean): BookSize => {
+  const edge = single ? EDGE_ONE : EDGE_WIDE;
+  return { k, single, width: Math.round((single ? PAGE_W : PAGE_W * 2 + PAGE_GAP) * k + (single ? EDGE_ONE + GUTTER : EDGE_WIDE * 2)), height: Math.round(PAGE_H * k + edge * 2) };
+};
+const kFor = (width: number, single: boolean): number => (single ? (Math.min(width, ONE_MAX) - EDGE_ONE - GUTTER) / PAGE_W : (width - EDGE_WIDE * 2) / (PAGE_W * 2 + PAGE_GAP));
+
+/** 꾸미기 화면: 자리를 채우는 크기 */
 export function bookSize(width: number, maxHeight = Number.POSITIVE_INFINITY): BookSize {
   const single = width < SPREAD_MIN;
-  const room = single ? Math.min(width, ONE_MAX) - EDGE_ONE - GUTTER : width - EDGE_WIDE * 2;
-  const units = single ? PAGE_W : PAGE_W * 2 + PAGE_GAP;
-  const edge = single ? EDGE_ONE : EDGE_WIDE;
   // 높이가 모자라면 조금만 줄여요: 글을 읽을 수 있는 크기까지만, 나머지는 스크롤로
-  const byWidth = Math.max(0.5, room / units);
-  const k = Math.max(byWidth * 0.8, Math.min(byWidth, (maxHeight - edge * 2) / PAGE_H));
-  return { k, single, width: Math.round(units * k + (single ? EDGE_ONE + GUTTER : EDGE_WIDE * 2)), height: Math.round(PAGE_H * k + edge * 2) };
+  const byWidth = Math.max(0.5, kFor(width, single));
+  return sized(Math.max(byWidth * 0.8, Math.min(byWidth, (maxHeight - (single ? EDGE_ONE : EDGE_WIDE) * 2) / PAGE_H)), single);
+}
+
+/** 첫 화면: 작게. 넓으면 책장을 옆에 두고(side), 폰은 책 전체가 한 화면에 들어오게 조금 줄여요 */
+export function homeSize(width: number): BookSize & { side: boolean } {
+  const single = width < SPREAD_MIN;
+  const side = width >= SIDE_MIN;
+  const k = single ? kFor(width, true) * 0.9 : side ? Math.min(HOME_MAX, kFor(width - SIDE_GAP - SIDE_SHELF, false)) : Math.min(1.1, kFor(width, false));
+  return { ...sized(Math.max(0.5, k), single), side };
 }
 
 /** 놓인 자리의 너비(와 높이)로 책 크기를 정해요 */
-export function useBookSize(ref: RefObject<HTMLElement | null>, fitHeight = false): BookSize {
+export function useBox(ref: RefObject<HTMLElement | null>, fitHeight = false): { w: number; h: number } {
   const [box, setBox] = useState<{ w: number; h: number }>(() => ({ w: typeof window === 'undefined' ? 390 : Math.min(window.innerWidth - 28, 1000), h: Number.POSITIVE_INFINITY }));
   useLayoutEffect(() => {
     const el = ref.current;
@@ -66,7 +84,11 @@ export function useBookSize(ref: RefObject<HTMLElement | null>, fitHeight = fals
     observer.observe(el);
     return () => observer.disconnect();
   }, [ref, fitHeight]);
-  return useMemo(() => bookSize(box.w, box.h), [box]);
+  return box;
+}
+export function useBookSize(ref: RefObject<HTMLElement | null>): BookSize {
+  const { w, h } = useBox(ref, true);
+  return useMemo(() => bookSize(w, h), [w, h]);
 }
 
 /** 책이 커지면 글자도 조금 커져요 (폰에서는 그대로) */
@@ -91,10 +113,10 @@ export interface BookEditing {
   onClear: (page: number) => void;
 }
 
-/** 유리 표지에 비치는 그림: 붙인 첫 사진, 없으면 내가 고른 표지. 둘 다 없으면 바다가 그대로 비쳐요 */
-function glowRef(trip: Trip, look: Look, byId: ReadonlyMap<string, PhotoMeta>): string | undefined {
-  const first = look.items.find((item) => item.k === 'photo' && byId.has(item.ref));
-  return first ? `photo:${first.ref}` : ownCover(trip);
+/** 유리 표지에 비치는 그림: 붙인 첫 사진이나 여행 사진, 없으면 내가 고른 표지. 둘 다 없으면 바다가 그대로 비쳐요 */
+function glowRef(trip: Trip, look: Look, photos: readonly PhotoMeta[], byId: ReadonlyMap<string, PhotoMeta>): string | undefined {
+  const first = look.items.find((item) => item.k === 'photo' && byId.has(item.ref))?.ref ?? pickPhotos(trip, photos, 1)[0];
+  return first ? `photo:${first}` : ownCover(trip);
 }
 
 interface BookProps {
@@ -108,9 +130,11 @@ interface BookProps {
   /** 깔끔하게: 스티커·테이프·기울임 없이 사진과 글만 */
   plain?: boolean;
   editing?: BookEditing;
+  /** 하루 칸의 "사진 넣기" (보기에서만) */
+  onAddPhotos?: (date: LocalDate) => void;
 }
 
-export function Book({ trip, photos, look, page, size, scale, plain, editing }: BookProps) {
+export function Book({ trip, photos, look, page, size, scale, plain, editing, onAddPhotos }: BookProps) {
   const { k, single } = size;
   const pages = single ? [page] : [page, page + 1];
   const edge = single ? EDGE_ONE : EDGE_WIDE;
@@ -119,7 +143,7 @@ export function Book({ trip, photos, look, page, size, scale, plain, editing }: 
   // 유리 표지에는 고리가 없어서 한 장짜리 책의 종이를 가운데에 둬요
   const leftOf = (index: number) => (single ? (glass ? (GUTTER + EDGE_ONE) / 2 : GUTTER) : EDGE_WIDE + (index === 1 ? RIGHT_X * k : 0));
   const byId = useMemo(() => new Map(photos.map((photo) => [photo.id, photo])), [photos]);
-  const light = glass ? glowRef(trip, look, byId) : undefined;
+  const light = glass ? glowRef(trip, look, photos, byId) : undefined;
   return (
     <div className={cx(styles.book, styles.cover_, single ? styles.bookSingle : styles.bookWide, plain && styles.plain)} data-cover={plain && !glass ? 'plain' : cover} data-mood={moodOf(look.mood).id} data-font={look.font} style={{ width: size.width, height: size.height, '--sb-type': scale.text, '--sb-k': k } as CSSProperties}>
       <div className={styles.board} aria-hidden="true">
@@ -146,7 +170,7 @@ export function Book({ trip, photos, look, page, size, scale, plain, editing }: 
               <h2 className={styles.headName}>{trip.name}</h2>
             </div>
           ) : null}
-          <Pieces trip={trip} photos={photos} byId={byId} look={look} page={number} k={k} scale={scale} plain={plain} editing={editing} />
+          <Pieces trip={trip} photos={photos} byId={byId} look={look} page={number} k={k} scale={scale} plain={plain} editing={editing} onAddPhotos={onAddPhotos} />
         </section>
       ))}
       {glass ? null : HOLES.map((at) => (
@@ -156,7 +180,8 @@ export function Book({ trip, photos, look, page, size, scale, plain, editing }: 
   );
 }
 
-function Pieces({ trip, photos, byId, look, page, k, scale, plain, editing }: { trip: Trip; photos: readonly PhotoMeta[]; byId: ReadonlyMap<string, PhotoMeta>; look: Look; page: number; k: number; scale: TypeScale; plain?: boolean; editing?: BookEditing }) {
+function Pieces({ trip, photos, byId, look, page, k, scale, plain, editing, onAddPhotos }: { trip: Trip; photos: readonly PhotoMeta[]; byId: ReadonlyMap<string, PhotoMeta>; look: Look; page: number; k: number; scale: TypeScale; plain?: boolean; editing?: BookEditing; onAddPhotos?: (date: LocalDate) => void }) {
+  const stuck = useMemo(() => stuckPhotos(look), [look]);
   const items = look.items
     .map((item, order) => ({ item, order }))
     .filter(({ item }) => item.p === page && KIND_ORDER.includes(item.k) && (!plain || item.k === 'photo' || item.k === 'memo'))
@@ -221,30 +246,56 @@ function Pieces({ trip, photos, byId, look, page, k, scale, plain, editing }: { 
       };
     }
     const memo = memoText(trip, photos, item.ref);
-    return { name: `${memo.day} 메모지`, body: <Memo trip={trip} item={item} memo={memo} look={look} scale={scale} linked={!editing} /> };
+    return { name: `${memo.day} 메모지`, body: <Memo trip={trip} item={item} memo={memo} shots={cardPhotos(memo, stuck)} look={look} scale={scale} linked={!editing} onAddPhotos={onAddPhotos} /> };
   }
 }
 
-function Memo({ trip, item, memo, look, scale, linked }: { trip: Trip; item: DecorItem; memo: MemoText; look: Look; scale: TypeScale; linked: boolean }) {
-  const fit = memoFit(item, memo, look, scale);
+/** 하루 칸: 그날 사진과 글. 칸을 누르면 그날 기록, 사진 단추는 그날에 바로 사진 넣기 */
+function Memo({ trip, item, memo, shots, look, scale, linked, onAddPhotos }: { trip: Trip; item: DecorItem; memo: MemoText; /** 보여 줄 그날 사진. null이면 모두 따로 붙인 날 */ shots: readonly string[] | null; look: Look; scale: TypeScale; linked: boolean; onAddPhotos?: (date: LocalDate) => void }) {
+  const fit = memoFit(item, memo, look, scale, shots !== null);
+  const { photo, text } = fit;
   const font = memoFont(look);
   const type: CSSProperties = { fontSize: `calc(${font.px}px * var(--sb-type, 1))`, lineHeight: font.line, WebkitLineClamp: fit.lines, fontFamily: look.font === 'hand' ? 'var(--font-display)' : undefined };
+  const seen = photo ? (shots ?? []).slice(0, CARD_PHOTOS) : [];
+  const more = (shots?.length ?? 0) - seen.length;
+  const empty = !!photo && seen.length === 0;
+  const canAdd = linked && !!onAddPhotos;
   const inside = (
     <>
-      <span className={styles.memoHead}>
-        <strong>{memo.day}</strong>
-        {memo.date}
+      {photo && seen.length > 0 ? (
+        <span className={styles.shots} data-count={seen.length} data-shape={fit.kind} style={{ left: photo.x, top: photo.y, width: photo.w, height: photo.h }}>
+          {seen.map((id, index) => (
+            <Cover key={id} src={`photo:${id}`} seed={id} alt="" className={styles.shot} variant={fit.kind === 'top' && index === 0 ? 'full' : 'thumb'} eager />
+          ))}
+          {more > 0 ? (
+            <span className={styles.shotMore} aria-hidden="true">
+              +{more}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+      {empty && !canAdd ? (
+        <span className={styles.shotEmpty} style={{ left: photo.x, top: photo.y, width: photo.w, height: photo.h }}>
+          <Icon icon={ImagePlus} size={20} />
+          사진 자리
+        </span>
+      ) : null}
+      <span className={styles.memoBody} style={{ left: text.x, top: text.y, width: text.w }}>
+        <span className={styles.memoHead}>
+          <strong>{memo.day}</strong> {memo.date}
+          {fit.weekday ? ` ${memo.weekday}` : ''}
+        </span>
+        {memo.text ? (
+          <span className={styles.memoText} style={type}>
+            {memo.text}
+          </span>
+        ) : memo.places ? null : (
+          <span className={cx(styles.memoText, styles.memoHint)} style={type}>
+            {linked ? '눌러서 이날을 적어 보세요' : '아직 적지 않았어요'}
+          </span>
+        )}
+        {fit.places ? <span className={styles.memoPlaces}>{memo.places}</span> : null}
       </span>
-      {memo.text ? (
-        <span className={styles.memoText} style={type}>
-          {memo.text}
-        </span>
-      ) : memo.places ? null : (
-        <span className={cx(styles.memoText, styles.memoHint)} style={type}>
-          {linked ? '눌러서 이날을 적어 보세요' : '아직 적지 않았어요'}
-        </span>
-      )}
-      {fit.places ? <span className={styles.memoPlaces}>{memo.places}</span> : null}
     </>
   );
   const className = cx(styles.memo, styles.memo_);
@@ -256,10 +307,27 @@ function Memo({ trip, item, memo, look, scale, linked }: { trip: Trip; item: Dec
     );
   }
   return (
-    <Link to={`/diary?trip=${trip.id}&date=${item.ref}`} className={className} data-memo={memoId(item.v)}>
-      {inside}
-      <span className="sr-only"> 기록 열기</span>
-    </Link>
+    <>
+      <Link to={`/diary?trip=${trip.id}&date=${item.ref}`} className={className} data-memo={memoId(item.v)}>
+        {inside}
+        <span className="sr-only">{`${memo.photos.length > 0 ? ` 사진 ${memo.photos.length}장` : ''} 기록 열기`}</span>
+      </Link>
+      {!canAdd ? null : empty ? (
+        <button type="button" className={cx(styles.shotEmpty, styles.memo_)} data-memo={memoId(item.v)} style={{ left: photo.x, top: photo.y, width: photo.w, height: photo.h }} onClick={() => onAddPhotos(item.ref)}>
+          <Icon icon={ImagePlus} size={20} />
+          <span>
+            <span className="sr-only">{memo.day} </span>
+            사진 넣기
+          </span>
+        </button>
+      ) : (
+        <button type="button" className={styles.shotAdd} aria-label={`${memo.day} 사진 넣기`} style={{ left: text.x + text.w - 34, top: text.y - 11 }} onClick={() => onAddPhotos(item.ref)}>
+          <span>
+            <Icon icon={ImagePlus} size={15} />
+          </span>
+        </button>
+      )}
+    </>
   );
 }
 

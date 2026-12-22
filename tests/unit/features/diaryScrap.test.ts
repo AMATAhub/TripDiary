@@ -8,7 +8,7 @@ import { eachDate } from '@/domain/date';
 import { mergeTrips } from '@/domain/merge';
 import { type DecorItem, type DiaryDecor, LIMITS, type PhotoMeta, type Trip, diaryDecorSchema, tripSchema, visitSchema } from '@/domain/types';
 import { type EditContext, applyMood, avoidText, clampItem, moveItem, placeNew, resizeItem, settleAll, shuffleStickers, spreadX, stepItem } from '@/features/diary/scrap/edit';
-import { EMPTY_PHOTO, PAGE_H, PAGE_W, RIGHT_X, autoLook, autoStickers, capItems, isEmptyPhoto, memoFit, memoText, ownCover, pageCount, resolveLook } from '@/features/diary/scrap/layout';
+import { EMPTY_PHOTO, PAGE_H, PAGE_W, RIGHT_X, autoLook, autoStickers, capItems, cardPhotos, cardShape, daysPerPage, memoFit, memoText, ownCover, pageCount, resolveLook, stuckPhotos } from '@/features/diary/scrap/layout';
 import { COVERS, ENABLED_MOODS, MEMOS, MOODS, PAPERS, STICKERS, STICKER_GROUPS, TAPES, autoCover, coverId, isTape, memoId, slotsFor, themeOf } from '@/features/diary/scrap/materials';
 import { makeItem, makePhoto, makePlace, makeTrip } from '../helpers/factories';
 
@@ -73,17 +73,18 @@ describe('유리 분위기 (기본, 소유자 결정 2026-12-22)', () => {
   it('종이 분위기로 갔다 와도 옮긴 조각의 자리는 그대로고, 기울기만 분위기를 따라요', () => {
     const trip = kyoto();
     const glass = autoLook(trip, photos(2));
-    const moved = { ...glass, items: glass.items.map((item) => (item.id === 'p-1' ? { ...item, x: item.x - 20 } : item)) };
+    const [second, third] = ['m-2026-11-20', 'm-2026-11-22'];
+    const moved = { ...glass, items: glass.items.map((item) => (item.id === third ? { ...item, x: item.x - 20 } : item)) };
     const sea = applyMood(moved, 'sea', trip, ctxOf(trip));
     const find = (items: readonly DecorItem[], id: string) => items.find((item) => item.id === id) as DecorItem;
-    expect(find(sea.items, 'p-0').r).toBe(-3);
-    // 내가 옮긴 사진은 건드리지 않아요
-    expect(find(sea.items, 'p-1')).toMatchObject({ x: find(moved.items, 'p-1').x, r: 0 });
-    // 직접 돌린 사진은 유리로 가도, 유리를 다시 눌러도 그대로예요
-    const turned = { ...sea, items: sea.items.map((item) => (item.id === 'p-0' ? { ...item, r: 12 } : item)) };
+    expect(find(sea.items, second).r).toBe(-1);
+    // 내가 옮긴 메모지는 건드리지 않아요
+    expect(find(sea.items, third)).toMatchObject({ x: find(moved.items, third).x, r: 0 });
+    // 직접 돌린 메모지는 유리로 가도, 유리를 다시 눌러도 그대로예요
+    const turned = { ...sea, items: sea.items.map((item) => (item.id === second ? { ...item, r: 12 } : item)) };
     const kept = applyMood(turned, 'glass', trip, ctxOf(trip));
-    expect(find(kept.items, 'p-0').r).toBe(12);
-    expect(find(applyMood(kept, 'glass', trip, ctxOf(trip)).items, 'p-0').r).toBe(12);
+    expect(find(kept.items, second).r).toBe(12);
+    expect(find(applyMood(kept, 'glass', trip, ctxOf(trip)).items, second).r).toBe(12);
     const back = applyMood(sea, 'glass', trip, ctxOf(trip));
     expect(back).toMatchObject({ mood: 'glass', cover: 'glass', paper: 'glass' });
     expect(back.items.filter((item) => item.k === 'photo' || item.k === 'memo').every((item) => item.r === 0)).toBe(true);
@@ -97,9 +98,10 @@ describe('표지 그림', () => {
     expect(ownCover(kyoto({ cover, origin: { token: 't1', title: '교토', author: '민수' } }))).toBeUndefined();
   });
   it('사진 장의 사진도 모두 분위기를 따라 기울어요', () => {
-    const trip = kyoto({ endDate: '2026-11-25' });
+    const trip = kyoto({ endDate: '2026-11-19' });
     const glass = autoLook(trip, photos(8));
     const album = glass.items.filter((item) => /^p-[234]$/.test(item.id));
+    expect(album).toHaveLength(3);
     const sea = applyMood(glass, 'sea', trip, ctxOf(trip));
     for (const { id } of album) expect(sea.items.find((item) => item.id === id)?.r).not.toBe(0);
   });
@@ -125,12 +127,45 @@ describe('자동 배치', () => {
     }
   });
 
-  it('사진이 없으면 빈 자리를, 있으면 찍은 순서로 채워요', () => {
-    const refs = (own: PhotoMeta[]) => autoLook(kyoto(), own).items.filter((item) => item.k === 'photo').map((item) => item.ref);
-    expect(refs([]).every((ref) => ref.startsWith(EMPTY_PHOTO))).toBe(true);
-    expect(refs(photos(1))[0]).toBe('p0');
-    expect(refs(photos(2))).toEqual(['p0', 'p1']);
-    expect(refs(photos(3).map((photo) => ({ ...photo, fileMissing: true }))).every((ref) => ref.startsWith(EMPTY_PHOTO))).toBe(true);
+  it('한 장에 사흘까지, 늘 짝수 장에 고르게 나눠요', () => {
+    expect([1, 2, 4, 5, 7, 8, 11].map(daysPerPage)).toEqual([[1], [1, 1], [1, 3], [1, 2, 1, 1], [1, 2, 2, 2], [1, 3, 2, 2], [1, 2, 2, 2, 2, 2]]);
+  });
+
+  it('하루 칸에 그날 사진이 찍은 순서로 들어가요. 따로 붙인 사진은 되풀이하지 않고, 파일이 없는 사진은 빼요', () => {
+    const own = [...photos(3), makePhoto('next', 'kyoto', { date: '2026-11-20' }), makePhoto('gone', 'kyoto', { date: '2026-11-20', fileMissing: true })];
+    const first = memoText(kyoto(), own, '2026-11-19');
+    expect(first.photos).toEqual(['p0', 'p1', 'p2']);
+    expect(memoText(kyoto(), own, '2026-11-20').photos).toEqual(['next']);
+    const look = autoLook(kyoto(), own);
+    expect(look.items.some((item) => item.k === 'photo')).toBe(false);
+    expect(cardPhotos(first, stuckPhotos(look))).toEqual(['p0', 'p1', 'p2']);
+    expect(cardPhotos(first, new Set(['p0']))).toEqual(['p1', 'p2']);
+    // 모두 따로 붙인 날은 사진 칸이 없고, 사진이 없는 날은 빈 칸이 있어요
+    expect(cardPhotos(first, new Set(first.photos))).toBeNull();
+    expect(cardPhotos(memoText(kyoto(), own, '2026-11-21'), new Set())).toEqual([]);
+  });
+
+  it('하루짜리 여행은 둘째 장에 나머지 사진을 꽉 채워요', () => {
+    const day = kyoto({ endDate: '2026-11-19' });
+    const refs = (own: PhotoMeta[]) => autoLook(day, own).items.filter((item) => item.k === 'photo').map((item) => item.ref);
+    expect(refs(photos(2)).every((ref) => ref.startsWith(EMPTY_PHOTO))).toBe(true);
+    expect(refs(photos(5))).toEqual(['p3', 'p4']);
+  });
+
+  it('사진과 글이 메모지 안에서 겹치지 않고, 줄인 메모지는 글만 보여요', () => {
+    const memo = { ...memoText(kyoto(), photos(1), '2026-11-19'), text: '긴 감상이에요. '.repeat(20), places: '산넨자카' };
+    for (const text of [1, 1.25]) {
+      for (const item of memos(autoLook(kyoto({ endDate: '2026-11-26' }), []).items)) {
+        const scale = { k: 0.84, text };
+        const { photo, text: words, lines, kind } = memoFit(item, memo, { font: 'clean', size: 0 }, scale, true);
+        if (!photo) throw new Error('no photo');
+        expect(lines).toBeGreaterThanOrEqual(2);
+        expect(kind === 'side' ? photo.x + photo.w <= words.x : photo.y + photo.h <= words.y).toBe(true);
+        expect(photo.y + photo.h).toBeLessThanOrEqual(item.h * scale.k);
+        expect(words.x + words.w).toBeLessThanOrEqual(item.w * scale.k);
+      }
+    }
+    expect(cardShape({ w: 150, h: 80 }, true, { k: 1, text: 1 }).kind).toBe('text');
   });
 
   it('어떤 분위기든 스티커는 자동으로 붙지 않아요. "알아서 꾸미기"를 눌러야 붙어요 (소유자 결정 2026-12-22)', () => {
@@ -153,14 +188,11 @@ describe('자동 배치', () => {
     expect(applyMood({ ...look, items: [...look.items, mine] }, 'vint', trip, ctxOf(trip)).items).toContainEqual(mine);
   });
 
-  it('스티커가 없어도 메모지가 폭을 채우고, 사진 장은 사진 수에 맞춰 채워요', () => {
-    for (const count of [0, 4, 5, 8]) {
-      const look = autoLook(kyoto({ endDate: '2026-11-25' }), photos(count));
+  it('메모지가 며칠이든 모든 장을 위에서 아래까지 채워요', () => {
+    for (const endDate of ['2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23', '2026-11-26']) {
+      const look = autoLook(kyoto({ endDate }), []);
       expect(memos(look.items).every((item) => item.w === 302)).toBe(true);
-      const album = look.items.filter((item) => item.k === 'photo' && item.p === 3);
-      expect(album.length).toBeGreaterThan(0);
-      expect(Math.max(...album.map((item) => item.y + item.h))).toBeGreaterThan(490);
-      expect(Math.max(...album.map((item) => item.x + item.w)) - Math.min(...album.map((item) => item.x))).toBeGreaterThan(280);
+      for (let p = 0; p < pageCount(look); p += 1) expect(Math.max(...memos(look.items).filter((item) => item.p === p).map((item) => item.y + item.h)), `${endDate} ${p}`).toBe(506);
     }
   });
 
@@ -172,7 +204,7 @@ describe('자동 배치', () => {
 
   it('메모지에는 다녀온 곳만 적고, 계획만 한 곳은 적지 않아요', () => {
     const trip = kyoto({ places: [makePlace('a', { name: '계획만 한 곳' })], schedule: [makeItem('s', 'a', '2026-11-19', '09:00', '10:00')], visits: [visitSchema.parse({ id: 'v', date: '2026-11-19', title: '기요미즈데라', updatedAt: STAMP })] });
-    expect(memoText(trip, [], '2026-11-19')).toMatchObject({ day: '1일 차', date: '11.19 목', places: '기요미즈데라' });
+    expect(memoText(trip, [], '2026-11-19')).toMatchObject({ day: '1일 차', date: '11.19', weekday: '목', places: '기요미즈데라' });
   });
 });
 
@@ -220,13 +252,14 @@ describe('저장한 꾸미기를 지금 여행에 맞추기', () => {
   });
 
   it('빈 사진 자리는 새 사진으로 채우고, 이 기기에 없는 사진·모르는 재료는 지우지 않아요', () => {
-    const saved = decorOf(kyoto());
+    const auto = decorOf(kyoto());
+    const spot: DecorItem = { id: 'e', k: 'photo', ref: EMPTY_PHOTO, p: 0, x: 1, y: 1, w: 90, h: 90, r: 0 };
+    const saved = { ...auto, items: [...auto.items, spot, { ...spot, id: 'e2', ref: `${EMPTY_PHOTO}2` }] };
     const strange: DecorItem = { id: 'x', k: 'sticker', ref: 'from-the-future', p: 0, x: 1, y: 1, w: 50, h: 50, r: 0 };
     const gone: DecorItem = { id: 'g', k: 'photo', ref: 'other-device', p: 0, x: 1, y: 1, w: 50, h: 50, r: 0 };
     const look = resolveLook(kyoto({ decor: { ...saved, items: [...saved.items, strange, gone] } }), photos(2));
     expect(look.items.filter((item) => item.k === 'photo').map((item) => item.ref)).toEqual(['p0', 'p1', 'other-device']);
     expect(look.items).toContainEqual(strange);
-    expect(look.items.some(isEmptyPhoto)).toBe(false);
   });
 
   it('처음 꾸민 것을 되돌린 뒤(auto)에는 다시 자동 배치예요', () => {
@@ -262,11 +295,11 @@ describe('옮기기와 글 비키기', () => {
     const look = autoLook(trip, []);
     const ctx = ctxOf(trip);
     const memo = memos(look.items)[0] as DecorItem;
-    const { used } = memoFit(memo, ctx.memo(memo.ref), look, ctx.scale);
+    const { zone } = memoFit(memo, ctx.memo(memo.ref), look, ctx.scale, true);
     for (let x = 0; x < 300; x += 30) {
       for (let y = 340; y < 470; y += 15) {
         const at = avoidText(clampItem(sticker({ x, y })), look, ctx);
-        const inside = at.x + 36 > memo.x + 40 && at.x + 36 < memo.x + memo.w - 60 && at.y + 36 > memo.y + 20 && at.y + 36 < memo.y + used - 20;
+        const inside = at.x + 36 > memo.x + 40 && at.x + 36 < memo.x + memo.w - 60 && at.y + 36 > memo.y + zone.t + 10 && at.y + 36 < memo.y + zone.b - 10;
         expect(inside, `${x},${y} → ${at.x},${at.y}`).toBe(false);
       }
     }
@@ -285,10 +318,10 @@ describe('옮기기와 글 비키기', () => {
   it('방향키로 옮기면 메모지 글 앞에서 막히지 않고 건너편으로 가요. 끝에서는 멈춰요', () => {
     const look = autoLook(trip, []);
     const ctx = ctxOf(trip);
-    let at = sticker({ x: 120, y: 200 });
-    for (let press = 0; press < 80; press += 1) at = stepItem(at, 0, 6, look, ctx, 0, false) ?? at;
+    let at = sticker({ p: 1, x: 200, y: 110 });
+    for (let press = 0; press < 80; press += 1) at = stepItem(at, 0, 6, look, ctx, 1, true) ?? at;
     expect(at.y).toBeGreaterThan(440);
-    expect(stepItem(at, 0, 6, look, ctx, 0, false)).toBeNull();
+    expect(stepItem(at, 0, 6, look, ctx, 1, true)).toBeNull();
     let side = sticker({ x: 200, y: 240 });
     for (let press = 0; press < 40; press += 1) side = stepItem(side, 24, 0, look, ctx, 0, false) ?? side;
     expect(side.p).toBe(1);
