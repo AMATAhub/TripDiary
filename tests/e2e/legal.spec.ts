@@ -60,7 +60,7 @@ test.describe('저작권 푸터', () => {
 test.describe('이용약관·개인정보 처리방침', () => {
   test('이용약관: 시행일과 조항, 초안 표시와 빈 자리가 없어요', async ({ page }) => {
     await openWith(page, 0, '/terms');
-    await expect(page.getByText('TripDiary 서비스 이용약관 · 2026년 12월 2일 시행')).toBeVisible();
+    await expect(page.getByText('TripDiary 서비스 이용약관 · 2026년 12월 23일 시행')).toBeVisible();
     for (const heading of ['1. 목적', '2. 서비스 내용', '3. 계정', '4. 이용자 콘텐츠의 권리', '5. 공유 일정과 같이 편집', '6. 금지 행위', '7. 서비스의 변경과 중단', '8. 책임의 제한', '9. 약관의 변경', '10. 준거법과 분쟁 해결', '11. 문의', '부칙'])
       await expect(page.getByRole('heading', { level: 2, name: heading, exact: true })).toBeVisible();
     await expect(page.getByText('권리는 이용자에게 있어요')).toBeVisible();
@@ -72,7 +72,7 @@ test.describe('이용약관·개인정보 처리방침', () => {
 
   test('개인정보 처리방침: 법정 기재 항목 순서, 기기 저장·서버 수집 항목, 구제 기관', async ({ page }) => {
     await openWith(page, 0, '/privacy');
-    await expect(page.getByText('TripDiary 개인정보 처리방침 · 2026년 12월 2일 시행')).toBeVisible();
+    await expect(page.getByText('TripDiary 개인정보 처리방침 · 2026년 12월 23일 시행')).toBeVisible();
     const headings = [
       '1. 개인정보의 처리 목적',
       '2. 처리하는 개인정보 항목',
