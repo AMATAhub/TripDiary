@@ -77,6 +77,8 @@ export interface EarlierGroup {
 export interface ScheduledPlace {
   placeId: string;
   start: string;
+  /** 끝나는 시각 (한 일정에 묶음이 여럿이면 이 안에 놓아요, 없으면 한 시간) */
+  end?: string;
   /** 장소 좌표 (GPS가 있는 묶음을 맞춰요) */
   point?: LatLng;
 }
@@ -240,7 +242,7 @@ function placeRun(run: Block[], windows: readonly [number, number][], open: 'non
  * 하루 안에서 이어진 묶음들을 일정에 맞춰요: GPS가 있는 묶음은 가까운 일정에, 나머지는 순서대로.
  * 묶음이 일정보다 적으면 처음과 끝을 포함해 고르게, 많으면 일정마다 사진이 가장 많은 묶음 하나만 그 장소 후보가 돼요.
  */
-function alignToSchedule(run: Block[], scheduled: readonly (ScheduledPlace & { at: number })[], low: number, high: number, hintEvery: boolean): void {
+function alignToSchedule(run: Block[], scheduled: readonly (ScheduledPlace & { at: number; until: number })[], low: number, high: number, hintEvery: boolean): void {
   if (run.length === 0 || scheduled.length === 0) return;
   const times = new Array<number | undefined>(run.length).fill(undefined);
   const align = (from: number, to: number, first: number, last: number) => {
@@ -279,8 +281,18 @@ function alignToSchedule(run: Block[], scheduled: readonly (ScheduledPlace & { a
         const top = run[from + best] as Block;
         if (!block.gps && (top.gps || block.ids.length > top.ids.length)) best = i;
       }
-      take(from + best, first + slot);
-      if (hintEvery) for (let i = start; i < end; i += 1) if (!run[from + i]?.gps) (run[from + i] as Block).hint = scheduled[first + slot]?.placeId;
+      if (!hintEvery) {
+        take(from + best, first + slot);
+        continue;
+      }
+      // 모두 그 일정 시간 안에 순서대로 (한 곳에 종일 있던 것처럼 늘이지 않아요)
+      const { at, until } = scheduled[first + slot] as { at: number; until: number };
+      const inside = Array.from({ length: end - start }, (_, i) => from + start + i).filter((index) => !run[index]?.gps);
+      const stay = Math.max(0, Math.min(until, (scheduled[first + slot + 1]?.at ?? Infinity) - 1, high) - at);
+      inside.forEach((index, order) => {
+        take(index, first + slot);
+        times[index] = at + (stay * order) / inside.length;
+      });
     }
   };
   align(0, run.length, 0, scheduled.length);
@@ -444,9 +456,14 @@ export function sequencePhotos(request: SequenceRequest): SequenceResult {
         const start = (toEpochDay(day) - firstDay) * DAY;
         const today = run.filter((block) => !block.guess && Math.floor((block.at as number) / DAY) * DAY === start);
         if (today.length === 0) continue;
-        const low = Math.max(from ?? -Infinity, start + DAY_START);
-        const high = Math.min(to ?? Infinity, start + DAY_END);
-        const scheduled = (schedule?.(day) ?? []).map((item) => ({ ...item, at: start + minutesOf(item.start) })).filter((item) => item.at > (from ?? -Infinity) && item.at < (to ?? Infinity));
+        let low = Math.max(from ?? -Infinity, start + DAY_START);
+        let high = Math.min(to ?? Infinity, start + DAY_END);
+        // 기준점이 활동 시간 밖이면(이른 아침 앞, 늦은 밤 뒤) 방금 놓은 자리 안에서만
+        if (low > high) {
+          low = Math.min(...today.map((block) => block.at as number));
+          high = Math.max(...today.map((block) => block.at as number));
+        }
+        const scheduled = (schedule?.(day) ?? []).map((item) => ({ ...item, at: start + minutesOf(item.start), until: start + (item.end && item.end > item.start ? minutesOf(item.end) : minutesOf(item.start) + 60) })).filter((item) => item.at > (from ?? -Infinity) && item.at < (to ?? Infinity));
         alignToSchedule(today, scheduled, low, high, request.hintEvery ?? false);
       }
     }
@@ -470,7 +487,7 @@ export function sequencePhotos(request: SequenceRequest): SequenceResult {
 
   // ── 정한 자리를 사진마다 ──
   const cityOf = (): { lat?: number; lng?: number } => (point ? { lat: point.lat, lng: point.lng } : {});
-  /** 놓은 묶음의 마지막 사진 시각 */
+  /** 놓은 묶음(기준점 옆에 놓은 사진도)의 마지막 사진 시각 */
   const endOf = new Map<Block, number>();
   free.forEach((block) => {
     const start = Math.floor(block.at as number);
@@ -509,7 +526,7 @@ export function sequencePhotos(request: SequenceRequest): SequenceResult {
     const follows = (item: Block) => item.from === undefined || boundary.has(item);
     const before = line.slice(0, at).reverse().find(follows);
     const next = line.slice(at + 1).find(follows);
-    const floor = before?.to ?? (before ? endOf.get(before) : undefined) ?? -Infinity;
+    const floor = Math.max(before?.to ?? -Infinity, (before && endOf.get(before)) ?? -Infinity);
     const ceiling = next?.from ?? next?.at ?? Infinity;
     const known = block.ids.flatMap((id, index) => (anchors.has(id) ? [index] : []));
     block.ids.forEach((id, index) => {
@@ -523,6 +540,7 @@ export function sequencePhotos(request: SequenceRequest): SequenceResult {
       else if (left !== undefined) value = Math.min(time(left) + index - left, Math.max(ceiling, time(left)), (Math.floor(time(left) / DAY) + 1) * DAY - 1);
       else value = Math.max(time(right as number) - ((right as number) - index), Math.min(floor, time(right as number)), Math.floor(time(right as number) / DAY) * DAY);
       const nearest = left === undefined || (right !== undefined && right - index < index - left) ? (right as number) : left;
+      endOf.set(block, Math.max(endOf.get(block) ?? -Infinity, Math.floor(value)));
       const anchorId = block.ids[nearest] as string;
       const anchorGps = gpsOf((byId.get(anchorId) as SequencePhoto).input) ?? block.lastGps ?? block.firstGps;
       const gps = gpsOf(photo.input);

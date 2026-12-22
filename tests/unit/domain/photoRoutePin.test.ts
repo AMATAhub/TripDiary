@@ -112,6 +112,23 @@ describe('자동 그리기 제안', () => {
     expect([pins.a?.placeId, pins.b?.placeId]).toEqual(['kiyomizu', 'nowhere']);
   });
 
+  it('사진이 일정보다 많으면 그 일정 시간 안에 순서대로 놓아요 (한 곳에 종일 있던 것처럼 늘이지 않아요)', () => {
+    const photos = ['z', 'c', 'y', 'a'].map((id, index) => makePhoto(id, trip.id, { date: D1, createdAt: `2026-11-10T00:00:0${index}.000Z` }));
+    const timesOf = (schedule: typeof trip.schedule) => {
+      const { pins } = autoRoutePins(photos, { ...trip, schedule }, D1);
+      return photos.map((photo) => [pins[photo.id]?.placeId, pins[photo.id]?.time as string]);
+    };
+    const one = timesOf([makeItem('s1', 'kiyomizu', D1, '09:00', '10:30')]);
+    expect(one.map(([place]) => place)).toEqual(['kiyomizu', 'kiyomizu', 'kiyomizu', 'kiyomizu']);
+    expect(one[0]?.[1]).toBe('09:00');
+    expect(new Set(one.map(([, time]) => time)).size).toBe(4);
+    for (const [, time] of one) expect(time && time >= '09:00' && time <= '10:30').toBe(true);
+    expect(one).toEqual([...one].sort((a, b) => (a[1] as string).localeCompare(b[1] as string)));
+    // 두 일정이면 각각의 시간 안에
+    const two = timesOf([makeItem('s1', 'kiyomizu', D1, '09:00', '10:30'), makeItem('s2', 'nishiki', D1, '12:00', '13:00')]);
+    expect(two).toEqual([['kiyomizu', '09:00'], ['kiyomizu', '09:45'], ['nishiki', '12:00'], ['nishiki', '12:30']]);
+  });
+
   it('직접 그리기 후보: 그 날 일정 장소 먼저, 좌표 없는 곳은 "도시로 추정"', () => {
     expect(pinPlaceOptions(trip, D1).map(({ place, approx }) => [place.id, approx])).toEqual([
       ['kiyomizu', false],

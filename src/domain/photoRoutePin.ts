@@ -286,7 +286,7 @@ export function autoRoutePins(targets: readonly PhotoMeta[], trip: PinTrip, date
     ...(city ? { point: { lat: city.lat, lng: city.lng } } : {}),
     schedule: () => anchors.map((anchor) => {
       const place = byPlace.get(anchor.placeId);
-      return { placeId: anchor.placeId, start: anchor.start, ...(hasCoords(place) ? { point: { lat: place.lat, lng: place.lng } } : {}) };
+      return { placeId: anchor.placeId, start: anchor.start, end: anchor.end, ...(hasCoords(place) ? { point: { lat: place.lat, lng: place.lng } } : {}) };
     }),
     hintEvery: true,
     // 모습을 못 읽은 사진이 있으면 비슷하다고 짐작하지 않고 한 장씩 나눠 놓아요
