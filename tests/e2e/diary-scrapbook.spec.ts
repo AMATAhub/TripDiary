@@ -91,6 +91,27 @@ test.describe('첫 화면', () => {
     await expect(page.getByRole('tab', { name: '사진 앨범' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  test('책장이 책 옆에 있으면 골라도 화면이 움직이지 않고, 아래에 있으면 책이 보이게 올라가요', async ({ page }) => {
+    await open(page);
+    const shelf = main(page).getByRole('list', { name: '내 책장' });
+    const wide = (page.viewportSize()?.width ?? 0) >= 1100;
+    await settleLayout(page);
+    for (const name of [/파리 산책/, /보홀 바다/, /가을 교토/]) {
+      const link = shelf.getByRole('link', { name });
+      await link.scrollIntoViewIfNeeded();
+      const before = await page.evaluate(() => window.scrollY);
+      await link.click();
+      await expect(book(page)).toHaveAttribute('aria-label', new RegExp(name.source));
+      await expect(book(page)).toBeFocused();
+      if (wide) {
+        await settleLayout(page);
+        expect(await page.evaluate(() => window.scrollY)).toBe(before);
+      } else {
+        await expect.poll(async () => Math.round((await book(page).boundingBox())?.y ?? -1)).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
   test('꾸미지 않은 다이어리와 책장 표지에는 스티커가 없어요. 깔끔하게 보기는 테이프도 빼고, 다시 와도 기억해요', async ({ page }) => {
     await open(page);
     await expect(book(page).locator('[data-kind="tape"]').first()).toBeVisible();
