@@ -107,11 +107,10 @@ interface BookProps {
   scale: TypeScale;
   /** 깔끔하게: 스티커·테이프·기울임 없이 사진과 글만 */
   plain?: boolean;
-  charm?: boolean;
   editing?: BookEditing;
 }
 
-export function Book({ trip, photos, look, page, size, scale, plain, charm, editing }: BookProps) {
+export function Book({ trip, photos, look, page, size, scale, plain, editing }: BookProps) {
   const { k, single } = size;
   const pages = single ? [page] : [page, page + 1];
   const edge = single ? EDGE_ONE : EDGE_WIDE;
@@ -153,11 +152,6 @@ export function Book({ trip, photos, look, page, size, scale, plain, charm, edit
       {glass ? null : HOLES.map((at) => (
         <span key={at} className={styles.ring} aria-hidden="true" style={{ top: edge + (PAGE_H * k * at) / 100, ...(single ? { left: -3, width: GUTTER + 20 } : { left: EDGE_WIDE + PAGE_W * k - 18, width: PAGE_GAP * k + 36 }) }} />
       ))}
-      {charm && !plain && !single && !glass ? (
-        <span className={styles.charm} aria-hidden="true">
-          <img src={stickerSrc('bunny')} alt="" width={56} height={56} loading="lazy" decoding="async" />
-        </span>
-      ) : null}
     </div>
   );
 }

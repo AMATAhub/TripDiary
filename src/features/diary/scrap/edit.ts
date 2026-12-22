@@ -4,7 +4,7 @@
  */
 import type { DecorItem, Trip } from '@/domain/types';
 import { eachDate } from '@/domain/date';
-import { capItems, dressing, isEmptyPhoto, type Look, memoFit, type MemoText, PAD_Y, PAGE_GAP, PAGE_H, PAGE_W, RIGHT_X, tiltFor, type TypeScale } from './layout';
+import { autoStickers, autoTapes, capItems, isEmptyPhoto, type Look, memoFit, type MemoText, PAD_Y, PAGE_GAP, PAGE_H, PAGE_W, RIGHT_X, tiltFor, type TypeScale } from './layout';
 import { type MoodId, isWord, moodOf, shufflePool, stickerRatio, themeOf } from './materials';
 
 /** 글 자리를 아는 데 필요한 것 */
@@ -125,20 +125,18 @@ export function resizeItem(item: DecorItem, factor: number, rotation: number): D
   return { ...item, w, h, r, x: Math.round(item.x + (item.w - w) / 2), y: Math.round(item.y + (item.h - h) / 2) };
 }
 
-const isDressing = (item: DecorItem) => item.k === 'sticker' || item.k === 'tape';
-
-/** 분위기 바꾸기: 사진과 메모지는 그 자리에 두고 표지·속지·메모지 색·스티커·테이프만 갈아요 */
+/** 분위기 바꾸기: 사진·메모지·붙인 스티커는 그 자리에 두고 표지·속지·메모지 색·테이프만 갈아요 */
 export function applyMood(look: Look, mood: MoodId, trip: Trip, ctx: EditContext): Look {
   const info = moodOf(mood);
   const days = eachDate(trip.startDate, trip.endDate);
   const kept = tiltFor(trip, look.items, look.mood, info.id)
-    .filter((item) => !isDressing(item))
+    .filter((item) => item.k !== 'tape')
     .map((item) => (item.k === 'memo' ? { ...item, v: info.memos[Math.max(0, days.indexOf(item.ref)) % info.memos.length] } : item));
-  const next: Look = { ...look, mood: info.id, cover: info.id, paper: info.paper, items: capItems([...kept, ...dressing(info.id, themeOf(trip.destinations), days.length)]) };
+  const next: Look = { ...look, mood: info.id, cover: info.id, paper: info.paper, items: capItems([...kept, ...autoTapes(info.id, days.length)]) };
   return settleAll(next, ctx);
 }
 
-/** "알아서 꾸미기": 자동 배치 자리에 여행지·분위기 스티커를 새로 섞어 붙여요 (글자 스티커 자리는 그대로) */
+/** "알아서 꾸미기": 정해 둔 자리에 여행지·분위기 스티커를 새로 섞어 붙여요 (글자 스티커 자리는 그대로) */
 export function shuffleStickers(look: Look, trip: Trip, ctx: EditContext, random: () => number): Look {
   const mood = moodOf(look.mood).id;
   const theme = themeOf(trip.destinations);
@@ -148,13 +146,14 @@ export function shuffleStickers(look: Look, trip: Trip, ctx: EditContext, random
     [pool[index], pool[other]] = [pool[other] as string, pool[index] as string];
   }
   let next = 0;
-  const fresh = dressing(mood, theme, eachDate(trip.startDate, trip.endDate).length).map((item) => {
-    if (item.k !== 'sticker' || isWord(item.ref)) return item;
+  const days = eachDate(trip.startDate, trip.endDate).length;
+  const fresh = autoStickers(mood, theme, days).map((item) => {
+    if (isWord(item.ref)) return item;
     const ref = pool[next % pool.length] as string;
     next += 1;
     return { ...item, ref, r: Math.round(random() * 24 - 12) };
   });
-  return settleAll({ ...look, items: capItems([...look.items.filter((item) => !isDressing(item)), ...fresh]) }, ctx);
+  return settleAll({ ...look, items: capItems([...look.items.filter((item) => item.k !== 'sticker' && item.k !== 'tape'), ...autoTapes(mood, days), ...fresh]) }, ctx);
 }
 
 /** 새 조각을 붙일 자리: 그 장에서 다른 조각과 가장 덜 겹치는 곳 */

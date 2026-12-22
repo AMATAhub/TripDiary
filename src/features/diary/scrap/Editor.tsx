@@ -544,8 +544,8 @@ function MoodPanel({ mood, onMood, onShuffle }: { mood: string; onMood: (id: str
         {ENABLED_MOODS.map((item) => (
           <button key={item.id} type="button" className={styles.mood} aria-pressed={mood === item.id} onClick={() => onMood(item.id)}>
             <span className={cx(styles.moodPic, styles.cover_)} data-cover={item.id} aria-hidden="true">
-              {item.sample.map((id) => (
-                <img key={id} src={stickerSrc(id)} alt="" width={44} height={44} decoding="async" />
+              {item.memos.slice(0, 2).map((id) => (
+                <span key={id} className={cx(styles.moodMemo, styles.memo_)} data-memo={id} />
               ))}
             </span>
             <span className={styles.moodText}>
@@ -555,7 +555,7 @@ function MoodPanel({ mood, onMood, onShuffle }: { mood: string; onMood: (id: str
           </button>
         ))}
       </div>
-      <p className={cx(styles.panelNote, styles.wideOnly)}>사진과 글은 그대로 두고 표지, 속지, 스티커만 바꿔요.</p>
+      <p className={cx(styles.panelNote, styles.wideOnly)}>사진과 글, 붙인 스티커는 그대로 두고 표지, 속지, 테이프만 바꿔요.</p>
       <Button icon={Sparkles} className={styles.shuffle} onClick={onShuffle}>
         알아서 꾸미기
       </Button>

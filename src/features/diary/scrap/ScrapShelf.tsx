@@ -19,7 +19,7 @@ import { HitLine, entryHref } from '../ShelfTripi';
 import { Book, useBookSize, useTypeScale } from './Book';
 import { settleAll } from './edit';
 import { memoText, ownCover, pageCount, pickPhotos, resolveLook } from './layout';
-import { DEFAULT_MOOD, autoCover, coverId, isSticker, isWord, jacketStickers, slotsFor, stickerSrc, themeOf } from './materials';
+import { autoCover, coverId, isSticker, isWord, stickerSrc } from './materials';
 import styles from './scrap.module.css';
 
 /** 꾸미기 화면은 열 때 받아요 */
@@ -136,10 +136,11 @@ export function ScrapShelf({ entries, photos, now, searching, upcoming, onArchiv
 
 /** 얼마 전 다녀왔는데 아직 빈 다이어리 하나 */
 function Starter({ trip }: { trip: Trip }) {
-  const sticker = slotsFor(DEFAULT_MOOD, themeOf(trip.destinations)).i;
   return (
     <aside className={styles.starter} aria-label="비어 있는 다이어리">
-      <img src={stickerSrc(sticker)} alt="" width={48} height={48} loading="lazy" decoding="async" />
+      <span className={styles.starterIcon} aria-hidden="true">
+        <Icon icon={BookOpen} size={20} />
+      </span>
       <p className={styles.starterText}>
         <strong>{trip.name}</strong> 다이어리가 아직 비어 있어요. 사진 몇 장이면 첫 장이 채워져요.
       </p>
@@ -215,7 +216,7 @@ function OpenBook({ entry, photos, onArchive, onRemove }: { entry: ShelfEntry; p
         )}
       </div>
       <div ref={boxRef} className={styles.bookBox}>
-        <Book trip={trip} photos={own} look={look} page={page} size={size} scale={scale} plain={plain} charm />
+        <Book trip={trip} photos={own} look={look} page={page} size={size} scale={scale} plain={plain} />
       </div>
       <div className={styles.under}>
         {turns > 1 ? (
@@ -267,14 +268,13 @@ const JACKET_HOLES = [12, 20, 28, 72, 80, 88];
 
 function Volume({ entry, photos, open, to, onArchive, onRemove }: { entry: ShelfEntry; photos: readonly PhotoMeta[]; open: boolean; to: string } & CardActions) {
   const { trip } = entry;
-  // 꾸민 다이어리는 표지와 앞쪽 스티커 두 개를 그대로, 아니면 여행지 스티커 두 개
+  // 직접 붙인 스티커가 있으면 앞쪽 두 개까지 표지에도 붙여요
   const [first, second] = useMemo(() => {
-    const own = trip.decor && !trip.decor.auto ? [...new Set(trip.decor.items.filter((item) => item.k === 'sticker' && isSticker(item.ref) && !isWord(item.ref)).map((item) => item.ref))] : [];
-    const auto = jacketStickers(trip);
-    return [own[0] ?? auto[0], own[1] ?? auto[1]];
+    const own = trip.decor && !trip.decor.auto ? trip.decor.items.filter((item) => item.k === 'sticker' && isSticker(item.ref) && !isWord(item.ref)).map((item) => item.ref) : [];
+    return [...new Set(own)];
   }, [trip]);
   const cover = coverId(trip.decor?.cover ?? autoCover(trip));
-  // 유리 표지: 내 사진이나 내가 고른 표지. 여행지 샘플 사진은 내 사진으로 오해할 수 있어서 쓰지 않고, 스티커 두 개를 붙여요
+  // 유리 표지: 내 사진이나 내가 고른 표지. 여행지 샘플 사진은 내 사진으로 오해할 수 있어서 쓰지 않고, 다른 화면처럼 그린 표지를 둬요
   const picture = useMemo(() => {
     if (cover !== 'glass') return undefined;
     const own = pickPhotos(trip, photos, 1)[0];
@@ -285,7 +285,7 @@ function Volume({ entry, photos, open, to, onArchive, onRemove }: { entry: Shelf
     <li className={styles.volume}>
       <Link to={to} className={cx(styles.jacket, styles.cover_, open && styles.jacketOn)} data-cover={cover} aria-current={open ? 'true' : undefined}>
         {cover === 'glass' ? (
-          picture ? <Cover src={picture} seed={trip.name} alt="" variant="thumb" className={styles.jacketPhoto} /> : null
+          <Cover src={picture} seed={trip.name} alt="" variant="thumb" className={styles.jacketPhoto} />
         ) : (
           <>
             <span className={styles.jacketSpine} aria-hidden="true" />
@@ -300,8 +300,8 @@ function Volume({ entry, photos, open, to, onArchive, onRemove }: { entry: Shelf
             <span className="sr-only"> 다이어리</span>
           </span>
         </span>
-        <img className={cx(styles.jacketSticker, styles.stickerImg)} src={stickerSrc(first)} alt="" loading="lazy" decoding="async" style={picture ? { left: '69%', top: '4%', width: '27%', height: 'auto' } : cover === 'glass' ? { left: '50%', top: '7%', width: '42%', height: 'auto', transform: 'rotate(9deg)' } : { left: '61%', top: '3%', width: '37%', height: 'auto', transform: 'rotate(9deg)' }} />
-        {picture ? null : <img className={cx(styles.jacketSticker, styles.stickerImg)} src={stickerSrc(second)} alt="" loading="lazy" decoding="async" style={cover === 'glass' ? { left: '10%', top: '27%', width: '42%', height: 'auto', transform: 'rotate(-6deg)' } : { left: '14%', top: '70%', width: '35%', height: 'auto', transform: 'rotate(-6deg)' }} />}
+        {first ? <img className={cx(styles.jacketSticker, styles.stickerImg)} src={stickerSrc(first)} alt="" loading="lazy" decoding="async" style={picture ? { left: '69%', top: '4%', width: '27%', height: 'auto' } : cover === 'glass' ? { left: '50%', top: '7%', width: '42%', height: 'auto', transform: 'rotate(9deg)' } : { left: '61%', top: '3%', width: '37%', height: 'auto', transform: 'rotate(9deg)' }} /> : null}
+        {picture || !second ? null : <img className={cx(styles.jacketSticker, styles.stickerImg)} src={stickerSrc(second)} alt="" loading="lazy" decoding="async" style={cover === 'glass' ? { left: '10%', top: '27%', width: '42%', height: 'auto', transform: 'rotate(-6deg)' } : { left: '14%', top: '70%', width: '35%', height: 'auto', transform: 'rotate(-6deg)' }} />}
       </Link>
       <div className={styles.volumeFoot}>
         <span className={styles.volumeText}>

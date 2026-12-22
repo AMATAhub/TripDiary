@@ -8,7 +8,7 @@ import { eachDate } from '@/domain/date';
 import { mergeTrips } from '@/domain/merge';
 import { type DecorItem, type DiaryDecor, LIMITS, type PhotoMeta, type Trip, diaryDecorSchema, tripSchema, visitSchema } from '@/domain/types';
 import { type EditContext, applyMood, avoidText, clampItem, moveItem, placeNew, resizeItem, settleAll, shuffleStickers, spreadX, stepItem } from '@/features/diary/scrap/edit';
-import { EMPTY_PHOTO, PAGE_H, PAGE_W, RIGHT_X, autoLook, capItems, isEmptyPhoto, memoFit, memoText, ownCover, pageCount, resolveLook } from '@/features/diary/scrap/layout';
+import { EMPTY_PHOTO, PAGE_H, PAGE_W, RIGHT_X, autoLook, autoStickers, capItems, isEmptyPhoto, memoFit, memoText, ownCover, pageCount, resolveLook } from '@/features/diary/scrap/layout';
 import { COVERS, ENABLED_MOODS, MEMOS, MOODS, PAPERS, STICKERS, STICKER_GROUPS, TAPES, autoCover, coverId, isTape, memoId, slotsFor, themeOf } from '@/features/diary/scrap/materials';
 import { makeItem, makePhoto, makePlace, makeTrip } from '../helpers/factories';
 
@@ -133,8 +133,39 @@ describe('자동 배치', () => {
     expect(refs(photos(3).map((photo) => ({ ...photo, fileMissing: true }))).every((ref) => ref.startsWith(EMPTY_PHOTO))).toBe(true);
   });
 
-  it('긴 여행에서도 이어진 장에 같은 그림 스티커가 되풀이되지 않아요', () => {
-    const look = autoLook(kyoto({ endDate: '2026-11-28' }), []);
+  it('어떤 분위기든 스티커는 자동으로 붙지 않아요. "알아서 꾸미기"를 눌러야 붙어요 (소유자 결정 2026-12-22)', () => {
+    const stickers = (items: readonly DecorItem[]) => items.filter((item) => item.k === 'sticker');
+    for (const endDate of ['2026-11-19', '2026-11-22', '2026-11-23', '2026-11-28']) {
+      const trip = kyoto({ endDate });
+      for (const mood of MOODS) {
+        const look = autoLook(trip, photos(8), { mood: mood.id });
+        expect(stickers(look.items)).toEqual([]);
+        expect(stickers(applyMood(look, 'kit', trip, ctxOf(trip)).items)).toEqual([]);
+        expect(stickers(shuffleStickers(look, trip, ctxOf(trip), () => 0.3).items).length).toBeGreaterThan(4);
+      }
+    }
+  });
+
+  it('분위기를 바꿔도 직접 붙인 스티커는 그대로예요', () => {
+    const trip = kyoto();
+    const mine: DecorItem = { id: 'mine', k: 'sticker', ref: 'cat', p: 0, x: 262, y: 96, w: 72, h: 72, r: 4 };
+    const look = autoLook(trip, []);
+    expect(applyMood({ ...look, items: [...look.items, mine] }, 'vint', trip, ctxOf(trip)).items).toContainEqual(mine);
+  });
+
+  it('스티커가 없어도 메모지가 폭을 채우고, 사진 장은 사진 수에 맞춰 채워요', () => {
+    for (const count of [0, 4, 5, 8]) {
+      const look = autoLook(kyoto({ endDate: '2026-11-25' }), photos(count));
+      expect(memos(look.items).every((item) => item.w === 302)).toBe(true);
+      const album = look.items.filter((item) => item.k === 'photo' && item.p === 3);
+      expect(album.length).toBeGreaterThan(0);
+      expect(Math.max(...album.map((item) => item.y + item.h))).toBeGreaterThan(490);
+      expect(Math.max(...album.map((item) => item.x + item.w)) - Math.min(...album.map((item) => item.x))).toBeGreaterThan(280);
+    }
+  });
+
+  it('긴 여행에서 알아서 꾸며도 이어진 장에 같은 그림 스티커가 되풀이되지 않아요', () => {
+    const look = { items: autoStickers('glass', 'japan', 10) };
     const on = (p: number) => look.items.filter((item) => item.k === 'sticker' && item.p === p && !item.ref.startsWith('w-')).map((item) => item.ref);
     expect(on(1).filter((ref) => on(2).includes(ref))).toEqual([]);
   });
