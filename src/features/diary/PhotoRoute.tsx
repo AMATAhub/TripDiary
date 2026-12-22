@@ -1,12 +1,15 @@
-import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
+import { type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { BedDouble, Check, ChevronDown, Footprints, Images, MapPin, PenLine, Plane, Plus, Route, Wand2 } from 'lucide-react';
-import { usePreferences } from '@/data/hooks';
+import { usePreferences, useStore } from '@/data/hooks';
 import { formatMonthDayWeek } from '@/domain/date';
 import { thresholdsFromPreferences } from '@/domain/photoMatch';
-import { autoRoutePins, lacksGps } from '@/domain/photoRoutePin';
-import type { PhotoMeta, PhotoRoutePin, Trip } from '@/domain/types';
-import { Button, Card, CardHead, Chip, Cover, Icon, Note, cx } from '@/ui';
+import type { PhotoLook } from '@/domain/photoLook';
+import { type AutoPins, autoRoutePins, importOrder, lacksGps, needsPinTime, photoSpots } from '@/domain/photoRoutePin';
+import type { PhotoMeta, Trip } from '@/domain/types';
+import { photoLook } from '@/platform/photoLook';
+import { Button, Card, CardHead, Chip, Cover, Icon, cx } from '@/ui';
 import { boardDayLabel, boardMove } from '@/features/photoflow/boardMove';
+import { progressStep } from '@/features/photoflow/flowEdit';
 import { type BoardMove, type BoardStop, TravelBoardMap } from '@/ui/TravelBoardMap';
 import { type RouteStop, diaryFlow, flowTripKey, routeDay } from './diaryFlow';
 import { RouteDrawDialog } from './RouteDrawDialog';
@@ -48,10 +51,12 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos, inT
   const [selected, setSelected] = useState<string | null>(null);
   const [naming, setNaming] = useState<StopNameTarget | null>(null);
   /** 직접 그리기(suggested 없음) / 자동 그리기(제안으로 채움) 창 */
-  const [drawing, setDrawing] = useState<{ suggested?: Record<string, PhotoRoutePin> } | null>(null);
-  const [autoReason, setAutoReason] = useState<string | null>(null);
+  const [drawing, setDrawing] = useState<{ suggested?: AutoPins } | null>(null);
   // 그 날 EXIF 위치가 없는 사진 (이미 그린 사진도 고치거나 되돌릴 수 있게 함께)
   const targets = useMemo(() => photos.filter((photo) => photo.date === date && lacksGps(photo)), [photos, date]);
+  const dayPhotos = useMemo(() => photos.filter((photo) => photo.date === date), [photos, date]);
+  const spots = useMemo(() => photoSpots(dayPhotos, trip.timezone), [dayPhotos, trip.timezone]);
+  const auto = useAutoDraw({ trip, date, targets, dayPhotos, onReady: (suggested) => setDrawing({ suggested }) });
   const startDate = trip.startDate;
   const board = useMemo(() => {
     const items = day?.stops ?? [];
@@ -65,27 +70,24 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos, inT
     targets.length > 0 ? (
       <>
         <div className={styles.routeDraw}>
-          <Button size="sm" variant="quiet" icon={Route} onClick={() => { setAutoReason(null); setDrawing({}); }} aria-label={`위치 없는 사진 ${targets.length}장 직접 그리기`}>
+          <Button size="sm" variant="quiet" icon={Route} disabled={!!auto.comparing} onClick={() => setDrawing({})} aria-label={`위치 없는 사진 ${targets.length}장 직접 그리기`}>
             직접 그리기
           </Button>
-          <Button
-            size="sm"
-            variant="quiet"
-            icon={Wand2}
-            onClick={() => {
-              const result = autoRoutePins(targets, trip, date);
-              if (result.ok) {
-                setAutoReason(null);
-                setDrawing({ suggested: result.pins });
-              } else setAutoReason(result.reason);
-            }}
-            aria-label={`위치 없는 사진 ${targets.length}장 자동 그리기`}
-          >
+          <Button size="sm" variant="quiet" icon={Wand2} disabled={!!auto.comparing} onClick={auto.start} aria-label={`위치 없는 사진 ${targets.length}장 자동 그리기`}>
             자동 그리기
           </Button>
         </div>
-        {autoReason ? <Note tone="warn">{autoReason}</Note> : null}
-        {drawing ? <RouteDrawDialog trip={trip} date={date} targets={targets} suggested={drawing.suggested} onClose={() => setDrawing(null)} /> : null}
+        {auto.comparing ? (
+          <>
+            <p className={styles.routeNote}>
+              비슷한 사진끼리 살펴보는 중이에요… {auto.comparing.done} / {auto.comparing.total}
+            </p>
+            <p className="sr-only" aria-live="polite">
+              비슷한 사진끼리 살펴보는 중 {progressStep(auto.comparing.done, auto.comparing.total)}%
+            </p>
+          </>
+        ) : null}
+        {drawing ? <RouteDrawDialog trip={trip} date={date} targets={targets} spots={spots} suggested={drawing.suggested} onClose={() => setDrawing(null)} /> : null}
       </>
     ) : null;
 
@@ -95,7 +97,7 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos, inT
       return (
         <RouteBox inTab={inTab}>
           <CardHead id="diary-route" icon={Footprints} title="사진 동선" level={2} />
-          <p className={styles.summaryLine}>이 날 사진 {withoutGps}장에 위치 정보가 없어요. 촬영 시각이 없어도 괜찮아요. 직접 그리기로 찍은 곳을 고르거나, 자동 그리기로 그 날 일정 순서대로 그릴 수 있어요.</p>
+          <p className={styles.summaryLine}>이 날 사진 {withoutGps}장에 위치 정보가 없어요. 촬영 시각이 없어도 괜찮아요. 직접 그리기로 찍은 곳을 고르거나, 자동 그리기로 올린 순서와 비슷한 사진, 그 날 일정에 맞춰 그릴 수 있어요.</p>
           {drawTools}
         </RouteBox>
       );
@@ -178,7 +180,7 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos, inT
                   <button
                     type="button"
                     className={cx(styles.routeName, styles.routeNameEmpty)}
-                    onClick={() => setNaming({ photoIds: item.stop.photoIds, lat: item.stop.lat, lng: item.stop.lng, time: item.time })}
+                    onClick={() => setNaming({ photoIds: item.stop.photoIds, lat: item.stop.lat, lng: item.stop.lng, time: item.time, ...(item.stop.approx ? { approx: true } : {}) })}
                     aria-label={`${index + 1}번째 머문 곳 이름 정하기${item.lodging ? ' (숙소 추정)' : ''}`}
                   >
                     <Icon icon={item.lodging ? BedDouble : MapPin} size={13} />
@@ -208,12 +210,54 @@ export function PhotoRoute({ trip, date, photos, onWriteVisit, onOpenPhotos, inT
       <p className={styles.routeNote}>
         &lsquo;사진으로 흐름 채우기&rsquo;와 같은 규칙으로 사진의 위치·촬영 시각(찍은 곳 현지)을 머문 곳으로 묶었어요. 이동 수단은 거리·시간으로 추정했어요.
         {day.dayOnly > 0 ? ` 위치 없는 사진 ${day.dayOnly}장은 이 날에만 담았어요.` : ''}
-        {day.stops.some((item) => item.drawn) ? ' 직접·자동으로 그린 곳은 사진에 위치가 없어 고른 장소로 추정했어요.' : ''}
+        {day.stops.some((item) => item.drawn) ? ' 직접·자동으로 그린 곳은 사진에 위치나 시각이 없어 추정한 거예요.' : ''}
       </p>
       {drawTools}
       {naming ? <StopNameDialog trip={trip} stop={naming} photos={photos} onClose={() => setNaming(null)} /> : null}
     </RouteBox>
   );
+}
+
+/**
+ * 자동 그리기: 촬영 시각이 없는 사진은 저장해 둔 작은 사진으로 비슷한지 본 뒤(기기 안에서만) 제안을 만들어요.
+ * 모두 시각을 알면 바로 제안해요. 날을 옮기거나 화면을 닫으면 그만둬요.
+ */
+function useAutoDraw({ trip, date, targets, dayPhotos, onReady }: { trip: Trip; date: string; targets: readonly PhotoMeta[]; dayPhotos: readonly PhotoMeta[]; onReady: (pins: AutoPins) => void }): { comparing: { done: number; total: number } | null; start: () => void } {
+  const store = useStore();
+  const [comparing, setComparing] = useState<{ done: number; total: number } | null>(null);
+  const looks = useRef(new Map<string, PhotoLook>());
+  const run = useRef(0);
+  useEffect(
+    () => () => {
+      run.current += 1;
+      setComparing(null);
+    },
+    [date, trip.id],
+  );
+  const start = () => {
+    const id = (run.current += 1);
+    const finish = () => onReady(autoRoutePins(targets, trip, date, { dayPhotos, looks: looks.current }));
+    // 시각 없는 사진과 그 바로 앞뒤 사진만 봐요
+    const ordered = [...dayPhotos].sort(importOrder);
+    const untimed = (photo: PhotoMeta | undefined) => !!photo && lacksGps(photo) && needsPinTime(photo);
+    const todo = ordered.filter((photo, index) => (untimed(photo) || untimed(ordered[index - 1]) || untimed(ordered[index + 1])) && !looks.current.has(photo.id));
+    if (todo.length === 0) {
+      finish();
+      return;
+    }
+    void (async () => {
+      for (const [done, photo] of todo.entries()) {
+        setComparing({ done, total: todo.length });
+        const blob = await store.getPhotoBlob(photo.id, 'thumb').catch(() => undefined);
+        const look = blob ? await photoLook(blob).catch(() => undefined) : undefined;
+        if (run.current !== id) return;
+        if (look) looks.current.set(photo.id, look);
+      }
+      setComparing(null);
+      finish();
+    })();
+  };
+  return { comparing, start };
 }
 
 function drawnLabel(drawn: 'manual' | 'auto'): string {

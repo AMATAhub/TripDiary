@@ -1,5 +1,5 @@
 import { type DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, ImagePlus, RotateCcw, Undo2, Upload, X } from 'lucide-react';
+import { ArrowDownUp, ArrowLeft, Check, ImagePlus, RotateCcw, Undo2, Upload, X } from 'lucide-react';
 import { FolderOpen } from 'lucide-react';
 import { usePreferences, useStore } from '@/data/hooks';
 import { type LocalDate, eachDate, formatMonthDayWeek, formatRange } from '@/domain/date';
@@ -20,9 +20,11 @@ import { PhotoPrivacyNote } from './PhotoPrivacyNote';
 import { SampleBoard } from './SampleBoard';
 import { type NewTripDraft, type SuggestedTrip, defaultDraft, keptSuggestions, possibleOrigin, removeSuggested, tripFromSuggestion } from './newTrip';
 import { type SaveResult, saveFlow } from './saveFlow';
+import { dateSpan } from './sequenceFlow';
 import { type FlowPhase, type SequenceTarget, useFlowSession } from './useFlowSession';
 import type { TripFlow } from '@/domain/photoFlow';
-import { tripCityPoint } from '@/domain/photoRoutePin';
+import type { Tightness } from '@/domain/photoLook';
+import { routeAnchors, tripCityPoint } from '@/domain/photoRoutePin';
 import { isValidDate } from '@/domain/date';
 import styles from './photoflow.module.css';
 import { SharedPhotoLine } from '@/features/collab/chips';
@@ -64,19 +66,35 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
   const [draft, setDraft] = useState<NewTripDraft | null>(null);
   /** 사진으로 기간을 알 수 없을 때 직접 적는 여행 기간 */
   const [manualRange, setManualRange] = useState<{ start: string; end: string }>(() => ({ start: today, end: today }));
+  const draftCity = draft?.city;
   const sequenceFor = useCallback(
     (base: TripFlow): SequenceTarget | null => {
       if (noTimeDate === '') return null;
       const range = trip ? tripDates(trip) : base.suggestedTrip ? eachDate(base.suggestedTrip.startDate, base.suggestedTrip.endDate).slice(0, 120) : manualDates(manualRange);
       const days = noTimeDate === SPREAD ? range : range.includes(noTimeDate) ? [noTimeDate] : [];
-      // 위치를 모르는 사진은 여행지 도시에 자리만 잡아요 (도시도 모르면 0,0 — 화면은 거리를 보여 주지 않아요)
-      const destinations = trip?.destinations ?? (base.suggestedTrip?.destinations.map((item) => ({ city: item.name, lat: item.lat, lng: item.lng })) ?? []);
-      const point = tripCityPoint({ destinations: destinations.length > 0 ? destinations : draft?.city ? [{ city: draft.city }] : [] }) ?? { lat: 0, lng: 0 };
-      return { days, point: { lat: point.lat, lng: point.lng } };
+      // 위치를 모르는 사진은 여행지 도시에 자리만 잡아요 (도시도 모르면 좌표 없이 순서만 그려요)
+      const destinations = trip?.destinations ?? (base.suggestedTrip?.destinations.map((item) => ({ city: item.name, countryCode: item.countryCode, lat: item.lat, lng: item.lng })) ?? []);
+      const point = tripCityPoint({ destinations: destinations.length > 0 ? destinations : draftCity ? [{ city: draftCity }] : [], places: trip?.places ?? [] });
+      const places = new Map((trip?.places ?? []).map((place) => [place.id, place]));
+      return {
+        days,
+        ...(point ? { point: { lat: point.lat, lng: point.lng } } : {}),
+        ...(noTimeDate !== SPREAD ? { onlyDate: noTimeDate } : {}),
+        ...(trip
+          ? {
+              schedule: (date: LocalDate) =>
+                routeAnchors(trip, date).map((anchor) => {
+                  const place = places.get(anchor.placeId);
+                  return { placeId: anchor.placeId, start: anchor.start, ...(place?.lat !== undefined && place.lng !== undefined ? { point: { lat: place.lat, lng: place.lng } } : {}) };
+                }),
+            }
+          : {}),
+      };
     },
-    [noTimeDate, trip, manualRange, draft?.city],
+    [noTimeDate, trip, manualRange, draftCity],
   );
-  const session = useFlowSession({ trip, trips, allPhotos, thresholds, sequenceFor });
+  const loadThumb = useCallback((id: string) => store.getPhotoBlob(id, 'thumb'), [store]);
+  const session = useFlowSession({ trip, trips, allPhotos, thresholds, sequenceFor, loadThumb });
   const { phase, setPhase, edited, flow } = session;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -118,13 +136,15 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
     dialogRef.current?.querySelector(`.${styles.body}`)?.scrollTo?.({ top: 0 });
   }, [phase]);
 
-  const photoSuggested = flow?.suggestedTrip;
+  const photoSuggested = session.suggestedTrip;
+  /** 시각 없는 사진의 GPS로 찾은 여행지 (기간은 순서로 정한 날짜라 쓰지 않아요) */
+  const foundDestinations = flow?.suggestedTrip?.destinations;
   // 사진으로 기간을 알 수 없는 새 여행(오래전 여행 사진 등): 직접 적은 기간으로 만들어요
   const manualSuggested = useMemo<SuggestedTrip | undefined>(() => {
     if (trip || photoSuggested || !flow || session.anyRealTime) return undefined;
     const days = manualDates(manualRange);
-    return days.length > 0 ? { startDate: days[0] as LocalDate, endDate: days.at(-1) as LocalDate, timezone: '', destinations: [] } : undefined;
-  }, [trip, photoSuggested, flow, session.anyRealTime, manualRange]);
+    return days.length > 0 ? { startDate: days[0] as LocalDate, endDate: days.at(-1) as LocalDate, timezone: '', destinations: foundDestinations ?? [] } : undefined;
+  }, [trip, photoSuggested, flow, session.anyRealTime, manualRange, foundDestinations]);
   const suggested = photoSuggested ?? manualSuggested;
   useEffect(() => {
     if (!trip && suggested && !draft) setDraft(defaultDraft(suggested));
@@ -137,7 +157,9 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
     if (suggested && suggested.startDate <= suggested.endDate) return eachDate(suggested.startDate, suggested.endDate).slice(0, 120);
     return (flow?.days ?? []).map((day) => day.date);
   }, [trip, suggested, flow]);
-  const sequencedCount = session.sequenced.size;
+  const sequencedCount = session.sequence?.ordered ?? 0;
+  /** 함께 다시 나눈 먼저 올린 사진이 놓이는 날 */
+  const movedSpan = useMemo(() => dateSpan([...(session.sequence?.moved.values() ?? [])].map((at) => at.date)), [session.sequence]);
 
   const review = useMemo(() => (edited ? pendingReview(edited, { answered: session.answered, lateNightMode: session.lateNightMode, deviceOffsets: session.deviceOffsets }) : []), [edited, session.answered, session.lateNightMode, session.deviceOffsets]);
   // 순서로 그린 사진은 이미 흐름 안에 있어요 → "담을 날"은 순서 그리기를 못 했을 때(날이 없을 때)만 써요
@@ -249,7 +271,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
     setPhase('saving');
     let result: SaveResult;
     try {
-      result = await saveFlow({ store, trip, newTrip, plan, items: session.items, resolved: flow?.resolved ?? [], sequenced: session.sequenced, onProgress: (done) => mountedRef.current && setSaved(done) });
+      result = await saveFlow({ store, trip, newTrip, plan, items: session.items, resolved: flow?.resolved ?? [], sequenced: session.sequenced, chosenDay: noTimeDate !== SPREAD, moved: session.sequence?.moved, onProgress: (done) => mountedRef.current && setSaved(done) });
     } catch {
       savingRef.current = false;
       if (!mountedRef.current) return;
@@ -293,11 +315,11 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
           사진 다시 고르기
         </Button>
         {review.length > 0 ? (
-          <Button variant="primary" onClick={() => setPhase('review')} disabled={saveCount === 0}>
+          <Button variant="primary" onClick={() => setPhase('review')} disabled={saveCount === 0 || !!session.comparing}>
             확인할 것 {review.length}개 보기
           </Button>
         ) : (
-          <Button variant="primary" icon={Check} onClick={() => void save()} disabled={saveCount === 0}>
+          <Button variant="primary" icon={Check} onClick={() => void save()} disabled={saveCount === 0 || !!session.comparing}>
             {saveLabel}
           </Button>
         )}
@@ -307,7 +329,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
         <Button variant="quiet" icon={ArrowLeft} onClick={() => setPhase('preview')}>
           흐름으로 돌아가기
         </Button>
-        <Button variant="primary" icon={Check} onClick={() => void save()} disabled={saveCount === 0}>
+        <Button variant="primary" icon={Check} onClick={() => void save()} disabled={saveCount === 0 || !!session.comparing}>
           {saveLabel}
         </Button>
       </>
@@ -427,6 +449,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                 {flow.outsidePhotoIds.length > 0 ? <Chip variant="dashed">여행 기간 밖 {flow.outsidePhotoIds.length}</Chip> : null}
                 {flow.noTimePhotoIds.length > 0 ? <Chip variant="dashed">촬영 시각 없음 {flow.noTimePhotoIds.length}</Chip> : null}
                 {sequencedCount > 0 ? <Chip variant="dashed">올린 순서로 그림 {sequencedCount}</Chip> : null}
+                {session.namedCount > 0 ? <Chip variant="dashed">파일 이름 날짜로 놓음 {session.namedCount}</Chip> : null}
                 {duplicates.length > 0 ? <Chip variant="dashed">이미 가져온 사진 {duplicates.length}{session.includeCopies && session.copyableCount > 0 ? ` · ${session.copyableCount}장 함께 담음` : ''}</Chip> : null}
                 {failed.length > 0 ? <Chip variant="warn">열지 못함 {failed.length}</Chip> : null}
               </div>
@@ -475,10 +498,21 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                       </span>
                     </Note>
                   ) : null}
-                  {(session.flow && (flow.noTimePhotoIds.length > 0 || sequencedCount > 0 || session.comparing)) && dates.length > 0 ? (
+                  {session.comparing ? (
                     <>
+                      <p className={styles.small}>
+                        비슷한 사진끼리 살펴보는 중이에요… {session.comparing.done} / {session.comparing.total}
+                      </p>
+                      <p className="sr-only" aria-live="polite">
+                        비슷한 사진끼리 살펴보는 중 {progressStep(session.comparing.done, session.comparing.total)}%
+                      </p>
+                    </>
+                  ) : null}
+                  {session.namedCount > 0 ? <p className={styles.small}>촬영 시각이 지워진 사진 {session.namedCount}장은 파일 이름에 남은 날짜로 놓았어요. 추정이라 다르면 날짜를 고쳐 주세요.</p> : null}
+                  {session.undatedCount > 0 && dates.length > 0 ? (
+                    <section className={styles.sequenceBox} aria-label="촬영 시각 없는 사진 놓기">
                       <SelectField
-                        label={`촬영 시각 없는 사진 ${Math.max(flow.noTimePhotoIds.length, sequencedCount)}장`}
+                        label={`촬영 시각 없는 사진 ${session.undatedCount}장`}
                         value={noTimeDate}
                         options={[
                           { value: SPREAD, label: '올린 순서·비슷한 사진끼리 여행 기간에 나눠 그리기' },
@@ -488,9 +522,30 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                         onChange={(value) => setNoTimeDate(value as LocalDate | '' | typeof SPREAD)}
                         className={styles.inlineSelect}
                       />
-                      {session.comparing ? <p className={styles.small}>시각 없는 사진끼리 비슷한지 살펴보는 중이에요…</p> : null}
-                      {sequencedCount > 0 ? <p className={styles.small}>시각·위치 정보가 없는 사진 {sequencedCount}장은 올린 순서대로, 비슷해 보이는 사진끼리 한 곳으로 묶어 그렸어요. 장소와 시각은 추정이라 &lsquo;이름 없는 곳&rsquo;으로 보여요. 나누기·합치기로 고칠 수 있어요.</p> : null}
-                    </>
+                      {sequencedCount > 0 ? (
+                        <>
+                          <div className={styles.sequenceTools}>
+                            <SelectField label="묶는 정도" value={session.tightness} options={TIGHTNESS_OPTIONS} onChange={(value) => session.setTightness(value as Tightness | 'auto')} className={styles.inlineSelect} />
+                            <Button size="sm" icon={ArrowDownUp} aria-pressed={session.flip} onClick={() => session.setFlip(!session.flip)}>
+                              올린 순서 뒤집기
+                            </Button>
+                          </div>
+                          {session.sequence?.reversed && !session.flip ? <p className={styles.small}>최신 사진부터 올린 것으로 보여서 거꾸로 이었어요. 아니면 &lsquo;올린 순서 뒤집기&rsquo;를 눌러 주세요.</p> : null}
+                          {session.earlierCount > 0 ? (
+                            <label className={styles.check}>
+                              <input type="checkbox" checked={session.withEarlier} onChange={(event) => session.setWithEarlier(event.target.checked)} />
+                              <span>
+                                먼저 올린 {session.earlierCount}장 다음으로 이어 그리기
+                                {session.withEarlier && movedSpan ? ` (먼저 올린 사진도 함께 나눠 ${movedSpan.days > 1 ? formatRange(movedSpan.start, movedSpan.end) : formatMonthDayWeek(movedSpan.start)}에 놓여요)` : ''}
+                              </span>
+                            </label>
+                          ) : null}
+                          <p className={styles.small}>
+                            시각 정보가 없는 사진 {sequencedCount}장은 올린 순서대로, 비슷해 보이는 사진끼리 한 곳으로 묶어 그렸어요.{trip && trip.schedule.length > 0 ? ' 일정이 있는 날은 일정 순서에 맞춰 장소를 짐작했고, 저장하기 전에 확인을 받아요.' : ''} 장소와 시각은 추정이에요. 잘못 나뉜 곳은 날마다 있는 &lsquo;여러 곳 합치기&rsquo;나 &lsquo;고치기&rsquo;로 고쳐 주세요.
+                          </p>
+                        </>
+                      ) : null}
+                    </section>
                   ) : null}
                   {session.ops.length > 0 ? (
                     <div>
@@ -592,8 +647,9 @@ function NewTripPanel({ suggested, manual, onManual, draft, errors, onDraft }: {
           <TextField label="떠난 날" type="date" value={manual.start} onChange={(start) => onManual({ start, end: manual.end < start ? start : manual.end })} error={errors.startDate} />
           <TextField label="돌아온 날" type="date" value={manual.end} min={manual.start} onChange={(end) => onManual({ start: manual.start, end })} error={errors.endDate ?? errors.dates} />
           {draft ? <TextField id="flow-trip-name" label="여행 이름" value={draft.name} onChange={(name) => onDraft({ ...draft, name })} error={errors.name} autoComplete="off" /> : null}
-          {draft ? <TextField label="여행지 (도시)" value={draft.city} onChange={(city) => onDraft({ ...draft, city })} error={errors.destinations} placeholder="예: 도쿄" autoComplete="off" /> : null}
+          {draft && suggested.destinations.length === 0 ? <TextField label="여행지 (도시)" value={draft.city} onChange={(city) => onDraft({ ...draft, city })} error={errors.destinations} placeholder="예: 도쿄" autoComplete="off" /> : null}
         </div>
+        {suggested.destinations.length > 0 ? <p className={styles.small}>여행지는 사진 위치로 찾았어요: {suggested.destinations.map((item) => item.name).join(', ')}</p> : null}
         {errors.timezone || errors.form ? <Note tone="error">{errors.timezone ?? errors.form}</Note> : null}
       </section>
     );
@@ -632,7 +688,7 @@ function NewTripPanel({ suggested, manual, onManual, draft, errors, onDraft }: {
         </div>
         <div>
           <dt>시간대</dt>
-          <dd>{suggested.timezone}</dd>
+          <dd>{suggested.timezone || '여행지에 맞춰요'}</dd>
         </div>
       </dl>
       {draft ? (
@@ -649,6 +705,13 @@ function NewTripPanel({ suggested, manual, onManual, draft, errors, onDraft }: {
 
 /** 촬영 시각 없는 사진을 여행 기간에 나눠 그리는 선택 값 */
 const SPREAD = '__spread';
+
+const TIGHTNESS_OPTIONS = [
+  { value: 'auto', label: '알아서 (사진 수에 맞춰요)' },
+  { value: 'fine', label: '촘촘히 (조금만 달라도 나누기)' },
+  { value: 'normal', label: '보통' },
+  { value: 'wide', label: '넓게 (웬만하면 합치기)' },
+];
 
 /** 직접 적은 기간 → 날짜들 (틀리면 빈 목록, 120일까지) */
 function manualDates(range: { start: string; end: string }): LocalDate[] {

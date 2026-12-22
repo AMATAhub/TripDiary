@@ -286,16 +286,19 @@ const PHOTO_INSTANT_RANGE = { min: -2_208_988_800_000, max: 32_503_680_000_000 }
 /**
  * 사진 동선에 직접·자동으로 그린 위치 (2026-12 추가). EXIF 위치가 없는 사진만 써요 — EXIF lat·lng·takenAt은 그대로 두고, 이 칸은 추정이에요.
  * time은 촬영 시각이 없는 사진에만 넣어요(사진 날짜 + 이 시각으로 동선에 놓아요). 위치·시각이 모두 없는 사진도 그릴 수 있어요.
+ * lat·lng는 둘 다 있거나 둘 다 없어요: 여행지 도시의 위치도 모르면 비워 두고 approx로 둬요(0,0을 넣지 않아요, 2026-12).
  */
 export const photoRoutePinSchema = z.object({
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
   time: zTime.optional(),
   placeId: zId.optional(),
   /** 장소 좌표가 없어 여행지 도시 좌표로 대신했어요 (동선의 거리·이동 수단을 믿을 수 없어요) */
   approx: z.boolean().optional(),
   source: z.enum(['manual', 'auto']),
-});
+  /** 사용자가 날을 옮긴 곳: 사진을 더 올려 순서를 다시 나눌 때 옮기지 않아요 (2026-12 추가) */
+  fixed: z.boolean().optional(),
+}).refine((pin) => (pin.lat === undefined) === (pin.lng === undefined) && (pin.lat !== undefined || pin.approx === true), { message: '위치를 모르면 approx여야 해요' });
 export type PhotoRoutePin = z.infer<typeof photoRoutePinSchema>;
 
 export const photoMetaSchema = z.object({

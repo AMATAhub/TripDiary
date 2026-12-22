@@ -3,12 +3,10 @@
  * 미리보기("여행 흐름 지도")와 다이어리("사진 동선")가 같이 써요.
  */
 import { type LocalDate, formatDayNumber, formatMonthDay } from '@/domain/date';
-import type { FlowMove } from '@/domain/photoFlow';
+import { type LatLng, haversineKm } from '@/domain/geo';
+import { type FlowMove, moveMode } from '@/domain/photoFlow';
 import type { BoardMove } from '@/ui/TravelBoardMap';
 import { moveText } from './flowEdit';
-
-/** 날이 바뀌는 구간에 이동 기록이 없을 때 이만큼 멀면 비행으로 그려요 */
-export const FAR_FLIGHT_KM = 300;
 
 const kmText = (km: number) => (km >= 10 ? Math.round(km) : Math.round(km * 10) / 10);
 
@@ -16,9 +14,9 @@ const kmText = (km: number) => (km >= 10 ? Math.round(km) : Math.round(km * 10) 
  * i번째 → i+1번째 이동.
  * - 같은 날: 추정한 수단 스티커 + "약 1.8 km · 2시간 · 걸어서(추정)"
  * - 날이 바뀜: 비행이 아니면 밤(초승달) 스티커 + "하룻밤 지나 다음 날로 이어져요"
- * - 날이 바뀌는데 이동 기록이 없으면: 멀면(300km+) 비행(추정), 아니면 밤
+ * - 날이 바뀌는데 이동 기록이 없으면: 두 곳의 자리로 봐서 비행이면(엔진과 같은 규칙: 아주 멀거나 바다를 건넘) 비행(추정), 아니면 밤
  */
-export function boardMove(move: Pick<FlowMove, 'km' | 'minutes' | 'mode' | 'approx'> | undefined, dayChange: boolean, distanceKm?: number): BoardMove | undefined {
+export function boardMove(move: Pick<FlowMove, 'km' | 'minutes' | 'mode' | 'approx'> | undefined, dayChange: boolean, between?: { from: LatLng; to: LatLng }): BoardMove | undefined {
   if (move) {
     if (dayChange && move.mode !== 'flight') {
       return { mode: 'night', text: `하룻밤 지나 다음 날로 이어져요${move.km >= 1 && !move.approx ? ` · 약 ${kmText(move.km)} km` : ''}` };
@@ -26,8 +24,9 @@ export function boardMove(move: Pick<FlowMove, 'km' | 'minutes' | 'mode' | 'appr
     return { mode: move.mode, text: moveText(move) };
   }
   if (!dayChange) return undefined;
-  if (distanceKm !== undefined && distanceKm >= FAR_FLIGHT_KM) {
-    return { mode: 'flight', text: `약 ${Math.round(distanceKm)} km · 비행(추정)` };
+  const km = between ? haversineKm(between.from, between.to) : 0;
+  if (between && moveMode(km, 0, between.from, between.to) === 'flight') {
+    return { mode: 'flight', text: `약 ${Math.round(km)} km · 비행(추정)` };
   }
   return { mode: 'night', text: '하룻밤 지나 다음 날로 이어져요' };
 }

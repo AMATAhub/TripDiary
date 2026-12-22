@@ -166,6 +166,115 @@ export const CITIES: readonly CityEntry[] = [
   { ko: '호놀룰루', en: 'Honolulu', countryCode: '840', lat: 21.3069, lng: -157.8583, timezone: 'Pacific/Honolulu' },
 ];
 
+/**
+ * 이름으로만 찾는 도시 (여행지 이름 → 좌표·시간대, 자동 완성). 사진 위치에서 가까운 도시를 고를 때는 쓰지 않아요 —
+ * 서울 여행 사진이 인천으로, 교토 여행이 나라로 바뀌어 보이지 않게요.
+ */
+export const NAMED_CITIES: readonly CityEntry[] = [
+  { ko: '인천', en: 'Incheon', countryCode: '410', lat: 37.4563, lng: 126.7052, timezone: 'Asia/Seoul' },
+  { ko: '수원', en: 'Suwon', countryCode: '410', lat: 37.2636, lng: 127.0286, timezone: 'Asia/Seoul' },
+  { ko: '대구', en: 'Daegu', countryCode: '410', lat: 35.8714, lng: 128.6014, timezone: 'Asia/Seoul' },
+  { ko: '대전', en: 'Daejeon', countryCode: '410', lat: 36.3504, lng: 127.3845, timezone: 'Asia/Seoul' },
+  { ko: '광주', en: 'Gwangju', countryCode: '410', lat: 35.1595, lng: 126.8526, timezone: 'Asia/Seoul' },
+  { ko: '울산', en: 'Ulsan', countryCode: '410', lat: 35.5384, lng: 129.3114, timezone: 'Asia/Seoul' },
+  { ko: '여수', en: 'Yeosu', countryCode: '410', lat: 34.7604, lng: 127.6622, timezone: 'Asia/Seoul' },
+  { ko: '순천', en: 'Suncheon', countryCode: '410', lat: 34.9506, lng: 127.4872, timezone: 'Asia/Seoul' },
+  { ko: '전주', en: 'Jeonju', countryCode: '410', lat: 35.8242, lng: 127.148, timezone: 'Asia/Seoul' },
+  { ko: '군산', en: 'Gunsan', countryCode: '410', lat: 35.9676, lng: 126.7369, timezone: 'Asia/Seoul' },
+  { ko: '목포', en: 'Mokpo', countryCode: '410', lat: 34.8118, lng: 126.3922, timezone: 'Asia/Seoul' },
+  { ko: '통영', en: 'Tongyeong', countryCode: '410', lat: 34.8544, lng: 128.4332, timezone: 'Asia/Seoul' },
+  { ko: '거제', en: 'Geoje', countryCode: '410', lat: 34.8806, lng: 128.6211, timezone: 'Asia/Seoul' },
+  { ko: '남해', en: 'Namhae', countryCode: '410', lat: 34.8376, lng: 127.8924, timezone: 'Asia/Seoul' },
+  { ko: '포항', en: 'Pohang', countryCode: '410', lat: 36.019, lng: 129.3435, timezone: 'Asia/Seoul' },
+  { ko: '안동', en: 'Andong', countryCode: '410', lat: 36.5684, lng: 128.7294, timezone: 'Asia/Seoul' },
+  { ko: '춘천', en: 'Chuncheon', countryCode: '410', lat: 37.8813, lng: 127.7298, timezone: 'Asia/Seoul' },
+  { ko: '양양', en: 'Yangyang', countryCode: '410', lat: 38.0754, lng: 128.6191, timezone: 'Asia/Seoul' },
+  { ko: '평창', en: 'Pyeongchang', countryCode: '410', lat: 37.3708, lng: 128.3903, timezone: 'Asia/Seoul' },
+  { ko: '태안', en: 'Taean', countryCode: '410', lat: 36.7456, lng: 126.298, timezone: 'Asia/Seoul' },
+  { ko: '공주', en: 'Gongju', countryCode: '410', lat: 36.4466, lng: 127.119, timezone: 'Asia/Seoul' },
+  { ko: '부여', en: 'Buyeo', countryCode: '410', lat: 36.2757, lng: 126.9098, timezone: 'Asia/Seoul' },
+  { ko: '단양', en: 'Danyang', countryCode: '410', lat: 36.9845, lng: 128.3655, timezone: 'Asia/Seoul' },
+  { ko: '담양', en: 'Damyang', countryCode: '410', lat: 35.3211, lng: 126.9882, timezone: 'Asia/Seoul' },
+  { ko: '보성', en: 'Boseong', countryCode: '410', lat: 34.7715, lng: 127.0799, timezone: 'Asia/Seoul' },
+  { ko: '가평', en: 'Gapyeong', countryCode: '410', lat: 37.8315, lng: 127.5095, timezone: 'Asia/Seoul' },
+  { ko: '파주', en: 'Paju', countryCode: '410', lat: 37.7599, lng: 126.7802, timezone: 'Asia/Seoul' },
+  { ko: '강화', en: 'Ganghwa', countryCode: '410', lat: 37.7466, lng: 126.4878, timezone: 'Asia/Seoul' },
+  { ko: '서귀포', en: 'Seogwipo', countryCode: '410', lat: 33.2541, lng: 126.5601, timezone: 'Asia/Seoul' },
+  { ko: '울릉도', en: 'Ulleungdo', countryCode: '410', lat: 37.4844, lng: 130.9057, timezone: 'Asia/Seoul' },
+  { ko: '나라', en: 'Nara', countryCode: '392', lat: 34.6851, lng: 135.8048, timezone: 'Asia/Tokyo' },
+  { ko: '고베', en: 'Kobe', countryCode: '392', lat: 34.6901, lng: 135.1956, timezone: 'Asia/Tokyo' },
+  { ko: '나고야', en: 'Nagoya', countryCode: '392', lat: 35.1815, lng: 136.9066, timezone: 'Asia/Tokyo' },
+  { ko: '히로시마', en: 'Hiroshima', countryCode: '392', lat: 34.3853, lng: 132.4553, timezone: 'Asia/Tokyo' },
+  { ko: '요코하마', en: 'Yokohama', countryCode: '392', lat: 35.4437, lng: 139.638, timezone: 'Asia/Tokyo' },
+  { ko: '가마쿠라', en: 'Kamakura', countryCode: '392', lat: 35.3192, lng: 139.5467, timezone: 'Asia/Tokyo' },
+  { ko: '하코네', en: 'Hakone', countryCode: '392', lat: 35.2324, lng: 139.1069, timezone: 'Asia/Tokyo' },
+  { ko: '닛코', en: 'Nikko', countryCode: '392', lat: 36.7199, lng: 139.6982, timezone: 'Asia/Tokyo' },
+  { ko: '가나자와', en: 'Kanazawa', countryCode: '392', lat: 36.5613, lng: 136.6562, timezone: 'Asia/Tokyo' },
+  { ko: '다카야마', en: 'Takayama', countryCode: '392', lat: 36.1461, lng: 137.2522, timezone: 'Asia/Tokyo' },
+  { ko: '센다이', en: 'Sendai', countryCode: '392', lat: 38.2682, lng: 140.8694, timezone: 'Asia/Tokyo' },
+  { ko: '하코다테', en: 'Hakodate', countryCode: '392', lat: 41.7687, lng: 140.7288, timezone: 'Asia/Tokyo' },
+  { ko: '오타루', en: 'Otaru', countryCode: '392', lat: 43.1907, lng: 140.9947, timezone: 'Asia/Tokyo' },
+  { ko: '비에이', en: 'Biei', countryCode: '392', lat: 43.5883, lng: 142.467, timezone: 'Asia/Tokyo' },
+  { ko: '유후인', en: 'Yufuin', countryCode: '392', lat: 33.2663, lng: 131.3566, timezone: 'Asia/Tokyo' },
+  { ko: '벳푸', en: 'Beppu', countryCode: '392', lat: 33.2846, lng: 131.4912, timezone: 'Asia/Tokyo' },
+  { ko: '나가사키', en: 'Nagasaki', countryCode: '392', lat: 32.7503, lng: 129.8777, timezone: 'Asia/Tokyo' },
+  { ko: '구마모토', en: 'Kumamoto', countryCode: '392', lat: 32.8032, lng: 130.7079, timezone: 'Asia/Tokyo' },
+  { ko: '가고시마', en: 'Kagoshima', countryCode: '392', lat: 31.5966, lng: 130.5571, timezone: 'Asia/Tokyo' },
+  { ko: '마쓰야마', en: 'Matsuyama', countryCode: '392', lat: 33.8392, lng: 132.7657, timezone: 'Asia/Tokyo' },
+  { ko: '다카마쓰', en: 'Takamatsu', countryCode: '392', lat: 34.3428, lng: 134.0466, timezone: 'Asia/Tokyo' },
+  { ko: '기타큐슈', en: 'Kitakyushu', countryCode: '392', lat: 33.8834, lng: 130.8751, timezone: 'Asia/Tokyo' },
+  { ko: '이시가키', en: 'Ishigaki', countryCode: '392', lat: 24.3448, lng: 124.1572, timezone: 'Asia/Tokyo' },
+  { ko: '미야코지마', en: 'Miyakojima', countryCode: '392', lat: 24.8055, lng: 125.2811, timezone: 'Asia/Tokyo' },
+  { ko: '쓰시마', en: 'Tsushima', countryCode: '392', lat: 34.2028, lng: 129.2875, timezone: 'Asia/Tokyo' },
+  { ko: '타이중', en: 'Taichung', countryCode: '158', lat: 24.1477, lng: 120.6736, timezone: 'Asia/Taipei' },
+  { ko: '타이난', en: 'Tainan', countryCode: '158', lat: 22.9999, lng: 120.227, timezone: 'Asia/Taipei' },
+  { ko: '화롄', en: 'Hualien', countryCode: '158', lat: 23.9872, lng: 121.6016, timezone: 'Asia/Taipei' },
+  { ko: '시안', en: "Xi'an", countryCode: '156', lat: 34.3416, lng: 108.9398, timezone: 'Asia/Shanghai' },
+  { ko: '청두', en: 'Chengdu', countryCode: '156', lat: 30.5728, lng: 104.0668, timezone: 'Asia/Shanghai' },
+  { ko: '항저우', en: 'Hangzhou', countryCode: '156', lat: 30.2741, lng: 120.1551, timezone: 'Asia/Shanghai' },
+  { ko: '광저우', en: 'Guangzhou', countryCode: '156', lat: 23.1291, lng: 113.2644, timezone: 'Asia/Shanghai' },
+  { ko: '호찌민', en: 'Ho Chi Minh City', countryCode: '704', lat: 10.8231, lng: 106.6297, timezone: 'Asia/Ho_Chi_Minh' },
+  { ko: '달랏', en: 'Da Lat', countryCode: '704', lat: 11.9404, lng: 108.4583, timezone: 'Asia/Ho_Chi_Minh' },
+  { ko: '호이안', en: 'Hoi An', countryCode: '704', lat: 15.8801, lng: 108.338, timezone: 'Asia/Ho_Chi_Minh' },
+  { ko: '사파', en: 'Sa Pa', countryCode: '704', lat: 22.3364, lng: 103.8438, timezone: 'Asia/Ho_Chi_Minh' },
+  { ko: '하롱', en: 'Ha Long', countryCode: '704', lat: 20.9517, lng: 107.0748, timezone: 'Asia/Ho_Chi_Minh' },
+  { ko: '파타야', en: 'Pattaya', countryCode: '764', lat: 12.9236, lng: 100.8825, timezone: 'Asia/Bangkok' },
+  { ko: '끄라비', en: 'Krabi', countryCode: '764', lat: 8.0863, lng: 98.9063, timezone: 'Asia/Bangkok' },
+  { ko: '코사무이', en: 'Koh Samui', countryCode: '764', lat: 9.512, lng: 100.0136, timezone: 'Asia/Bangkok' },
+  { ko: '빠이', en: 'Pai', countryCode: '764', lat: 19.3583, lng: 98.4418, timezone: 'Asia/Bangkok' },
+  { ko: '우붓', en: 'Ubud', countryCode: '360', lat: -8.5069, lng: 115.2625, timezone: 'Asia/Makassar' },
+  { ko: '자카르타', en: 'Jakarta', countryCode: '360', lat: -6.2088, lng: 106.8456, timezone: 'Asia/Jakarta' },
+  { ko: '족자카르타', en: 'Yogyakarta', countryCode: '360', lat: -7.7956, lng: 110.3695, timezone: 'Asia/Jakarta' },
+  { ko: '마닐라', en: 'Manila', countryCode: '608', lat: 14.5995, lng: 120.9842, timezone: 'Asia/Manila' },
+  { ko: '보라카이', en: 'Boracay', countryCode: '608', lat: 11.9674, lng: 121.9248, timezone: 'Asia/Manila' },
+  { ko: '쿠알라룸푸르', en: 'Kuala Lumpur', countryCode: '458', lat: 3.139, lng: 101.6869, timezone: 'Asia/Kuala_Lumpur' },
+  { ko: '페낭', en: 'Penang', countryCode: '458', lat: 5.4141, lng: 100.3288, timezone: 'Asia/Kuala_Lumpur' },
+  { ko: '리옹', en: 'Lyon', countryCode: '250', lat: 45.764, lng: 4.8357, timezone: 'Europe/Paris' },
+  { ko: '스트라스부르', en: 'Strasbourg', countryCode: '250', lat: 48.5734, lng: 7.7521, timezone: 'Europe/Paris' },
+  { ko: '나폴리', en: 'Naples', countryCode: '380', lat: 40.8518, lng: 14.2681, timezone: 'Europe/Rome' },
+  { ko: '포지타노', en: 'Positano', countryCode: '380', lat: 40.6281, lng: 14.485, timezone: 'Europe/Rome' },
+  { ko: '세비야', en: 'Seville', countryCode: '724', lat: 37.3891, lng: -5.9845, timezone: 'Europe/Madrid' },
+  { ko: '그라나다', en: 'Granada', countryCode: '724', lat: 37.1773, lng: -3.5986, timezone: 'Europe/Madrid' },
+  { ko: '톨레도', en: 'Toledo', countryCode: '724', lat: 39.8628, lng: -4.0273, timezone: 'Europe/Madrid' },
+  { ko: '프랑크푸르트', en: 'Frankfurt', countryCode: '276', lat: 50.1109, lng: 8.6821, timezone: 'Europe/Berlin' },
+  { ko: '함부르크', en: 'Hamburg', countryCode: '276', lat: 53.5511, lng: 9.9937, timezone: 'Europe/Berlin' },
+  { ko: '루체른', en: 'Lucerne', countryCode: '756', lat: 47.0502, lng: 8.3093, timezone: 'Europe/Zurich' },
+  { ko: '제네바', en: 'Geneva', countryCode: '756', lat: 46.2044, lng: 6.1432, timezone: 'Europe/Zurich' },
+  { ko: '체르마트', en: 'Zermatt', countryCode: '756', lat: 46.0207, lng: 7.7491, timezone: 'Europe/Zurich' },
+  { ko: '잘츠부르크', en: 'Salzburg', countryCode: '040', lat: 47.8095, lng: 13.055, timezone: 'Europe/Vienna' },
+  { ko: '할슈타트', en: 'Hallstatt', countryCode: '040', lat: 47.5622, lng: 13.6493, timezone: 'Europe/Vienna' },
+  { ko: '카파도키아', en: 'Cappadocia', countryCode: '792', lat: 38.6431, lng: 34.8289, timezone: 'Europe/Istanbul' },
+  { ko: '오슬로', en: 'Oslo', countryCode: '578', lat: 59.9139, lng: 10.7522, timezone: 'Europe/Oslo' },
+  { ko: '라스베이거스', en: 'Las Vegas', countryCode: '840', lat: 36.1699, lng: -115.1398, timezone: 'America/Los_Angeles' },
+  { ko: '시애틀', en: 'Seattle', countryCode: '840', lat: 47.6062, lng: -122.3321, timezone: 'America/Los_Angeles' },
+  { ko: '보스턴', en: 'Boston', countryCode: '840', lat: 42.3601, lng: -71.0589, timezone: 'America/New_York' },
+  { ko: '시카고', en: 'Chicago', countryCode: '840', lat: 41.8781, lng: -87.6298, timezone: 'America/Chicago' },
+  { ko: '토론토', en: 'Toronto', countryCode: '124', lat: 43.6532, lng: -79.3832, timezone: 'America/Toronto' },
+  { ko: '브리즈번', en: 'Brisbane', countryCode: '036', lat: -27.4698, lng: 153.0251, timezone: 'Australia/Brisbane' },
+  { ko: '골드코스트', en: 'Gold Coast', countryCode: '036', lat: -28.0167, lng: 153.4, timezone: 'Australia/Brisbane' },
+  { ko: '케언즈', en: 'Cairns', countryCode: '036', lat: -16.9186, lng: 145.7781, timezone: 'Australia/Brisbane' },
+];
+
 const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, '');
 
 export function findCountry(query: string): CountryEntry | undefined {
@@ -181,14 +290,16 @@ export function countryByCode(code: string): CountryEntry | undefined {
 export function findCity(query: string): CityEntry | undefined {
   const key = normalize(query);
   if (!key) return undefined;
-  return CITIES.find((city) => normalize(city.ko) === key || normalize(city.en) === key);
+  const same = (city: CityEntry) => normalize(city.ko) === key || normalize(city.en) === key;
+  return CITIES.find(same) ?? NAMED_CITIES.find(same);
 }
 
 export function searchCities(query: string, limit = 6): CityEntry[] {
   const key = normalize(query);
   if (!key) return [];
-  const starts = CITIES.filter((city) => normalize(city.ko).startsWith(key) || normalize(city.en).startsWith(key));
-  const contains = CITIES.filter((city) => !starts.includes(city) && (normalize(city.ko).includes(key) || normalize(city.en).includes(key)));
+  const all = [...CITIES, ...NAMED_CITIES];
+  const starts = all.filter((city) => normalize(city.ko).startsWith(key) || normalize(city.en).startsWith(key));
+  const contains = all.filter((city) => !starts.includes(city) && (normalize(city.ko).includes(key) || normalize(city.en).includes(key)));
   return [...starts, ...contains].slice(0, limit);
 }
 

@@ -243,3 +243,61 @@ describe('PhotoRoute 화면', () => {
     expect(store.getState().photos.find((photo) => photo.id === 'k06')?.placeId).toBeUndefined();
   });
 });
+
+describe('추정 위치(routePin)로 그린 사진', () => {
+  const day = (metas: PhotoMeta[], over: Partial<typeof trip> = {}) => {
+    const target = { ...trip, ...over };
+    return routeDay(diaryFlow(target, metas, DEFAULT_MATCH_THRESHOLDS), target, metas, D1);
+  };
+
+  it('위치 있는 사진과 섞인 묶음의 자리는 진짜 GPS로만 정해요 (도시 좌표에 끌려가지 않아요)', () => {
+    const gps = { lat: 34.9949, lng: 135.785 };
+    const metas = [
+      makePhoto('g', trip.id, { date: D1, takenAt: `${D1}T09:10:00`, offset: '+09:00', ...gps }),
+      makePhoto('p', trip.id, { date: D1, takenAt: `${D1}T09:15:00`, offset: '+09:00', routePin: { lat: 34.9962, lng: 135.7862, source: 'auto' } }),
+    ];
+    const stops = day(metas)?.stops ?? [];
+    expect(stops).toHaveLength(1);
+    expect(stops[0]?.stop).toMatchObject(gps);
+  });
+
+  it('좌표 없는 서로 다른 장소를 골라 그리면 한 곳으로 뭉치지 않고, 거리를 지어내지 않아요', () => {
+    const places = [...trip.places, makePlace('cafe'), makePlace('bar')];
+    const metas = [
+      makePhoto('a', trip.id, { date: D1, routePin: { placeId: 'cafe', approx: true, time: '10:00', source: 'manual' } }),
+      makePhoto('b', trip.id, { date: D1, routePin: { placeId: 'bar', approx: true, time: '10:20', source: 'manual' } }),
+    ];
+    const stops = day(metas, { places })?.stops ?? [];
+    expect(stops.map((item) => item.placeId)).toEqual(['cafe', 'bar']);
+    expect(stops.every((item) => item.meters === undefined)).toBe(true);
+    expect(stops[1]?.move?.text ?? '').not.toMatch(/km/);
+  });
+
+  it('고른 장소로 그린 곳에는 "0m 안"이라고 말하지 않아요', () => {
+    const metas = [makePhoto('a', trip.id, { date: D1, routePin: { placeId: 'nishiki', lat: 35.005, lng: 135.7649, time: '10:00', source: 'manual' } })];
+    const stop = day(metas)?.stops[0];
+    expect(stop?.placeId).toBe('nishiki');
+    expect(stop?.meters).toBeUndefined();
+    expect(stop?.drawn).toBe('manual');
+  });
+
+  it('비슷해서 묶은 사진은 저장한 묶음 그대로, 직접 고친 사진은 예전 묶음에서 빠져요', () => {
+    const pin = (time: string) => ({ approx: true, time, source: 'auto' as const });
+    const metas = [
+      makePhoto('a', trip.id, { date: D1, stopId: 'draw~a', routePin: pin('09:00') }),
+      makePhoto('b', trip.id, { date: D1, stopId: 'draw~a', routePin: pin('09:05') }),
+      makePhoto('c', trip.id, { date: D1, stopId: 'draw~c', routePin: pin('09:40') }),
+      makePhoto('d', trip.id, { date: D1, stopId: 'draw~c', routePin: { placeId: 'nishiki', lat: 35.005, lng: 135.7649, time: '09:45', source: 'manual' } }),
+    ];
+    expect(day(metas)?.stops.map((item) => item.stop.photoIds)).toEqual([['a', 'b'], ['c'], ['d']]);
+  });
+
+  it('옛 버전이 한 묶음 id로 남긴 서로 다른 장소는 한 곳으로 합치지 않아요', () => {
+    const at = (placeId: string, lat: number, lng: number, time: string) => ({ placeId, lat, lng, time, source: 'auto' as const });
+    const metas = [
+      makePhoto('a', trip.id, { date: D1, stopId: 'stop-old', routePin: at('kiyomizu', 34.9949, 135.785, '10:00') }),
+      makePhoto('b', trip.id, { date: D1, stopId: 'stop-old', routePin: at('nishiki', 35.005, 135.7649, '12:00') }),
+    ];
+    expect(day(metas)?.stops.map((item) => item.placeId)).toEqual(['kiyomizu', 'nishiki']);
+  });
+});

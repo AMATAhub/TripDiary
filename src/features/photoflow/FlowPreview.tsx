@@ -7,7 +7,7 @@ import type { Trip } from '@/domain/types';
 import { Button, Chip, Icon, SelectField, cx } from '@/ui';
 import { type BoardMove, type BoardStop, TravelBoardMap } from '@/ui/TravelBoardMap';
 import { boardDayLabel, boardMove } from './boardMove';
-import { APPROX_LABEL, CONFIDENCE_LABEL, type EditedFlow, type FlowOp, defaultVisit, moveText, placeLinked, stopKey, stopTimeText } from './flowEdit';
+import { type EditedFlow, type FlowOp, defaultVisit, moveText, placeLinked, stopKey, stopLabel, stopTimeText } from './flowEdit';
 import { dayTimeline, timeOnlyGroups, untimedDayOnly } from './timeOnly';
 import styles from './photoflow.module.css';
 
@@ -68,7 +68,7 @@ function FlowMapCard({ flow, days, firstDate, thumbs, selected, onSelect, mapDay
   }));
   const boardMoves: (BoardMove | undefined)[] = stops.slice(1).map((stop, index) => {
     const from = stops[index] as FlowStop;
-    return boardMove(moves.get(`${from.id}>${stop.id}`), from.date !== stop.date, haversineKm(from, stop));
+    return boardMove(moves.get(`${from.id}>${stop.id}`), from.date !== stop.date, from.approx || stop.approx ? undefined : { from, to: stop });
   });
   const options = [{ value: ALL_DAYS, label: '여행 전체' }, ...days.map((day) => ({ value: day.date, label: dayTitle(firstDate, day.date) }))];
   const label = mapDay === ALL_DAYS ? '여행 전체 흐름 지도' : `${formatMonthDayWeek(mapDay)} 흐름 지도`;
@@ -118,7 +118,8 @@ function PhotoStrip({ ids, thumbs, label }: { ids: readonly string[]; thumbs: Re
 
 function placeOptions(trip: Trip | null, stop: FlowStop) {
   const places = (trip?.places ?? [])
-    .map((place) => ({ place, meters: place.lat !== undefined && place.lng !== undefined ? Math.round(haversineKm(stop, { lat: place.lat, lng: place.lng }) * 1000) : undefined }))
+    // 위치를 모르는 곳은 거리를 지어내지 않아요
+    .map((place) => ({ place, meters: !stop.approx && place.lat !== undefined && place.lng !== undefined ? Math.round(haversineKm(stop, { lat: place.lat, lng: place.lng }) * 1000) : undefined }))
     .sort((a, b) => (a.meters ?? Infinity) - (b.meters ?? Infinity));
   return {
     options: [{ value: '', label: '이름 없는 곳' }, ...places.map(({ place, meters }) => ({ value: place.id, label: meters !== undefined ? `${place.name} · ${meters >= 1000 ? `${Math.round(meters / 100) / 10}km` : `${meters}m`}` : place.name }))],
@@ -169,7 +170,7 @@ function StopEditor({ stop, index, day, trip, dates, firstDate, thumbs, onOp }: 
   );
 }
 
-function StopCard({ stop, index, day, move, props, selected, onShowOnMap }: { stop: FlowStop; index: number; day: FlowDay; move: FlowMove | undefined; props: PreviewProps; selected: boolean; onShowOnMap: (stop: FlowStop) => void }) {
+function StopCard({ stop, index, day, move, props, selected, onShowOnMap, picking }: { stop: FlowStop; index: number; day: FlowDay; move: FlowMove | undefined; props: PreviewProps; selected: boolean; onShowOnMap: (stop: FlowStop) => void; /** 여러 곳 합치기로 고르는 중 */ picking?: { on: boolean; toggle: () => void } }) {
   const [reasonsOpen, setReasonsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const reasonsId = useId();
@@ -202,8 +203,8 @@ function StopCard({ stop, index, day, move, props, selected, onShowOnMap }: { st
         ) : null}
       </div>
       <div className={styles.chips}>
-        <Chip variant={stop.confidence === 'high' ? 'pink' : stop.confidence === 'low' ? 'warn' : 'light'} pressed={reasonsOpen} onClick={() => setReasonsOpen((value) => !value)} ariaLabel={`신뢰도: ${stop.approx ? APPROX_LABEL : CONFIDENCE_LABEL[stop.confidence]} · 근거 ${reasonsOpen ? '접기' : '보기'}`}>
-          {stop.approx ? APPROX_LABEL : CONFIDENCE_LABEL[stop.confidence]}
+        <Chip variant={stop.confidence === 'high' ? 'pink' : stop.confidence === 'low' ? 'warn' : 'light'} pressed={reasonsOpen} onClick={() => setReasonsOpen((value) => !value)} ariaLabel={`신뢰도: ${stopLabel(stop)} · 근거 ${reasonsOpen ? '접기' : '보기'}`}>
+          {stopLabel(stop)}
         </Chip>
         {stop.plan === 'planned' ? <Chip variant="lime">계획대로</Chip> : stop.plan === 'unplanned' ? <Chip variant="dashed">계획 밖</Chip> : null}
         {stop.place && !linked ? <Chip variant="dashed">장소는 확인 뒤 연결해요</Chip> : null}
@@ -213,19 +214,27 @@ function StopCard({ stop, index, day, move, props, selected, onShowOnMap }: { st
       {reasonsOpen ? (
         <ul className={styles.reasons} id={reasonsId}>
           {stop.reasons.length > 0 ? stop.reasons.map((reason) => <li key={reason}>{reason}</li>) : <li>근거가 따로 없어요.</li>}
-          {stop.place ? <li>담은 장소 &lsquo;{stop.place.name}&rsquo;에서 {stop.place.meters}m 떨어져 있어요.</li> : null}
+          {stop.place && !stop.approx ? <li>담은 장소 &lsquo;{stop.place.name}&rsquo;에서 {stop.place.meters}m 떨어져 있어요.</li> : null}
         </ul>
       ) : null}
       <PhotoStrip ids={stop.photoIds} thumbs={props.thumbs} label={`${stopName(stop)} 사진`} />
-      <div className={styles.stopTools}>
+      {picking ? (
         <label className={styles.check}>
-          <input type="checkbox" checked={visit} onChange={(event) => props.onVisit(key, event.target.checked)} />
-          다녀옴으로 남기기
+          <input type="checkbox" checked={picking.on} onChange={picking.toggle} aria-label={`${index + 1}번째 머문 곳 합치기에 넣기`} />
+          합칠 곳으로 고르기
         </label>
-        <Button size="sm" variant="quiet" icon={ChevronDown} aria-expanded={editing} aria-controls={editId} onClick={() => setEditing((value) => !value)} className={cx(styles.editToggle, editing && styles.editToggleOpen)}>
-          고치기
-        </Button>
-      </div>
+      ) : null}
+      {picking ? null : (
+        <div className={styles.stopTools}>
+          <label className={styles.check}>
+            <input type="checkbox" checked={visit} onChange={(event) => props.onVisit(key, event.target.checked)} />
+            다녀옴으로 남기기
+          </label>
+          <Button size="sm" variant="quiet" icon={ChevronDown} aria-expanded={editing} aria-controls={editId} onClick={() => setEditing((value) => !value)} className={cx(styles.editToggle, editing && styles.editToggleOpen)}>
+            고치기
+          </Button>
+        </div>
+      )}
       <div id={editId} hidden={!editing}>
         {editing ? <StopEditor stop={stop} index={index} day={day} trip={props.trip} dates={props.dates} firstDate={props.firstDate} thumbs={props.thumbs} onOp={props.onOp} /> : null}
       </div>
@@ -242,6 +251,18 @@ function DaySection({ day, props, selected, onShowOnMap, placeNames }: { day: Fl
   const groups = useMemo(() => timeOnlyGroups(day, flow), [day, flow]);
   const timeline = useMemo(() => dayTimeline(day, flow, groups), [day, flow, groups]);
   const untimed = useMemo(() => untimedDayOnly(day, groups), [day, groups]);
+  /** 여러 곳 합치기로 고른 머문 곳 (null이면 고르는 중이 아니에요) */
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
+  const pickedAt = picked ? day.stops.flatMap((stop, index) => (picked.has(stopKey(stop)) ? [index] : [])) : [];
+  const firstPicked = pickedAt[0];
+  const lastPicked = pickedAt.at(-1);
+  const range = firstPicked !== undefined && lastPicked !== undefined && lastPicked > firstPicked ? { from: firstPicked, to: lastPicked } : null;
+  const toggle = (key: string) =>
+    setPicked((current) => {
+      const next = new Set(current ?? []);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
   return (
     <section className={styles.day} aria-labelledby={titleId}>
       <div className={styles.dayHead}>
@@ -252,11 +273,42 @@ function DaySection({ day, props, selected, onShowOnMap, placeNames }: { day: Fl
           {day.stops.length}곳 · 사진 {count}장
         </span>
       </div>
+      {day.stops.length > 1 ? (
+        <div className={styles.mergeBar}>
+          {picked ? (
+            <>
+              <p className={styles.small} aria-live="polite">
+                {range ? `${range.from + 1}번째부터 ${range.to + 1}번째까지 ${range.to - range.from + 1}곳을 한 곳으로 합쳐요.` : '합칠 첫 곳과 마지막 곳을 골라 주세요. 그 사이 곳도 함께 합쳐요.'}
+              </p>
+              <div className={styles.mergeButtons}>
+                <Button
+                  size="sm"
+                  icon={Merge}
+                  disabled={!range}
+                  onClick={() => {
+                    if (range) props.onOp({ kind: 'merge-many', photoIds: [day.stops[range.from], day.stops[range.to]].flatMap((stop) => (stop ? [stopKey(stop)] : [])) });
+                    setPicked(null);
+                  }}
+                >
+                  합치기
+                </Button>
+                <Button size="sm" variant="quiet" onClick={() => setPicked(null)}>
+                  그만두기
+                </Button>
+              </div>
+            </>
+          ) : (
+            <Button size="sm" variant="quiet" icon={Merge} onClick={() => setPicked(new Set())} aria-label={`${formatMonthDayWeek(day.date)} 여러 곳 합치기`}>
+              여러 곳 합치기
+            </Button>
+          )}
+        </div>
+      ) : null}
       {timeline.length > 0 ? (
         <ol className={styles.stops} aria-label={`${formatMonthDayWeek(day.date)} 머문 곳`}>
           {timeline.map((entry) =>
             entry.kind === 'stop' ? (
-              <StopCard key={entry.stop.id} stop={entry.stop} index={entry.index} day={day} move={day.moves.find((move) => move.toStopId === entry.stop.id)} props={props} selected={selected === entry.stop.id} onShowOnMap={onShowOnMap} />
+              <StopCard key={entry.stop.id} stop={entry.stop} index={entry.index} day={day} move={day.moves.find((move) => move.toStopId === entry.stop.id)} props={props} selected={selected === entry.stop.id} onShowOnMap={onShowOnMap} {...(picked ? { picking: { on: picked.has(stopKey(entry.stop)), toggle: () => toggle(stopKey(entry.stop)) } } : {})} />
             ) : (
               // 위치 없는 사진: 장소는 추측하지 않고 촬영 시각 자리에만 놓아요
               <li key={`time-${entry.group.id}`} className={styles.timeOnly}>

@@ -54,11 +54,13 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
+| 웹 (사진 동선 알고리즘) | `claude/project-thread-901upx` | `src/domain/types.ts` `photoRoutePinSchema`(선택 칸만, §6 맨 위) | New-Test 대상 |
 
 ## 6. 공용 계약 변경 기록 (최근 것이 위)
 
 | 날짜 | 커밋 | 바뀐 것 | 다른 쪽이 할 일 |
 |---|---|---|---|
+| 2026-12-22 | `claude/project-thread-901upx` (사진 동선 알고리즘 개선, New-Test 대상) | `src/domain/types.ts` `photoRoutePinSchema`: `lat`·`lng`를 선택 칸으로(둘 다 있거나, `approx`와 함께 둘 다 없음 = 도시 위치도 몰라 순서만 그림), 선택 칸 `fixed?: boolean`(사용자가 날을 옮긴 곳, 사진을 더 올려도 옮기지 않음) 추가. 옛 번들은 좌표 없는 핀을 버려서 그 사진이 "위치 없음"으로 보일 뿐 사진·EXIF는 그대로예요. 엔진 `photoFlow.ts`에 선택 칸 추가(`guess`·`spot`·`hintPlaceId`·`estimatedTime`·`order`), `MoveMode`에 `'train'`. 새 파일: `photoLook.ts`·`photoSequence.ts` 다시 씀·`photoNameDate.ts`·`landmass.ts`·`sceneNet.ts`, 기기 안 사진 비교 모델 `src/platform/models/scene-v1.bin`(440KB, 시각이나 위치 없는 사진을 비교할 때만 한 번 받음, `docs/photo-scene-model.md`). 서버·동기화 변경 없음 | 앱도 같은 웹 코드라 할 일 없음 |
 | 2026-12-11 | `claude/project-thread-ubyifm` (PR #55, New-Test 반영) | `src/ui/tokens.css`: 사진 위 글자 판 색 `--photo-plate`·`--photo-plate-strong` 추가만(라이트·다크 같은 값) | 할 일 없음 |
 | 2026-12-12 | `claude/project-thread-v40vtu` (정보 없는 사진 순서 그리기) | 저장 모양 변경 없음(기존 `PhotoMeta.routePin`·`stopId` 재사용). 엔진 `src/domain/photoFlow.ts`에 선택 칸 추가만: `FlowPhotoInput.approx`·`FlowStop.approx`·`FlowMove.approx`(위치 추정 곳은 장소 맞추기·숙소·거리·수단 추정 안 함, 여행 제안에서 빼요). 새 `src/domain/photoSequence.ts`(올린 순서+사진 비슷함 묶기), `src/platform/imageResize.ts`에 `tinyPixels` 추가만(기기 안 16×16 픽셀). 사진 흐름 저장은 순서로 놓은 사진의 시각을 `instant`로 남기지 않고 `routePin{time, approx, source:'auto'}`로 남겨요 | 앱도 같은 웹 코드라 할 일 없음 |
 | 2026-12-11 | `app/home-widget` (PR #51, main 반영) | 앱: 홈 화면 위젯(iOS 첫 버전). WebView↔앱 연결 메시지 추가만: 기능 `widget.snapshot_v1`·`widget.photo_v1`(iOS 앱만 알림), 웹→앱 `widget.snapshot_v1 {id, snapshot}`·`widget.photo_v1 {id, photoId, mime, data}`, 앱→웹 `widget.result_v1 {id, ok, missing?}`. 앱 딥링크 `<scheme>://widget?path=<허용 웹 경로>` 추가(`tripdiary://auth`는 그대로). 새 파일 `src/domain/widget.ts`·`src/platform/native/widget.ts`·`src/features/widget/**`, `src/app/App.tsx`(위젯 앱에서만 지연 로드)·설정 일반 탭 한 줄. `types.ts`·`src/data/**`·`routes.tsx`·루트 `package.json`은 그대로. 앱 의존성 `expo-widgets`·`@expo/ui`(iOS만 링크), 위젯 확장 번들 ID `com.amatacompany.tripdiary.ExpoWidgetsTarget`·App Group `group.com.amatacompany.tripdiary` 새로 생김(소유자 결정 2026-12-11. 테스트·개발 변형은 `.test`·`.dev`가 붙은 ID) | 웹은 위젯 기능을 알리는 앱 안에서만 보내요(브라우저·Android·옛 앱은 그대로). 새 iOS 빌드는 첫 EAS 빌드 때 소유자 Apple 계정으로 위젯 확장·App Group 서명 확인 필요 |

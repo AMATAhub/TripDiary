@@ -120,8 +120,12 @@ describe('boardMove', () => {
     expect(boardMove({ km: 1.8, minutes: 120, mode: 'walk' }, false)).toEqual({ mode: 'walk', text: '약 1.8 km · 2시간 · 걸어서(추정)' });
     expect(boardMove({ km: 0.02, minutes: 600, mode: 'unknown' }, true)).toEqual({ mode: 'night', text: '하룻밤 지나 다음 날로 이어져요' });
     expect(boardMove({ km: 1200, minutes: 150, mode: 'flight' }, true)?.mode).toBe('flight');
-    expect(boardMove(undefined, true, 800)).toEqual({ mode: 'flight', text: '약 800 km · 비행(추정)' });
-    expect(boardMove(undefined, true, 3)).toEqual({ mode: 'night', text: '하룻밤 지나 다음 날로 이어져요' });
+    const seoul = { lat: 37.5665, lng: 126.978 };
+    expect(boardMove(undefined, true, { from: seoul, to: { lat: 35.6762, lng: 139.6503 } })?.text).toMatch(/^약 1\d{3} km · 비행\(추정\)$/);
+    // 500km가 안 돼도 바다를 건너면 비행 (엔진과 같은 규칙)
+    expect(boardMove(undefined, true, { from: seoul, to: { lat: 33.4996, lng: 126.5312 } })?.mode).toBe('flight');
+    expect(boardMove(undefined, true, { from: seoul, to: { lat: 35.1796, lng: 129.0756 } })?.mode).toBe('night');
+    expect(boardMove(undefined, true, { from: seoul, to: { lat: 37.57, lng: 126.99 } })).toEqual({ mode: 'night', text: '하룻밤 지나 다음 날로 이어져요' });
     expect(boardMove(undefined, false)).toBeUndefined();
     expect(boardMove({ km: 12.4, minutes: 600, mode: 'drive' }, true)?.text).toBe('하룻밤 지나 다음 날로 이어져요 · 약 12 km');
   });

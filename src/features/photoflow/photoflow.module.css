@@ -151,6 +151,32 @@
 .inlineSelect {
   max-width: 360px;
 }
+/* 촬영 시각 없는 사진을 놓는 방법 (날·묶는 정도·순서) */
+.sequenceBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sequenceTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+/* 여러 곳 합치기: 고르는 동안 하루 머리 아래에 붙는 안내 */
+.mergeBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.mergeBar .small {
+  flex: 1 1 200px;
+}
+.mergeButtons {
+  display: flex;
+  gap: 6px;
+}
 .sectionTitle {
   margin: 0;
   font-size: calc(15px * var(--text-scale, 1));

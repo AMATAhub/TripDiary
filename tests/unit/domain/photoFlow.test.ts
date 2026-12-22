@@ -358,11 +358,26 @@ describe('이동', () => {
     expect(moveMode(1.5, 3)).toBe('unknown'); // 30km/h인데 2km 이하
     expect(moveMode(60, 60)).toBe('drive');
     expect(moveMode(300, 60)).toBe('flight'); // 300km/h
-    expect(moveMode(200, 70)).toBe('unknown'); // 171km/h (고속철·차 구별 못 해요)
+    expect(moveMode(200, 70)).toBe('train'); // 171km/h: 차로는 못 내는 속도, 땅으로 이어지면 기차
     expect(moveMode(600, 2000)).toBe('flight'); // 500km 넘음
     expect(moveMode(3, 0)).toBe('unknown');
     expect(moveMode(20, 1)).toBe('unknown'); // 100km도 안 되는데 비행기 속도 → GPS 오류
     expect(moveMode(2, 400)).toBe('unknown'); // 6시간 넘게 지남
+  });
+  it('느리게 걸린 먼 거리는 걷기가 아니고, 빠른 육로는 기차, 바다를 건너면 비행이에요', () => {
+    const SEOUL = { lat: 37.555, lng: 126.971 };
+    const BUSAN = { lat: 35.115, lng: 129.041 };
+    const JEJU = { lat: 33.507, lng: 126.493 };
+    const TOKYO = { lat: 35.681, lng: 139.767 };
+    const KYOTO = { lat: 34.985, lng: 135.758 };
+    expect(moveMode(20, 240)).toBe('transit'); // 4시간에 20km: 타고 가서 머문 거예요
+    expect(moveMode(5, 200)).toBe('transit'); // 1.5km/h로 5km를 걷지는 않아요
+    expect(moveMode(4.5, 70)).toBe('walk'); // 3.9km/h로 꾸준히 걸은 거리
+    expect(moveMode(320, 170, SEOUL, BUSAN)).toBe('train');
+    expect(moveMode(370, 160, TOKYO, KYOTO)).toBe('train');
+    expect(moveMode(450, 180, SEOUL, JEJU)).toBe('flight');
+    expect(moveMode(450, 500, SEOUL, JEJU)).toBe('flight'); // 오래 걸려도 바다는 걸어서 못 건너요
+    expect(moveMode(0, 100)).toBe('walk');
   });
   it('이동은 실제 사진 순간 차이만 쓰고, 날짜를 넘으면 도착한 날에 넣어요', () => {
     const flow = buildPhotoFlow([at('10:00', KIYOMIZU), at('10:20', KIYOMIZU), at('11:00', near(KIYOMIZU, 2000)), at('2026-12-11T09:00:00', BAMBOO)], trip());
@@ -410,5 +425,63 @@ describe('저장해 둔 흐름 결과(saved)', () => {
     const kept = flow.days[0]?.stops.find((stop) => stop.photoIds.includes(a.id));
     expect(kept?.photoIds).toEqual([a.id, b.id]);
     expect(kept?.reasons[1]).toBe('흐름에서 확인해 저장한 머문 곳이에요 (사진 2장).');
+  });
+});
+
+describe('위치를 모르거나 짐작한 사진', () => {
+  const CITY = { lat: 35.0116, lng: 135.7681 };
+  it('GPS 사진과 도시 좌표만 있는 사진이 한 묶음이면, 자리는 GPS로만 정해요', () => {
+    const saved = { day: '2026-12-10', stopId: 'stop~1' };
+    const flow = buildPhotoFlow([at('10:00', BAMBOO, { saved }), at('10:01', CITY, { saved, approx: true }), at('10:02', CITY, { saved, approx: true })], trip());
+    const stop = flow.days[0]?.stops[0];
+    expect(flow.days[0]?.stops).toHaveLength(1);
+    expect(stop?.approx).toBeUndefined();
+    expect(stop).toMatchObject({ lat: 35.017, lng: 135.6713 });
+    expect(stop?.reasons.join(' ')).toContain('위치 없는 사진 2장');
+    expect(flow.stats.withGps).toBe(1);
+  });
+  it('좌표가 아예 없는 추정 사진도 동선에 남고, 장소·거리를 지어내지 않아요', () => {
+    const saved = { day: '2026-12-10', stopId: 'stop~1' };
+    const flow = buildPhotoFlow([at('10:00', undefined, { saved, approx: true }), at('12:00', KIYOMIZU)], trip());
+    expect(flow.days[0]?.stops.map((stop) => stop.approx)).toEqual([true, undefined]);
+    expect(flow.days[0]?.moves).toEqual([expect.objectContaining({ approx: true, mode: 'unknown' })]);
+  });
+  it('위치를 모르는 사진은 90분 넘게 떨어지거나 다른 곳을 다녀오면 다른 곳이에요', () => {
+    const lost = (time: string, spot = 'city') => at(time, CITY, { approx: true, spot });
+    const flow = buildPhotoFlow([lost('09:00'), lost('09:20'), lost('12:00'), lost('12:10', 'p-1'), at('12:30', KIYOMIZU), lost('12:40', 'p-1')], trip());
+    expect(flow.days[0]?.stops.map((stop) => stop.photoIds.length)).toEqual([2, 1, 1, 1, 1]);
+  });
+  it('일정으로 짐작한 장소는 후보로만 두고 확인을 받아요', () => {
+    const flow = buildPhotoFlow([at('10:00', undefined, { approx: true, spot: 'a', hintPlaceId: 'p-kiyo' }), at('10:05', undefined, { approx: true, spot: 'a', hintPlaceId: 'p-kiyo' })], trip({ schedule: [{ id: 's', date: '2026-12-10', placeId: 'p-kiyo', start: '10:00', end: '11:00', updatedAt: STAMP }] }));
+    expect(flow.days[0]?.stops[0]).toMatchObject({ approx: true, confidence: 'low', place: { id: 'p-kiyo', hint: true } });
+    expect(flow.days[0]?.skippedPlaceIds).toEqual([]);
+  });
+  it('짐작한 위치는 묶이지만 자리와 신뢰도를 바꾸지 않아요', () => {
+    const flow = buildPhotoFlow([at('10:00', KIYOMIZU), at('10:03', near(KIYOMIZU, 120), { guess: true })], trip());
+    expect(flow.days[0]?.stops).toHaveLength(1);
+    expect(flow.days[0]?.stops[0]).toMatchObject({ lat: KIYOMIZU.lat, lng: KIYOMIZU.lng, confidence: 'high' });
+    const only = buildPhotoFlow([at('10:00', KIYOMIZU, { guess: true })], trip());
+    expect(only.days[0]?.stops[0]).toMatchObject({ guess: true, confidence: 'low', place: { id: 'p-kiyo' } });
+  });
+  it('같은 순간이면 id가 아니라 올린 순서를 지켜요', () => {
+    const flow = buildPhotoFlow([at('10:00', KIYOMIZU, { id: 'z', order: 0 }), at('10:00', KIYOMIZU, { id: 'a', order: 2 }), at('10:00', KIYOMIZU, { id: 'm', order: 1 })], trip());
+    expect(flow.days[0]?.stops[0]?.photoIds).toEqual(['z', 'm', 'a']);
+  });
+});
+
+describe('넓은 장소', () => {
+  it('공원을 걸으며 찍은 사진은 한 곳이고, 가장자리 사진과 가까운 담은 장소를 찾아요', () => {
+    // 6분마다 180m씩 걸어 900m
+    const walk = [0, 1, 2, 3, 4, 5].map((i) => at(`10:${String(i * 6).padStart(2, '0')}`, near(BAMBOO, i * 180)));
+    const flow = buildPhotoFlow(walk, trip({ places: [place('p-gate', '공원 정문', near(BAMBOO, -20))] }));
+    expect(flow.days[0]?.stops).toHaveLength(1);
+    expect(flow.days[0]?.stops[0]?.place?.id).toBe('p-gate');
+  });
+  it('서로 다른 담은 장소이거나 한자리에 모인 두 곳은 가까워도 나눠요', () => {
+    const second = near(BAMBOO, 260);
+    const two = [at('10:00', BAMBOO), at('10:08', second)];
+    expect(buildPhotoFlow(two, trip({ places: [place('a', '숲', BAMBOO), place('b', '절', second)] })).days[0]?.stops).toHaveLength(2);
+    const dwell = [at('10:00', BAMBOO), at('10:01', BAMBOO), at('10:02', BAMBOO), at('10:10', second), at('10:11', second), at('10:12', second)];
+    expect(buildPhotoFlow(dwell, trip({ places: [] })).days[0]?.stops).toHaveLength(2);
   });
 });

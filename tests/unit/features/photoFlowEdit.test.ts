@@ -48,6 +48,25 @@ describe('applyOps — 고친 것을 엔진 결과 위에', () => {
     expect(flow.days[0]?.moves).toHaveLength(1);
   });
 
+  it('여러 곳 합치기: 처음 고른 곳부터 마지막 고른 곳까지 사이의 곳도 함께 한 곳이 돼요', () => {
+    const edited = applyOps(fixture(), [{ kind: 'merge-many', photoIds: ['p1', 'p5'] }]);
+    const [merged, ...rest] = edited.flow.days[0]?.stops ?? [];
+    expect(rest).toEqual([]);
+    expect(merged?.photoIds).toEqual(['p1', 'p2', 'p3', 'p4', 'p5']);
+    expect(edited.reshaped.has(merged?.id as string)).toBe(true);
+    expect(edited.flow.days[0]?.moves).toEqual([]);
+    // 다른 날은 그대로예요
+    expect(edited.flow.days[1]).toEqual(fixture().days[1]);
+  });
+
+  it('여러 곳 합치기: 사용자가 정한 장소가 있으면 그 장소로 남고, 한 곳만 고르면 그대로예요', () => {
+    const place = { id: 'mine', name: '내가 고른 곳', meters: 0, source: 'user' as const };
+    const { flow, userPlaced } = applyOps(fixture(), [{ kind: 'place', photoId: 'p4', place }, { kind: 'merge-many', photoIds: ['p1', 'p4'] }]);
+    expect(flow.days[0]?.stops[0]?.place?.name).toBe('내가 고른 곳');
+    expect(userPlaced.has(flow.days[0]?.stops[0]?.id as string)).toBe(true);
+    expect(applyOps(fixture(), [{ kind: 'merge-many', photoIds: ['p1'] }]).flow.days[0]?.stops).toHaveLength(3);
+  });
+
   it('나눈 뒤 다시 합치면 사진 묶음이 처음과 같아요', () => {
     const { flow } = applyOps(fixture(), [
       { kind: 'split', photoId: 'p2' },
