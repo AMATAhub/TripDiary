@@ -11,8 +11,8 @@ import { usePreferences } from '@/data/hooks';
 import { formatRangeShort } from '@/domain/date';
 import type { DecorItem, PhotoMeta, Trip } from '@/domain/types';
 import { Cover, Icon, cx } from '@/ui';
-import { COVER_PHOTO, type Look, type MemoText, PAGE_GAP, PAGE_H, PAGE_W, RIGHT_X, type TypeScale, isEmptyPhoto, memoFit, memoFont, memoText, photoCaption } from './layout';
-import { STICKERS, coverId, isSticker, isTape, memoId, paperId, stickerSrc } from './materials';
+import { COVER_PHOTO, type Look, type MemoText, PAGE_GAP, PAGE_H, PAGE_W, RIGHT_X, type TypeScale, isEmptyPhoto, memoFit, memoFont, memoText, ownCover, photoCaption } from './layout';
+import { STICKERS, coverId, isSticker, isTape, memoId, moodOf, paperId, stickerSrc } from './materials';
 import styles from './scrap.module.css';
 
 const HOLES = [10, 18, 26, 74, 82, 90];
@@ -91,6 +91,12 @@ export interface BookEditing {
   onClear: (page: number) => void;
 }
 
+/** 유리 표지에 비치는 그림: 붙인 첫 사진, 없으면 내가 고른 표지. 둘 다 없으면 바다가 그대로 비쳐요 */
+function glowRef(trip: Trip, look: Look, byId: ReadonlyMap<string, PhotoMeta>): string | undefined {
+  const first = look.items.find((item) => item.k === 'photo' && byId.has(item.ref));
+  return first ? `photo:${first.ref}` : ownCover(trip);
+}
+
 interface BookProps {
   trip: Trip;
   photos: readonly PhotoMeta[];
@@ -109,13 +115,18 @@ export function Book({ trip, photos, look, page, size, scale, plain, charm, edit
   const { k, single } = size;
   const pages = single ? [page] : [page, page + 1];
   const edge = single ? EDGE_ONE : EDGE_WIDE;
-  const leftOf = (index: number) => (single ? GUTTER : EDGE_WIDE + (index === 1 ? RIGHT_X * k : 0));
+  const cover = coverId(look.cover);
+  const glass = cover === 'glass';
+  // 유리 표지에는 고리가 없어서 한 장짜리 책의 종이를 가운데에 둬요
+  const leftOf = (index: number) => (single ? (glass ? (GUTTER + EDGE_ONE) / 2 : GUTTER) : EDGE_WIDE + (index === 1 ? RIGHT_X * k : 0));
   const byId = useMemo(() => new Map(photos.map((photo) => [photo.id, photo])), [photos]);
+  const light = glass ? glowRef(trip, look, byId) : undefined;
   return (
-    <div className={cx(styles.book, styles.cover_, single ? styles.bookSingle : styles.bookWide, plain && styles.plain)} data-cover={plain ? 'plain' : coverId(look.cover)} style={{ width: size.width, height: size.height, '--sb-type': scale.text, '--sb-k': k } as CSSProperties}>
+    <div className={cx(styles.book, styles.cover_, single ? styles.bookSingle : styles.bookWide, plain && styles.plain)} data-cover={plain && !glass ? 'plain' : cover} data-mood={moodOf(look.mood).id} data-font={look.font} style={{ width: size.width, height: size.height, '--sb-type': scale.text, '--sb-k': k } as CSSProperties}>
       <div className={styles.board} aria-hidden="true">
-        {plain ? null : <span className={styles.stitch} />}
-        {single ? null : <span className={styles.spine} style={{ left: EDGE_WIDE + PAGE_W * k + 2, width: PAGE_GAP * k - 4 }} />}
+        {light ? <Cover src={light} seed={trip.name} variant="thumb" className={styles.glow} eager /> : null}
+        {plain || glass ? null : <span className={styles.stitch} />}
+        {single || glass ? null : <span className={styles.spine} style={{ left: EDGE_WIDE + PAGE_W * k + 2, width: PAGE_GAP * k - 4 }} />}
       </div>
       {pages.map((number, index) => (
         <section
@@ -127,7 +138,7 @@ export function Book({ trip, photos, look, page, size, scale, plain, charm, edit
           style={{ left: leftOf(index), top: edge, width: PAGE_W * k, height: PAGE_H * k }}
           onPointerDown={editing ? (event) => event.target === event.currentTarget && editing.onClear(number) : undefined}
         >
-          {HOLES.map((at) => (
+          {glass ? null : HOLES.map((at) => (
             <span key={at} className={styles.hole} aria-hidden="true" style={{ top: `${at}%`, [!single && index === 0 ? 'right' : 'left']: 7 }} />
           ))}
           {number === 0 ? (
@@ -139,10 +150,10 @@ export function Book({ trip, photos, look, page, size, scale, plain, charm, edit
           <Pieces trip={trip} photos={photos} byId={byId} look={look} page={number} k={k} scale={scale} plain={plain} editing={editing} />
         </section>
       ))}
-      {HOLES.map((at) => (
+      {glass ? null : HOLES.map((at) => (
         <span key={at} className={styles.ring} aria-hidden="true" style={{ top: edge + (PAGE_H * k * at) / 100, ...(single ? { left: -3, width: GUTTER + 20 } : { left: EDGE_WIDE + PAGE_W * k - 18, width: PAGE_GAP * k + 36 }) }} />
       ))}
-      {charm && !plain && !single ? (
+      {charm && !plain && !single && !glass ? (
         <span className={styles.charm} aria-hidden="true">
           <img src={stickerSrc('bunny')} alt="" width={56} height={56} loading="lazy" decoding="async" />
         </span>

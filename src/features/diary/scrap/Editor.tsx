@@ -418,7 +418,7 @@ export default function Editor({ trip, photos, onClose }: { trip: Trip; /** 이 
                 return;
               }
               const tall = photo.width > 0 ? photo.height / photo.width : 0.75;
-              add({ k: 'photo', ref: photo.id, w: tall > 1 ? 130 : 170, h: tall > 1 ? 176 : 156, r: -3 }, '사진을');
+              add({ k: 'photo', ref: photo.id, w: tall > 1 ? 130 : 170, h: tall > 1 ? 176 : 156, r: moodOf(look.mood).straight ? 0 : -3 }, '사진을');
             }}
           />
         ) : null}

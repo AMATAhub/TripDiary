@@ -703,6 +703,9 @@ async function importOnePhotoViaDiary(page: Page, tripId: string): Promise<void>
   await chooser.setFiles([{ name: 'test-1-exif-gps.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(bytes) }]);
   await page.getByRole('button', { name: /^1장 적용$/ }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __ttotteona: Api }).__ttotteona.store.getState().photos.length)).toBe(1);
+  // 창이 닫히며 기록 칸을 거두는 중(history.back)에 주소를 옮기면 이동이 취소돼요 → 다 거둔 뒤에 넘어가요
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => Object.keys((window.history.state as object | null) ?? {}).some((key) => key.startsWith('tripiBackGuard')))).toBe(false);
   await flushStore(page);
 }
 

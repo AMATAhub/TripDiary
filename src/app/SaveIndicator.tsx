@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { CircleAlert } from 'lucide-react';
 import { useAppState } from '@/data/hooks';
+import { inNativeWebView } from '@/platform/native/bridge';
 import { Icon, cx } from '@/ui';
 import styles from './Shell.module.css';
 
@@ -38,7 +39,7 @@ export function SaveIndicator() {
         <Link
           to="/settings?tab=security"
           className={styles.saveAlert}
-          title={memory ? '이 창에서는 기록이 저장되지 않아요. 설정 › 계정·보안에서 내려받아 두세요.' : '방금 바꾼 내용을 저장하지 못했어요. 설정 › 계정·보안에서 확인해 주세요.'}
+          title={memory ? inNativeWebView() ? '지금은 기록이 저장되지 않아요. 휴대폰 저장 공간을 확인해 주세요.' : '이 창에서는 기록이 저장되지 않아요. 설정 › 계정·보안에서 내려받아 두세요.' : '방금 바꾼 내용을 저장하지 못했어요. 설정 › 계정·보안에서 확인해 주세요.'}
         >
           <Icon icon={CircleAlert} size={16} />
           <span className={styles.saveAlertText}>{memory ? '저장되지 않아요' : '저장하지 못했어요'}</span>

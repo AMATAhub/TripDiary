@@ -6,7 +6,7 @@
 import { type LocalDate, eachDate, formatMonthDay, parseDate, weekdayKo } from '@/domain/date';
 import { placeById } from '@/domain/trip';
 import { type DecorItem, type DiaryDecor, LIMITS, type PhotoMeta, type Trip } from '@/domain/types';
-import { DEFAULT_MOOD, type StickerSlots, type StickerTheme, autoCover, moodOf, shufflePool, slotsFor, stickerRatio, themeOf } from './materials';
+import { DEFAULT_MOOD, type MoodInfo, type StickerSlots, type StickerTheme, autoCover, moodOf, shufflePool, slotsFor, stickerRatio, themeOf } from './materials';
 
 export const PAGE_W = 350;
 export const PAGE_H = 530;
@@ -75,8 +75,10 @@ export function photosOfTrip(tripId: string, photos: readonly PhotoMeta[]): Phot
     .sort((a, b) => (a.takenAt ?? a.date ?? '').localeCompare(b.takenAt ?? b.date ?? '') || a.id.localeCompare(b.id));
 }
 
+/** 내가 고른 표지. 복사해 온 일정의 표지 그림은 내 여행 사진으로 오해할 수 있어서 빼요 */
+export const ownCover = (trip: Pick<Trip, 'cover' | 'origin'>): string | undefined => (trip.origin && trip.cover?.startsWith('asset:') ? undefined : trip.cover);
 /** 사진 말고도 보여 줄 표지 그림이 있는지 (사용자가 고른 그림만, 자동으로 그린 그림은 빼요) */
-const hasCoverPicture = (trip: Pick<Trip, 'cover'>): boolean => !!trip.cover && trip.cover.startsWith('asset:');
+const hasCoverPicture = (trip: Pick<Trip, 'cover' | 'origin'>): boolean => !!ownCover(trip)?.startsWith('asset:');
 
 const FULL_DRESS_PAGES = 12;
 /** 저장할 수 있는 마지막 장 번호 (decorItemSchema의 p) */
@@ -121,7 +123,7 @@ function dressMemos(base: StickerSlots, tapes: readonly string[], p: number, poo
   const turn = (r: number) => (mirror ? -r : r);
   const s = (key: keyof StickerSlots, x: number, y: number, w: number, r: number) => sticker(`s-${p}-${key}`, slots[key], p, at(x, w), y, w, turn(r));
   return [
-    tape(`t-${p}-a`, tapes[2] as string, p, at(80, 86), 15, 86, turn(-3)),
+    tape(`t-${p}-a`, tapes[2] as string, p, at(80, 86), 11, 86, turn(-3)),
     tape(`t-${p}-b`, tapes[1] as string, p, at(226, 76), 332, 76, turn(4), 22),
     s('f', 226, 26, 102, 4),
     ...(light ? [] : [s('g', 246, 132, 54, -8), s('h', 274, 288, 56, 10), s('i', 14, 338, 86, -6), s('j', 16, 432, 86, 5), s('k', 234, 484, 86, -5)]),
@@ -158,6 +160,31 @@ export function dressing(mood: string, theme: StickerTheme, days: number): Decor
   return out;
 }
 
+/** 반듯한 분위기(유리)는 사진과 메모지를 기울이지 않아요 */
+function levelled(info: MoodInfo, items: readonly DecorItem[]): DecorItem[] {
+  return items.map((item) => (info.straight && (item.k === 'photo' || item.k === 'memo') && item.r !== 0 ? { ...item, r: 0 } : item));
+}
+
+/**
+ * 분위기를 바꿀 때 사진과 메모지의 기울기: 자동 배치 그대로인 조각만 새 분위기를 따라요(유리는 반듯하게, 종이는 조금 기울게).
+ * 직접 옮기거나 돌린 조각은 그대로 둬요.
+ */
+export function tiltFor(trip: Trip, items: readonly DecorItem[], from: string, to: string): DecorItem[] {
+  const was = !!moodOf(from).straight;
+  const next = !!moodOf(to).straight;
+  if (was === next) return [...items];
+  const auto = autoLook(trip, [], { mood: 'sea' }).items.filter((item) => item.k === 'photo' || item.k === 'memo');
+  const slots = new Map<string, Box & { p: number }>(auto.map((item) => [item.id, item]));
+  // 사진 장은 사진 수만큼 자리가 있어요
+  const album = slots.get('p-2');
+  if (album) ALBUM_PHOTOS.forEach((slot, index) => slots.set(`p-${index + 2}`, { ...slot, p: album.p }));
+  return items.map((item) => {
+    const slot = item.k === 'photo' || item.k === 'memo' ? slots.get(item.id) : undefined;
+    const still = slot && item.p === slot.p && item.x === slot.x && item.y === slot.y && item.r === (was ? 0 : slot.r);
+    return still ? { ...item, r: next ? 0 : slot.r } : item;
+  });
+}
+
 /** 꾸미지 않은 여행의 배치 */
 export function autoLook(trip: Trip, photos: readonly PhotoMeta[], look: Partial<Look> = {}): Look {
   const info = moodOf(look.mood ?? DEFAULT_MOOD);
@@ -171,14 +198,14 @@ export function autoLook(trip: Trip, photos: readonly PhotoMeta[], look: Partial
   const first = picked.length > 0 ? picked.slice(0, 2) : hasCoverPicture(trip) ? [COVER_PHOTO] : [EMPTY_PHOTO];
   if (first.length === 1) first.push(`${EMPTY_PHOTO}2`);
   const rest = picked.slice(fill ? 3 : 2);
-  const items: DecorItem[] = [
+  const items: DecorItem[] = levelled(info, [
     ...first.map((ref, index): DecorItem => ({ id: `p-${index}`, k: 'photo', ref, p: 0, ...(FIRST_PHOTOS[index] as Box) })),
     ...(fill ? [{ id: 'p-fill', k: 'photo', ref: picked[2] ?? `${EMPTY_PHOTO}4`, p: memo - 1, ...(memo % 2 === 1 ? { ...fill, x: PAGE_W - fill.x - fill.w, r: -fill.r } : fill) } satisfies DecorItem] : []),
     ...(album ? (rest.length > 0 ? rest : [`${EMPTY_PHOTO}3`]).map((ref, index): DecorItem => ({ id: `p-${index + 2}`, k: 'photo', ref, p: memo, ...(ALBUM_PHOTOS[index] as Box) })) : []),
     ...dates.map((date, index) => memoItem(date, index, info.memos)),
     ...dressing(info.id, themeOf(trip.destinations), dates.length),
-  ];
-  return { mood: info.id, cover: look.cover ?? autoCover(trip), paper: look.paper ?? info.paper, font: look.font ?? 'clean', size: look.size ?? 0, items };
+  ]);
+  return { mood: info.id, cover: look.cover ?? autoCover(trip, info.id), paper: look.paper ?? info.paper, font: look.font ?? 'clean', size: look.size ?? 0, items };
 }
 
 function memoItem(date: LocalDate, index: number, memos: readonly string[]): DecorItem {
@@ -213,7 +240,7 @@ export function resolveLook(trip: Trip, photos: readonly PhotoMeta[]): Look {
     const from = 1 + Math.max(0, ...items.map((item) => item.p));
     missing.forEach((date, index) => {
       const p = Math.min(LAST_PAGE, from + Math.floor(index / 3));
-      items.push({ id: `m-${date}`, k: 'memo', ref: date, v: info.memos[index % info.memos.length], p, ...((p % 2 === 1 ? MEMOS_A : MEMOS_B)[index % 3] as Box) });
+      items.push({ id: `m-${date}`, k: 'memo', ref: date, v: info.memos[index % info.memos.length], p, ...((p % 2 === 1 ? MEMOS_A : MEMOS_B)[index % 3] as Box), ...(info.straight ? { r: 0 } : {}) });
     });
   }
   const used = new Set(items.filter((item) => item.k === 'photo').map((item) => item.ref));

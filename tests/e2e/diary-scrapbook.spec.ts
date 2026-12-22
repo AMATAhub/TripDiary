@@ -201,12 +201,13 @@ test.describe('꾸미기', () => {
     await expect(editor(page).locator('[data-page="1"] button[data-item="s-0-a"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('고를 수 있는 분위기는 바다·빈티지·키치예요. 몽글은 아직 보이지 않아요', async ({ page }) => {
+  test('처음 분위기는 유리예요. 바다·빈티지·키치로 바꿀 수 있고, 몽글은 아직 보이지 않아요', async ({ page }) => {
     await open(page);
     await openEditor(page);
     const panel = editor(page).getByRole('tabpanel', { name: '분위기' });
-    await expect(panel.getByRole('button', { pressed: true })).toHaveText(/바다/);
-    await expect(panel.getByRole('button')).toHaveText([/바다/, /빈티지/, /키치/, /알아서 꾸미기/]);
+    await expect(panel.getByRole('button', { pressed: true })).toHaveText(/유리/);
+    await expect(editor(page).locator('[data-cover="glass"][style]')).toBeVisible();
+    await expect(panel.getByRole('button')).toHaveText([/유리/, /바다/, /빈티지/, /키치/, /알아서 꾸미기/]);
     await expect(editor(page).getByText('몽글')).toHaveCount(0);
     await panel.getByRole('button', { name: /빈티지/ }).click();
     await expect(editor(page).locator('[data-cover="vint"][style]')).toBeVisible();
@@ -265,7 +266,7 @@ test.describe('꾸미기', () => {
     await expect(book(page).locator('[data-cover="kit"][style]')).toBeVisible();
     await page.getByRole('button', { name: '되돌리기' }).click();
     await expect(book(page).locator('[data-cover="kit"][style]')).toHaveCount(0);
-    expect(await saved(page)).toMatchObject({ mood: 'sea', auto: true });
+    expect(await saved(page)).toMatchObject({ mood: 'glass', auto: true });
   });
 
   test('닫으면 포커스가 "꾸미기"로 돌아와요', async ({ page }) => {
@@ -303,7 +304,7 @@ for (const theme of ['light', 'dark'] as const) {
     };
     await check('첫 화면');
     await openEditor(page);
-    for (const mood of ['바다', '빈티지', '키치']) {
+    for (const mood of ['유리', '바다', '빈티지', '키치']) {
       await editor(page).getByRole('tab', { name: '분위기' }).click();
       await editor(page).getByRole('button', { name: new RegExp(`^${mood}`) }).click();
       await check(mood);

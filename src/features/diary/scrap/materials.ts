@@ -4,7 +4,7 @@
  * 재료 이름은 저장돼요(Trip.decor): 이름을 바꾸거나 지우지 말고 더하기만 해요.
  */
 
-export type MoodId = 'sea' | 'mong' | 'vint' | 'kit';
+export type MoodId = 'glass' | 'sea' | 'mong' | 'vint' | 'kit';
 export type StickerTheme = 'japan' | 'beach' | 'city';
 
 export interface MoodInfo {
@@ -17,19 +17,23 @@ export interface MoodInfo {
   /** 메모지·테이프 이름 (순서대로 자동 배치에 써요) */
   memos: readonly string[];
   tapes: readonly string[];
+  /** 사진과 메모지를 기울이지 않고 반듯하게 놓아요 */
+  straight?: boolean;
   /** 분위기 카드에 보일 스티커 두 개 */
   sample: readonly [string, string];
 }
 
 export const MOODS: readonly MoodInfo[] = [
-  { id: 'sea', name: '바다', sub: '우리 앱 색과 여행지 스티커', enabled: true, paper: 'grid', memos: ['sea0', 'sea1', 'sea2', 'sea3'], tapes: ['sea0', 'sea1', 'sea2'], sample: ['boat', 'maple'] },
+  // 기본 (소유자 결정 2026-12-22): 앱의 다른 화면과 같은 반투명 유리 카드. 표지에는 여행 사진이 은은하게 비쳐요
+  { id: 'glass', name: '유리', sub: '여행 사진이 비치는 유리판', enabled: true, straight: true, paper: 'glass', memos: ['glass0', 'glass1', 'glass2', 'glass3'], tapes: ['glass0', 'glass1', 'glass2'], sample: ['camera', 'maple'] },
+  { id: 'sea', name: '바다', sub: '하늘색 체크와 모눈종이', enabled: true, paper: 'grid', memos: ['sea0', 'sea1', 'sea2', 'sea3'], tapes: ['sea0', 'sea1', 'sea2'], sample: ['boat', 'maple'] },
   // 몽글은 재료까지 함께 두되 아직 고를 수 없어요 (소유자 결정 2026-12-22). 켤 때는 enabled만 true로 바꿔요
   { id: 'mong', name: '몽글', sub: '파스텔 체크와 둥근 스티커', enabled: false, paper: 'grid', memos: ['mong0', 'mong1', 'mong2', 'mong3'], tapes: ['mong0', 'mong1', 'mong2'], sample: ['ribbon', 'fox'] },
   { id: 'vint', name: '빈티지', sub: '가죽 표지와 우표, 편지', enabled: true, paper: 'cream', memos: ['vint0', 'vint1', 'vint2', 'vint3'], tapes: ['vint0', 'vint1', 'vint2'], sample: ['stamp', 'letter'] },
   { id: 'kit', name: '키치', sub: '진한 색과 굵은 선, 큰 리본', enabled: true, paper: 'dot', memos: ['kit0', 'kit1', 'kit2', 'kit3'], tapes: ['kit0', 'kit1', 'kit2'], sample: ['bow', 'cherry'] },
 ];
 
-export const DEFAULT_MOOD: MoodId = 'sea';
+export const DEFAULT_MOOD: MoodId = 'glass';
 
 export function moodOf(id: string | undefined): MoodInfo {
   return MOODS.find((mood) => mood.id === id) ?? (MOODS[0] as MoodInfo);
@@ -37,8 +41,9 @@ export function moodOf(id: string | undefined): MoodInfo {
 
 export const ENABLED_MOODS: readonly MoodInfo[] = MOODS.filter((mood) => mood.enabled);
 
-export type PaperId = 'grid' | 'line' | 'dot' | 'cream' | 'pink' | 'plain';
+export type PaperId = 'glass' | 'grid' | 'line' | 'dot' | 'cream' | 'pink' | 'plain';
 export const PAPERS: readonly { id: PaperId; name: string }[] = [
+  { id: 'glass', name: '유리' },
   { id: 'grid', name: '모눈' },
   { id: 'line', name: '줄' },
   { id: 'dot', name: '도트' },
@@ -53,6 +58,7 @@ export interface CoverInfo {
   enabled: boolean;
 }
 export const COVERS: readonly CoverInfo[] = [
+  { id: 'glass', name: '유리', enabled: true },
   { id: 'sea', name: '바다 체크', enabled: true },
   { id: 'mint', name: '민트 줄무늬', enabled: true },
   { id: 'cheese', name: '치즈 체커', enabled: true },
@@ -200,8 +206,9 @@ function tripHash(trip: { id: string }): number {
 
 const AUTO_COVERS: Record<StickerTheme, readonly string[]> = { japan: ['sea', 'cheese', 'lilac'], beach: ['mint', 'sea'], city: ['sea', 'cheese', 'lilac', 'mint'] };
 
-/** 아직 꾸미지 않은 다이어리의 표지: 책장이 한 가지 무늬가 되지 않게 여행마다 달라요. 같은 여행은 늘 같은 표지예요 */
-export function autoCover(trip: TripLook): string {
+/** 자동 배치의 표지. 유리는 비치는 사진이 여행마다 달라요. 종이 분위기는 책장이 한 가지 무늬가 되지 않게 여행마다 무늬를 골라요(같은 여행은 늘 같은 표지) */
+export function autoCover(trip: TripLook, mood: MoodId = DEFAULT_MOOD): string {
+  if (mood === 'glass') return 'glass';
   const pool = AUTO_COVERS[themeOf(trip.destinations)];
   return pool[tripHash(trip) % pool.length] as string;
 }

@@ -4,7 +4,7 @@
  */
 import type { DecorItem, Trip } from '@/domain/types';
 import { eachDate } from '@/domain/date';
-import { type Look, type MemoText, PAD_Y, PAGE_GAP, PAGE_H, PAGE_W, RIGHT_X, type TypeScale, capItems, dressing, isEmptyPhoto, memoFit } from './layout';
+import { capItems, dressing, isEmptyPhoto, type Look, memoFit, type MemoText, PAD_Y, PAGE_GAP, PAGE_H, PAGE_W, RIGHT_X, tiltFor, type TypeScale } from './layout';
 import { type MoodId, isWord, moodOf, shufflePool, stickerRatio, themeOf } from './materials';
 
 /** 글 자리를 아는 데 필요한 것 */
@@ -131,7 +131,7 @@ const isDressing = (item: DecorItem) => item.k === 'sticker' || item.k === 'tape
 export function applyMood(look: Look, mood: MoodId, trip: Trip, ctx: EditContext): Look {
   const info = moodOf(mood);
   const days = eachDate(trip.startDate, trip.endDate);
-  const kept = look.items
+  const kept = tiltFor(trip, look.items, look.mood, info.id)
     .filter((item) => !isDressing(item))
     .map((item) => (item.k === 'memo' ? { ...item, v: info.memos[Math.max(0, days.indexOf(item.ref)) % info.memos.length] } : item));
   const next: Look = { ...look, mood: info.id, cover: info.id, paper: info.paper, items: capItems([...kept, ...dressing(info.id, themeOf(trip.destinations), days.length)]) };

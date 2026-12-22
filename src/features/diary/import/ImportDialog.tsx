@@ -280,7 +280,7 @@ export function ImportDialog({ trip, files, trips, allPhotos, currentDate, onClo
     ) : null;
 
   return (
-    <Dialog open onClose={close} title="사진 가져오기" wide actions={footer}>
+    <Dialog open onClose={close} unsaved={phase === 'review' && ready.length > 0} title="사진 가져오기" wide actions={footer}>
       <div className={styles.importBody}>
         <p className={styles.importLead}>원본 분석 → 연결 확인 → 적용. 사진은 이 기기에서만 분석하고 서버로 올리지 않아요. 예정 일정의 시간은 바꾸지 않아요.</p>
         <p className={styles.reviewHint}>

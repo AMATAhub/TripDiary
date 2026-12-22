@@ -10,6 +10,10 @@
   --sb-edge: transparent;
   --sb-ring: linear-gradient(#fdfefe, #8fb4c6 55%, #eef6fa);
 }
+/* 유리: 고르는 단추와 사진 없는 책장 표지의 색. 펼친 책은 아래 "유리판"에서 그려요 */
+.cover_[data-cover='glass'] {
+  --sb-cover: linear-gradient(135deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.2) 45%, rgb(255 255 255 / 0.55)), linear-gradient(150deg, #a9d8ee, #f7d3ea 60%, #fbe3b4);
+}
 .cover_[data-cover='sea'] {
   --sb-cover: linear-gradient(90deg, rgb(140 198 226 / 0.42) 50%, transparent 50%) 0 0 / 22px 22px, linear-gradient(rgb(140 198 226 / 0.42) 50%, transparent 50%) 0 0 / 22px 22px, #fdfefe;
   --sb-spine: #9fcde3;
@@ -53,6 +57,9 @@
   --sb-spine: #1a2c3a;
   --sb-ring: linear-gradient(#d5e4ec, #6c8796 55%, #b7cad4);
 }
+:global(:root[data-theme='dark']) .cover_[data-cover='glass'] {
+  --sb-cover: linear-gradient(135deg, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.04) 45%, rgb(255 255 255 / 0.14)), linear-gradient(150deg, #24566e, #5c3a5f 60%, #6b5530);
+}
 :global(:root[data-theme='dark']) .cover_[data-cover='sea'] {
   --sb-cover: linear-gradient(90deg, rgb(96 152 182 / 0.3) 50%, transparent 50%) 0 0 / 22px 22px, linear-gradient(rgb(96 152 182 / 0.3) 50%, transparent 50%) 0 0 / 22px 22px, #1d3a4a;
   --sb-spine: #17303e;
@@ -95,6 +102,9 @@
   --sb-ink: #182838;
   --sb-ink-2: #3b4a54;
 }
+.paper_[data-paper='glass'] {
+  --sb-paper: rgb(244 249 253 / 0.8);
+}
 .paper_[data-paper='grid'] {
   --sb-paper: linear-gradient(rgb(120 160 200 / 0.22) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, rgb(120 160 200 / 0.22) 1px, transparent 1px) 0 0 / 16px 16px, #ffffff;
 }
@@ -116,6 +126,9 @@
   --sb-paper: #18213a;
   --sb-ink: #f1f6fa;
   --sb-ink-2: #d3dee6;
+}
+:global(:root[data-theme='dark']) .paper_[data-paper='glass'] {
+  --sb-paper: rgb(22 38 50 / 0.8);
 }
 :global(:root[data-theme='dark']) .paper_[data-paper='grid'] {
   --sb-paper: linear-gradient(rgb(200 215 255 / 0.07) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, rgb(200 215 255 / 0.07) 1px, transparent 1px) 0 0 / 16px 16px, #18213a;
@@ -144,6 +157,14 @@
   --sb-memo-border: 0 solid transparent;
   --sb-memo-radius: 12px;
 }
+.memo_[data-memo^='glass'] {
+  --sb-memo-border: 1px solid var(--sb-glass-edge);
+  --sb-memo-radius: 18px;
+}
+.memo_[data-memo='glass0'] { --sb-memo: linear-gradient(rgb(250 214 242 / 0.62), rgb(250 214 242 / 0.62)), var(--sb-glass-base); }
+.memo_[data-memo='glass1'] { --sb-memo: linear-gradient(rgb(196 226 246 / 0.62), rgb(196 226 246 / 0.62)), var(--sb-glass-base); }
+.memo_[data-memo='glass2'] { --sb-memo: linear-gradient(rgb(214 238 164 / 0.6), rgb(214 238 164 / 0.6)), var(--sb-glass-base); }
+.memo_[data-memo='glass3'] { --sb-memo: linear-gradient(rgb(255 232 164 / 0.6), rgb(255 232 164 / 0.6)), var(--sb-glass-base); }
 .memo_[data-memo='sea0'] { --sb-memo: #fbe7f6; }
 .memo_[data-memo='sea1'] { --sb-memo: #e2f0f9; }
 .memo_[data-memo='sea2'] { --sb-memo: #e9f7d0; }
@@ -180,6 +201,10 @@
   --sb-memo-ink-2: #d3dee6;
   --sb-memo-day: #fad0f1;
 }
+:global(:root[data-theme='dark']) .memo_[data-memo='glass0'] { --sb-memo: linear-gradient(rgb(138 78 128 / 0.5), rgb(138 78 128 / 0.5)), var(--sb-glass-base); }
+:global(:root[data-theme='dark']) .memo_[data-memo='glass1'] { --sb-memo: linear-gradient(rgb(64 116 152 / 0.5), rgb(64 116 152 / 0.5)), var(--sb-glass-base); }
+:global(:root[data-theme='dark']) .memo_[data-memo='glass2'] { --sb-memo: linear-gradient(rgb(96 124 48 / 0.5), rgb(96 124 48 / 0.5)), var(--sb-glass-base); }
+:global(:root[data-theme='dark']) .memo_[data-memo='glass3'] { --sb-memo: linear-gradient(rgb(138 112 44 / 0.5), rgb(138 112 44 / 0.5)), var(--sb-glass-base); }
 :global(:root[data-theme='dark']) .memo_:is([data-memo='sea0'], [data-memo='mong0']) { --sb-memo: #4a2f48; }
 :global(:root[data-theme='dark']) .memo_:is([data-memo='sea2'], [data-memo='mong2']) { --sb-memo: #34471a; }
 :global(:root[data-theme='dark']) .memo_:is([data-memo='sea3'], [data-memo='mong3']) { --sb-memo: #4a4020; }
@@ -196,6 +221,14 @@
 .tape_ {
   clip-path: polygon(0 0, 4px 16.7%, 0 33.3%, 4px 50%, 0 66.7%, 4px 83.3%, 0 100%, 100% 100%, calc(100% - 4px) 83.3%, 100% 66.7%, calc(100% - 4px) 50%, 100% 33.3%, calc(100% - 4px) 16.7%, 100% 0);
 }
+.tape_[data-tape^='glass'] {
+  clip-path: none;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--sb-glass-edge), 0 2px 6px rgb(20 40 60 / 0.12);
+}
+.tape_[data-tape='glass0'] { background: rgb(252 196 230 / 0.78); }
+.tape_[data-tape='glass1'] { background: rgb(184 236 220 / 0.78); }
+.tape_[data-tape='glass2'] { background: rgb(255 230 150 / 0.78); }
 .tape_[data-tape='sea0'] { background: repeating-linear-gradient(45deg, rgb(244 160 196 / 0.78) 0 6px, rgb(250 200 221 / 0.86) 6px 12px); }
 .tape_[data-tape='sea1'] { background: repeating-linear-gradient(45deg, rgb(132 206 186 / 0.8) 0 6px, rgb(180 226 212 / 0.86) 6px 12px); }
 .tape_[data-tape='sea2'] { background: radial-gradient(circle, rgb(255 255 255 / 0.9) 2px, transparent 2.6px) 0 0 / 10px 10px, rgb(250 214 110 / 0.86); }
@@ -434,6 +467,137 @@ a.memo:hover {
 }
 .plain .memoHead strong {
   color: var(--pink-ink);
+}
+
+/* ───── 유리판: 고리와 무늬 대신 앱의 유리 카드. 표지에는 여행 사진이 흐리게 비쳐요 ───── */
+.cover_,
+.paper_,
+.memo_,
+.tape_ {
+  --sb-glass-edge: rgb(255 255 255 / 0.78);
+  --sb-glass-shine: rgb(255 255 255 / 0.95);
+  /* 메모지 밑바탕: 사진 위에 겹쳐도 글이 읽히게 거의 비치지 않아요 */
+  --sb-glass-base: rgb(244 249 253 / 0.92);
+}
+:global(:root[data-theme='dark']) :is(.cover_, .paper_, .memo_, .tape_) {
+  --sb-glass-edge: rgb(255 255 255 / 0.24);
+  --sb-glass-shine: rgb(255 255 255 / 0.18);
+  --sb-glass-base: rgb(24 40 52 / 0.92);
+}
+.book[data-cover='glass'] .board {
+  overflow: hidden;
+  border-radius: 28px;
+  background: none;
+  box-shadow: var(--shadow-shell);
+}
+/* 작게 그린 사진을 크게 늘려서 흐려요: 큰 그림을 바로 흐리는 것보다 폰에서 훨씬 가벼워요 */
+.board .glow {
+  position: absolute;
+  inset: 43.75%;
+  width: 12.5%;
+  height: 12.5%;
+  transform: scale(9.4);
+  filter: blur(5px) saturate(1.7) brightness(1.5);
+  opacity: 0.5;
+}
+:global(:root[data-theme='dark']) .board .glow {
+  filter: blur(5px) saturate(1.25);
+}
+.book[data-cover='glass'] .board::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--sb-glass-edge);
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.34) 38%, rgb(255 255 255 / 0.26) 60%, rgb(255 255 255 / 0.6));
+  box-shadow: inset 0 1px 0 var(--sb-glass-shine);
+}
+:global(:root[data-theme='dark']) .book[data-cover='glass'] .board::after {
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05) 40%, rgb(255 255 255 / 0.03) 62%, rgb(255 255 255 / 0.12));
+}
+.page[data-paper='glass'] {
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--sb-glass-edge), inset 0 1px 0 var(--sb-glass-shine), 0 8px 24px rgb(20 50 70 / 0.12);
+}
+/* 유리 분위기의 제목과 사진: 앱 글꼴, 둥근 사진, 사진 위 이름표 */
+.book[data-mood='glass'][data-font='clean'] .headName {
+  margin-top: 4px;
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.bookSingle[data-mood='glass'][data-font='clean'] .headName {
+  font-size: calc(25px * min(var(--sb-type, 1), 1.3) * min(1, var(--sb-k, 1)));
+}
+.bookWide[data-mood='glass'][data-font='clean'] .headName {
+  font-size: calc(27px * min(var(--sb-type, 1), 1.3));
+}
+.book[data-mood='glass'] .photo {
+  position: relative;
+  padding: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: none;
+  box-shadow: 0 0 0 3px var(--sb-glass-edge), 0 12px 28px rgb(20 40 60 / 0.24);
+}
+.book[data-mood='glass'] .photoPic {
+  border-radius: 0;
+}
+.book[data-mood='glass'] .caption {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-on-photo);
+  font-family: inherit;
+  font-size: calc(12px * var(--sb-type, 1));
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--on-photo);
+}
+.book[data-mood='glass'] .caption:empty {
+  display: none;
+}
+.book[data-mood='glass'] .photoEmpty {
+  border-radius: 18px;
+}
+.book:not(.plain) .memo_[data-memo^='glass'] {
+  box-shadow: inset 0 1px 0 var(--sb-glass-shine), 0 6px 18px rgb(30 60 90 / 0.1);
+}
+/* 메모지 그림자보다 키보드 포커스 테두리가 먼저예요 */
+.book a.memo.memo_[data-memo]:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+/* 유리 효과를 끈 환경: 비치지 않는 면으로 */
+:global(:root[data-glass='off']) .board .glow {
+  display: none;
+}
+:global(:root[data-glass='off']) .book[data-cover='glass'] .board {
+  background: var(--solid-shell);
+}
+:global(:root[data-glass='off']) .paper_[data-paper='glass'] {
+  --sb-paper: var(--solid-card);
+}
+:global(:root[data-glass='off']) .memo_[data-memo] {
+  --sb-glass-base: var(--solid-card);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .board .glow {
+    display: none;
+  }
+  .book[data-cover='glass'] .board {
+    background: var(--solid-shell);
+  }
+  .paper_[data-paper='glass'],
+  :global(:root[data-theme='dark']) .paper_[data-paper='glass'] {
+    --sb-paper: var(--solid-card);
+  }
+  .memo_[data-memo],
+  :global(:root[data-theme='dark']) .memo_[data-memo] {
+    --sb-glass-base: var(--solid-card);
+  }
 }
 
 /* ───── 첫 화면 ───── */
@@ -691,6 +855,40 @@ a.segItem:hover {
   box-shadow: inset 0 0 0 1.5px rgb(24 40 56 / 0.16);
   text-align: center;
 }
+.jacket[data-cover='glass'] {
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--sb-glass-edge), 0 8px 20px rgb(20 50 80 / 0.18);
+}
+.jacketOn[data-cover='glass'] {
+  box-shadow: 0 0 0 3px var(--solid-shell), 0 0 0 5.5px var(--pink-ink), 0 8px 20px rgb(20 50 80 / 0.18);
+}
+.jacket[data-cover='glass']:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.jacketPhoto {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.jacket[data-cover='glass'] .jacketLabel {
+  left: 8px;
+  right: 8px;
+  top: auto;
+  bottom: 8px;
+  min-height: 0;
+  padding: 9px 10px;
+  border-radius: 14px;
+  background: var(--glass-card);
+  box-shadow: inset 0 0 0 1px var(--sb-glass-edge);
+  color: var(--ink);
+}
+.jacket[data-cover='glass'] .jacketName {
+  font-family: inherit;
+  font-size: calc(14px * min(var(--text-scale, 1), 1.12));
+  font-weight: 700;
+  line-height: 1.35;
+}
 .jacketName {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -818,7 +1016,7 @@ a.segItem:hover {
   margin: 0;
   padding: 0;
   border: 0;
-  background: var(--solid-shell);
+  background: linear-gradient(var(--glass-shell), var(--glass-shell)), url('/bg/sea-768.webp') center / cover, var(--solid-shell);
   color: var(--ink);
   overflow: hidden;
 }
@@ -936,6 +1134,21 @@ a.segItem:hover {
 .edPage[aria-pressed='true'] {
   background: var(--glass-chip);
   color: var(--ink);
+}
+
+:global(:root[data-theme='dark']) .editor {
+  background: linear-gradient(var(--glass-shell), var(--glass-shell)), linear-gradient(rgb(8 18 26 / 0.45), rgb(8 18 26 / 0.45)), url('/bg/sea-768.webp') center / cover, var(--solid-shell);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .editor,
+  :global(:root[data-theme='dark']) .editor {
+    background: var(--solid-shell);
+  }
+}
+
+/* 스크롤 칸 가장자리에서 그림자가 잘려 보이지 않게 */
+.edStage .book[data-cover='glass'] .board {
+  box-shadow: none;
 }
 
 /* 조각 위의 투명 손잡이: 고르기·끌기 */
@@ -1074,8 +1287,8 @@ a.segItem:hover {
 }
 .moods {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
   width: 100%;
 }
 .mood,
@@ -1109,8 +1322,8 @@ a.segItem:hover {
   background: var(--sb-cover);
 }
 .moodPic img {
-  width: 38px;
-  height: 38px;
+  width: min(38px, 50%);
+  height: auto;
 }
 .moodText > span {
   display: none;

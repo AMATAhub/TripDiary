@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Cloud, HardDrive, RefreshCw, Trash2, Users } from 'lucide-react';
 import { useAppState, useStore, usePreferences, useSharedTripCounts, useSharedTripIds, useTripAccess, useTripMembers } from '@/data/hooks';
+import { inNativeWebView } from '@/platform/native/bridge';
 import { getNow } from '@/platform/clock';
 import { appleConfirmState, appleRevokeAvailable, cancelAppleConfirm, confirmAppleForDeletion, deleteAccount, hasAppleLogin, signOut, useAuth } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
@@ -56,7 +57,7 @@ function StorageCard() {
 
   const saveLine =
     state.failedWrites > 0
-      ? `저장하지 못한 변경이 ${state.failedWrites}건 있어요. 기록 내려받기로 먼저 보관해 두세요.`
+      ? `저장하지 못한 변경이 ${state.failedWrites}건 있어요. ${inNativeWebView() ? '휴대폰 저장 공간을 확인한 뒤 앱을 다시 열어 주세요.' : '기록 내려받기로 먼저 보관해 두세요.'}`
       : state.save === 'saving'
         ? '저장하고 있어요…'
         : savedAt
@@ -67,11 +68,11 @@ function StorageCard() {
     <Card labelledBy="set-storage">
       <CardHead icon={HardDrive} title="저장 상태" id="set-storage" right={<Chip variant={durable ? 'light' : 'warn'}>{durable ? '이 기기에 저장' : '임시 저장'}</Chip>} />
       <div className={styles.stack}>
-        <Row title="저장소" desc={durable ? (cloud.enabled ? '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 로그인해서 여행 기록은 클라우드에도 저절로 올려요. 사진 파일과 설정은 이 기기에만 있어요.' : '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 서버로 보내지 않아요.') : '기기 저장소를 쓸 수 없어서 이 탭을 닫으면 기록이 사라져요. 기록 내려받기로 보관해 두세요.'} />
+        <Row title="저장소" desc={durable ? (cloud.enabled ? '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 로그인해서 여행 기록은 클라우드에도 저절로 올려요. 사진 파일과 설정은 이 기기에만 있어요.' : '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 서버로 보내지 않아요.') : inNativeWebView() ? '기기 저장소를 쓸 수 없어서 앱을 닫으면 기록이 사라져요. 휴대폰 저장 공간을 확인해 주세요.' : '기기 저장소를 쓸 수 없어서 이 탭을 닫으면 기록이 사라져요. 기록 내려받기로 보관해 두세요.'} />
         <hr className={styles.divider} />
         <Row
           title="오래 보관"
-          desc={persisted === true ? '브라우저가 이 기록을 오래 보관하도록 설정됐어요.' : refused ? '브라우저가 지금은 요청을 받아들이지 않았어요. 사이트를 자주 쓰면 나중에 허용될 수 있어요. 그동안 기록 내려받기로 보관해 두세요.' : persisted === false ? '저장 공간이 부족하면 브라우저가 이 기록을 정리할 수 있어요. 오래 보관해 달라고 요청해 볼게요.' : '브라우저가 이 기록을 오래 보관하도록 요청해 볼게요.'}
+          desc={persisted === true ? '브라우저가 이 기록을 오래 보관하도록 설정됐어요.' : refused ? `브라우저가 지금은 요청을 받아들이지 않았어요. 사이트를 자주 쓰면 나중에 허용될 수 있어요.${inNativeWebView() ? '' : ' 그동안 기록 내려받기로 보관해 두세요.'}` : persisted === false ? '저장 공간이 부족하면 브라우저가 이 기록을 정리할 수 있어요. 오래 보관해 달라고 요청해 볼게요.' : '브라우저가 이 기록을 오래 보관하도록 요청해 볼게요.'}
         >
           {persisted === true || !durable ? null : (
             <Button size="sm" onClick={() => void requestPersist()} disabled={asking}>

@@ -15,6 +15,7 @@ import {
   weekday,
 } from '@/domain/date';
 import { CITIES, countryByCode, findCity, findCountry, resolveDestination } from '@/domain/countries';
+import { ME, type PersonRename, carryPeople, expensePeople, travelers } from '@/domain/expenses';
 import { type Destination, LIMITS, type Trip, tripSchema } from '@/domain/types';
 
 // ───────────────────────── 날짜 범위 선택 ─────────────────────────
@@ -208,6 +209,8 @@ export interface TripForm {
   companionStyle: string;
   themes: string[];
   companions: string[];
+  /** 수정에서 이름을 바꾼 동행(저장할 때 경비의 이름도 바꿔요). 없으면 바꾸지 않은 거예요 */
+  renames?: PersonRename[];
   /** 숫자만 */
   budget: string;
   lodging: string;
@@ -306,10 +309,47 @@ export function sanitizeBudget(value: string): string {
 
 export const MAX_COMPANIONS = 12;
 
+export function cleanCompanion(raw: string): string {
+  return raw.trim().replace(/\s+/g, ' ').slice(0, 20).trim();
+}
+
 export function addCompanion(list: readonly string[], raw: string): string[] {
-  const name = raw.trim().replace(/\s+/g, ' ').slice(0, 20);
-  if (!name || list.includes(name) || list.length >= MAX_COMPANIONS) return [...list];
+  const name = cleanCompanion(raw);
+  if (!name || name === ME || list.includes(name) || list.length >= MAX_COMPANIONS) return [...list];
   return [...list, name];
+}
+
+/** 동행 이름 바꾸기. 원래 이름은 저장된 여행의 이름을 기억해요(여러 번 바꿔도 한 번으로). */
+export function renameCompanion(form: TripForm, name: string, to: string): Pick<TripForm, 'companions' | 'renames'> {
+  const past = form.renames ?? [];
+  const from = past.find((item) => item.to === name)?.from ?? name;
+  const renames = [...past.filter((item) => item.from !== from), ...(from === to ? [] : [{ from, to }])];
+  return { companions: form.companions.map((item) => (item === name ? to : item)), renames: renames.length > 0 ? renames : undefined };
+}
+
+/** 저장된 여행에서 이 동행의 이름 (이번에 새로 넣은 사람이면 undefined) */
+export function savedCompanion(form: TripForm, trip: Trip, name: string): string | undefined {
+  if (name === ME) return undefined;
+  const from = form.renames?.find((item) => item.to === name)?.from ?? (form.renames?.some((item) => item.from === name) ? undefined : name);
+  return trip.companions.some((companion) => companion.name === from) ? from : undefined;
+}
+
+/**
+ * name을 새 이름으로 바꿀 때 쓸 수 없는 이름: 지금 동행과, 뺀 뒤에도 경비에 몫이 남은 사람(같은 이름이면 두 사람의 돈이 합쳐져요).
+ * 이번에 다른 이름으로 바꿔서 비게 된 이름은 쓸 수 있어요.
+ */
+export function takenNames(form: TripForm, trip: Trip, name: string): string[] {
+  const own = savedCompanion(form, trip, name);
+  const freed = new Set((form.renames ?? []).map((item) => item.from));
+  return [...new Set([ME, ...form.companions.filter((item) => item !== name), ...expensePeople(trip).filter((item) => item !== own && !freed.has(item))])];
+}
+
+/** 동행 더하기. 이름을 바꾼 사람을 뺀 뒤 원래 이름을 다시 적었으면 이름 바꾸기도 없던 일로 해요(같은 사람이에요). */
+export function addToForm(form: TripForm, raw: string): Pick<TripForm, 'companions' | 'renames'> {
+  const companions = addCompanion(form.companions, raw);
+  const name = cleanCompanion(raw);
+  const renames = form.renames?.filter((item) => !(item.from === name && companions.includes(name) && !companions.includes(item.to)));
+  return { companions, renames: renames?.length ? renames : undefined };
 }
 
 /** 폼 값으로 Trip을 만들어요. 수정이면 장소·일정·방문·메모·사진 등은 그대로 이어받아요. */
@@ -353,6 +393,7 @@ export function formToTrip(form: TripForm, existing: Trip | null, meta: { id: st
     dayEnd: form.dayEnd,
     updatedAt: meta.nowIso,
   };
+  if (existing?.expenses) trip.expenses = carryPeople(existing.expenses, travelers(existing), travelers(trip), form.renames ?? [], meta.nowIso);
   if (form.cover) trip.cover = form.cover;
   else delete trip.cover;
   if (budget !== undefined && Number.isFinite(budget)) trip.budget = budget;
@@ -468,6 +509,8 @@ export function serializeDraft(form: TripForm, base: string | null): string {
 const isStr = (value: unknown): value is string => typeof value === 'string';
 const isStrArray = (value: unknown): value is string[] => Array.isArray(value) && value.every(isStr);
 
+const isRenames = (value: unknown): value is PersonRename[] => Array.isArray(value) && value.length > 0 && value.length <= MAX_COMPANIONS * 2 && value.every((item: Partial<PersonRename> | null) => !!item && isStr(item.from) && isStr(item.to) && !!item.to.trim() && item.to.length <= 20);
+
 /** 저장된 글에서 폼을 되살려요. 모양이 맞지 않으면 null. */
 export function parseDraft(raw: string | null, base: string | null): TripForm | null {
   if (!raw) return null;
@@ -503,6 +546,7 @@ export function parseDraft(raw: string | null, base: string | null): TripForm | 
       companionStyle: form.companionStyle,
       themes: form.themes.slice(0, 8),
       companions: form.companions.slice(0, MAX_COMPANIONS),
+      ...(isRenames(form.renames) ? { renames: form.renames } : {}),
       budget: sanitizeBudget(form.budget),
       lodging: form.lodging,
       dayStart: form.dayStart,

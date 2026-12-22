@@ -10,7 +10,7 @@ import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { diffDays } from '@/domain/date';
 import { planVsActual, planVsActualLabel, tripToday } from '@/domain/trip';
 import type { PhotoMeta, Trip } from '@/domain/types';
-import { Button, Chip, Icon, IconButton, LinkButton, cx, useToast } from '@/ui';
+import { Button, Chip, Cover, Icon, IconButton, LinkButton, cx, useToast } from '@/ui';
 import { useFlag } from '@/parts';
 import type { ShelfEntry } from '../model';
 import { RecordPastButton } from '../RecordPastButton';
@@ -18,8 +18,8 @@ import { ShelfMenu } from '../ShelfMenu';
 import { HitLine, entryHref } from '../ShelfTripi';
 import { Book, useBookSize, useTypeScale } from './Book';
 import { settleAll } from './edit';
-import { memoText, pageCount, resolveLook } from './layout';
-import { autoCover, coverId, isSticker, isWord, jacketStickers, slotsFor, stickerSrc, themeOf } from './materials';
+import { memoText, ownCover, pageCount, pickPhotos, resolveLook } from './layout';
+import { DEFAULT_MOOD, autoCover, coverId, isSticker, isWord, jacketStickers, slotsFor, stickerSrc, themeOf } from './materials';
 import styles from './scrap.module.css';
 
 /** 꾸미기 화면은 열 때 받아요 */
@@ -110,7 +110,7 @@ export function ScrapShelf({ entries, photos, now, searching, upcoming, onArchiv
       </div>
       <ul className={styles.shelf} aria-labelledby="scrap-shelf">
         {shown.map((entry) => (
-          <Volume key={entry.trip.id} entry={entry} open={entry === open} to={searching ? entryHref(entry) : pick(entry.trip.id)} onArchive={onArchive} onRemove={onRemove} />
+          <Volume key={entry.trip.id} entry={entry} photos={photos} open={entry === open} to={searching ? entryHref(entry) : pick(entry.trip.id)} onArchive={onArchive} onRemove={onRemove} />
         ))}
         {searching ? null : (
           <li className={styles.newVolume}>
@@ -136,7 +136,7 @@ export function ScrapShelf({ entries, photos, now, searching, upcoming, onArchiv
 
 /** 얼마 전 다녀왔는데 아직 빈 다이어리 하나 */
 function Starter({ trip }: { trip: Trip }) {
-  const sticker = slotsFor('sea', themeOf(trip.destinations)).i;
+  const sticker = slotsFor(DEFAULT_MOOD, themeOf(trip.destinations)).i;
   return (
     <aside className={styles.starter} aria-label="비어 있는 다이어리">
       <img src={stickerSrc(sticker)} alt="" width={48} height={48} loading="lazy" decoding="async" />
@@ -265,7 +265,7 @@ function PlainToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 
 const JACKET_HOLES = [12, 20, 28, 72, 80, 88];
 
-function Volume({ entry, open, to, onArchive, onRemove }: { entry: ShelfEntry; open: boolean; to: string } & CardActions) {
+function Volume({ entry, photos, open, to, onArchive, onRemove }: { entry: ShelfEntry; photos: readonly PhotoMeta[]; open: boolean; to: string } & CardActions) {
   const { trip } = entry;
   // 꾸민 다이어리는 표지와 앞쪽 스티커 두 개를 그대로, 아니면 여행지 스티커 두 개
   const [first, second] = useMemo(() => {
@@ -273,22 +273,35 @@ function Volume({ entry, open, to, onArchive, onRemove }: { entry: ShelfEntry; o
     const auto = jacketStickers(trip);
     return [own[0] ?? auto[0], own[1] ?? auto[1]];
   }, [trip]);
+  const cover = coverId(trip.decor?.cover ?? autoCover(trip));
+  // 유리 표지: 내 사진이나 내가 고른 표지. 여행지 샘플 사진은 내 사진으로 오해할 수 있어서 쓰지 않고, 스티커 두 개를 붙여요
+  const picture = useMemo(() => {
+    if (cover !== 'glass') return undefined;
+    const own = pickPhotos(trip, photos, 1)[0];
+    return own ? `photo:${own}` : trip.cover?.startsWith('photo:') ? undefined : ownCover(trip);
+  }, [cover, trip, photos]);
   const state = open ? '지금 펼쳤어요' : entry.noteCount > 0 ? `감상 ${entry.noteCount}` : entry.photoCount > 0 ? `사진 ${entry.photoCount}` : entry.recordedDays > 0 ? `${entry.recordedDays}일 기록` : '아직 비어 있어요';
   return (
     <li className={styles.volume}>
-      <Link to={to} className={cx(styles.jacket, styles.cover_, open && styles.jacketOn)} data-cover={coverId(trip.decor?.cover ?? autoCover(trip))} aria-current={open ? 'true' : undefined}>
-        <span className={styles.jacketSpine} aria-hidden="true" />
-        {JACKET_HOLES.map((hole) => (
-          <span key={hole} className={styles.jacketRing} aria-hidden="true" style={{ top: `${hole}%` }} />
-        ))}
+      <Link to={to} className={cx(styles.jacket, styles.cover_, open && styles.jacketOn)} data-cover={cover} aria-current={open ? 'true' : undefined}>
+        {cover === 'glass' ? (
+          picture ? <Cover src={picture} seed={trip.name} alt="" variant="thumb" className={styles.jacketPhoto} /> : null
+        ) : (
+          <>
+            <span className={styles.jacketSpine} aria-hidden="true" />
+            {JACKET_HOLES.map((hole) => (
+              <span key={hole} className={styles.jacketRing} aria-hidden="true" style={{ top: `${hole}%` }} />
+            ))}
+          </>
+        )}
         <span className={styles.jacketLabel}>
           <span className={styles.jacketName}>
             {trip.name}
             <span className="sr-only"> 다이어리</span>
           </span>
         </span>
-        <img className={cx(styles.jacketSticker, styles.stickerImg)} src={stickerSrc(first)} alt="" loading="lazy" decoding="async" style={{ left: '61%', top: '3%', width: '37%', height: 'auto', transform: 'rotate(9deg)' }} />
-        <img className={cx(styles.jacketSticker, styles.stickerImg)} src={stickerSrc(second)} alt="" loading="lazy" decoding="async" style={{ left: '14%', top: '70%', width: '35%', height: 'auto', transform: 'rotate(-6deg)' }} />
+        <img className={cx(styles.jacketSticker, styles.stickerImg)} src={stickerSrc(first)} alt="" loading="lazy" decoding="async" style={picture ? { left: '69%', top: '4%', width: '27%', height: 'auto' } : cover === 'glass' ? { left: '50%', top: '7%', width: '42%', height: 'auto', transform: 'rotate(9deg)' } : { left: '61%', top: '3%', width: '37%', height: 'auto', transform: 'rotate(9deg)' }} />
+        {picture ? null : <img className={cx(styles.jacketSticker, styles.stickerImg)} src={stickerSrc(second)} alt="" loading="lazy" decoding="async" style={cover === 'glass' ? { left: '10%', top: '27%', width: '42%', height: 'auto', transform: 'rotate(-6deg)' } : { left: '14%', top: '70%', width: '35%', height: 'auto', transform: 'rotate(-6deg)' }} />}
       </Link>
       <div className={styles.volumeFoot}>
         <span className={styles.volumeText}>

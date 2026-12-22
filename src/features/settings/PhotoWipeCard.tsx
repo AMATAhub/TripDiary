@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ImageOff } from "lucide-react";
 import { useAppState, useStore } from "@/data/hooks";
 import { PROFILE_PHOTO_TRIP_ID } from "@/domain/types";
+import { inNativeWebView } from "@/platform/native/bridge";
+import { AppBackupNote } from "./BackupCard";
 import { downloadPhotoBackupOf } from "./backupBridge";
 import { Button, Dialog, Note, useToast } from "@/ui";
 import { Row } from "./parts";
@@ -19,6 +21,7 @@ export function PhotoWipeRow() {
   const [busy, setBusy] = useState<"" | "zip" | "wipe">("");
   const [error, setError] = useState("");
   const abortRef = useRef<AbortController | null>(null);
+  const inApp = inNativeWebView();
   const count = state.photos.length;
   const profileCount = state.photos.filter(
     (photo) => photo.tripId === PROFILE_PHOTO_TRIP_ID,
@@ -152,6 +155,10 @@ export function PhotoWipeRow() {
             <li>지운 사진을 대표 사진으로 쓰던 곳은 기본 그림으로 바뀌어요.</li>
             <li>휴대폰·컴퓨터에 있는 원본 사진은 지워지지 않아요.</li>
           </ul>
+          {inApp ? (
+            <AppBackupNote />
+          ) : (
+          <>
           <p className={styles.desc}>
             먼저 사진까지 함께 내려받아 두면 나중에 다시 가져와서 사진을 되살릴
             수 있어요.
@@ -165,6 +172,8 @@ export function PhotoWipeRow() {
               {busy === "zip" ? "백업 만드는 중…" : "사진까지 함께 내려받기"}
             </Button>
           </div>
+          </>
+          )}
           {error ? <Note tone="error">{error}</Note> : null}
         </div>
       </Dialog>

@@ -8,7 +8,7 @@ import { eachDate } from '@/domain/date';
 import { mergeTrips } from '@/domain/merge';
 import { type DecorItem, type DiaryDecor, LIMITS, type PhotoMeta, type Trip, diaryDecorSchema, tripSchema, visitSchema } from '@/domain/types';
 import { type EditContext, applyMood, avoidText, clampItem, moveItem, placeNew, resizeItem, settleAll, shuffleStickers, spreadX, stepItem } from '@/features/diary/scrap/edit';
-import { EMPTY_PHOTO, PAGE_H, PAGE_W, RIGHT_X, autoLook, capItems, isEmptyPhoto, memoFit, memoText, pageCount, resolveLook } from '@/features/diary/scrap/layout';
+import { EMPTY_PHOTO, PAGE_H, PAGE_W, RIGHT_X, autoLook, capItems, isEmptyPhoto, memoFit, memoText, ownCover, pageCount, resolveLook } from '@/features/diary/scrap/layout';
 import { COVERS, ENABLED_MOODS, MEMOS, MOODS, PAPERS, STICKERS, STICKER_GROUPS, TAPES, autoCover, coverId, isTape, memoId, slotsFor, themeOf } from '@/features/diary/scrap/materials';
 import { makeItem, makePhoto, makePlace, makeTrip } from '../helpers/factories';
 
@@ -23,8 +23,8 @@ const decorOf = (trip: Trip, own: readonly PhotoMeta[] = [], over: Partial<Diary
 
 describe('재료', () => {
   it('몽글은 재료까지 들어 있지만 아직 고를 수 없어요 (소유자 결정 2026-12-22)', () => {
-    expect(MOODS.map((mood) => mood.id)).toEqual(['sea', 'mong', 'vint', 'kit']);
-    expect(ENABLED_MOODS.map((mood) => mood.name)).toEqual(['바다', '빈티지', '키치']);
+    expect(MOODS.map((mood) => mood.id)).toEqual(['glass', 'sea', 'mong', 'vint', 'kit']);
+    expect(ENABLED_MOODS.map((mood) => mood.name)).toEqual(['유리', '바다', '빈티지', '키치']);
     expect(COVERS.filter((cover) => cover.enabled).map((cover) => cover.id)).not.toContain('mong');
     expect([...MEMOS, ...TAPES].filter((id) => id.startsWith('mong'))).toEqual([]);
     expect(STICKER_GROUPS.flatMap((group) => group.items)).not.toContain('ribbon');
@@ -49,8 +49,59 @@ describe('재료', () => {
     expect(themeOf([{ city: '교토', countryCode: '392' }])).toBe('japan');
     expect(themeOf([{ city: '오키나와', countryCode: '392' }])).toBe('beach');
     expect(themeOf([{ city: '파리', countryCode: '250' }])).toBe('city');
-    expect(autoCover(kyoto())).toBe(autoCover(kyoto()));
+    expect(autoCover(kyoto())).toBe('glass');
+    expect(autoCover(kyoto(), 'sea')).toBe(autoCover(kyoto(), 'sea'));
+    expect(autoCover(kyoto(), 'sea')).not.toBe('glass');
     for (const theme of ['japan', 'beach', 'city'] as const) for (const mood of MOODS) for (const id of Object.values(slotsFor(mood.id, theme))) expect(STICKERS[id], id).toBeDefined();
+  });
+});
+
+describe('유리 분위기 (기본, 소유자 결정 2026-12-22)', () => {
+  it('꾸미지 않은 다이어리는 유리로 열리고, 사진과 메모지가 반듯해요', () => {
+    const look = autoLook(kyoto(), photos(3));
+    expect(look).toMatchObject({ mood: 'glass', cover: 'glass', paper: 'glass' });
+    expect(look.items.filter((item) => item.k === 'photo' || item.k === 'memo').every((item) => item.r === 0)).toBe(true);
+    expect(memos(look.items).map((item) => item.v)).toEqual(['glass0', 'glass1', 'glass2', 'glass3']);
+  });
+
+  it('이미 꾸민 다이어리와 자동 배치로 저장된 다이어리는 저장한 분위기 그대로예요', () => {
+    const sea = autoLook(kyoto(), [], { mood: 'sea' });
+    expect(resolveLook(kyoto({ decor: { ...sea, updatedAt: STAMP } }), [])).toMatchObject({ mood: 'sea', cover: sea.cover, paper: 'grid' });
+    expect(resolveLook(kyoto({ decor: { ...sea, items: [], auto: true, updatedAt: STAMP } }), []).items).toEqual(sea.items);
+  });
+
+  it('종이 분위기로 갔다 와도 옮긴 조각의 자리는 그대로고, 기울기만 분위기를 따라요', () => {
+    const trip = kyoto();
+    const glass = autoLook(trip, photos(2));
+    const moved = { ...glass, items: glass.items.map((item) => (item.id === 'p-1' ? { ...item, x: item.x - 20 } : item)) };
+    const sea = applyMood(moved, 'sea', trip, ctxOf(trip));
+    const find = (items: readonly DecorItem[], id: string) => items.find((item) => item.id === id) as DecorItem;
+    expect(find(sea.items, 'p-0').r).toBe(-3);
+    // 내가 옮긴 사진은 건드리지 않아요
+    expect(find(sea.items, 'p-1')).toMatchObject({ x: find(moved.items, 'p-1').x, r: 0 });
+    // 직접 돌린 사진은 유리로 가도, 유리를 다시 눌러도 그대로예요
+    const turned = { ...sea, items: sea.items.map((item) => (item.id === 'p-0' ? { ...item, r: 12 } : item)) };
+    const kept = applyMood(turned, 'glass', trip, ctxOf(trip));
+    expect(find(kept.items, 'p-0').r).toBe(12);
+    expect(find(applyMood(kept, 'glass', trip, ctxOf(trip)).items, 'p-0').r).toBe(12);
+    const back = applyMood(sea, 'glass', trip, ctxOf(trip));
+    expect(back).toMatchObject({ mood: 'glass', cover: 'glass', paper: 'glass' });
+    expect(back.items.filter((item) => item.k === 'photo' || item.k === 'memo').every((item) => item.r === 0)).toBe(true);
+  });
+});
+
+describe('표지 그림', () => {
+  it('복사해 온 일정의 표지는 내 사진처럼 쓰지 않아요', () => {
+    const cover = 'asset:/img/kyoto-a.webp';
+    expect(ownCover(kyoto({ cover }))).toBe(cover);
+    expect(ownCover(kyoto({ cover, origin: { token: 't1', title: '교토', author: '민수' } }))).toBeUndefined();
+  });
+  it('사진 장의 사진도 모두 분위기를 따라 기울어요', () => {
+    const trip = kyoto({ endDate: '2026-11-25' });
+    const glass = autoLook(trip, photos(8));
+    const album = glass.items.filter((item) => /^p-[234]$/.test(item.id));
+    const sea = applyMood(glass, 'sea', trip, ctxOf(trip));
+    for (const { id } of album) expect(sea.items.find((item) => item.id === id)?.r).not.toBe(0);
   });
 });
 
@@ -224,7 +275,7 @@ describe('옮기기와 글 비키기', () => {
   });
 
   it('분위기를 바꿔도 사진과 메모지 자리는 그대로, 표지·속지·스티커만 바뀌어요', () => {
-    const look = autoLook(trip, photos(2));
+    const look = autoLook(trip, photos(2), { mood: 'sea' });
     const next = applyMood(look, 'vint', trip, ctxOf(trip));
     const spots = (items: readonly DecorItem[]) => items.filter((item) => item.k === 'photo' || item.k === 'memo').map(({ id, ref, p, x, y, w, h, r }) => ({ id, ref, p, x, y, w, h, r }));
     expect(spots(next.items)).toEqual(spots(look.items));

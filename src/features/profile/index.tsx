@@ -5,6 +5,7 @@ import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { formatDday, formatRangeShort } from '@/domain/date';
 import { headline } from '@/domain/stats';
 import { tripCoverRef, tripStatus, tripToday } from '@/domain/trip';
+import { inNativeWebView } from '@/platform/native/bridge';
 import { Button, Card, Cover, Icon, PageHeader, StatusPill, cx } from '@/ui';
 import { useSkin } from '@/parts';
 import { AccountCard } from './AccountCard';
@@ -60,7 +61,7 @@ function Shortcuts() {
   const links = [
     { to: '/diary', icon: BookOpen, title: '내 다이어리', sub: `다녀온 여행 ${numbers.tripsDone}` },
     { to: '/stats', icon: BarChart3, title: '통계', sub: `${numbers.travelDays}일 · ${numbers.countriesVisited}나라` },
-    { to: '/settings?tab=general', icon: HardDriveDownload, title: '기록 백업', sub: '화면·데이터에서 내려받기·가져오기' },
+    { to: '/settings?tab=security', icon: HardDriveDownload, title: '기록 백업', sub: inNativeWebView() ? '계정·보안에서 확인' : '계정·보안에서 내려받기·가져오기' },
   ];
   return (
     <Card label="바로가기">
