@@ -227,15 +227,13 @@ test.describe('다이어리 책장: 지난 여행 관리', () => {
     await expect.poll(() => tripIds(page)).toContain('done');
   });
 
-  test('표지가 6개보다 많으면 검색창이 나오고 이름·도시로 걸러요 (보관한 여행도 펼쳐서)', async ({ page }) => {
+  test('검색창으로 이름·도시를 걸러요 (보관한 여행도 펼쳐서)', async ({ page }) => {
     const many: TripSeed[] = [
       ...TRIPS,
       { id: 'p1', name: '봄 타이베이', startDate: '2026-04-01', endDate: '2026-04-03', destinations: [{ city: '타이베이', country: '대만', countryCode: '158' }] },
       { id: 'p2', name: '여름 방콕', startDate: '2026-06-01', endDate: '2026-06-03', destinations: [{ city: '방콕', country: '태국', countryCode: '764' }] },
       { id: 'p3', name: '겨울 삿포로 눈', startDate: '2025-12-01', endDate: '2025-12-03', archived: true },
     ];
-    await open(page, '/diary', TRIPS);
-    await expect(main(page).getByRole('searchbox', { name: '다이어리 검색' })).toHaveCount(0);
     await open(page, '/diary', many);
     const search = main(page).getByRole('searchbox', { name: '다이어리 검색' });
     await search.fill('삿포로');

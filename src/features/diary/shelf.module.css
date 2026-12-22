@@ -261,6 +261,10 @@
   font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink);
 }
+/* 지우기 버튼은 따로 있어요: 브라우저가 그리는 X는 숨겨요 */
+.searchInput::-webkit-search-cancel-button {
+  display: none;
+}
 .searchInput:focus-visible {
   box-shadow: none;
 }
@@ -365,7 +369,7 @@
   }
 }
 
-/* 책장 맨 위 얇은 줄: 사진으로 여행 만들기 */
+/* 책장 맨 위 얇은 줄(옛 디자인): 사진으로 여행 만들기 */
 .photoBar {
   display: flex;
   align-items: center;
@@ -396,14 +400,14 @@
 
 /* ───────────── 새 디자인(조각 diary.shelf = tripi) ───────────── */
 
-/* 머리말: 폰은 [제목 · 사진 버튼] / [전환] / [안내 줄], 넓은 화면은 한 줄 */
+/* 머리말: 폰은 [제목 · 기록하기] / [전환] / [검색], 넓은 화면은 한 줄 */
 .tHead {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    'title photo'
+    'title record'
     'tabs tabs'
-    'bar bar';
+    'search search';
   align-items: center;
   gap: 10px 8px;
 }
@@ -418,36 +422,87 @@
   grid-area: tabs;
   min-width: 0;
 }
-.tPhoto {
-  grid-area: photo;
+.tRecord {
+  grid-area: record;
 }
-.tBar {
-  grid-area: bar;
+.tSearch {
+  grid-area: search;
   display: flex;
-  align-items: center;
-  gap: 10px;
   min-width: 0;
-  padding: 6px 6px 6px 14px;
-  border-radius: 18px;
-  background: var(--glass-chip);
 }
-.tBarText {
+.tSearch .search {
+  max-width: none;
+}
+/* 검색 전에는 결과 줄이 자리를 차지하지 않아요(화면 읽기용 status는 남겨요) */
+.toolbarQuiet {
+  position: absolute;
+}
+
+/* 검색으로 찾은 기록 한 줄 */
+.hit {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+  font-size: calc(12px * var(--text-scale, 1));
+  line-height: 1.45;
+}
+.mini .hit {
+  padding: 0 10px 10px;
+}
+.hitKind {
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.hitText {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* "지난 여행 기록하기" 창: 사진으로 · 직접 적기 */
+.recordWays {
+  list-style: none;
   margin: 0;
-  font-size: calc(13px * var(--text-scale, 1));
-  line-height: 1.35;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.recordWay {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-media);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.recordWay:hover {
+  background: var(--nav-track);
+}
+.recordWay > svg {
+  flex: none;
+}
+.recordText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: calc(12px * var(--text-scale, 1));
+  line-height: 1.45;
   color: var(--ink-2);
 }
-.tBarIcon {
-  flex: none;
-  color: var(--ink-2);
-}
-.tBarCta {
-  flex: none;
+.recordText strong {
+  font-size: calc(14px * var(--text-scale, 1));
+  color: var(--ink);
 }
 /* 전환: 폰은 전체 너비, 두 칸을 같은 너비로 */
 .tabsWrap {
@@ -460,19 +515,6 @@
 .tabs > [role='tab'] {
   flex: 1 1 0;
   justify-content: center;
-}
-@media (max-width: 479px) {
-  /* 좁은 폰: 안내 글이 두 줄이 되지 않게 아이콘은 빼요 */
-  .tBarIcon,
-  .tBarCta svg {
-    display: none;
-  }
-  .tBar {
-    padding-left: 12px;
-  }
-  .tBarText {
-    font-size: calc(12px * var(--text-scale, 1));
-  }
 }
 @media (min-width: 1024px) {
   .tHead {
@@ -489,13 +531,16 @@
     flex: 0 1 320px;
     margin-left: 6px;
   }
-  .tBar {
+  .tSearch {
+    flex: 0 1 340px;
     margin-left: auto;
-    flex: 0 1 auto;
-    border-radius: var(--radius-pill);
   }
-  .tBarText {
-    white-space: nowrap;
+  .tRecord {
+    flex: none;
+  }
+  /* 검색창이 없을 때도 버튼은 오른쪽 끝에 */
+  .tHead > .tRecord:nth-child(2) {
+    margin-left: auto;
   }
 }
 
@@ -713,6 +758,12 @@
 @media (min-width: 768px) and (max-width: 1023px) {
   .miniGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* 큰 표지 없이 전체 너비일 때(검색 결과)는 카드가 너무 커지지 않게 4열 */
+@media (min-width: 1024px) {
+  .pastLayout:not(.pastSplit) .miniGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 .mini {
