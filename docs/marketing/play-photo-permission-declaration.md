@@ -35,7 +35,7 @@
 > - The app only reads photos the user explicitly selects in the file chooser when adding photos to a trip. It does not scan, index or upload the photo library in the background.
 > - Users can choose "Allow limited access" (selected photos only); the feature still works with that choice.
 > - The permission is requested only after an in-app explanation, and the app remains fully usable if the user declines (photos can still be added without location; the user picks the places manually).
-> - Photo files and GPS coordinates are processed on the device and are not sent to our servers.
+> - Photos are analysed on the device. If the user signs in, a downscaled copy of each trip photo and its details (including the location in the photo) are stored in private account storage that only the user can read, so their diary looks the same on all their devices. The user can turn this off in Settings.
 
 **한국어 뜻**
 
@@ -45,7 +45,7 @@
 > - 여행에 사진을 넣을 때 사용자가 파일 선택 창에서 직접 고른 사진만 읽어요. 사진 보관함을 백그라운드에서 훑거나 색인하거나 올리지 않아요.
 > - 사용자는 "일부 사진만 허용"을 고를 수 있고, 그래도 기능이 동작해요.
 > - 앱 안에서 먼저 설명한 뒤에만 권한을 요청하고, 거절해도 앱을 그대로 쓸 수 있어요(사진은 위치 없이 넣고 장소는 직접 골라요).
-> - 사진 파일과 GPS 좌표는 기기 안에서 처리하고 서버로 보내지 않아요.
+> - 사진 분석은 기기 안에서 해요. 로그인하면 줄인 여행 사진과 사진 정보(촬영 위치 포함)를 본인만 볼 수 있는 계정 저장소에 저장하고, 설정에서 끌 수 있어요.
 
 ## 3. 자주 쓰는 기능인지 (frequency)
 
@@ -64,7 +64,7 @@ Play 정책은 "가끔·한 번만 쓰는 사진 접근"이면 사진 선택 창
 
 ## 5. 데이터 보안 양식에 맞춰야 할 사실 (같이 확인)
 
-- 여행 사진 파일, EXIF 촬영 위치(GPS), 기기 이름은 기기 안에서만 처리해요. 서버로 보내지 않아요(로그인하고 고른 프로필 사진 1장만 위치 정보를 지운 줄인 사진으로 계정에 저장해요, `src/data/supabase/sync.ts`는 사진을 올리지 않음, 처리방침 §3).
+- 사진 분석은 기기 안에서 해요. 로그인했을 때만(2026-12-23부터, 설정에서 끌 수 있어요) 줄인 여행 사진과 촬영 시각·위치(GPS)·기종·메모를 본인만 읽는 계정 저장소에 저장해요(`src/data/supabase/photoSync.ts`). 프로필 사진 1장은 위치 정보를 지우고 저장해요. 데이터 보안 양식에는 "사진"과 "정확한 위치"를 수집으로 적어요.
 - 로그인해서 동기화를 켜면, 여행 기록(일정, 방문 기록의 장소 이름·날짜·시간, 다이어리 글)이 서버(Supabase)에 저장돼요. 사진으로 만든 **방문 기록의 장소 이름**도 여기에 들어가요. 좌표 자체는 올리지 않지만, 데이터 보안 양식에서 "위치 — 대략적인 위치"나 "앱 활동/사용자 콘텐츠"에 해당하는지 소유자가 판단해야 해요(보수적으로는 신고 권장).
 - 현재 위치는 앱이 요청하지 않아요(권한 없음). 웹 화면의 "지금 위치"는 앱 안에서는 쓰지 않아요.
 
