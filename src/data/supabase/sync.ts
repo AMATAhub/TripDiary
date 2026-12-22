@@ -28,7 +28,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { detachedCopyName } from '@/domain/collab';
-import { keepSchedulePlaces, mergeTrips, topWithoutCollections } from '@/domain/merge';
+import { keepSchedulePlaces, mergeTrips, pickDecor, topWithoutCollections } from '@/domain/merge';
 import type { MergeConflict, TripScalarFields } from '@/domain/merge';
 import { type TombstoneKind, applyTombstones, isBuried, isEmptyTombstones, mergeTombstones } from '@/domain/tombstones';
 import { type DayNote, type Expense, type PackingItem, type Place, type Preferences, type ScheduleItem, type Tombstones, type Trip, type TripRole, type Visit, newId } from '@/domain/types';
@@ -219,6 +219,8 @@ export function mergeWithBase(base: Trip | null | undefined, local: Trip, remote
   // 단, 표식이 있으면 그 일정이 장소를 지운 뒤에 고쳐졌을 때만이에요.
   const kept = keepSchedulePlaces(applied.lists.places, applied.lists.schedule, [local.places, remote.places], applied.tombstones);
 
+  const decor = pickDecor(local.decor, remote.decor);
+
   const trip: Trip = {
     ...top,
     places: kept.places,
@@ -228,6 +230,7 @@ export function mergeWithBase(base: Trip | null | undefined, local: Trip, remote
     // 어느 쪽에도 목록이 없으면 없는 채로 둬요 (옛 여행 모양 유지)
     ...(local.expenses !== undefined || remote.expenses !== undefined ? { expenses: applied.lists.expenses } : {}),
     ...(local.packing !== undefined || remote.packing !== undefined ? { packing: applied.lists.packing } : {}),
+    ...(decor ? { decor } : {}),
     ...(isEmptyTombstones(kept.tombstones) ? {} : { deleted: kept.tombstones }),
     rev: Math.max(local.rev, remote.rev) + 1,
     updatedAt: local.updatedAt >= remote.updatedAt ? local.updatedAt : remote.updatedAt,
@@ -272,15 +275,22 @@ export function reconcileTrip(base: BaseEntry | undefined, local: Trip | undefin
     return base ? { action: 'forget' } : { action: 'none' };
   }
 
-  if (!localChanged && !remoteChanged) return { action: 'none' };
+  // 이 기기가 꾸미기를 모르는 옛 버전일 때 받아 둔 여행에는 decor가 빠져 있어요(서버 번호는 같아요) → 새 버전이 된 뒤 채워 넣어요
+  const missedDecor = local && !local.decor ? remote.trip?.decor : undefined;
+
+  if (!localChanged && !remoteChanged) return missedDecor ? { action: 'pull', record: remote, conflicts: [] } : { action: 'none' };
 
   if (localChanged && !remoteChanged) {
-    if (local) return { action: 'push', trip: local, expectedRev: remoteRev, conflicts: [] };
+    if (local) return { action: 'push', trip: missedDecor ? { ...local, decor: missedDecor } : local, expectedRev: remoteRev, conflicts: [] };
     return remote.deleted ? { action: 'forget' } : { action: 'push-delete', expectedRev: remoteRev };
   }
 
   if (!localChanged && remoteChanged) {
     if (remote.deleted) return local ? { action: 'pull-delete', record: remote } : { action: 'forget' };
+    // 다이어리 꾸미기를 모르는 옛 버전이 고친 여행은 decor가 빠진 채 올라와요 → 받으면서 이 기기의 꾸미기를 되돌려 놓아요
+    if (local?.decor && remote.trip && !remote.trip.decor && remote.role !== 'viewer') {
+      return { action: 'merge', trip: { ...remote.trip, decor: local.decor, rev: Math.max(local.rev, remote.trip.rev) + 1 }, expectedRev: remote.rev, conflicts: [] };
+    }
     return { action: 'pull', record: remote, conflicts: [] };
   }
 

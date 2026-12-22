@@ -431,6 +431,7 @@
   min-width: 0;
 }
 .tSearch .search {
+  min-width: 0;
   max-width: none;
 }
 /* 검색 전에는 결과 줄이 자리를 차지하지 않아요(화면 읽기용 status는 남겨요) */

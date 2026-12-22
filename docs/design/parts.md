@@ -69,6 +69,7 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 | `plan.travelModes` | 여행 계획 | 일정 팝업에 걸어서·대중교통·차로 걸리는 시간(직선거리 어림)과 구글 지도 길찾기. 누르면 이동 시간 칸에 들어가요(수단은 저장하지 않아요). 일정 줄의 추정 시간에는 고른 수단을 같이 적어요. `plan.summary`가 새 디자인일 때만 |
 | `trips.nextBanner` | 내 여행 | 새 디자인 맨 위 한 칸: 1순위 여행 중(오늘 기록하기), 2순위 곧 떠나는 여행(일정 계획). 이 칸의 버튼이 분홍 하나 |
 | `trips.newFab` | 내 여행 | 폰(767px 이하) 목록 오른쪽 아래 떠 있는 분홍 "+ 새 여행". 켜지면 맨 위 칸 버튼은 흰색(분홍 하나). `trips.list`가 새 디자인일 때만 |
+| `diary.scrapbook` | 다이어리 | 첫 화면을 꾸민 책 한 권(사진·메모지·테이프·스티커)과 책장으로. "꾸미기"(`/diary?book=여행&decorate=1`)에서 끌어서 고치고, 꾸민 내용은 여행(`Trip.decor`)에 저장. `diary.shelf`가 tripi이고 `diary.pastOnly`가 켜져 있을 때만. 코드는 `src/features/diary/scrap/`, 재료를 더하는 법은 아래 "다꾸 재료" |
 | `diary.routeTab` | 다이어리 | 폰(767px 이하)에서 "사진 동선"을 탭(하루 기록 · 사진 앨범 · 사진 동선 · 지도)으로. 넓은 화면은 오른쪽 칸 그대로 |
 | `diary.pastOnly` | 다이어리 | 다녀온 여행만 보여요. 떠나기 전 여행은 "떠나기 전 여행 N개는 내 여행에 있어요" 링크 하나 |
 | `diary.tabs` | 다이어리 | 다녀온 여행·떠나기 전을 전환 버튼으로 한 칸씩(다녀온 여행 칸 옆에 곧 기록할 여행 줄 목록). `diary.pastOnly`가 꺼져 있을 때만 |
@@ -115,3 +116,10 @@ E2E에서 한 조각을 옛 디자인으로 고정하려면 `test.use({ parts: {
 - 두 디자인은 같은 데이터·같은 동작을 써요. 버튼 이름, 링크 주소, `aria` 이름은 되도록 같게 둬요(E2E가 둘 다에 통해요).
 - 분홍 버튼(주요 행동)은 화면에 하나예요.
 - 고른 값은 이 기기에만 있어요. 서버·`Preferences`(공용 계약)에 넣으려면 먼저 `docs/PLATFORMS.md` §5에 적어요.
+
+## 다꾸 재료 (`diary.scrapbook`)
+
+- 재료 목록은 `src/features/diary/scrap/materials.ts`, 색(낮·밤)은 `scrap.module.css`의 `data-cover`·`data-paper`·`data-memo`·`data-tape` 한 곳에 있어요. 스티커 그림은 `public/img/stickers/<이름>.webp`(직접 그린 것)예요.
+- 재료 이름은 여행에 저장돼요. 이름을 바꾸거나 지우지 말고 더하기만 해요. 모르는 이름은 그리지 않을 뿐 지우지 않아요.
+- **몽글 분위기는 재료까지 넣어 두고 아직 꺼 두었어요**(소유자 결정 2026-12-22). 켤 때는 `MOODS`와 `COVERS`의 `mong`에서 `enabled`를 `true`로 바꾸면 분위기·표지·메모지·테이프·리본 스티커가 함께 보여요.
+- 위치와 크기는 종이 한 장 350 × 530 칸 기준으로 저장해서 화면 크기가 달라도 같은 모양이에요. 글자 크기가 커지면 보여 줄 때 스티커가 글을 비켜요.

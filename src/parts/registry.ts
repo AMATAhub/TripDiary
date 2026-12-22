@@ -64,6 +64,7 @@ export const FEATURE_FLAGS = [
   { id: 'plan.onePink', screen: '여행 계획', name: '분홍 버튼 하나만', description: '일정이 있으면 "다시 추천"을 흰 버튼으로 바꿔 분홍 버튼을 "변경 저장" 하나만 둬요.', defaultOn: true },
   { id: 'trips.nextBanner', screen: '내 여행', name: '맨 위 여행 중·곧 떠나는 여행', description: '새 디자인 내 여행 맨 위에 한 칸: 여행 중인 여행이 먼저, 없으면 가장 가까운 예정 여행. 이 칸의 버튼이 화면의 분홍 하나예요.', defaultOn: true },
   { id: 'trips.newFab', screen: '내 여행', name: '폰에서 떠 있는 "+ 새 여행"', description: '폰 내 여행 목록 오른쪽 아래에 분홍 "+ 새 여행" 버튼을 띄워요. 켜지면 이 버튼이 화면의 분홍 하나라 맨 위 칸 버튼은 흰색이 돼요(새 디자인일 때).', defaultOn: true },
+  { id: 'diary.scrapbook', screen: '다이어리', name: '다꾸 다이어리', description: '다이어리 첫 화면을 스티커와 테이프로 꾸민 책 한 권과 책장으로 보여요. 표지·속지·스티커를 직접 꾸밀 수 있어요. 끄면 큰 사진 표지와 지난 여행 카드로 보여요(꾸민 내용은 지워지지 않아요. 새 디자인이고 다녀온 여행만이 켜져 있을 때).', defaultOn: true },
   { id: 'diary.routeTab', screen: '다이어리', name: '폰에서 사진 동선 탭', description: '폰에서는 "사진 동선"을 아래쪽 칸 대신 하루 기록·사진 앨범·지도 옆 탭으로 보여요. 넓은 화면은 그대로 오른쪽 칸이에요.', defaultOn: true },
   { id: 'diary.pastOnly', screen: '다이어리', name: '다녀온 여행만', description: '다이어리에는 다녀온 여행만 두고, 떠나기 전 여행은 내 여행으로 가는 링크 하나로 알려요(새 디자인일 때).', defaultOn: true },
   { id: 'diary.tabs', screen: '다이어리', name: '다녀온·떠나기 전 전환', description: '두 칸을 한 번에 하나씩 보여 주는 전환 버튼을 둬요(새 디자인이고 다녀온 여행만이 꺼져 있을 때).', defaultOn: true },

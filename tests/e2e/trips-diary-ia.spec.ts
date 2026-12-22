@@ -146,9 +146,9 @@ test.describe('다이어리 책장: 지난 여행 관리', () => {
     await expect(page.getByRole('heading', { level: 1, name: '여행 다이어리' })).toBeVisible();
   });
 
-  test('더 보기 메뉴: 수정·공유는 각 화면으로, 표지 링크는 그대로 다이어리를 열어요 (링크 안에 버튼 없음)', async ({ page }) => {
+  test('더 보기 메뉴: 수정·공유는 각 화면으로, 표지 링크는 그 책을 펼쳐요 (링크 안에 버튼 없음)', async ({ page }) => {
     await open(page, '/diary');
-    await expect(book(page, '가을 삿포로')).toHaveAttribute('href', '/diary?trip=tidy');
+    await expect(book(page, '가을 삿포로')).toHaveAttribute('href', /book=tidy$/);
     await expect(book(page, '가을 삿포로').locator('button')).toHaveCount(0);
     const trigger = menuButton(page, '가을 삿포로');
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -184,33 +184,37 @@ test.describe('다이어리 책장: 지난 여행 관리', () => {
     await expect(trigger).toBeFocused();
   });
 
-  test('보관하면 지난 여행은 "보관한 여행" 칸으로 가고, 되돌리기·보관 해제로 돌아와요', async ({ page }) => {
-    await open(page, '/diary');
-    await menuButton(page, '가을 삿포로').click();
-    await menu(page, '가을 삿포로').getByRole('menuitem', { name: '보관' }).click();
-    await expect(page.getByText('“가을 삿포로” 여행을 보관함으로 옮겼어요.')).toBeVisible();
-    await expect(main(page).getByRole('heading', { level: 2, name: /^다녀온 여행\s*1/ })).toBeVisible(); // 다녀온 여행은 기록을 얼마나 했든 한 칸(오키나와만 남아요)
-    await expect(main(page).getByRole('button', { name: /^보관한 여행 2/ })).toBeVisible();
-    // 되돌리기 (토스트는 6초 뒤 사라져요 → 바로 눌러요)
-    await page.getByRole('button', { name: '되돌리기' }).click();
-    await expect(main(page).getByRole('heading', { level: 2, name: /^다녀온 여행\s*2/ })).toBeVisible();
-    await expect.poll(() => tripIds(page)).toContain('tidy');
-    // 다시 보관하면 접힌 "보관한 여행" 칸 안에 있어요
-    await menuButton(page, '가을 삿포로').click();
-    await menu(page, '가을 삿포로').getByRole('menuitem', { name: '보관' }).click();
-    await main(page).getByRole('button', { name: /^보관한 여행 2/ }).click();
-    await expect(book(page, '가을 삿포로')).toBeVisible();
-    await menuButton(page, '가을 삿포로').click();
-    await menu(page, '가을 삿포로').getByRole('menuitem', { name: '보관 해제' }).click();
-    await expect(main(page).getByRole('heading', { level: 2, name: /^다녀온 여행\s*2/ })).toBeVisible();
-    // 보관한 부산은 메뉴에서 보관 해제 → 다녀온 여행으로
-    await menuButton(page, '보관한 부산').click();
-    await expect(menu(page, '보관한 부산').getByRole('menuitem')).toHaveText(['수정', '보관 해제', '삭제']);
-    await menu(page, '보관한 부산').getByRole('menuitem', { name: '보관 해제' }).click();
-    await expect(main(page).getByRole('heading', { level: 2, name: /^다녀온 여행\s*3/ })).toBeVisible();
-    await expect(main(page).getByRole('button', { name: /^보관한 여행/ })).toHaveCount(0);
-    // 저장소에도 보관 표시가 없어요
-    await expect.poll(() => tripIds(page)).toEqual(['arch', 'done', 'live', 'soon', 'tidy']);
+  // 다꾸 다이어리(diary.scrapbook)를 끈 첫 화면. 켠 화면은 diary-scrapbook.spec.ts가 봐요
+  test.describe('큰 표지와 카드 (다꾸 다이어리 끔)', () => {
+    test.use({ flags: { 'diary.scrapbook': false } });
+    test('보관하면 지난 여행은 "보관한 여행" 칸으로 가고, 되돌리기·보관 해제로 돌아와요', async ({ page }) => {
+      await open(page, '/diary');
+      await menuButton(page, '가을 삿포로').click();
+      await menu(page, '가을 삿포로').getByRole('menuitem', { name: '보관' }).click();
+      await expect(page.getByText('“가을 삿포로” 여행을 보관함으로 옮겼어요.')).toBeVisible();
+      await expect(main(page).getByRole('heading', { level: 2, name: /^다녀온 여행\s*1/ })).toBeVisible(); // 다녀온 여행은 기록을 얼마나 했든 한 칸(오키나와만 남아요)
+      await expect(main(page).getByRole('button', { name: /^보관한 여행 2/ })).toBeVisible();
+      // 되돌리기 (토스트는 6초 뒤 사라져요 → 바로 눌러요)
+      await page.getByRole('button', { name: '되돌리기' }).click();
+      await expect(main(page).getByRole('heading', { level: 2, name: /^다녀온 여행\s*2/ })).toBeVisible();
+      await expect.poll(() => tripIds(page)).toContain('tidy');
+      // 다시 보관하면 접힌 "보관한 여행" 칸 안에 있어요
+      await menuButton(page, '가을 삿포로').click();
+      await menu(page, '가을 삿포로').getByRole('menuitem', { name: '보관' }).click();
+      await main(page).getByRole('button', { name: /^보관한 여행 2/ }).click();
+      await expect(book(page, '가을 삿포로')).toBeVisible();
+      await menuButton(page, '가을 삿포로').click();
+      await menu(page, '가을 삿포로').getByRole('menuitem', { name: '보관 해제' }).click();
+      await expect(main(page).getByRole('heading', { level: 2, name: /^다녀온 여행\s*2/ })).toBeVisible();
+      // 보관한 부산은 메뉴에서 보관 해제 → 다녀온 여행으로
+      await menuButton(page, '보관한 부산').click();
+      await expect(menu(page, '보관한 부산').getByRole('menuitem')).toHaveText(['수정', '보관 해제', '삭제']);
+      await menu(page, '보관한 부산').getByRole('menuitem', { name: '보관 해제' }).click();
+      await expect(main(page).getByRole('heading', { level: 2, name: /^다녀온 여행\s*3/ })).toBeVisible();
+      await expect(main(page).getByRole('button', { name: /^보관한 여행/ })).toHaveCount(0);
+      // 저장소에도 보관 표시가 없어요
+      await expect.poll(() => tripIds(page)).toEqual(['arch', 'done', 'live', 'soon', 'tidy']);
+    });
   });
 
   test('삭제는 되돌리기 토스트로, 되돌리면 표지가 다시 나와요', async ({ page }) => {
@@ -237,14 +241,14 @@ test.describe('다이어리 책장: 지난 여행 관리', () => {
     await open(page, '/diary', many);
     const search = main(page).getByRole('searchbox', { name: '다이어리 검색' });
     await search.fill('삿포로');
-    await expect(main(page).getByRole('status')).toHaveText('“삿포로” 검색 결과 2개');
+    await expect(main(page).getByRole('status').filter({ hasText: '검색 결과' })).toHaveText('“삿포로” 검색 결과 2개');
     await expect(book(page, '가을 삿포로')).toBeVisible();
     await expect(book(page, '겨울 삿포로 눈')).toBeVisible();
     await expect(book(page, '여름 방콕')).toHaveCount(0);
     await expect(main(page).getByRole('region', { name: /^여행 중/ })).toHaveCount(0);
     await search.fill('bangkok');
     await expect(book(page, '여름 방콕')).toBeVisible();
-    await expect(main(page).getByRole('status')).toHaveText('“bangkok” 검색 결과 1개');
+    await expect(main(page).getByRole('status').filter({ hasText: '검색 결과' })).toHaveText('“bangkok” 검색 결과 1개');
     await search.fill('없는곳zzz');
     await expect(main(page)).toContainText('찾는 다이어리가 보이지 않아요');
     await main(page).getByRole('button', { name: '검색 지우기', exact: true }).click();

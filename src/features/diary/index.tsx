@@ -32,7 +32,8 @@ import { type VisitDraft, useDiaryActions } from './useDiaryActions';
 import styles from './diary.module.css';
 import { PhotoShareNote } from '@/features/collab/chips';
 
-type Tab = 'day' | 'album' | 'route' | 'map';
+const TAB_VALUES = ['day', 'album', 'route', 'map'] as const;
+type Tab = (typeof TAB_VALUES)[number];
 
 const TABS = [
   { value: 'day', label: '하루 기록', icon: BookOpen },
@@ -174,7 +175,8 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
     </div>
   );
 
-  const [pickedTab, setTab] = useState<Tab>('day');
+  // 책장의 "사진 앨범·사진 동선·지도"(?tab=)로 왔으면 그 탭부터
+  const [pickedTab, setTab] = useState<Tab>(() => TAB_VALUES.find((value) => value === params.get('tab')) ?? 'day');
   const routeTabOn = useFlag('diary.routeTab');
   const phone = usePhoneWidth();
   const routeTab = routeTabOn && phone;

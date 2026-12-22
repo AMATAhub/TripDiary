@@ -99,13 +99,22 @@ export function keepSchedulePlaces(
   return { places: out, schedule: schedule.filter((item) => ids.has(item.placeId)), tombstones: marks };
 }
 
-/** 경비·준비물을 뺀 여행 필드 */
-export type TripScalarFields = Omit<TripTopFields, 'expenses' | 'packing'>;
+/**
+ * 다이어리 꾸미기는 나중에 꾸민 쪽을 통째로 써요(배치라서 조각끼리 섞으면 겹쳐요). 같은 시각이면 어느 기기에서나 같은 쪽을 골라요.
+ * 한쪽에 없으면 있는 쪽을 지켜요: 꾸미기를 모르는 옛 버전이 여행을 고치면 이 칸이 빠진 채 올라와요.
+ */
+export function pickDecor(mine: Trip['decor'], theirs: Trip['decor']): Trip['decor'] {
+  if (!mine || !theirs) return mine ?? theirs;
+  return pickNewer(mine, theirs);
+}
 
-/** 경비·준비물은 항목 단위로 합치니까 여행 필드 비교에서는 빼요 (topFieldsOf는 그대로 두어 옛 호출부가 깨지지 않아요) */
+/** 경비·준비물·꾸미기를 뺀 여행 필드 */
+export type TripScalarFields = Omit<TripTopFields, 'expenses' | 'packing' | 'decor'>;
+
+/** 경비·준비물은 항목 단위로, 꾸미기는 따로 합치니까 여행 필드 비교에서는 빼요 (topFieldsOf는 그대로 두어 옛 호출부가 깨지지 않아요) */
 export function topWithoutCollections(trip: Trip): TripScalarFields {
-  const { expenses: _e, packing: _p, ...rest } = topFieldsOf(trip);
-  void [_e, _p];
+  const { expenses: _e, packing: _p, decor: _d, ...rest } = topFieldsOf(trip);
+  void [_e, _p, _d];
   return rest;
 }
 
@@ -130,6 +139,8 @@ export function mergeTrips(mine: Trip, theirs: Trip): { trip: Trip; conflicts: M
   const applied = applyTombstones(union, mergeTombstones(mine.deleted, theirs.deleted));
   const kept = keepSchedulePlaces(applied.lists.places, applied.lists.schedule, [mine.places, theirs.places], applied.tombstones);
 
+  const decor = pickDecor(mine.decor, theirs.decor);
+
   const trip: Trip = {
     ...topWithoutCollections(newer),
     places: kept.places,
@@ -138,6 +149,7 @@ export function mergeTrips(mine: Trip, theirs: Trip): { trip: Trip; conflicts: M
     notes: applied.lists.notes,
     ...(hasCollections('expenses') ? { expenses: applied.lists.expenses } : {}),
     ...(hasCollections('packing') ? { packing: applied.lists.packing } : {}),
+    ...(decor ? { decor } : {}),
     ...(isEmptyTombstones(kept.tombstones) ? {} : { deleted: kept.tombstones }),
     rev: Math.max(mine.rev, theirs.rev) + 1,
     updatedAt: newer.updatedAt,

@@ -1,0 +1,1355 @@
+/*
+ * 다이어리 꾸미기(다꾸): 책·종이·메모지·테이프 재료와 첫 화면 책장.
+ * 재료 색은 여기 한 곳에서만 정해요. 이름(data-*)은 materials.ts와 같아요. 낮·밤 값을 함께 둬요.
+ */
+
+/* ───── 재료: 표지 ───── */
+.cover_ {
+  --sb-cover: #dcebf6;
+  --sb-spine: #c2d8e6;
+  --sb-edge: transparent;
+  --sb-ring: linear-gradient(#fdfefe, #8fb4c6 55%, #eef6fa);
+}
+.cover_[data-cover='sea'] {
+  --sb-cover: linear-gradient(90deg, rgb(140 198 226 / 0.42) 50%, transparent 50%) 0 0 / 22px 22px, linear-gradient(rgb(140 198 226 / 0.42) 50%, transparent 50%) 0 0 / 22px 22px, #fdfefe;
+  --sb-spine: #9fcde3;
+  --sb-edge: #8fc3dc;
+}
+.cover_[data-cover='mint'] {
+  --sb-cover: repeating-linear-gradient(90deg, #c4ebdd 0 9px, #f7fdfb 9px 18px);
+  --sb-spine: #8fd0ba;
+  --sb-edge: #6fb89f;
+}
+.cover_[data-cover='cheese'] {
+  --sb-cover: conic-gradient(#fdecb0 25%, #fffaea 0 50%, #fdecb0 0 75%, #fffaea 0) 0 0 / 28px 28px;
+  --sb-spine: #efcf78;
+  --sb-edge: #d9b04a;
+}
+.cover_[data-cover='lilac'] {
+  --sb-cover: linear-gradient(rgb(255 255 255 / 0.75) 1px, transparent 1px) 0 0 / 18px 18px, linear-gradient(90deg, rgb(255 255 255 / 0.75) 1px, transparent 1px) 0 0 / 18px 18px, #dcd3f6;
+  --sb-spine: #b9abe6;
+  --sb-edge: #a08fd8;
+}
+.cover_[data-cover='vint'] {
+  --sb-cover: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 6px), #7b4f3a;
+  --sb-spine: #5f3a2a;
+  --sb-edge: #d9b48a;
+  --sb-ring: linear-gradient(#f7e6bd, #a57c3e 55%, #ecd49a);
+}
+.cover_[data-cover='kit'] {
+  --sb-cover: conic-gradient(#ff5fae 25%, #ffd0e8 0 50%, #ff5fae 0 75%, #ffd0e8 0) 0 0 / 40px 40px;
+  --sb-spine: #7a5cff;
+  --sb-edge: #2b2140;
+  --sb-ring: linear-gradient(#ffffff, #8f8aa8 55%, #efeef6);
+}
+.cover_[data-cover='mong'] {
+  --sb-cover: linear-gradient(90deg, rgb(247 168 204 / 0.42) 50%, transparent 50%) 0 0 / 22px 22px, linear-gradient(rgb(247 168 204 / 0.42) 50%, transparent 50%) 0 0 / 22px 22px, #ffffff;
+  --sb-spine: #f3a9cb;
+  --sb-edge: #f3b3d0;
+  --sb-ring: linear-gradient(#ffffff, #d9a6bd 55%, #fbe9f1);
+}
+:global(:root[data-theme='dark']) .cover_ {
+  --sb-cover: #22394a;
+  --sb-spine: #1a2c3a;
+  --sb-ring: linear-gradient(#d5e4ec, #6c8796 55%, #b7cad4);
+}
+:global(:root[data-theme='dark']) .cover_[data-cover='sea'] {
+  --sb-cover: linear-gradient(90deg, rgb(96 152 182 / 0.3) 50%, transparent 50%) 0 0 / 22px 22px, linear-gradient(rgb(96 152 182 / 0.3) 50%, transparent 50%) 0 0 / 22px 22px, #1d3a4a;
+  --sb-spine: #17303e;
+  --sb-edge: #5f8fa8;
+}
+:global(:root[data-theme='dark']) .cover_[data-cover='mint'] {
+  --sb-cover: repeating-linear-gradient(90deg, #2c5d50 0 9px, #1f463c 9px 18px);
+  --sb-spine: #173a31;
+  --sb-edge: #6fb89f;
+}
+:global(:root[data-theme='dark']) .cover_[data-cover='cheese'] {
+  --sb-cover: conic-gradient(#6b5722 25%, #4a3d1a 0 50%, #6b5722 0 75%, #4a3d1a 0) 0 0 / 28px 28px;
+  --sb-spine: #3a3014;
+  --sb-edge: #c9a24a;
+}
+:global(:root[data-theme='dark']) .cover_[data-cover='lilac'] {
+  --sb-cover: linear-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1px) 0 0 / 18px 18px, linear-gradient(90deg, rgb(255 255 255 / 0.14) 1px, transparent 1px) 0 0 / 18px 18px, #433a68;
+  --sb-spine: #332b52;
+  --sb-edge: #a08fd8;
+}
+:global(:root[data-theme='dark']) .cover_[data-cover='vint'] {
+  --sb-cover: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.04) 0 2px, transparent 2px 6px), #4f3225;
+  --sb-spine: #3a2419;
+  --sb-ring: linear-gradient(#e6d3a5, #8c6a35 55%, #d2ba82);
+}
+:global(:root[data-theme='dark']) .cover_[data-cover='kit'] {
+  --sb-cover: conic-gradient(#9c2f66 25%, #5a2343 0 50%, #9c2f66 0 75%, #5a2343 0) 0 0 / 40px 40px;
+  --sb-spine: #4a37a8;
+  --sb-edge: #ff9ccb;
+}
+:global(:root[data-theme='dark']) .cover_[data-cover='mong'] {
+  --sb-cover: linear-gradient(90deg, rgb(200 110 155 / 0.32) 50%, transparent 50%) 0 0 / 22px 22px, linear-gradient(rgb(200 110 155 / 0.32) 50%, transparent 50%) 0 0 / 22px 22px, #4a2f3f;
+  --sb-spine: #3a2432;
+  --sb-edge: #c98aa8;
+}
+
+/* ───── 재료: 속지 ───── */
+.paper_ {
+  --sb-paper: #ffffff;
+  --sb-ink: #182838;
+  --sb-ink-2: #3b4a54;
+}
+.paper_[data-paper='grid'] {
+  --sb-paper: linear-gradient(rgb(120 160 200 / 0.22) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, rgb(120 160 200 / 0.22) 1px, transparent 1px) 0 0 / 16px 16px, #ffffff;
+}
+.paper_[data-paper='line'] {
+  --sb-paper: linear-gradient(transparent 25px, rgb(120 160 200 / 0.34) 25px) 0 0 / 26px 26px, #ffffff;
+}
+.paper_[data-paper='dot'] {
+  --sb-paper: radial-gradient(circle, rgb(130 120 180 / 0.4) 1.1px, transparent 1.7px) 0 0 / 16px 16px, #ffffff;
+}
+.paper_[data-paper='cream'] {
+  --sb-paper: linear-gradient(transparent 25px, rgb(150 120 80 / 0.24) 25px) 0 0 / 26px 26px, #fbf5e6;
+  --sb-ink: #4a3428;
+  --sb-ink-2: #5f4a3c;
+}
+.paper_[data-paper='pink'] {
+  --sb-paper: linear-gradient(rgb(236 130 175 / 0.2) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, rgb(236 130 175 / 0.2) 1px, transparent 1px) 0 0 / 16px 16px, #fffafc;
+}
+:global(:root[data-theme='dark']) .paper_ {
+  --sb-paper: #18213a;
+  --sb-ink: #f1f6fa;
+  --sb-ink-2: #d3dee6;
+}
+:global(:root[data-theme='dark']) .paper_[data-paper='grid'] {
+  --sb-paper: linear-gradient(rgb(200 215 255 / 0.07) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, rgb(200 215 255 / 0.07) 1px, transparent 1px) 0 0 / 16px 16px, #18213a;
+}
+:global(:root[data-theme='dark']) .paper_[data-paper='line'] {
+  --sb-paper: linear-gradient(transparent 25px, rgb(200 215 255 / 0.12) 25px) 0 0 / 26px 26px, #18213a;
+}
+:global(:root[data-theme='dark']) .paper_[data-paper='dot'] {
+  --sb-paper: radial-gradient(circle, rgb(200 215 255 / 0.22) 1.1px, transparent 1.7px) 0 0 / 16px 16px, #18213a;
+}
+:global(:root[data-theme='dark']) .paper_[data-paper='cream'] {
+  --sb-paper: linear-gradient(transparent 25px, rgb(240 220 180 / 0.12) 25px) 0 0 / 26px 26px, #2b241c;
+  --sb-ink: #f3ecdc;
+  --sb-ink-2: #ddd0b8;
+}
+:global(:root[data-theme='dark']) .paper_[data-paper='pink'] {
+  --sb-paper: linear-gradient(rgb(250 190 220 / 0.09) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, rgb(250 190 220 / 0.09) 1px, transparent 1px) 0 0 / 16px 16px, #2a1f31;
+}
+
+/* ───── 재료: 메모지 ───── */
+.memo_ {
+  --sb-memo: #ffffff;
+  --sb-memo-ink: #182838;
+  --sb-memo-ink-2: #3b4a54;
+  --sb-memo-day: #7d2f67;
+  --sb-memo-border: 0 solid transparent;
+  --sb-memo-radius: 12px;
+}
+.memo_[data-memo='sea0'] { --sb-memo: #fbe7f6; }
+.memo_[data-memo='sea1'] { --sb-memo: #e2f0f9; }
+.memo_[data-memo='sea2'] { --sb-memo: #e9f7d0; }
+.memo_[data-memo='sea3'] { --sb-memo: #fdf3cf; }
+.memo_[data-memo^='mong'] { --sb-memo-radius: 4px; }
+.memo_[data-memo='mong0'] { --sb-memo: #ffe3ef; }
+.memo_[data-memo='mong1'] { --sb-memo: #e0f0fd; }
+.memo_[data-memo='mong2'] { --sb-memo: #e9f7d4; }
+.memo_[data-memo='mong3'] { --sb-memo: #fff3c9; }
+.memo_[data-memo^='vint'] {
+  --sb-memo-border: 1px solid #bfa37a;
+  --sb-memo-radius: 1px;
+  --sb-memo-ink: #3b2a20;
+  --sb-memo-ink-2: #5a4638;
+  --sb-memo-day: #7a3427;
+}
+.memo_[data-memo='vint0'] { --sb-memo: #fffaf0; }
+.memo_[data-memo='vint1'] { --sb-memo: #efe3ca; }
+.memo_[data-memo='vint2'] { --sb-memo: #e4e8d8; }
+.memo_[data-memo='vint3'] { --sb-memo: #f5e0d2; }
+.memo_[data-memo^='kit'] {
+  --sb-memo-border: 2.5px solid #2b2140;
+  --sb-memo-ink: #2b2140;
+  --sb-memo-ink-2: #2b2140;
+  --sb-memo-day: #2b2140;
+}
+.memo_[data-memo='kit0'] { --sb-memo: #ffe93b; }
+.memo_[data-memo='kit1'] { --sb-memo: #a4f1ff; }
+.memo_[data-memo='kit2'] { --sb-memo: #ffc0e2; }
+.memo_[data-memo='kit3'] { --sb-memo: #d4ff69; }
+:global(:root[data-theme='dark']) .memo_:not([data-memo^='kit'], [data-memo^='vint']) {
+  --sb-memo: #22405a;
+  --sb-memo-ink: #f1f6fa;
+  --sb-memo-ink-2: #d3dee6;
+  --sb-memo-day: #fad0f1;
+}
+:global(:root[data-theme='dark']) .memo_:is([data-memo='sea0'], [data-memo='mong0']) { --sb-memo: #4a2f48; }
+:global(:root[data-theme='dark']) .memo_:is([data-memo='sea2'], [data-memo='mong2']) { --sb-memo: #34471a; }
+:global(:root[data-theme='dark']) .memo_:is([data-memo='sea3'], [data-memo='mong3']) { --sb-memo: #4a4020; }
+:global(:root[data-theme='dark']) .memo_[data-memo='vint0'] { --sb-memo: #e6dcc6; }
+:global(:root[data-theme='dark']) .memo_[data-memo='vint1'] { --sb-memo: #d6c8a8; }
+:global(:root[data-theme='dark']) .memo_[data-memo='vint2'] { --sb-memo: #c9cdb9; }
+:global(:root[data-theme='dark']) .memo_[data-memo='vint3'] { --sb-memo: #dcc4b2; }
+:global(:root[data-theme='dark']) .memo_[data-memo='kit0'] { --sb-memo: #e6cf2c; }
+:global(:root[data-theme='dark']) .memo_[data-memo='kit1'] { --sb-memo: #8ad3e2; }
+:global(:root[data-theme='dark']) .memo_[data-memo='kit2'] { --sb-memo: #e6a4c8; }
+:global(:root[data-theme='dark']) .memo_[data-memo='kit3'] { --sb-memo: #b9e055; }
+
+/* ───── 재료: 마스킹테이프 ───── */
+.tape_ {
+  clip-path: polygon(0 0, 4px 16.7%, 0 33.3%, 4px 50%, 0 66.7%, 4px 83.3%, 0 100%, 100% 100%, calc(100% - 4px) 83.3%, 100% 66.7%, calc(100% - 4px) 50%, 100% 33.3%, calc(100% - 4px) 16.7%, 100% 0);
+}
+.tape_[data-tape='sea0'] { background: repeating-linear-gradient(45deg, rgb(244 160 196 / 0.78) 0 6px, rgb(250 200 221 / 0.86) 6px 12px); }
+.tape_[data-tape='sea1'] { background: repeating-linear-gradient(45deg, rgb(132 206 186 / 0.8) 0 6px, rgb(180 226 212 / 0.86) 6px 12px); }
+.tape_[data-tape='sea2'] { background: radial-gradient(circle, rgb(255 255 255 / 0.9) 2px, transparent 2.6px) 0 0 / 10px 10px, rgb(250 214 110 / 0.86); }
+.tape_[data-tape='mong0'] { background: linear-gradient(90deg, rgb(255 150 190 / 0.42) 50%, transparent 50%) 0 0 / 12px 12px, linear-gradient(rgb(255 150 190 / 0.42) 50%, transparent 50%) 0 0 / 12px 12px, rgb(255 226 238 / 0.86); }
+.tape_[data-tape='mong1'] { background: repeating-linear-gradient(45deg, rgb(160 210 245 / 0.88) 0 6px, rgb(214 236 252 / 0.88) 6px 12px); }
+.tape_[data-tape='mong2'] { background: radial-gradient(circle, rgb(255 255 255 / 0.95) 2px, transparent 2.6px) 0 0 / 10px 10px, rgb(255 216 120 / 0.9); }
+.tape_[data-tape='vint0'] { background: linear-gradient(transparent 6px, rgb(122 79 58 / 0.35) 6px) 0 0 / 7px 7px, rgb(226 205 168 / 0.92); }
+.tape_[data-tape='vint1'] { background: repeating-linear-gradient(90deg, rgb(143 176 169 / 0.9) 0 5px, rgb(196 214 205 / 0.9) 5px 10px); }
+.tape_[data-tape='vint2'] { background: radial-gradient(circle, rgb(255 250 240 / 0.9) 1.8px, transparent 2.4px) 0 0 / 10px 10px, rgb(178 96 84 / 0.85); }
+.tape_[data-tape='kit0'] { background: conic-gradient(rgb(43 33 64 / 0.92) 25%, rgb(255 255 255 / 0.92) 0 50%, rgb(43 33 64 / 0.92) 0 75%, rgb(255 255 255 / 0.92) 0) 0 0 / 12px 12px; }
+.tape_[data-tape='kit1'] { background: repeating-linear-gradient(45deg, rgb(122 92 255 / 0.92) 0 7px, rgb(200 255 61 / 0.92) 7px 14px); }
+.tape_[data-tape='kit2'] { background: radial-gradient(circle, #ffffff 2.2px, transparent 2.8px) 0 0 / 11px 11px, rgb(255 47 138 / 0.92); }
+:global(:root[data-theme='dark']) :is(.tape_, .stickerImg, .photo img) {
+  filter: brightness(0.9);
+}
+
+/* ───── 책 ───── */
+.bookBox {
+  position: relative;
+  min-width: 0;
+}
+.book {
+  position: relative;
+  isolation: isolate;
+  margin: 0 auto;
+}
+.board {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  background: var(--sb-cover);
+  box-shadow: 0 14px 34px rgb(30 50 70 / 0.24), inset 0 0 0 1px rgb(30 50 70 / 0.12);
+}
+.stitch {
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed var(--sb-edge);
+  border-radius: 16px;
+}
+.spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--sb-spine);
+  opacity: 0.85;
+}
+.page {
+  position: absolute;
+  border-radius: 10px;
+  background: var(--sb-paper);
+  color: var(--sb-ink);
+  box-shadow: 0 2px 10px rgb(30 40 60 / 0.2);
+}
+.hole {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: rgb(60 60 80 / 0.28);
+}
+.ring {
+  position: absolute;
+  z-index: 40;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 6px;
+  background: var(--sb-ring);
+  box-shadow: 0 2px 3px rgb(40 35 45 / 0.35);
+  pointer-events: none;
+}
+.charm {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 20px);
+  z-index: 5;
+  width: 56px;
+  margin-left: -28px;
+  pointer-events: none;
+}
+.charm::before {
+  content: '';
+  display: block;
+  height: 36px;
+  width: 0;
+  margin: 0 auto;
+  border-left: 4px dotted var(--sb-spine);
+}
+.charm img {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin-top: -6px;
+}
+.heading {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: none;
+}
+.headDate {
+  font-size: calc(14px * var(--sb-type, 1));
+  font-weight: 600;
+  color: var(--sb-ink-2);
+}
+.headName {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--sb-ink);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow-wrap: anywhere;
+}
+.bookSingle .headName {
+  font-size: calc(28px * min(var(--sb-type, 1), 1.3) * min(1, var(--sb-k, 1)));
+}
+.bookWide .headName {
+  font-size: calc(33px * min(var(--sb-type, 1), 1.3));
+}
+
+/* ───── 붙인 조각 ───── */
+.item {
+  position: absolute;
+}
+.plain .item {
+  transform: none !important;
+}
+.stickerImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tape {
+  width: 100%;
+  height: 100%;
+}
+.photo {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 8px 8px 0;
+  background: var(--board-frame);
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgb(40 35 50 / 0.22);
+}
+.photoPic {
+  flex: 1;
+  min-height: 0;
+  border-radius: 2px;
+}
+.caption {
+  padding: 5px 2px 7px;
+  font-family: var(--font-display);
+  font-size: calc(17px * var(--sb-type, 1) * min(1, var(--sb-k, 1)));
+  line-height: 1.2;
+  color: var(--board-frame-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.photoEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  border: 1.5px dashed var(--sb-ink-2);
+  border-radius: 10px;
+  color: var(--sb-ink);
+  font-size: calc(13px * var(--sb-type, 1));
+  font-weight: 600;
+  text-decoration: none;
+}
+.memo {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 10px 14px;
+  overflow: hidden;
+  background: var(--sb-memo);
+  border: var(--sb-memo-border);
+  border-radius: var(--sb-memo-radius);
+  box-shadow: 0 2px 6px rgb(40 35 60 / 0.14);
+  color: var(--sb-memo-ink);
+  text-decoration: none;
+}
+.memoHead,
+.memoPlaces {
+  flex: none;
+  font-size: calc(13px * var(--sb-type, 1));
+  line-height: calc(21px * var(--sb-type, 1));
+  color: var(--sb-memo-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.memoHead strong {
+  margin-right: 5px;
+  color: var(--sb-memo-day);
+}
+.memoText {
+  flex: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.memoHint {
+  color: var(--sb-memo-ink-2);
+}
+a.memo:hover {
+  box-shadow: 0 3px 12px rgb(40 35 60 / 0.26);
+}
+.plain .memo {
+  background: var(--sb-paper-plain, var(--glass-card-strong));
+  border: 1px solid var(--hairline-strong);
+  border-radius: 12px;
+  color: var(--ink);
+  box-shadow: none;
+}
+.plain .memoHead,
+.plain .memoPlaces,
+.plain .memoHint {
+  color: var(--ink-2);
+}
+.plain .memoHead strong {
+  color: var(--pink-ink);
+}
+
+/* ───── 첫 화면 ───── */
+.scrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.starter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 16px;
+  border-radius: var(--radius-card);
+  background: var(--glass-card);
+}
+.starter img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.starterText {
+  flex: 1 1 200px;
+  font-size: calc(14px * var(--text-scale, 1));
+  line-height: 1.5;
+  color: var(--ink);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+}
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--nav-track);
+}
+.segItem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.segItem:hover {
+  background: var(--glass-card);
+}
+.segOn {
+  background: var(--glass-chip);
+  font-weight: 700;
+  color: var(--ink);
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.knob {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--muted);
+}
+.knob::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--solid-shell);
+  transition: transform var(--dur-nav) var(--ease);
+}
+.toggle[aria-checked='true'] .knob {
+  background: var(--pink-ink);
+}
+.toggle[aria-checked='true'] .knob::after {
+  transform: translateX(14px);
+}
+.under {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 600;
+  color: var(--on-shell);
+}
+.pager button[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.dots {
+  display: flex;
+  gap: 7px;
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--glass-chip);
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+}
+.dotOn {
+  background: var(--pink-ink);
+}
+.underActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.planLine {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--on-shell);
+}
+/* "더 보기" 메뉴는 책장 표지 위에 뜨는 모양이라, 여기서는 제자리에 놓아요 */
+.menuSlot {
+  position: relative;
+  flex: none;
+}
+.menuSlot > :first-child {
+  position: relative;
+  top: 0;
+  right: 0;
+}
+.menuSlot button[aria-haspopup] {
+  width: 44px;
+  height: 44px;
+  background: var(--glass-chip);
+  color: var(--ink);
+}
+
+/* ───── 내 책장 ───── */
+.shelfHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+.shelfTitle {
+  font-size: calc(17px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--on-shell);
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 22px 24px;
+  margin: 0;
+  padding: 22px 24px 18px;
+  list-style: none;
+  border-radius: var(--radius-card);
+  background: var(--glass-card);
+}
+.volume {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 190px;
+}
+.jacket {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1.26;
+  border-radius: 10px 16px 16px 10px;
+  background: var(--sb-cover);
+  box-shadow: 0 6px 16px rgb(30 40 60 / 0.2);
+  color: var(--board-frame-ink);
+  text-decoration: none;
+}
+.jacketOn {
+  box-shadow: 0 0 0 3px var(--solid-shell), 0 0 0 5.5px var(--pink-ink), 0 6px 16px rgb(30 40 60 / 0.2);
+}
+.jacket:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.jacketSpine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 20px;
+  border-radius: 10px 0 0 10px;
+  background: var(--sb-spine);
+  opacity: 0.8;
+}
+.jacketRing {
+  position: absolute;
+  left: -4px;
+  width: 24px;
+  height: 7px;
+  margin-top: -4px;
+  border-radius: 4px;
+  background: var(--sb-ring);
+  box-shadow: 0 1px 2px rgb(40 35 45 / 0.35);
+}
+.jacketLabel {
+  position: absolute;
+  left: 30px;
+  right: 12px;
+  top: 34%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32%;
+  padding: 7px 6px;
+  border-radius: 8px;
+  background: var(--board-frame);
+  box-shadow: inset 0 0 0 1.5px rgb(24 40 56 / 0.16);
+  text-align: center;
+}
+.jacketName {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: calc(20px * min(var(--text-scale, 1), 1.12));
+  font-weight: 400;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.jacketSticker {
+  position: absolute;
+  display: block;
+}
+.volumeFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+.volumeText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.volumeText strong {
+  color: var(--ink);
+}
+.volumeHit {
+  color: inherit;
+  text-decoration: none;
+}
+.volumeHit:hover {
+  text-decoration: underline;
+}
+.newVolume {
+  max-width: 190px;
+}
+.newTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  aspect-ratio: 1 / 1.26;
+  border: 2px dashed var(--muted);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+.more {
+  align-self: center;
+}
+
+@media (max-width: 767px) {
+  .bookBox {
+    margin: 0 -6px;
+  }
+  .seg {
+    display: flex;
+    width: 100%;
+  }
+  .segItem {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 4px;
+  }
+  .segItem svg {
+    display: none;
+  }
+  .pager {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .planLine {
+    width: 100%;
+    text-align: center;
+  }
+  .underActions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .underActions > * {
+    min-width: 0;
+    min-height: 48px;
+    justify-content: center;
+  }
+  .underActions .menuSlot {
+    display: none;
+  }
+  .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+    padding: 18px 14px;
+  }
+  .volume,
+  .newVolume {
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .knob::after {
+    transition: none;
+  }
+}
+
+/* ───── 꾸미기 화면 ───── */
+.editor {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--solid-shell);
+  color: var(--ink);
+  overflow: hidden;
+}
+.editor::backdrop {
+  background: var(--solid-shell);
+}
+.editor[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.edTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) 12px 8px;
+}
+.edTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 0 0 6px;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  color: var(--on-shell);
+}
+/* 창이 열리면 읽을 자리로만 포커스를 받아요. 폰에서는 글자가 숨어서 테두리만 빈 상자로 남아요 */
+.edTitle:focus,
+.edTitle:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.edHide {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.edHide[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--pink-ink);
+}
+.edMain {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.edStage {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+}
+.edBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 60px;
+  padding: 6px 12px;
+}
+.edTools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+}
+.edTools > * {
+  flex: none;
+}
+.edMove {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.edHint {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  line-height: 1.4;
+  color: var(--on-shell);
+}
+.edPages {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--nav-track);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.edPage {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.edPage[aria-pressed='true'] {
+  background: var(--glass-chip);
+  color: var(--ink);
+}
+
+/* 조각 위의 투명 손잡이: 고르기·끌기 */
+.grip {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+.grip:active {
+  cursor: grabbing;
+}
+.frame {
+  pointer-events: none;
+}
+.frame::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 2px dashed var(--pink-ink);
+  border-radius: 8px;
+}
+.knobTurn,
+.knobRemove {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  touch-action: none;
+  pointer-events: auto;
+}
+.knobTurn {
+  right: -27px;
+  bottom: -27px;
+  cursor: nwse-resize;
+}
+.knobRemove {
+  top: -27px;
+  right: -27px;
+  cursor: pointer;
+}
+.knobTurn > span,
+.knobRemove > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--pink-ink);
+  color: var(--solid-shell);
+  box-shadow: 0 2px 6px rgb(30 40 60 / 0.3);
+}
+
+/* ───── 재료 서랍 ───── */
+.tray {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--glass-card-strong);
+  box-shadow: 0 -6px 24px rgb(30 50 70 / 0.14);
+}
+.trayTabs {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--nav-track);
+}
+.trayTab {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: min(calc(12px * var(--text-scale, 1)), 13.5px);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.trayTab[aria-selected='true'] {
+  background: var(--glass-chip);
+  color: var(--ink);
+  font-weight: 700;
+}
+.trayBody {
+  height: 158px;
+  overflow: hidden auto;
+  overscroll-behavior: auto;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 2px;
+}
+.panel + .panel {
+  margin-top: 14px;
+}
+.panelTitle {
+  margin: 0;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: 700;
+  color: var(--ink);
+}
+.panelNote {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.wideOnly {
+  display: none;
+}
+.moods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.mood,
+.pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 5px 7px;
+  border: 2px solid var(--hairline-strong);
+  border-radius: 16px;
+  background: var(--glass-chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  cursor: pointer;
+}
+.mood[aria-pressed='true'],
+.pick[aria-pressed='true'],
+.memoPick[aria-pressed='true'] {
+  border-color: var(--pink-ink);
+}
+.moodPic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  border-radius: 11px;
+  background: var(--sb-cover);
+}
+.moodPic img {
+  width: 38px;
+  height: 38px;
+}
+.moodText > span {
+  display: none;
+}
+.shuffle {
+  width: 100%;
+}
+.panel:has(> .moods) .panelTitle {
+  display: none;
+}
+.groups {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  overflow-x: auto;
+}
+.group {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+.group[aria-pressed='true'] {
+  background: var(--glass-chip);
+  box-shadow: inset 0 0 0 2px var(--pink-ink);
+  color: var(--ink);
+}
+.stickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.words {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+.stickerPick,
+.tapePick,
+.memoPick {
+  display: grid;
+  place-items: center;
+  min-height: 60px;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+.stickerPick:hover,
+.tapePick:hover,
+.memoPick:hover {
+  background: var(--glass-card);
+}
+.stickerPick img {
+  max-width: 100%;
+  width: auto;
+  height: 50px;
+  object-fit: contain;
+}
+.words .stickerPick img {
+  height: 40px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.tapePick span {
+  display: block;
+  width: 100%;
+  height: 26px;
+}
+.tapePick {
+  min-height: 48px;
+}
+.memoPick span {
+  display: block;
+  width: 100%;
+  height: 44px;
+  background: var(--sb-memo);
+  border: var(--sb-memo-border);
+  border-radius: var(--sb-memo-radius);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.pickPaper,
+.pickCover {
+  display: block;
+  width: 100%;
+  height: 46px;
+  border-radius: 11px;
+  background: var(--sb-paper);
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+}
+.pickCover {
+  background: var(--sb-cover);
+}
+.pickType {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  font-size: calc(15px * var(--text-scale, 1));
+}
+.pickHand {
+  font-family: var(--font-display);
+  font-size: calc(20px * var(--text-scale, 1));
+}
+.photoGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.photoPick {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--glass-chip);
+  cursor: pointer;
+}
+.photoThumb {
+  position: absolute;
+  inset: 0;
+}
+.photoUsed {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 3px 0;
+  background: rgb(16 32 40 / 0.72);
+  color: var(--on-photo);
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 600;
+}
+
+@media (max-width: 899px) {
+  .edTitle {
+    font-size: 0;
+  }
+  .edHide {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .edHide span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 900px), (orientation: landscape) and (max-height: 560px) {
+  .editor[open] {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 372px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 20px;
+    padding: 0 20px 20px;
+  }
+  .edTop {
+    grid-column: 1 / -1;
+    padding: 14px 0 10px;
+  }
+  .tray {
+    border-radius: var(--radius-card);
+    padding: 14px;
+  }
+  .trayBody {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+  .panel:has(> .moods) .panelTitle {
+    display: block;
+  }
+  .wideOnly {
+    display: block;
+  }
+  .moods {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .mood {
+    flex-direction: row;
+    gap: 14px;
+    padding: 8px;
+    text-align: left;
+  }
+  .moodPic {
+    flex: none;
+    width: 112px;
+    height: 70px;
+  }
+  .moodPic img {
+    width: 48px;
+    height: 48px;
+  }
+  .moodText {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .moodText strong {
+    font-size: calc(16px * var(--text-scale, 1));
+  }
+  .moodText > span {
+    display: block;
+    color: var(--ink-2);
+  }
+  .groups {
+    flex-wrap: wrap;
+  }
+  .stickers {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  }
+  .words {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stickerPick {
+    min-height: 76px;
+  }
+  .stickerPick img {
+    height: 60px;
+  }
+}

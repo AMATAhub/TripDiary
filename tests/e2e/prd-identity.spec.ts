@@ -140,12 +140,12 @@ test.describe('ID-1 계획과 기록이 한 타임라인', () => {
   });
 
   // 기준: 여행 카드에 "계획 N곳 · 다녀옴 M곳" (planVsActual, 단위 tests/unit/domain/planVsActual.test.ts).
-  // 지난 여행은 다이어리 책장의 표지에, 여행 중·예정 여행은 내 여행 카드에 보여요(홈 지난 여행 카드는 없어졌어요).
-  test('AC-ID1-3: 다이어리 표지(지난 여행)와 내 여행 카드(여행 중)에 "계획 4곳 · 다녀옴 2곳"이 보여요', async ({ page }) => {
+  // 지난 여행은 다이어리에 펼친 책 아래에, 여행 중·예정 여행은 내 여행 카드에 보여요(홈 지난 여행 카드는 없어졌어요).
+  test('AC-ID1-3: 펼친 다이어리(지난 여행)와 내 여행 카드(여행 중)에 "계획 4곳 · 다녀옴 2곳"이 보여요', async ({ page }) => {
     await openDiaryDay(page, true);
     await page.goto('/diary?debug=1');
     await debugReady(page);
-    await expect(page.getByRole('link', { name: /^도쿄 나들이 다이어리/ }).filter({ hasText: '계획 4곳 · 다녀옴 2곳' })).toBeVisible(FAST);
+    await expect(page.getByRole('region', { name: '펼친 다이어리: 도쿄 나들이' }).getByText('계획 4곳 · 다녀옴 2곳')).toBeVisible(FAST);
     // 지난 여행이라 내 여행에는 없어요 → 여행 기간으로 시각을 옮기면 내 여행 카드에 같은 줄
     await page.goto('/trips?debug=1');
     await debugReady(page);
