@@ -19,18 +19,16 @@ export interface MoodInfo {
   tapes: readonly string[];
   /** 사진과 메모지를 기울이지 않고 반듯하게 놓아요 */
   straight?: boolean;
-  /** 분위기 카드에 보일 스티커 두 개 */
-  sample: readonly [string, string];
 }
 
 export const MOODS: readonly MoodInfo[] = [
   // 기본 (소유자 결정 2026-12-22): 앱의 다른 화면과 같은 반투명 유리 카드. 표지에는 여행 사진이 은은하게 비쳐요
-  { id: 'glass', name: '유리', sub: '여행 사진이 비치는 유리판', enabled: true, straight: true, paper: 'glass', memos: ['glass0', 'glass1', 'glass2', 'glass3'], tapes: ['glass0', 'glass1', 'glass2'], sample: ['camera', 'maple'] },
-  { id: 'sea', name: '바다', sub: '하늘색 체크와 모눈종이', enabled: true, paper: 'grid', memos: ['sea0', 'sea1', 'sea2', 'sea3'], tapes: ['sea0', 'sea1', 'sea2'], sample: ['boat', 'maple'] },
+  { id: 'glass', name: '유리', sub: '여행 사진이 비치는 유리판', enabled: true, straight: true, paper: 'glass', memos: ['glass0', 'glass1', 'glass2', 'glass3'], tapes: ['glass0', 'glass1', 'glass2'] },
+  { id: 'sea', name: '바다', sub: '하늘색 체크와 모눈종이', enabled: true, paper: 'grid', memos: ['sea0', 'sea1', 'sea2', 'sea3'], tapes: ['sea0', 'sea1', 'sea2'] },
   // 몽글은 재료까지 함께 두되 아직 고를 수 없어요 (소유자 결정 2026-12-22). 켤 때는 enabled만 true로 바꿔요
-  { id: 'mong', name: '몽글', sub: '파스텔 체크와 둥근 스티커', enabled: false, paper: 'grid', memos: ['mong0', 'mong1', 'mong2', 'mong3'], tapes: ['mong0', 'mong1', 'mong2'], sample: ['ribbon', 'fox'] },
-  { id: 'vint', name: '빈티지', sub: '가죽 표지와 우표, 편지', enabled: true, paper: 'cream', memos: ['vint0', 'vint1', 'vint2', 'vint3'], tapes: ['vint0', 'vint1', 'vint2'], sample: ['stamp', 'letter'] },
-  { id: 'kit', name: '키치', sub: '진한 색과 굵은 선, 큰 리본', enabled: true, paper: 'dot', memos: ['kit0', 'kit1', 'kit2', 'kit3'], tapes: ['kit0', 'kit1', 'kit2'], sample: ['bow', 'cherry'] },
+  { id: 'mong', name: '몽글', sub: '파스텔 체크와 둥근 스티커', enabled: false, paper: 'grid', memos: ['mong0', 'mong1', 'mong2', 'mong3'], tapes: ['mong0', 'mong1', 'mong2'] },
+  { id: 'vint', name: '빈티지', sub: '가죽 표지와 크림색 속지', enabled: true, paper: 'cream', memos: ['vint0', 'vint1', 'vint2', 'vint3'], tapes: ['vint0', 'vint1', 'vint2'] },
+  { id: 'kit', name: '키치', sub: '진한 색과 굵은 선', enabled: true, paper: 'dot', memos: ['kit0', 'kit1', 'kit2', 'kit3'], tapes: ['kit0', 'kit1', 'kit2'] },
 ];
 
 export const DEFAULT_MOOD: MoodId = 'glass';
@@ -167,7 +165,7 @@ export const STICKER_GROUPS: readonly StickerGroup[] = [
   { id: 'word', name: '글자', items: ['w-again', 'w-yum', 'w-best', 'w-pic', 'w-first', 'w-memo', 'w-post', 'w-crush', 'w-wow'] },
 ];
 
-/** 자동 배치에서 자리마다 붙이는 스티커 (a~l 자리는 layout.ts) */
+/** "알아서 꾸미기"가 자리마다 붙이는 스티커 (a~l 자리는 layout.ts) */
 export type StickerSlots = Readonly<Record<'a' | 'b' | 'c' | 'd' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l', string>>;
 const THEME_SLOTS: Record<StickerTheme, StickerSlots> = {
   japan: { a: 'maple', b: 'sparkle', c: 'fox', d: 'w-first', f: 'torii', g: 'daisy', h: 'clover', i: 'dango', j: 'matcha', k: 'w-yum', l: 'w-again' },
@@ -197,7 +195,7 @@ export function themeOf(destinations: readonly { city: string; countryCode: stri
 
 type TripLook = { id: string; destinations: readonly { city: string; countryCode: string }[] };
 
-/** 같은 여행이면 늘 같은 수 (표지·스티커를 여행마다 다르게 고를 때) */
+/** 같은 여행이면 늘 같은 수 (표지를 여행마다 다르게 고를 때) */
 function tripHash(trip: { id: string }): number {
   let hash = 0;
   for (const char of trip.id) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0;
@@ -211,12 +209,4 @@ export function autoCover(trip: TripLook, mood: MoodId = DEFAULT_MOOD): string {
   if (mood === 'glass') return 'glass';
   const pool = AUTO_COVERS[themeOf(trip.destinations)];
   return pool[tripHash(trip) % pool.length] as string;
-}
-
-/** 책장 표지에 붙일 스티커 두 개: 여행지 묶음에서 여행마다 다르게 */
-export function jacketStickers(trip: TripLook): readonly [string, string] {
-  const theme = themeOf(trip.destinations);
-  const pool = STICKER_GROUPS.find((group) => group.id === (theme === 'city' ? 'basic' : theme))?.items ?? ['sun'];
-  const at = tripHash(trip) % pool.length;
-  return [pool[at] as string, pool[(at + Math.floor(pool.length / 2)) % pool.length] as string];
 }

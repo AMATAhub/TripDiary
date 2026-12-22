@@ -55,6 +55,13 @@ async function openEditor(page: Page): Promise<void> {
   await settleLayout(page);
 }
 
+/** 스티커는 "알아서 꾸미기"를 눌러야 붙어요 */
+async function shuffle(page: Page): Promise<void> {
+  await expect(editor(page).locator('[data-kind="sticker"]')).toHaveCount(0);
+  await editor(page).getByRole('button', { name: '알아서 꾸미기' }).click();
+  await expect(editor(page).locator('button[data-item="s-0-a"]')).toBeVisible();
+}
+
 test.describe('첫 화면', () => {
   test('기록이 있는 가장 최근 여행이 펼쳐지고, 메모지를 누르면 그날 기록이 열려요', async ({ page }) => {
     await open(page);
@@ -83,9 +90,10 @@ test.describe('첫 화면', () => {
     await expect(page.getByRole('tab', { name: '사진 앨범' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('깔끔하게 보기는 스티커와 테이프를 빼고, 다시 와도 기억해요', async ({ page }) => {
+  test('꾸미지 않은 다이어리와 책장 표지에는 스티커가 없어요. 깔끔하게 보기는 테이프도 빼고, 다시 와도 기억해요', async ({ page }) => {
     await open(page);
-    await expect(book(page).locator('[data-kind="sticker"]').first()).toBeVisible();
+    await expect(book(page).locator('[data-kind="tape"]').first()).toBeVisible();
+    await expect(main(page).locator('img[src*="/img/stickers/"]')).toHaveCount(0);
     await book(page).getByRole('switch', { name: '깔끔하게 보기' }).click();
     await expect(book(page).locator('[data-kind="sticker"], [data-kind="tape"]')).toHaveCount(0);
     await expect(book(page).locator('[data-kind="memo"]').first()).toBeVisible();
@@ -158,13 +166,15 @@ test.describe('꾸미기', () => {
     await page.getByRole('button', { name: '되돌리기' }).click();
     await expect.poll(async () => (await saved(page))?.auto).toBe(true);
     await expect(book(page).locator('img[src$="/cat.webp"]')).toHaveCount(0);
-    await expect(book(page).locator('[data-kind="sticker"]').first()).toBeVisible();
+    await expect(book(page).locator('[data-kind="sticker"]')).toHaveCount(0);
+    await expect(book(page).locator('[data-kind="tape"]').first()).toBeVisible();
   });
 
   test('옆 장으로 빠르게 끌어도 끊기지 않고 붙고, 이어서 다른 조각도 끌 수 있어요', async ({ page }, info) => {
     test.skip(info.project.name === 'mobile', '폰은 한 장씩 보여요: "2장으로" 버튼으로 옮겨요');
     await open(page);
     await openEditor(page);
+    await shuffle(page);
     const right = await editor(page).locator('[data-page="1"]').boundingBox();
     if (!right) throw new Error('no page');
     const drag = async (id: string, x: number, y: number) => {
@@ -182,9 +192,9 @@ test.describe('꾸미기', () => {
       expect(Math.abs(after.x + after.width / 2 - x)).toBeLessThan(8);
       expect(Math.abs(after.y + after.height / 2 - y)).toBeLessThan(8);
     };
-    await drag('s-0-a', right.x + right.width * 0.8, right.y + right.height * 0.21);
+    await drag('s-0-a', right.x + right.width * 0.8, right.y + right.height * 0.27);
     await expect(editor(page).locator('[data-page="1"] button[data-item="s-0-a"]')).toHaveCount(1);
-    await drag('s-0-b', right.x + right.width * 0.13, right.y + right.height * 0.75);
+    await drag('s-0-b', right.x + right.width * 0.13, right.y + right.height * 0.86);
     await editor(page).getByRole('button', { name: '다 했어요' }).click();
     // 저장은 창이 닫힐 때 해요
     await expect(editor(page)).toHaveCount(0);
@@ -196,6 +206,7 @@ test.describe('꾸미기', () => {
     test.skip(info.project.name !== 'mobile');
     await open(page);
     await openEditor(page);
+    await shuffle(page);
     await editor(page).locator('button[data-item="s-0-a"]').tap();
     await editor(page).getByRole('button', { name: '2장으로' }).tap();
     await expect(editor(page).locator('[data-page="1"] button[data-item="s-0-a"]')).toHaveAttribute('aria-pressed', 'true');
@@ -227,6 +238,7 @@ test.describe('꾸미기', () => {
   test('키보드로 고르고 옮기고 떼요. 메모지는 뗄 수 없어요. Esc는 고르기를 풀고, 한 번 더 누르면 저장하고 닫아요', async ({ page }) => {
     await open(page);
     await openEditor(page);
+    await shuffle(page);
     const memo = editor(page).getByRole('button', { name: '1일 차 메모지 고르기' });
     await memo.focus();
     await page.keyboard.press('Delete');

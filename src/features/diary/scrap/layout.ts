@@ -1,12 +1,12 @@
 /**
  * 다이어리 한 권의 배치 (React 없는 순수 함수).
  * - 종이 한 장은 350 × 530 칸. 저장하는 위치·크기도 이 칸 수라서 화면 크기가 바뀌어도 그대로예요.
- * - 꾸미지 않은 여행은 여행지에 맞춰 자동으로 배치하고(같은 여행은 늘 같은 모양), 꾸민 여행은 저장한 배치를 지금 기록에 맞춰요.
+ * - 꾸미지 않은 여행은 사진·메모지·테이프만 자동으로 배치하고(같은 여행은 늘 같은 모양), 꾸민 여행은 저장한 배치를 지금 기록에 맞춰요.
  */
 import { type LocalDate, eachDate, formatMonthDay, parseDate, weekdayKo } from '@/domain/date';
 import { placeById } from '@/domain/trip';
 import { type DecorItem, type DiaryDecor, LIMITS, type PhotoMeta, type Trip } from '@/domain/types';
-import { DEFAULT_MOOD, type MoodInfo, type StickerSlots, type StickerTheme, autoCover, moodOf, shufflePool, slotsFor, stickerRatio, themeOf } from './materials';
+import { DEFAULT_MOOD, type MoodInfo, type StickerSlots, type StickerTheme, autoCover, moodOf, shufflePool, slotsFor, stickerRatio } from './materials';
 
 export const PAGE_W = 350;
 export const PAGE_H = 530;
@@ -30,12 +30,18 @@ const box = (x: number, y: number, w: number, h: number, r = 0): Box => ({ x, y,
 
 const FIRST_MEMO = box(24, 346, 302, 160);
 const FIRST_PHOTOS = [box(26, 100, 206, 198, -3), box(208, 176, 120, 152, 5)] as const;
-/** 둘째 장부터 메모지 세 장. 홀수·짝수 장이 서로 거울 모양이에요 */
-const MEMOS_A = [box(24, 30, 196, 152, -1), box(24, 196, 302, 130), box(112, 342, 214, 160, 1)] as const;
-const MEMOS_B = [box(130, 30, 196, 152, 1), box(24, 196, 302, 130), box(24, 342, 214, 160, -1)] as const;
+/** 둘째 장부터 메모지 세 장. 스티커 없이도 빈자리가 남지 않게 폭을 꽉 채우고, 홀수·짝수 장은 기울기만 거울이에요 */
+const MEMOS_A = [box(24, 30, 302, 152, -1), box(24, 196, 302, 130), box(24, 342, 302, 160, 1)] as const;
+const MEMOS_B = [box(24, 30, 302, 152, 1), box(24, 196, 302, 130), box(24, 342, 302, 160, -1)] as const;
 /** 마지막 메모지 장에 자리가 남으면 사진으로 채워요 (메모지가 한 장일 때, 두 장일 때. 짝수 장은 거울 모양) */
-const FILL_PHOTO: Readonly<Record<number, Box>> = { 1: box(94, 206, 220, 214, -3), 2: box(124, 340, 188, 160, 3) };
-const ALBUM_PHOTOS = [box(24, 30, 190, 180, -3), box(150, 222, 176, 168, 4), box(24, 372, 146, 134, -2)] as const;
+const FILL_PHOTO: Readonly<Record<number, Box>> = { 1: box(34, 204, 282, 292, -2), 2: box(34, 342, 282, 160, 2) };
+/** 사진 장: 사진 수마다 한 장을 꽉 채우는 자리 */
+const ALBUM_PHOTOS: Readonly<Record<number, readonly Box[]>> = {
+  1: [box(34, 36, 282, 458, -2)],
+  2: [box(24, 30, 302, 226, -2), box(24, 276, 302, 226, 2)],
+  3: [box(24, 30, 302, 226, -2), box(24, 276, 144, 226, 2), box(182, 276, 144, 226, -2)],
+};
+const ALBUM_MAX = 3;
 
 function sticker(id: string, ref: string, p: number, x: number, y: number, w: number, r: number): DecorItem {
   return { id, k: 'sticker', ref, p, x, y, w, h: Math.round(w * stickerRatio(ref)), r };
@@ -100,46 +106,47 @@ export function capItems(items: readonly DecorItem[]): DecorItem[] {
   return items.filter((item) => !drop.has(item));
 }
 
-function dressFirst(slots: StickerSlots, tapes: readonly string[]): DecorItem[] {
-  return [
-    tape('t-0-a', tapes[0] as string, 0, 84, 90, 88, -7),
-    tape('t-0-b', tapes[1] as string, 0, 238, 166, 66, 9, 22),
-    sticker('s-0-a', slots.a, 0, 256, 82, 70, 12),
-    sticker('s-0-b', slots.b, 0, 18, 300, 44, 0),
-    sticker('s-0-l', slots.l, 0, 66, 304, 118, -3),
-    sticker('s-0-c', slots.c, 0, 262, 452, 70, 6),
-    sticker('s-0-d', slots.d, 0, 38, 456, slots.d.startsWith('w-') ? 76 : 56, -6),
-  ];
+const tapesFirst = (tapes: readonly string[]): DecorItem[] => [tape('t-0-a', tapes[0] as string, 0, 84, 90, 88, -7), tape('t-0-b', tapes[1] as string, 0, 238, 166, 66, 9, 22)];
+const stickersFirst = (slots: StickerSlots): DecorItem[] => [
+  sticker('s-0-a', slots.a, 0, 256, 82, 70, 12),
+  sticker('s-0-b', slots.b, 0, 18, 300, 44, 0),
+  sticker('s-0-l', slots.l, 0, 66, 304, 118, -3),
+  sticker('s-0-c', slots.c, 0, 262, 452, 70, 6),
+  sticker('s-0-d', slots.d, 0, 38, 456, slots.d.startsWith('w-') ? 76 : 56, -6),
+];
+
+const mirrored = (p: number) => {
+  const mirror = p % 2 === 0;
+  return { at: (x: number, w: number) => (mirror ? PAGE_W - x - w : x), turn: (r: number) => (mirror ? -r : r) };
+};
+
+/** 둘째 테이프는 셋째 칸 위에, 메모지가 한 장뿐인 장(alone)에서는 그 아래 사진 위에 붙여요 */
+function tapesMemos(tapes: readonly string[], p: number, alone: boolean): DecorItem[] {
+  const { at, turn } = mirrored(p);
+  return [tape(`t-${p}-a`, tapes[2] as string, p, at(80, 86), 11, 86, turn(-3)), tape(`t-${p}-b`, tapes[1] as string, p, at(226, 76), alone ? 194 : 332, 76, turn(4), 22)];
 }
 
-function dressMemos(base: StickerSlots, tapes: readonly string[], p: number, pool: readonly string[]): DecorItem[] {
+function stickersMemos(base: StickerSlots, p: number, pool: readonly string[]): DecorItem[] {
   // 첫 메모지 장은 정해 둔 스티커, 그다음 장부터는 묶음에서 이어 골라 같은 스티커가 되풀이되지 않게 해요
   const next = (index: number) => pool[((p - 2) * 5 + index) % pool.length] as string;
   const slots = p < 2 ? base : { ...base, f: next(0), g: next(1), h: next(2), i: next(3), j: next(4), k: ['w-best', 'w-pic', 'w-yum'][p % 3] as string };
-  const mirror = p % 2 === 0;
   // 아주 긴 여행은 뒤쪽 장을 가볍게 꾸며요(한 권에 붙일 수 있는 조각 수가 정해져 있어요)
   const light = p >= FULL_DRESS_PAGES;
-  const at = (x: number, w: number) => (mirror ? PAGE_W - x - w : x);
-  const turn = (r: number) => (mirror ? -r : r);
+  const { at, turn } = mirrored(p);
   const s = (key: keyof StickerSlots, x: number, y: number, w: number, r: number) => sticker(`s-${p}-${key}`, slots[key], p, at(x, w), y, w, turn(r));
   return [
-    tape(`t-${p}-a`, tapes[2] as string, p, at(80, 86), 11, 86, turn(-3)),
-    tape(`t-${p}-b`, tapes[1] as string, p, at(226, 76), 332, 76, turn(4), 22),
     s('f', 226, 26, 102, 4),
     ...(light ? [] : [s('g', 246, 132, 54, -8), s('h', 274, 288, 56, 10), s('i', 14, 338, 86, -6), s('j', 16, 432, 86, 5), s('k', 234, 484, 86, -5)]),
   ];
 }
 
-function dressAlbum(slots: StickerSlots, tapes: readonly string[], p: number): DecorItem[] {
-  return [
-    tape(`t-${p}-a`, tapes[0] as string, p, 76, 20, 86, -5),
-    tape(`t-${p}-b`, tapes[2] as string, p, 200, 212, 80, 5),
-    sticker(`s-${p}-f`, slots.f, p, 236, 44, 84, 6),
-    sticker(`s-${p}-l`, slots.l, p, 214, 144, 112, -4),
-    sticker(`s-${p}-i`, slots.i, p, 40, 244, 86, -7),
-    sticker(`s-${p}-j`, slots.j, p, 200, 412, 84, 6),
-  ];
-}
+const tapesAlbum = (tapes: readonly string[], p: number): DecorItem[] => [tape(`t-${p}-a`, tapes[0] as string, p, 132, 20, 86, -4)];
+const stickersAlbum = (slots: StickerSlots, p: number): DecorItem[] => [
+  sticker(`s-${p}-f`, slots.f, p, 236, 44, 84, 6),
+  sticker(`s-${p}-l`, slots.l, p, 214, 224, 112, -4),
+  sticker(`s-${p}-i`, slots.i, p, 20, 230, 86, -7),
+  sticker(`s-${p}-j`, slots.j, p, 236, 412, 84, 6),
+];
 
 /** 메모지가 홀수 장이면 마지막에 사진 장을 한 장 더해 늘 두 장씩 펼쳐지게 해요 */
 function pageCountFor(days: number): { memo: number; total: number } {
@@ -147,16 +154,27 @@ function pageCountFor(days: number): { memo: number; total: number } {
   return { memo, total: evenUp(memo) };
 }
 
-/** 스티커·테이프만 (분위기를 바꿀 때 사진과 메모지는 그대로 두고 이것만 갈아요) */
-export function dressing(mood: string, theme: StickerTheme, days: number): DecorItem[] {
-  const info = moodOf(mood);
-  const slots = slotsFor(info.id, theme);
-  const used = new Set(Object.values(slots));
-  const pool = [...shufflePool(info.id, theme).filter((id) => !used.has(id)), ...shufflePool(info.id, theme).filter((id) => used.has(id))];
+/** 자동 배치에 붙는 장식은 테이프뿐이에요. 스티커는 직접 붙이거나 "알아서 꾸미기"를 눌렀을 때만 붙어요(소유자 결정 2026-12-22) */
+export function autoTapes(mood: string, days: number): DecorItem[] {
+  const { tapes } = moodOf(mood);
   const { memo, total } = pageCountFor(days);
-  const out = dressFirst(slots, info.tapes);
-  for (let p = 1; p < memo; p += 1) out.push(...dressMemos(slots, info.tapes, p, pool));
-  if (total > memo) out.push(...dressAlbum(slots, info.tapes, memo));
+  const out = tapesFirst(tapes);
+  for (let p = 1; p < memo; p += 1) out.push(...tapesMemos(tapes, p, p === memo - 1 && (days - 1) % 3 === 1));
+  if (total > memo) out.push(...tapesAlbum(tapes, memo));
+  return out;
+}
+
+/** "알아서 꾸미기"가 붙이는 스티커 */
+export function autoStickers(mood: string, theme: StickerTheme, days: number): DecorItem[] {
+  const { id } = moodOf(mood);
+  const slots = slotsFor(id, theme);
+  const used = new Set(Object.values(slots));
+  const all = shufflePool(id, theme);
+  const pool = [...all.filter((ref) => !used.has(ref)), ...all.filter((ref) => used.has(ref))];
+  const { memo, total } = pageCountFor(days);
+  const out = stickersFirst(slots);
+  for (let p = 1; p < memo; p += 1) out.push(...stickersMemos(slots, p, pool));
+  if (total > memo) out.push(...stickersAlbum(slots, memo));
   return out;
 }
 
@@ -174,14 +192,14 @@ export function tiltFor(trip: Trip, items: readonly DecorItem[], from: string, t
   const next = !!moodOf(to).straight;
   if (was === next) return [...items];
   const auto = autoLook(trip, [], { mood: 'sea' }).items.filter((item) => item.k === 'photo' || item.k === 'memo');
-  const slots = new Map<string, Box & { p: number }>(auto.map((item) => [item.id, item]));
-  // 사진 장은 사진 수만큼 자리가 있어요
-  const album = slots.get('p-2');
-  if (album) ALBUM_PHOTOS.forEach((slot, index) => slots.set(`p-${index + 2}`, { ...slot, p: album.p }));
+  const slots = new Map<string, readonly (Box & { p: number })[]>(auto.map((item) => [item.id, [item]]));
+  // 사진 장은 사진 수마다 자리가 달라요
+  const album = auto.find((item) => item.id === 'p-2');
+  if (album) for (let index = 0; index < ALBUM_MAX; index += 1) slots.set(`p-${index + 2}`, Object.values(ALBUM_PHOTOS).flatMap((spots) => spots.slice(index, index + 1).map((spot) => ({ ...spot, p: album.p }))));
   return items.map((item) => {
-    const slot = item.k === 'photo' || item.k === 'memo' ? slots.get(item.id) : undefined;
-    const still = slot && item.p === slot.p && item.x === slot.x && item.y === slot.y && item.r === (was ? 0 : slot.r);
-    return still ? { ...item, r: next ? 0 : slot.r } : item;
+    const spots = item.k === 'photo' || item.k === 'memo' ? slots.get(item.id) : undefined;
+    const slot = spots?.find((spot) => item.p === spot.p && item.x === spot.x && item.y === spot.y && item.w === spot.w && item.r === (was ? 0 : spot.r));
+    return slot ? { ...item, r: next ? 0 : slot.r } : item;
   });
 }
 
@@ -193,17 +211,18 @@ export function autoLook(trip: Trip, photos: readonly PhotoMeta[], look: Partial
   const album = total > memo;
   const left = dates.length > 1 ? (dates.length - 1) % 3 : 0;
   const fill = FILL_PHOTO[left];
-  const picked = pickPhotos(trip, photos, FIRST_PHOTOS.length + (fill ? 1 : 0) + (album ? ALBUM_PHOTOS.length : 0));
+  const picked = pickPhotos(trip, photos, FIRST_PHOTOS.length + (fill ? 1 : 0) + (album ? ALBUM_MAX : 0));
   // 사진이 하나도 없으면 사용자가 고른 표지 그림을, 그것도 없으면 빈 사진 자리를 첫 장에 둬요
   const first = picked.length > 0 ? picked.slice(0, 2) : hasCoverPicture(trip) ? [COVER_PHOTO] : [EMPTY_PHOTO];
   if (first.length === 1) first.push(`${EMPTY_PHOTO}2`);
   const rest = picked.slice(fill ? 3 : 2);
+  const pages = rest.length > 0 ? rest : [`${EMPTY_PHOTO}3`];
   const items: DecorItem[] = levelled(info, [
     ...first.map((ref, index): DecorItem => ({ id: `p-${index}`, k: 'photo', ref, p: 0, ...(FIRST_PHOTOS[index] as Box) })),
     ...(fill ? [{ id: 'p-fill', k: 'photo', ref: picked[2] ?? `${EMPTY_PHOTO}4`, p: memo - 1, ...(memo % 2 === 1 ? { ...fill, x: PAGE_W - fill.x - fill.w, r: -fill.r } : fill) } satisfies DecorItem] : []),
-    ...(album ? (rest.length > 0 ? rest : [`${EMPTY_PHOTO}3`]).map((ref, index): DecorItem => ({ id: `p-${index + 2}`, k: 'photo', ref, p: memo, ...(ALBUM_PHOTOS[index] as Box) })) : []),
+    ...(album ? pages.map((ref, index): DecorItem => ({ id: `p-${index + 2}`, k: 'photo', ref, p: memo, ...(ALBUM_PHOTOS[pages.length]?.[index] as Box) })) : []),
     ...dates.map((date, index) => memoItem(date, index, info.memos)),
-    ...dressing(info.id, themeOf(trip.destinations), dates.length),
+    ...autoTapes(info.id, dates.length),
   ]);
   return { mood: info.id, cover: look.cover ?? autoCover(trip, info.id), paper: look.paper ?? info.paper, font: look.font ?? 'clean', size: look.size ?? 0, items };
 }
