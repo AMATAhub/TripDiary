@@ -9,7 +9,7 @@ import styles from './legal.module.css';
 export const SUPPORT_EMAIL = 'amatacop@gmail.com';
 
 /** 약관·처리방침 시행일 (바꾸면 두 화면의 머리말과 끝 조항이 함께 바뀌어요) */
-const EFFECTIVE_DATE = '2026년 12월 2일';
+const EFFECTIVE_DATE = '2026년 12월 23일';
 
 function MailLink() {
   return (
