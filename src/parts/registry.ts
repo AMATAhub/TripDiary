@@ -68,7 +68,7 @@ export const FEATURE_FLAGS = [
   { id: 'diary.pastOnly', screen: '다이어리', name: '다녀온 여행만', description: '다이어리에는 다녀온 여행만 두고, 떠나기 전 여행은 내 여행으로 가는 링크 하나로 알려요(새 디자인일 때).', defaultOn: true },
   { id: 'diary.tabs', screen: '다이어리', name: '다녀온·떠나기 전 전환', description: '두 칸을 한 번에 하나씩 보여 주는 전환 버튼을 둬요(새 디자인이고 다녀온 여행만이 꺼져 있을 때).', defaultOn: true },
   { id: 'diary.memories', screen: '다이어리', name: '큰 표지 아래 감상·사진 줄', description: '가장 최근 다녀온 여행 표지 아래에 마지막 감상 글·사진 줄·이어 쓰기를 보여요(새 디자인일 때).', defaultOn: true },
-  { id: 'diary.tripCard', screen: '다이어리', name: '이미지로 저장', description: '다녀온 여행 다이어리에 "이미지로 저장"을 둬요. 동선·사진·숫자 중 하나를 골라 세로 이미지 한 장을 이 기기 안에서 만들어요. 숙소와 공유에서 뺀 장소는 넣지 않아요(다이어리 책장이 새 디자인일 때).', defaultOn: true },
+  { id: 'diary.tripCard', screen: '다이어리', name: '여행 카드 만들기', description: '다녀온 여행 다이어리에 "여행 카드 만들기"를 둬요. 동선·사진·숫자 중 하나를 골라 세로 이미지 한 장을 이 기기 안에서 만들어요. 숙소와 공유에서 뺀 장소는 넣지 않아요(다이어리 책장이 새 디자인일 때).', defaultOn: true },
   { id: 'plan.rowPhotos', screen: '여행 계획', name: '장소 사진 시간표', description: '일정 줄에 큰 시각·장소 사진·종류와 머무는 시간을 보여 주고, 폰에서도 사이에 이동 시간을 적어요.', defaultOn: true },
   { id: 'editor.popular', screen: '새 여행', name: '인기 도시 사진 칸', description: '나라·도시 입력 아래에 이 달 가기 좋은 도시 6곳을 사진으로 보여 주고, 누르면 여행지에 넣어요(새 디자인일 때).', defaultOn: true },
   { id: 'editor.flagChips', screen: '새 여행', name: '돋보기 칸과 국기 칩', description: '"어디로 가요?"를 돋보기 검색 칸 하나로 줄이고, 고른 곳은 칸 안에 "🇫🇷 파리" 칩으로 보여요. 인기 도시 카드와 추천 목록에도 국기를 붙여요(새 디자인일 때).', defaultOn: true },

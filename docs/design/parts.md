@@ -73,7 +73,7 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 | `diary.pastOnly` | 다이어리 | 다녀온 여행만 보여요. 떠나기 전 여행은 "떠나기 전 여행 N개는 내 여행에 있어요" 링크 하나 |
 | `diary.tabs` | 다이어리 | 다녀온 여행·떠나기 전을 전환 버튼으로 한 칸씩(다녀온 여행 칸 옆에 곧 기록할 여행 줄 목록). `diary.pastOnly`가 꺼져 있을 때만 |
 | `diary.memories` | 다이어리 | 가장 최근 다녀온 여행 큰 표지 아래에 마지막 감상 글·사진 줄(넘치면 +N)·"이어 쓰기" |
-| `diary.tripCard` | 다이어리 | 다녀온 여행에 "이미지로 저장"(흰 버튼). 동선·사진·숫자 모양 세로 이미지 한 장을 이 기기 안에서 만들어요(`src/features/tripcard/**`). 숙소와 공유에서 뺀 장소는 이름·점·사진·개수 어디에도 넣지 않아요. `diary.shelf`가 새 디자인일 때만 |
+| `diary.tripCard` | 다이어리 | 다녀온 여행에 "여행 카드 만들기"(흰 버튼). 동선·사진·숫자 모양 세로 이미지 한 장을 이 기기 안에서 만들어요(`src/features/tripcard/**`). 숙소와 공유에서 뺀 장소는 이름·점·사진·개수 어디에도 넣지 않아요. `diary.shelf`가 새 디자인일 때만 |
 | `calendar.monthTrips` | 캘린더 | 날짜 칸 아래 보고 있는 달에 걸친 여행 줄(작은 사진·D-day). `calendar.day`가 새 디자인일 때만 |
 | `stats.plannedYears` | 통계 | 연도별 여행 일수에 아직 오지 않은 여행 날을 연두 막대로 쌓아요. `stats.head`가 새 디자인일 때만 |
 | `editor.popular` | 새 여행 | 나라·도시 아래 이 달 가기 좋은 도시 6곳 사진 칸(누르면 넣고 다시 누르면 빼요). `editor.head`가 새 디자인일 때만 |

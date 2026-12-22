@@ -1,5 +1,5 @@
 /**
- * 여행 카드(이미지로 저장): 다녀온 여행 다이어리에서 모양과 보일 것을 고르고 세로 이미지 한 장을 이 기기 안에서 만들어요.
+ * 여행 카드: 다녀온 여행 다이어리에서 모양과 보일 것을 고르고 세로 이미지 한 장을 이 기기 안에서 만들어요.
  * 무엇을 넣고 빼는지는 단위 테스트(tests/unit/features/tripCard.test.ts)가 자세히 봐요. 여기서는 화면 흐름과 "밖으로 나가지 않는 것"을 봐요.
  */
 import { readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ async function openDiary(page: Page, options: { photos?: boolean; now?: string }
   await debugReady(page);
 }
 
-const openButton = (page: Page) => page.getByRole('button', { name: '이미지로 저장' });
+const openButton = (page: Page) => page.getByRole('button', { name: '여행 카드 만들기' });
 const dialog = (page: Page) => page.getByRole('dialog');
 
 test('동선 카드: 만들고, 다시 골라 다른 모양으로 만들고, 내려받아요. 밖으로 보내는 요청은 없어요', async ({ page }) => {

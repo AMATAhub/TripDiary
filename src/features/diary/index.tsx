@@ -192,7 +192,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
   const [importFiles, setImportFiles] = useState<File[] | null>(null);
   const [declined, setDeclined] = useState(false);
   const [dragging, setDragging] = useState(false);
-  // 여행 카드(이미지로 저장): 누를 때 창 코드를 받아요
+  // 여행 카드: 누를 때 창 코드를 받아요
   const cardFlag = useFlag('diary.tripCard');
   const shelfTripi = useSkin('diary.shelf') === 'tripi';
   const cardOn = cardFlag && shelfTripi && phase === 'after' && !trip.isSample;
@@ -354,7 +354,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
             </Button>
             {cardOn ? (
               <Button icon={ImageDown} onClick={openCard}>
-                이미지로 저장
+                여행 카드 만들기
               </Button>
             ) : null}
             {/* 사진 가져오기(한 장씩 연결 확인)는 그대로 두고, 주 행동은 사진으로 흐름 채우기예요 */}
