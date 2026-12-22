@@ -4,7 +4,7 @@
  */
 import type { DecorItem, Trip } from '@/domain/types';
 import { eachDate } from '@/domain/date';
-import { autoStickers, autoTapes, capItems, isEmptyPhoto, type Look, memoFit, type MemoText, PAD_Y, PAGE_GAP, PAGE_H, PAGE_W, RIGHT_X, tiltFor, type TypeScale } from './layout';
+import { autoStickers, autoTapes, capItems, isEmptyPhoto, type Look, memoFit, type MemoText, PAGE_GAP, PAGE_H, PAGE_W, RIGHT_X, cardPhotos, stuckPhotos, tiltFor, type TypeScale } from './layout';
 import { type MoodId, isWord, moodOf, shufflePool, stickerRatio, themeOf } from './materials';
 
 /** 글 자리를 아는 데 필요한 것 */
@@ -44,12 +44,14 @@ interface Zone {
 /** 이 장에서 글이 있는 자리: 제목, 메모지의 글, 사진 아래 한 줄 */
 function textZones(look: Look, page: number, ctx: EditContext): Zone[] {
   const zones: Zone[] = page === 0 ? [{ l: 20, r: 286, t: 18, b: 90 }] : [];
+  const stuck = stuckPhotos(look);
   for (const item of look.items) {
     if (item.p !== page) continue;
     if (item.k === 'photo' && !isEmptyPhoto(item)) zones.push({ l: item.x + 12, r: item.x + item.w - 12, t: item.y + item.h - (CAPTION * ctx.scale.text) / ctx.scale.k, b: item.y + item.h - 6 });
     if (item.k !== 'memo') continue;
-    const { used } = memoFit(item, ctx.memo(item.ref), look, ctx.scale);
-    zones.push({ l: item.x + 10, r: item.x + item.w - 26, t: item.y + (PAD_Y + 1) / ctx.scale.k, b: item.y + Math.min(item.h, used) - 6 });
+    const memo = ctx.memo(item.ref);
+    const { zone } = memoFit(item, memo, look, ctx.scale, cardPhotos(memo, stuck) !== null);
+    zones.push({ l: item.x + zone.l, r: item.x + zone.r, t: item.y + zone.t, b: item.y + zone.b });
   }
   return zones;
 }

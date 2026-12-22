@@ -2,6 +2,7 @@
  * 다꾸 다이어리(플래그 diary.scrapbook): 펼친 책과 책장, 꾸미기 화면(끌기·분위기·되돌리기·저장), 몽글 숨김.
  * 시각은 2026-12-22 12:00(도쿄)로 고정해요.
  */
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { debugReady, expect, settleLayout, test } from './fixtures';
@@ -68,8 +69,8 @@ test.describe('첫 화면', () => {
     await expect(book(page)).toHaveAttribute('aria-label', '펼친 다이어리: 가을 교토');
     const memo = book(page).getByRole('link', { name: /1일 차.*단풍이 오래.*산넨자카/ });
     await expect(memo).toHaveAttribute('href', '/diary?trip=kyoto&date=2026-11-19');
-    // 막 다녀왔는데 비어 있는 여행은 한 줄로 알려요
-    await expect(main(page).getByRole('complementary', { name: '비어 있는 다이어리' })).toContainText('보홀 바다 다이어리가 아직 비어 있어요');
+    // 비어 있는 다이어리는 책장에서만 조용히 알려요
+    await expect(main(page).getByRole('list', { name: '내 책장' })).toContainText('아직 비어 있어요');
     await expect(main(page).getByRole('link', { name: '떠나기 전 여행 1개는 내 여행에 있어요' })).toBeVisible();
     await memo.click();
     await expect(page).toHaveURL(/trip=kyoto&date=2026-11-19/);
@@ -292,15 +293,42 @@ test.describe('꾸미기', () => {
     await expect(link).toBeFocused();
   });
 
-  test('빈 다이어리의 "첫 장 꾸미기"는 그 여행을 열고, 닫으면 그 책이 펼쳐져요', async ({ page }) => {
-    await open(page);
-    await main(page).getByRole('link', { name: '첫 장 꾸미기' }).click();
+  test('사진이 없는 여행의 사진 서랍은 사진 넣기로 안내해요. 닫으면 그 책이 펼쳐져 있어요', async ({ page }) => {
+    await open(page, '/diary?book=bohol');
+    await openEditor(page);
     await expect(editor(page)).toContainText('보홀 바다');
     await editor(page).getByRole('tab', { name: '사진' }).click();
     await expect(editor(page).getByRole('link', { name: '사진 넣기' })).toHaveAttribute('href', '/diary?trip=bohol&import=1');
     await editor(page).getByRole('button', { name: '저장하고 닫기' }).click();
     await expect(book(page)).toHaveAttribute('aria-label', '펼친 다이어리: 보홀 바다');
-    await expect(book(page).getByRole('link', { name: '사진 넣기' }).first()).toHaveAttribute('href', '/diary?trip=bohol&import=1');
+  });
+});
+
+test.describe('하루 칸에 사진 넣기', () => {
+  const photosOn = (page: Page, date: string) =>
+    page.evaluate((day) => (window as unknown as { __ttotteona: { store: { getState: () => { photos: { tripId: string; date?: string }[] } } } }).__ttotteona.store.getState().photos.filter((photo) => photo.tripId === 'kyoto' && photo.date === day).length, date);
+  const file = (name: string, path = 'public/img/kyoto-b-480.webp') => ({ name, mimeType: 'image/webp', buffer: readFileSync(path) });
+
+  test('4일 차 칸에서 고른 사진이 그날에 담기고, 되돌릴 수 있어요. 같은 사진은 두 번 넣지 않아요', async ({ page }, info) => {
+    await open(page);
+    if (info.project.name === 'mobile') await book(page).getByRole('button', { name: '뒷장' }).click();
+    // 처음 한 번만 사진을 읽어도 되는지 물어요
+    await book(page).getByRole('button', { name: '4일 차 사진 넣기' }).click();
+    const picking = page.waitForEvent('filechooser');
+    await page.getByRole('dialog', { name: '여행 사진을 골라 볼까요?' }).getByRole('button', { name: '사진 고르기' }).click();
+    await (await picking).setFiles([file('a.webp'), file('b.webp', 'public/img/kyoto-a-480.webp')]);
+    await expect(page.getByText('4일 차에 사진 2장을 넣었어요.')).toBeVisible();
+    expect(await photosOn(page, '2026-11-22')).toBe(2);
+    const card = book(page).getByRole('link', { name: /4일 차.*사진 2장/ });
+    await expect(card.locator('img')).toHaveCount(2);
+    await expect(page).toHaveURL(/\/diary(\?debug=1)?$/);
+    // 이미 허용했으니 바로 고르기 창이 떠요
+    const again = page.waitForEvent('filechooser');
+    await book(page).getByRole('button', { name: '4일 차 사진 넣기' }).click();
+    await (await again).setFiles([file('a.webp')]);
+    await expect(page.getByText('이미 다이어리에 있는 사진이에요.')).toBeVisible();
+    await page.getByRole('button', { name: '되돌리기' }).click();
+    await expect.poll(() => photosOn(page, '2026-11-22')).toBe(0);
   });
 });
 

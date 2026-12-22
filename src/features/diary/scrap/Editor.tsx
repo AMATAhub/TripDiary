@@ -54,7 +54,7 @@ export default function Editor({ trip, photos, onClose }: { trip: Trip; /** 이 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
-  const size = useBookSize(stageRef, true);
+  const size = useBookSize(stageRef);
   const scale = useTypeScale(size.k);
   const ctx = useMemo<EditContext>(() => ({ memo: (date) => memoText(trip, photos, date), scale }), [trip, photos, scale]);
 
@@ -590,7 +590,7 @@ function PhotoPanel({ trip, photos, used, swapping, onPick }: { trip: Trip; phot
   const list = photosOfTrip(trip.id, photos);
   if (list.length === 0) {
     return (
-      <Panel title="사진" note="이 여행에는 아직 사진이 없어요. 사진을 넣으면 빈 자리에 차례로 붙어요.">
+      <Panel title="사진" note="이 여행에는 아직 사진이 없어요. 사진을 넣으면 날짜마다 메모지에 보여요.">
         <LinkButton to={`/diary?trip=${encodeURIComponent(trip.id)}&import=1`} icon={ImageIcon}>
           사진 넣기
         </LinkButton>
@@ -598,7 +598,7 @@ function PhotoPanel({ trip, photos, used, swapping, onPick }: { trip: Trip; phot
     );
   }
   return (
-    <Panel title="사진" note={swapping ? '누른 사진으로 바꿔요.' : '누르면 펼친 장에 붙어요.'}>
+    <Panel title="사진" note={swapping ? '누른 사진으로 바꿔요.' : '그날 사진은 메모지에 보여요. 누르면 따로 떼어 크게 붙어요.'}>
       <div className={styles.photoGrid}>
         {list.map((photo, index) => (
           <button key={photo.id} type="button" className={styles.photoPick} onClick={() => onPick(photo)}>

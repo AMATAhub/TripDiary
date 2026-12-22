@@ -323,11 +323,12 @@
   -webkit-line-clamp: 1;
   overflow-wrap: anywhere;
 }
+/* 아래 첫날 칸에 닿지 않게: 글자를 키워도 제목은 조금만 커져요 */
 .bookSingle .headName {
-  font-size: calc(28px * min(var(--sb-type, 1), 1.3) * min(1, var(--sb-k, 1)));
+  font-size: calc(28px * min(var(--sb-type, 1), 1.1) * min(1, var(--sb-k, 1)));
 }
 .bookWide .headName {
-  font-size: calc(33px * min(var(--sb-type, 1), 1.3));
+  font-size: calc(30px * min(var(--sb-type, 1), 1.1) * min(1, var(--sb-k, 1)));
 }
 
 /* ───── 붙인 조각 ───── */
@@ -388,12 +389,12 @@
   font-weight: 600;
   text-decoration: none;
 }
+/* 하루 칸: 그날 사진과 글. 자리는 layout.ts의 cardShape가 정해요 */
 .memo {
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  display: block;
   width: 100%;
   height: 100%;
-  padding: 10px 14px;
   overflow: hidden;
   background: var(--sb-memo);
   border: var(--sb-memo-border);
@@ -401,6 +402,113 @@
   box-shadow: 0 2px 6px rgb(40 35 60 / 0.14);
   color: var(--sb-memo-ink);
   text-decoration: none;
+}
+.memoBody {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+}
+.shots {
+  position: absolute;
+  display: grid;
+  gap: 4px;
+  overflow: hidden;
+  border-radius: min(12px, var(--sb-memo-radius));
+}
+.shots[data-count='2'][data-shape='top'] {
+  grid-template-columns: 1fr 1fr;
+}
+.shots[data-count='2'][data-shape='side'] {
+  grid-template-rows: 1fr 1fr;
+}
+.shots[data-count='3'][data-shape='top'] {
+  grid-template-columns: 1.7fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.shots[data-count='3'][data-shape='top'] > :first-child {
+  grid-row: span 2;
+}
+.shots[data-count='3'][data-shape='side'] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1.5fr 1fr;
+}
+.shots[data-count='3'][data-shape='side'] > :first-child {
+  grid-column: span 2;
+}
+.shot {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.shotMore {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 5px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-on-photo);
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 600;
+  line-height: 1;
+  color: var(--on-photo);
+}
+.shotEmpty {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  border: 1.5px dashed var(--sb-memo-ink-2);
+  border-radius: min(12px, var(--sb-memo-radius));
+  background: rgb(255 255 255 / 0.34);
+  color: var(--sb-memo-ink);
+  font: inherit;
+  font-size: calc(13px * var(--sb-type, 1));
+  font-weight: 600;
+}
+button.shotEmpty {
+  cursor: pointer;
+}
+button.shotEmpty:hover {
+  background: rgb(255 255 255 / 0.6);
+}
+:global(:root[data-theme='dark']) .shotEmpty:not([data-memo^='kit'], [data-memo^='vint']) {
+  background: rgb(255 255 255 / 0.08);
+}
+/* 날짜 줄 오른쪽의 사진 넣기: 동그라미는 작게, 누르는 자리는 44px */
+.shotAdd {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.shotAdd > span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--glass-chip);
+  color: var(--ink);
+}
+.shotAdd:hover > span {
+  background: var(--solid-shell);
+}
+/* 붙인 스티커와 테이프가 그 아래 단추를 막지 않게 */
+.item:is([data-kind='sticker'], [data-kind='tape']) {
+  pointer-events: none;
+}
+.item > .grip {
+  pointer-events: auto;
 }
 .memoHead,
 .memoPlaces {
@@ -412,8 +520,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.memoHead {
+  padding-right: 30px;
+}
 .memoHead strong {
-  margin-right: 5px;
+  margin-right: 1px;
   color: var(--sb-memo-day);
 }
 .memoText {
@@ -429,6 +540,10 @@
 }
 a.memo:hover {
   box-shadow: 0 3px 12px rgb(40 35 60 / 0.26);
+}
+.plain .shotEmpty {
+  color: var(--ink);
+  border-color: var(--ink-2);
 }
 .plain .memo {
   background: var(--sb-paper-plain, var(--glass-card-strong));
@@ -504,10 +619,10 @@ a.memo:hover {
   letter-spacing: -0.02em;
 }
 .bookSingle[data-mood='glass'][data-font='clean'] .headName {
-  font-size: calc(25px * min(var(--sb-type, 1), 1.3) * min(1, var(--sb-k, 1)));
+  font-size: calc(25px * min(var(--sb-type, 1), 1.1) * min(1, var(--sb-k, 1)));
 }
 .bookWide[data-mood='glass'][data-font='clean'] .headName {
-  font-size: calc(27px * min(var(--sb-type, 1), 1.3));
+  font-size: calc(27px * min(var(--sb-type, 1), 1.1) * min(1, var(--sb-k, 1)));
 }
 .book[data-mood='glass'] .photo {
   position: relative;
@@ -584,30 +699,21 @@ a.memo:hover {
   gap: 12px;
   min-width: 0;
 }
-.starter {
+.withSide {
+  display: grid;
+  align-items: stretch;
+}
+/* 책 옆 책장: 책과 같은 높이 안에서 두 줄 */
+.sidePanel {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 10px 16px;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 16px 14px;
   border-radius: var(--radius-card);
   background: var(--glass-card);
-}
-.starterIcon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--glass-chip);
-  color: var(--ink);
-}
-.starterText {
-  flex: 1 1 200px;
-  font-size: calc(14px * var(--text-scale, 1));
-  line-height: 1.5;
-  color: var(--ink);
 }
 .bar {
   display: flex;
@@ -932,6 +1038,42 @@ a.segItem:hover {
 }
 .more {
   align-self: center;
+}
+
+.sidePanel .shelfHead {
+  min-height: 40px;
+  margin: 0;
+}
+.sidePanel .shelfTitle {
+  color: var(--ink);
+}
+.sidePanel .shelf {
+  flex: 1 1 0;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  min-height: 0;
+  padding: 6px;
+  margin: 0 -6px;
+  border-radius: 0;
+  background: none;
+}
+.sidePanel .shelfAll {
+  grid-template-rows: none;
+  grid-auto-rows: 240px;
+  overflow-y: auto;
+}
+.sidePanel :is(.volume, .newVolume) {
+  max-width: none;
+  min-height: 0;
+}
+.sidePanel .jacket {
+  flex: 1 1 0;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.sidePanel .newTile {
+  height: 100%;
+  aspect-ratio: auto;
 }
 
 @media (max-width: 767px) {
