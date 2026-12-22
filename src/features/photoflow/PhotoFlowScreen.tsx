@@ -8,6 +8,7 @@ import { type PhotoMeta, type Trip, newId } from '@/domain/types';
 import { getNow } from '@/platform/clock';
 import { filesFromDataTransfer, isFileDrag, photoPlatform, pickFailureMessage } from '@/platform/photos';
 import { Button, Chip, Icon, IconButton, Note, SelectField, TextField, cx } from '@/ui';
+import { useBackClose } from '@/ui/backClose';
 import { PhotoConsentDialog } from '@/features/diary/import/PhotoConsentDialog';
 import { tripDates } from '@/features/diary/model';
 import { LocationNotice } from '@/features/photocheck/LocationNotice';
@@ -249,6 +250,8 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
     }
     onClose(hasWork);
   };
+  // 정리하던 것이 있으면 뒤로가기도 Esc처럼 먼저 물어요 (없으면 원래대로 나가요)
+  useBackClose(hasWork, () => (confirmClose ? keepEditing() : requestClose()));
 
   // ───── 저장 ─────
   const save = async () => {

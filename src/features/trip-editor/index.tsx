@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowRight, ChevronDown, Trash2, X } from 'lucide-react';
 import { useAppState, useCollabActions, usePhotos, useNow, useStore, useTrip, useTripAccess } from '@/data/hooks';
 import { addDays, countDays, dateInTimeZone, deviceTimeZone, formatFullDate, weekdayKo } from '@/domain/date';
+import { expensesWith } from '@/domain/expenses';
 import { tripToday } from '@/domain/trip';
 import { COMPANION_STYLES, TRIP_THEMES, type Place, type Trip, newId } from '@/domain/types';
 import { getNow } from '@/platform/clock';
@@ -16,6 +17,7 @@ import { LeaveTripButton } from '@/features/collab/LeaveTripDialog';
 import { SharedDeleteDialog } from '@/features/collab/SharedDeleteDialog';
 import { PresenceCell, PresenceScope } from '@/features/collab-presence';
 import { fieldPath } from '@/domain/collab';
+import { CompanionDialog } from './CompanionDialog';
 import { DestinationField } from './DestinationField';
 import { RangeCalendar } from './RangeCalendar';
 import { FlightRow, datesFromFlights, parsePendingFlights, withPendingFlights } from './FlightRow';
@@ -25,7 +27,10 @@ import {
   type FormField,
   type RangeSelection,
   type TripForm,
-  addCompanion,
+  addToForm,
+  renameCompanion,
+  savedCompanion,
+  takenNames,
   applyDestinations,
   draftKey,
   emptyForm,
@@ -147,6 +152,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   const [saving, setSaving] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [companionText, setCompanionText] = useState('');
+  const [companionOpen, setCompanionOpen] = useState<string | null>(null);
   // 함께 편집: 새 여행에서 저장 뒤 초대할 이메일, 편집자 여부 (docs/design/collab.md 4장, 2-6)
   const [pendingInvites, setPendingInvites] = useState<string[]>([]);
   const collab = useCollabActions();
@@ -317,8 +323,19 @@ function EditorForm({ trip }: { trip: Trip | null }) {
   const addCompanionName = () => {
     // 이메일은 동행 이름(아바타)이 되지 않게 해요. 함께 편집 초대 제안이 따로 떠요
     if (isInviteEmail(companionText)) return;
-    update({ companions: addCompanion(form.companions, companionText) });
+    update(addToForm(form, companionText));
     setCompanionText('');
+  };
+
+  const dropCompanion = (name: string) => update({ companions: form.companions.filter((item) => item !== name) });
+  /** 경비에 있는 사람은 바로 빼지 않고 물어요: 이름만 고치려던 것이면 정산이 틀어져요 */
+  const pressCompanion = (name: string) => {
+    if (spentBy(name) > 0) setCompanionOpen(name);
+    else dropCompanion(name);
+  };
+  const spentBy = (name: string): number => {
+    const saved = trip ? savedCompanion(form, trip, name) : undefined;
+    return trip && saved ? expensesWith(trip, saved) : 0;
   };
 
   const restoredNote = restored ? (
@@ -446,7 +463,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
             <ul className={styles.chips} aria-label="함께 가는 사람 목록">
               {form.companions.map((name) => (
                 <li key={name}>
-                  <Chip variant="lime" icon={X} ariaLabel={`${name} 빼기`} onClick={() => update({ companions: form.companions.filter((item) => item !== name) })}>
+                  <Chip variant="lime" icon={X} ariaLabel={`${name} 빼기`} onClick={() => pressCompanion(name)}>
                     {name}
                   </Chip>
                 </li>
@@ -562,6 +579,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
       <Dialog
         open={guard.ask !== null}
         onClose={guard.stay}
+        backCloses={false}
         title="저장하지 않고 나갈까요?"
         actions={
           <>
@@ -583,6 +601,22 @@ function EditorForm({ trip }: { trip: Trip | null }) {
       >
         <p>만들던 새 여행은 아직 저장하지 않았어요. {guard.ask === 'history' ? '한 번 더 뒤로 가면 나가요. ' : ''}쓰던 내용은 이 탭에 잠시 남아서, 다시 들어오면 이어 쓸 수 있어요.</p>
       </Dialog>
+      {companionOpen !== null ? (
+        <CompanionDialog
+          name={companionOpen}
+          count={spentBy(companionOpen)}
+          taken={trip ? takenNames(form, trip, companionOpen) : []}
+          onRename={(to) => {
+            setForm((current) => ({ ...current, ...renameCompanion(current, companionOpen, to) }));
+            setCompanionOpen(null);
+          }}
+          onRemove={() => {
+            dropCompanion(companionOpen);
+            setCompanionOpen(null);
+          }}
+          onClose={() => setCompanionOpen(null)}
+        />
+      ) : null}
       {trip ? <EditFlowBar tripId={trip.id} step={1} /> : null}
       <MaybePresenceScope tripId={trip?.id ?? null}>
       {tripiEditor ? (

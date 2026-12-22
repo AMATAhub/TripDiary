@@ -68,6 +68,7 @@ export function RouteDrawDialog({
       }),
     ),
   );
+  const [edited, setEdited] = useState(false);
   const submitting = useRef(false);
   const city = useMemo(() => tripCityPoint(trip), [trip]);
   const options = useMemo(() => {
@@ -83,6 +84,7 @@ export function RouteDrawDialog({
 
   const change = (id: string, patch: Partial<Row>) => {
     setRows((current) => ({ ...current, [id]: { ...(current[id] as Row), ...patch, source: 'manual' } }));
+    setEdited(true);
   };
 
   const timeOf = (choice: string | undefined) => (choice?.startsWith(SPOT_PIN) ? spots.find((spot) => `${SPOT_PIN}${spot.id}` === choice)?.time : placeTimeOn(trip, choice, date));
@@ -138,6 +140,7 @@ export function RouteDrawDialog({
     <Dialog
       open
       onClose={onClose}
+      unsaved={edited}
       title={suggested ? '자동 그리기' : '직접 그리기'}
       actions={
         <>

@@ -6,6 +6,7 @@ import { afterPriorityImages, priorityImagesSettled, subscribePriorityImages } f
 import { SaveIndicator } from './SaveIndicator';
 import { useHideOnScroll } from './useHideOnScroll';
 import { useAppState } from '@/data/hooks';
+import { inNativeWebView } from '@/platform/native/bridge';
 import { FirstRunGate, LoginToast, ProfileEntry } from '@/features/auth/HeaderAccount';
 import { CollabNoticeHost, CollabNoticeNote } from '@/features/collab/CollabNoticeHost';
 import { useUnreadNotifications } from '@/features/notifications/NotificationBell';
@@ -82,7 +83,7 @@ function StorageBanner() {
   if (storage.kind === 'memory') {
     return (
       <Note tone="warn" className={styles.banner}>
-        이 브라우저에서는 기기 저장소를 쓸 수 없어요. 지금 만든 기록은 이 탭을 닫으면 사라져요. 설정에서 기록 파일로 내려받아 두세요.
+        {inNativeWebView() ? '기기 저장소를 쓸 수 없어요. 지금 만든 기록은 앱을 닫으면 사라져요. 휴대폰 저장 공간을 확인한 뒤 앱을 다시 열어 주세요.' : '이 브라우저에서는 기기 저장소를 쓸 수 없어요. 지금 만든 기록은 이 탭을 닫으면 사라져요. 설정에서 기록 파일로 내려받아 두세요.'}
       </Note>
     );
   }

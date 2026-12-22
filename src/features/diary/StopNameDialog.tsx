@@ -52,6 +52,7 @@ export function StopNameDialog({ trip, stop, photos, onClose }: { trip: Trip; st
     <Dialog
       open
       onClose={onClose}
+      unsaved={!!placeId || !!name.trim()}
       title="머문 곳 이름 정하기"
       actions={
         <>

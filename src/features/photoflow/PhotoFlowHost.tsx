@@ -4,6 +4,7 @@ import { usePhotos } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, isValidDate } from '@/domain/date';
 import type { Trip } from '@/domain/types';
 import { useToast } from '@/ui';
+import { stepsBack } from '@/ui/backClose';
 import { type SaveResult, saveMessages } from './saveFlow';
 
 const PhotoFlowScreen = lazy(() => import('./PhotoFlowScreen'));
@@ -52,7 +53,7 @@ export function PhotoFlowHost({ trips, now }: { trips: readonly Trip[]; now: Dat
   const close = useCallback((discarded?: boolean) => {
     // 정리한 흐름을 버리고 닫았으면 아무것도 저장하지 않았다고 알려요 (여행·사진이 일부만 남지 않아요)
     if (discarded) toast.show({ message: tripId ? '저장하지 않았어요. 이 여행의 기록은 그대로예요.' : '저장하지 않았어요. 여행과 사진은 만들지 않았어요.', key: 'photo-flow-discarded' });
-    if (fromDiary) navigate(-1);
+    if (fromDiary) navigate(stepsBack());
     else {
       const next = new URLSearchParams(params);
       next.delete('flow');

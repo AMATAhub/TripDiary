@@ -26,7 +26,8 @@ export function VisitDialog(props: Props) {
 function VisitDialogBody({ trip, initial, onClose }: Props) {
   const actions = useDiaryActions(trip);
   const toast = useToast();
-  const [draft, setDraft] = useState<VisitDraft>(initial);
+  const [opened] = useState<VisitDraft>(initial);
+  const [draft, setDraft] = useState<VisitDraft>(opened);
   const [errors, setErrors] = useState<{ title?: string; time?: string }>({});
   const submitting = useRef(false);
   const editing = !!initial.id;
@@ -59,6 +60,7 @@ function VisitDialogBody({ trip, initial, onClose }: Props) {
     <Dialog
       open
       onClose={onClose}
+      unsaved={(['title', 'time', 'placeId', 'memo'] as const).some((key) => (draft[key] ?? '') !== (opened[key] ?? ''))}
       title={editing ? '방문 기록 고치기' : '방문 기록 남기기'}
       actions={
         <>

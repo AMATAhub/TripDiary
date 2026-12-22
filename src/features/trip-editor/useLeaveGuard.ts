@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { plainHistoryState, whenNoBackGuard } from '@/ui/backClose';
 
 /** 대화상자를 연 까닭: 휴대폰·브라우저 뒤로가기(history) 또는 화면 위 ‹ 버튼(button) */
 export type LeaveAsk = 'history' | 'button' | null;
@@ -20,21 +21,28 @@ export function useLeaveGuard(active: boolean) {
 
   const push = useCallback(() => {
     if (pushedRef.current) return;
-    window.history.pushState(window.history.state, '', window.location.href);
+    window.history.pushState(plainHistoryState(), '', window.location.href);
     pushedRef.current = true;
   }, []);
 
+  // 창이 열려 있는 동안에는 창의 뒤로가기 처리(ui/backClose)가 기록 칸을 써요 → 창이 닫힌 뒤에 쌓거나 거둬요
+  const activeRef = useRef(active);
   useEffect(() => {
-    if (active) {
-      push();
-      return;
-    }
-    // 쓰던 내용이 없어졌으면 가드를 거둬요(다음 뒤로가기가 바로 나가게). 이때 생기는 popstate는 무시해요
-    if (pushedRef.current) {
-      pushedRef.current = false;
-      ignoreRef.current = true;
-      window.history.back();
-    }
+    activeRef.current = active;
+    let live = true;
+    whenNoBackGuard(() => {
+      if (!live) return;
+      if (activeRef.current) push();
+      // 쓰던 내용이 없어졌으면 가드를 거둬요(다음 뒤로가기가 바로 나가게). 이때 생기는 popstate는 무시해요
+      else if (pushedRef.current) {
+        pushedRef.current = false;
+        ignoreRef.current = true;
+        window.history.back();
+      }
+    });
+    return () => {
+      live = false;
+    };
   }, [active, push]);
 
   useEffect(() => {

@@ -7,6 +7,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { CalendarDays, Camera, Cloud, MapPinned, type LucideIcon } from 'lucide-react';
 import { type AuthStatus, getAuthState, subscribeAuth } from '@/data/supabase/authState';
+import { inNativeWebView } from '@/platform/native/bridge';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { isLoginDeferred } from '@/data/supabase/loginFlow';
 import { Button, Dialog, Icon, cx } from '@/ui';
@@ -21,7 +22,7 @@ export interface TutorialStep {
 
 /** 마지막 단계 문구는 로그인 상태에 따라 달라요 */
 export function syncStepBody(cloud: boolean, status: AuthStatus): string {
-  if (!cloud) return '기록은 이 기기에 저장돼요. 가끔 설정 › 계정·보안에서 기록을 내려받아 두면 다른 기기로 옮길 수 있어요.';
+  if (!cloud) return inNativeWebView() ? '기록은 이 기기에 저장돼요.' : '기록은 이 기기에 저장돼요. 가끔 설정 › 계정·보안에서 기록을 내려받아 두면 다른 기기로 옮길 수 있어요.';
   if (status === 'signed-in') return '로그인돼 있어서 기록이 저절로 동기화돼요. 휴대폰과 컴퓨터에서 같은 여행을 이어 써요.';
   return '로그인하지 않아도 모든 기능을 쓸 수 있어요. 다른 기기에서도 보고 싶으면 설정에서 언제든 로그인하세요.';
 }

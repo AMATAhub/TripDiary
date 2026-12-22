@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { BarChart3, Coins, HandCoins, Plus, Receipt, Wallet } from 'lucide-react';
 import { fieldPath } from '@/data/hooks';
 import { formatMonthDay } from '@/domain/date';
-import { expenseDays, expensePace, formatMoney, formatWon, missingRates, toKrw, travelers } from '@/domain/expenses';
+import { expenseDays, expensePace, expensePeople, formatMoney, formatWon, missingRates, toKrw } from '@/domain/expenses';
 import type { Expense, ExpenseCategory, Trip } from '@/domain/types';
 import { CategoryBars } from '@/features/expenses/CategoryBars';
 import { PresenceScope, usePresenceRow } from '@/features/collab-presence';
@@ -67,7 +67,8 @@ function TripExpensesCardBody({ trip, today, mode }: { trip: Trip; today: string
   const pace = useMemo(() => expensePace(trip, today), [trip, today]);
   const todayItems = useMemo(() => expenseDays(trip).find((day) => day.date === today)?.items ?? [], [trip, today]);
   const recentItems = useMemo(() => [...(trip.expenses ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4), [trip.expenses]);
-  const people = travelers(trip);
+  // 정산과 같은 사람 수: 동행에서 뺐어도 경비에 몫이 있으면 세어요
+  const people = expensePeople(trip);
   const missing = missingRates(trip);
   const count = trip.expenses?.length ?? 0;
   const budget = trip.budget;
@@ -183,7 +184,7 @@ function TripExpensesCardBody({ trip, today, mode }: { trip: Trip; today: string
             비율 보기
           </Button>
         ) : null}
-        {people.length > 1 ? (
+        {expensePeople(trip).length > 1 ? (
           <Button size="sm" variant={mode === 'recap' ? 'primary' : 'ghost'} icon={HandCoins} onClick={() => setOpen({ kind: 'settle' })} disabled={count === 0}>
             정산
           </Button>

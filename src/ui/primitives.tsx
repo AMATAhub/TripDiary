@@ -18,6 +18,7 @@ import { flushSync } from 'react-dom';
 import { Link, type To } from 'react-router';
 import { CircleAlert, Info, type LucideIcon, TriangleAlert } from 'lucide-react';
 import styles from './ui.module.css';
+import { useBackClose } from './backClose';
 import { ToastOutlet } from './toast';
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
@@ -480,11 +481,11 @@ function restoreFocus(target: HTMLElement | null) {
 }
 
 /**
- * 대화상자. 바깥(배경)을 누르거나 Esc를 누르면 닫혀요.
+ * 대화상자. 바깥(배경)을 누르거나 Esc를 누르거나 뒤로 가면 닫혀요(화면은 그대로).
  * unsaved가 true면(쓰던 내용이 있으면) 바로 닫지 않고 "지금 나가면 저장되지 않아요" 확인을 대화상자 안에 띄워요.
  * 행동 줄의 "취소"처럼 직접 닫는 버튼은 확인 없이 onClose를 불러요.
  */
-export function Dialog({ open, onClose, title, children, actions, wide, unsaved = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; actions?: ReactNode; wide?: boolean; unsaved?: boolean }) {
+export function Dialog({ open, onClose, title, children, actions, wide, unsaved = false, backCloses = true }: { open: boolean; onClose: () => void; title: string; children: ReactNode; actions?: ReactNode; wide?: boolean; unsaved?: boolean; /** 뒤로가기를 직접 다루는 창(새 여행의 "저장하지 않고 나갈까요?")만 false */ backCloses?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const confirmId = useId();
@@ -494,6 +495,12 @@ export function Dialog({ open, onClose, title, children, actions, wide, unsaved 
     if (unsaved) setConfirming(true);
     else onClose();
   };
+  // Esc와 뒤로가기는 같아요. 확인이 떠 있을 때는 "계속 쓰기"
+  const step = () => {
+    if (confirming) setConfirming(false);
+    else dismiss();
+  };
+  useBackClose(open && backCloses, step);
   useEffect(() => {
     if (confirming) stayRef.current?.focus();
   }, [confirming]);
@@ -532,9 +539,14 @@ export function Dialog({ open, onClose, title, children, actions, wide, unsaved 
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        // 확인이 떠 있을 때 Esc는 "계속 쓰기"
-        if (confirming) setConfirming(false);
-        else dismiss();
+        step();
+      }}
+      onClose={(event) => {
+        // 브라우저가 우리에게 묻지 않고 직접 닫은 경우(안드로이드 뒤로가기를 연달아 누름 등): 화면 상태와 맞춰요
+        if (event.target !== ref.current || !open || ref.current.open) return;
+        if (!unsaved) return onClose();
+        ref.current.showModal();
+        setConfirming(true);
       }}
       onClick={(event) => {
         if (event.target === ref.current) dismiss();

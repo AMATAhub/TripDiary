@@ -3,6 +3,8 @@ import { Database, Monitor, Trash2 } from 'lucide-react';
 import { useAppState, usePreferences, useStore, useTrips } from '@/data/hooks';
 import { THEME_OPTIONS, isSignedIn, persistThemeChoice, useThemeChoice } from '@/features/profile/theme';
 import { Button, Card, CardHead, Dialog, Note, useToast } from '@/ui';
+import { inNativeWebView } from '@/platform/native/bridge';
+import { AppBackupNote } from './BackupCard';
 import { downloadBackupOf } from './backupBridge';
 import { PhotoWipeRow } from './PhotoWipeCard';
 import { DEFAULT_TEXT_SIZE, TEXT_SIZE_OPTIONS } from '@/app/textSize';
@@ -74,6 +76,7 @@ function ResetRow() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const inApp = inNativeWebView();
   const placeCount = state.trips.reduce((sum, trip) => sum + trip.places.length, 0);
   const visitCount = state.trips.reduce((sum, trip) => sum + trip.visits.length + trip.notes.length, 0);
 
@@ -138,12 +141,16 @@ function ResetRow() {
             <li>저장한 공유 일정 {state.shared.length}개</li>
             <li>이름·테마·알림·차단 목록 같은 설정</li>
           </ul>
-          <p className={styles.desc}>휴대폰·컴퓨터에 있는 원본 사진은 지워지지 않아요. 먼저 기록을 내려받아 두면 나중에 다시 가져올 수 있어요.</p>
-          <div className={styles.actions}>
-            <Button size="sm" onClick={download} disabled={busy}>
-              기록 내려받기
-            </Button>
-          </div>
+          <p className={styles.desc}>휴대폰·컴퓨터에 있는 원본 사진은 지워지지 않아요.{inApp ? '' : ' 먼저 기록을 내려받아 두면 나중에 다시 가져올 수 있어요.'}</p>
+          {inApp ? (
+            <AppBackupNote />
+          ) : (
+            <div className={styles.actions}>
+              <Button size="sm" onClick={download} disabled={busy}>
+                기록 내려받기
+              </Button>
+            </div>
+          )}
           {error ? <Note tone="error">{error}</Note> : null}
         </div>
       </Dialog>

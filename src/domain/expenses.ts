@@ -3,6 +3,7 @@
  * - 금액은 건마다 통화를 적고, 원화 합계는 사용자가 적은 환율(trip.expenseRates: 1단위 = 몇 원)로 바꿔요.
  *   환율이 없는 통화는 원화 합계에서 빼고 "환율 필요"로 알려요(추측 환율을 쓰지 않아요).
  * - 나누기: split이 비면 여행 인원 모두(나 + 동행). 한 건을 똑같이 나눠요.
+ *   이름으로 적어 둔 사람은 동행에서 빠져도 그 경비에서는 빼지 않아요. 동행 이름을 바꾸거나 뺄 때는 carryPeople로 경비도 맞춰요.
  * - 정산: 사람마다 (낸 돈 − 부담할 돈)을 구하고, 받을 사람·줄 사람을 큰 금액부터 짝지어 송금 횟수를 줄여요.
  */
 import { EXPENSE_CATEGORIES, type Expense, type ExpenseCategory, type Trip } from './types';
@@ -59,10 +60,74 @@ export function travelers(trip: Pick<Trip, 'companions'>): string[] {
   return [...new Set([ME, ...trip.companions.map((companion) => companion.name.trim()).filter(Boolean)])];
 }
 
-/** 이 경비를 나눌 사람 */
+/** 이 경비를 나눌 사람 (적어 둔 이름은 지금 동행이 아니어도 그대로) */
 export function shareOf(expense: Pick<Expense, 'split'>, people: readonly string[]): string[] {
-  const chosen = expense.split.filter((name) => people.includes(name));
-  return chosen.length > 0 ? chosen : [...people];
+  return expense.split.length > 0 ? [...new Set(expense.split)] : [...people];
+}
+
+/** 정산에 나오는 사람: 여행 인원 + 경비에 이름이 남아 있는 사람 */
+export function expensePeople(trip: Pick<Trip, 'companions' | 'expenses'>): string[] {
+  return [...new Set([...travelers(trip), ...(trip.expenses ?? []).flatMap((expense) => [expense.payer, ...expense.split])])];
+}
+
+/** 이 사람이 냈거나 나누는 경비 수 */
+export function expensesWith(trip: Pick<Trip, 'companions' | 'expenses'>, name: string): number {
+  const people = travelers(trip);
+  return (trip.expenses ?? []).filter((expense) => expense.payer === name || shareOf(expense, people).includes(name)).length;
+}
+
+export interface PersonRename {
+  from: string;
+  to: string;
+}
+
+/**
+ * 동행을 고친 뒤에도 이미 적은 경비의 정산이 그대로이게 맞춰요. 바뀐 경비만 새로 만들어요.
+ * - 이름을 바꾸면 낸 사람·나눈 사람 이름도 바꿔요.
+ * - "나"는 이름이 아니라 이 기기의 사용자라서 바꾸지 않아요.
+ * - 동행을 빼면 "모두"로 나눈 경비에 그때 사람들의 이름을 적어 둬요(남은 사람끼리 다시 나누지 않게).
+ */
+export function carryPeople(expenses: readonly Expense[], before: readonly string[], after: readonly string[], renames: readonly PersonRename[], stamp: string): Expense[] {
+  const names = new Map(renames.filter(({ from, to }) => from !== ME && to !== ME).map(({ from, to }) => [from, to]));
+  const now = (name: string) => names.get(name) ?? name;
+  const then = [...new Set(before.map(now))];
+  const removed = then.some((name) => !after.includes(name));
+  return expenses.map((expense) => {
+    const payer = now(expense.payer);
+    const split = expense.split.length > 0 ? [...new Set(expense.split.map(now))] : removed ? then : expense.split;
+    const same = payer === expense.payer && split.length === expense.split.length && split.every((name, index) => name === expense.split[index]);
+    return same ? expense : { ...expense, payer, split, updatedAt: stamp };
+  });
+}
+
+/**
+ * 적은 금액 읽기. 읽을 수 없으면 null.
+ * - 쉼표 뒤가 세 자리면 천 단위("1,250" = 1250), 한두 자리면 소수점("12,50" = 12.5, 유럽 영수증).
+ * - 쉼표와 점이 함께 있으면 뒤에 나온 쪽이 소수점("1.250,50" = "1,250.50").
+ * - 소수점을 쓰지 않는 통화(원·엔·동 등)는 "50.000"도 천 단위로 읽어요.
+ */
+export function parseAmount(text: string, currency?: string): number | null {
+  const raw = text.replace(/\s/g, '');
+  if (!/^[\d.,]*\d[\d.,]*$/.test(raw)) return null;
+  const whole = currency !== undefined && NO_DECIMALS.has(currency);
+  const comma = raw.lastIndexOf(',');
+  const dot = raw.lastIndexOf('.');
+  const point = Math.max(comma, dot);
+  if (point < 0) return Number(raw);
+  const mark = raw[point] as string;
+  const tail = raw.length - point - 1;
+  const repeated = raw.indexOf(mark) !== point;
+  const both = comma >= 0 && dot >= 0;
+  let decimal: boolean;
+  if (both) decimal = !repeated;
+  else if (repeated) decimal = false;
+  else if (mark === ',') decimal = !whole && ((tail > 0 && tail < 3) || /^0,\d/.test(raw));
+  else decimal = !(whole && tail === 3 && !raw.startsWith('0'));
+  // "1,250,50"처럼 어느 쪽인지 알 수 없는 모양은 짐작하지 않아요
+  if (!decimal && repeated && tail > 0 && tail < 3) return null;
+  const head = decimal ? raw.slice(0, point) : raw;
+  const value = Number(`${head.replace(/[.,]/g, '') || '0'}${decimal ? `.${raw.slice(point + 1) || '0'}` : ''}`);
+  return Number.isFinite(value) ? value : null;
 }
 
 /** 환율이 필요한데 없는 통화 */
@@ -205,13 +270,10 @@ export interface Settlement {
 }
 
 function settle(currency: string, entries: readonly { amount: number; payer: string; share: string[] }[], people: readonly string[]): Settlement {
-  const paid = new Map(people.map((name) => [name, 0]));
-  const owed = new Map(people.map((name) => [name, 0]));
+  const everyone = [...new Set([...people, ...entries.flatMap((entry) => [entry.payer, ...entry.share])])];
+  const paid = new Map(everyone.map((name) => [name, 0]));
+  const owed = new Map(everyone.map((name) => [name, 0]));
   for (const entry of entries) {
-    if (!paid.has(entry.payer)) {
-      paid.set(entry.payer, 0);
-      owed.set(entry.payer, 0);
-    }
     paid.set(entry.payer, paid.get(entry.payer)! + entry.amount);
     const each = entry.amount / entry.share.length;
     for (const name of entry.share) owed.set(name, (owed.get(name) ?? 0) + each);
