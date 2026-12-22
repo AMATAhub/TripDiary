@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ESTIMATE_KM, estimateTravelMinutes, haversineKm, hasCoords } from '@/domain/geo';
+import { MAX_ESTIMATE_KM, estimateTravelMinutes, haversineKm, hasCoords, travelModeEstimates } from '@/domain/geo';
 
 const KM_PER_DEGREE_EQUATOR = (2 * Math.PI * 6371) / 360;
 /** 적도 위에서 원하는 직선거리(km)만큼 떨어진 점 */
@@ -75,6 +75,32 @@ describe('estimateTravelMinutes', () => {
       previous = Math.max(previous, minutes);
     }
     expect(offenders.slice(0, 3)).toEqual([]);
+  });
+});
+
+describe('travelModeEstimates', () => {
+  const origin = { lat: 0, lng: 0 };
+
+  it('가까우면 걷기, 멀면 대중교통을 고르고 추정 시간과 같은 값을 줘요', () => {
+    for (const km of [0.1, 0.5, 0.79, 1, 3, 12, 49]) {
+      const to = eastOf(origin, km);
+      const result = travelModeEstimates(origin, to);
+      const likely = result?.modes.find((entry) => entry.mode === result.likely);
+      expect(likely?.minutes).toBe(estimateTravelMinutes(origin, to));
+    }
+    expect(travelModeEstimates(origin, eastOf(origin, 0.5))?.likely).toBe('walk');
+    expect(travelModeEstimates(origin, eastOf(origin, 3))?.likely).toBe('transit');
+  });
+
+  it('너무 오래 걷는 거리는 걷기를 빼요', () => {
+    expect(travelModeEstimates(origin, eastOf(origin, 3))?.modes.map((entry) => entry.mode)).toEqual(['walk', 'transit', 'drive']);
+    expect(travelModeEstimates(origin, eastOf(origin, 12))?.modes.map((entry) => entry.mode)).toEqual(['transit', 'drive']);
+  });
+
+  it('추정할 수 없으면 지어내지 않아요: 좌표 없음·50km 초과·바로 옆', () => {
+    expect(travelModeEstimates(undefined, origin)).toBeNull();
+    expect(travelModeEstimates(origin, eastOf(origin, 51))).toBeNull();
+    expect(travelModeEstimates(origin, eastOf(origin, 0.01))).toBeNull();
   });
 });
 

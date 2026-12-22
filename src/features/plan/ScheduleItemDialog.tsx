@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, MapPin, Minus, Pin, PinOff, Plus, Trash2 } from 'lu
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { type LocalDate, eachDate, formatDayNumber, formatDuration, formatMonthDayWeek, timeToMinutes } from '@/domain/date';
 import { fieldPath } from '@/data/hooks';
-import { displayTravel, pushSummary, setItemTime } from '@/domain/schedule';
+import { displayTravel, pushSummary, setItemTime, travelModes } from '@/domain/schedule';
 import { sortSchedule } from '@/domain/trip';
 import type { Place, ScheduleItem, Trip } from '@/domain/types';
 import { PresenceCell } from '@/features/collab-presence';
@@ -12,6 +12,7 @@ import type { TileMapPoint } from '@/ui/TileMap';
 import { useFlag, useSkin } from '@/parts';
 import { MemoField, NumberDraftField, TextDraftField, TimeField } from './fields';
 import type { PlanActions } from './usePlanActions';
+import { TravelModes } from './TravelModes';
 import styles from './plan.module.css';
 
 const TileMap = lazy(() => import('@/ui/TileMap'));
@@ -52,6 +53,8 @@ export function ScheduleItemDialog({ trip, item, place, name, actions, canUp, ca
     return out;
   }, [trip.places, trip.schedule, item.date]);
   const nudge = useFlag('plan.timeNudge') && planSkin === 'tripi';
+  const modesOn = useFlag('plan.travelModes') && planSkin === 'tripi';
+  const modes = useMemo(() => (modesOn ? travelModes(trip, item) : null), [modesOn, trip, item]);
   const hasSpot = !!place && place.lat !== undefined && place.lng !== undefined;
 
   return (
@@ -178,6 +181,7 @@ export function ScheduleItemDialog({ trip, item, place, name, actions, canUp, ca
               </Button>
             ) : null}
           </div>
+          {modes ? <TravelModes item={item} options={modes} onPick={(minutes) => actions.setTravel(item.id, minutes)} /> : null}
           <div className={styles.itemTools}>
             <Button size="sm" icon={item.fixed ? PinOff : Pin} aria-pressed={item.fixed} onClick={() => actions.setFixed(item.id, !item.fixed)}>
               {item.fixed ? '고정 풀기' : '고정'}

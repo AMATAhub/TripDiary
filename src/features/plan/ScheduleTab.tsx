@@ -114,7 +114,7 @@ export function ScheduleTab({ trip, date, onDate, conflicts, actions, selectedPl
 
       {compact ? (
         <div className={styles.compactTools}>
-          <button type="button" className={cx(styles.compactFrame, frameOpen && styles.compactFrameOpen)} aria-expanded={frameOpen} aria-controls={frameOpen ? 'trip-frame-panel' : undefined} onClick={() => setFrameOpen((open) => !open)}>
+          <button type="button" className={styles.compactFrame} aria-expanded={frameOpen} aria-controls={frameOpen ? 'trip-frame-panel' : undefined} onClick={() => setFrameOpen((open) => !open)}>
             <Plane size={16} strokeWidth={1.7} aria-hidden="true" />
             여행 뼈대
             {frameCount > 0 ? (

@@ -8,6 +8,8 @@ import type { Trip } from '@/domain/types';
 import { Button, Card, IconLink, LinkButton, PhotoCover, type StatItem, StatusPill, Timeline, type TimelineItem } from '@/ui';
 import { useFlag } from '@/parts';
 import { NEXT_MEDIA_SIZES, SuggestionCard, useCitySamplePhoto, useRemoveSamples } from './nextTripCommon';
+import { useCompactHome } from './compact';
+import { useNarrow } from './useNarrow';
 import styles from './home.module.css';
 import { SharedTripChipFor } from '@/features/collab/chips';
 
@@ -72,6 +74,9 @@ function TodayCard({ trip, now }: { trip: Trip; now: Date }) {
 /** ③ 다음 여행(새 디자인): 사진 표지 + 숫자 요약 + 첫날 일정. 여행 중이면 오늘 일정 시간표, 여행이 없으면 이번 달 추천 도시. */
 export function NextTripCardTripi() {
   const showFirstDay = useFlag('home.firstDay');
+  const compact = useCompactHome();
+  const narrow = useNarrow();
+  const dense = compact && narrow;
   const removeSamples = useRemoveSamples();
   const trips = useTrips();
   const now = useNow();
@@ -138,7 +143,7 @@ export function NextTripCardTripi() {
           <span>첫날 일정</span>
           {firstDay.length > 3 ? <Link to={planHref} className={styles.nextMore}>{`+${firstDay.length - 3}개 더`}</Link> : null}
         </p>
-        <Timeline items={firstRows} label="첫날 일정" emptyText="아직 일정이 없어요. 장소를 담아 볼까요?" />
+        <Timeline items={firstRows} label="첫날 일정" dense={dense} emptyText="아직 일정이 없어요. 장소를 담아 볼까요?" />
       </div>
       ) : null}
       {trip.isSample ? (

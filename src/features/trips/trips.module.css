@@ -441,6 +441,22 @@
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
   overflow-wrap: anywhere;
 }
+/* 샘플 사진 이름표: 밝은 사진 위에서도 읽히게 어두운 판을 깔아요 */
+.tSample {
+  position: absolute;
+  right: 58px;
+  top: 14px;
+  max-width: 52%;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: rgb(14 26 34 / 0.72);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 600;
+  color: var(--on-photo);
+}
 .tMeta {
   display: flex;
   align-items: center;
@@ -584,4 +600,21 @@
 /* 폰의 떠 있는 "+ 새 여행"(플래그 trips.newFab)이 마지막 카드를 가리지 않게 */
 .pageFab {
   padding-bottom: 72px;
+}
+
+@media (max-width: 767px) {
+  /* 새 디자인: "일정 계획" 하나뿐이면 제목 줄 오른쪽으로 올려 한 줄을 아껴요 */
+  .bannerInline {
+    position: relative;
+  }
+  .bannerInline .bannerActions {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: auto;
+  }
+  /* 떠 있는 "+ 새 여행"이 첫 화면에서 둘째 여행 줄을 가리지 않게 첫 카드 사진을 낮춰요 */
+  .pageFab .tPhoto {
+    height: 164px;
+  }
 }

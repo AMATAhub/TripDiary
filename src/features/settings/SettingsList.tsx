@@ -63,7 +63,7 @@ const tab = (value: string) => `/settings?tab=${value}`;
  * (새 디자인, 플래그 settings.list) 폰·태블릿 설정 첫 화면: 권한 / 화면 / 기록·계정 / 더 보기 묶음 목록.
  * 줄을 누르면 그 내용이 있는 설정 화면(?tab=)으로 가요. 넓은 화면은 왼쪽 세로 메뉴 그대로예요.
  */
-export function SettingsList() {
+export function SettingsList({ overview = false }: { /** 넓은 화면 권한 탭 아래: 권한 묶음은 위에 있으니 빼고 나란히 */ overview?: boolean }) {
   const preferences = usePreferences();
   const theme = useThemeChoice();
   const auth = useAuth();
@@ -73,8 +73,8 @@ export function SettingsList() {
   const font = FONT_NAMES[preferences.displayFont ?? DEFAULT_DISPLAY_FONT];
 
   return (
-    <nav aria-label="설정 메뉴" className={styles.list}>
-      <Group
+    <nav aria-label={overview ? '다른 설정 바로가기' : '설정 메뉴'} className={overview ? styles.overview : styles.menuList}>
+      {overview ? null : <Group
         id="set-list-permissions"
         title="권한"
         items={[
@@ -82,7 +82,7 @@ export function SettingsList() {
           { to: tab('permissions'), icon: Camera, title: '사진', desc: '사진으로 여행 만들기', pill: PERMISSION_SHORT[permissions.photos] },
           { to: tab('notifications'), icon: Bell, title: '알림', desc: '출발 전·여행 중 알림', pill: notifications.enabled ? '켜짐' : '꺼짐' },
         ]}
-      />
+      />}
       <Group
         id="set-list-display"
         title="화면"
@@ -108,7 +108,8 @@ export function SettingsList() {
         items={[
           { to: tab('security'), icon: Download, title: '기록 백업', desc: signedIn ? '여행 기록은 클라우드에도 있어요' : '이 기기에만 저장돼요', pill: signedIn ? undefined : '백업', pink: true },
           { to: tab('security'), icon: UserRound, title: '로그인', desc: signedIn ? '로그인했어요 · 다른 기기와 맞추는 중' : '다른 기기와 맞추기' },
-          { to: tab('permissions'), icon: Crosshair, title: '사진 연결 기준', desc: `${photoMatch.distanceM}m · ${photoMatch.minutes}분` },
+          // 넓은 화면은 바로 위 권한 탭에 이 칸이 있어요
+          ...(overview ? [] : [{ to: tab('permissions'), icon: Crosshair, title: '사진 연결 기준', desc: `${photoMatch.distanceM}m · ${photoMatch.minutes}분` }]),
           { to: tab('general'), icon: Database, title: '데이터', desc: '위젯·샘플 여행·초기화' },
         ]}
       />

@@ -41,6 +41,10 @@
   align-items: center;
   gap: 12px;
 }
+.headThumbBox {
+  display: flex;
+  flex: none;
+}
 .headThumb {
   flex: none;
   width: 64px;
@@ -2742,6 +2746,49 @@ button.resultText:hover {
 }
 .stayNudge > p {
   flex: 1 1 200px;
+  color: var(--ink-2);
+}
+
+/* 이동 수단별 어림 시간 (플래그 plan.travelModes) */
+.travelModes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.travelMode,
+.travelModeLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  cursor: pointer;
+}
+.travelModeOn {
+  border-color: transparent;
+  background: var(--lime-soft);
+  color: var(--on-lime);
+}
+.travelModeLink {
+  border-color: transparent;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.travelMode:focus-visible,
+.travelModeLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.travelModes > p {
+  flex: 1 1 100%;
   color: var(--ink-2);
 }
 

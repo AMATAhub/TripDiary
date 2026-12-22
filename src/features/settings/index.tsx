@@ -102,6 +102,7 @@ export default function SettingsPage() {
   const tripiNav = useSkin("settings.nav") === "tripi";
   const listOn = useFlag("settings.list");
   const side = tripiNav && wide;
+  const overviewOn = useFlag("settings.overview");
   // 폰·태블릿 새 디자인(플래그 settings.list): 첫 화면은 묶음 목록, 줄을 누르면 그 설정만 보여요(← 설정으로 돌아가요)
   const list = tripiNav && listOn && !wide;
   const change = (next: string) => setParams({ tab: next }, { replace: true });
@@ -113,6 +114,8 @@ export default function SettingsPage() {
       key={tab}
     >
       <Panel />
+      {/* 넓은 화면 첫 탭은 내용이 짧아 아래가 비어요 → 나머지 설정의 지금 값을 보여 주고 바로 가게 해요 */}
+      {side && overviewOn && tab === "permissions" ? <SettingsList overview /> : null}
     </div>
   );
 

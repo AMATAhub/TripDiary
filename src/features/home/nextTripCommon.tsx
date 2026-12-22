@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useStore } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
@@ -16,29 +15,8 @@ export const NEXT_MEDIA_SIZES = '(max-width: 767px) calc(100vw - 28px), (max-wid
 /** 옛 디자인·추천 카드의 사진 칸(object-fit: cover라 "높이 × 1.5"와 너비 중 큰 쪽): 390~412px 화면에서 약 180×182px → 270px */
 export const CLASSIC_NEXT_MEDIA_SIZES = '(max-width: 767px) 270px, 250px';
 
-export type SamplePhoto = { image: string; name: string; credit: { author: string; license: string } | null };
-
-/**
- * 여행에 사진이 없을 때 쓰는 여행지 샘플 사진(일정 샘플 장소 사진). 샘플 목록은 커서 필요할 때만 따로 불러요(첫 화면 코드에 넣지 않아요).
- */
-export function useCitySamplePhoto(city: string | undefined, needed: boolean): SamplePhoto | null {
-  const [photo, setPhoto] = useState<SamplePhoto | null>(null);
-  useEffect(() => {
-    if (!needed || !city) {
-      setPhoto(null);
-      return undefined;
-    }
-    let alive = true;
-    void import('@/platform/citySamples').then(
-      ({ citySamplePhoto }) => alive && setPhoto(citySamplePhoto(city)),
-      () => alive && setPhoto(null),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [city, needed]);
-  return photo;
-}
+/** 여행지 샘플 사진 훅은 다른 화면도 같이 써서 shared로 옮겼어요 */
+export { useCitySamplePhoto, type SamplePhoto } from '@/features/shared/cityCover';
 
 /** 체험용 샘플 지우기 (설정 › 화면·데이터의 '샘플 여행 지우기'와 같은 동작, 되돌리기 가능) */
 export function useRemoveSamples(): () => void {

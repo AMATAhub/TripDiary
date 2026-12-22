@@ -27,6 +27,7 @@ import { CalendarCard } from './CalendarCard';
 import { CardControls, EditBar, dragStyle, useCardDrag } from './HomeEditor';
 import { MapCard } from './MapCard';
 import { NextTripCard } from './NextTripCard';
+import { useCompactHome } from './compact';
 import { RegionGuideCard } from './RegionGuideCard';
 import styles from './home.module.css';
 import { useFlag } from '@/parts';
@@ -175,6 +176,8 @@ export default function HomePage() {
 
   // 폰에서는 내 계정 띠를 빼요(플래그 home.accountDesktopOnly): 프로필은 위쪽 사람 버튼으로 가고, 첫 화면은 다음 여행이 차지해요
   const accountDesktopOnly = useFlag('home.accountDesktopOnly');
+  // 폰 홈을 두 화면 안에(플래그 home.compactPhone): 새 디자인 카드에만. 옛 디자인을 고르면 높이도 옛날 그대로예요
+  const compact = useCompactHome() && breakpoint === 'mobile';
   const skipped = (id: HomeWidgetId) => accountDesktopOnly && breakpoint === 'mobile' && id === 'account';
   const shownOf = (value: HomeLayout) => visibleWidgets(value, breakpoint).filter((id) => !skipped(id));
   const order = shownOf(layout);
@@ -276,7 +279,7 @@ export default function HomePage() {
 
   return (
     <>
-      <div className={cx(styles.home, editing && styles.homeEditing)}>
+      <div className={cx(styles.home, compact && styles.homeCompact, editing && styles.homeEditing)}>
         <h1 className="sr-only">홈</h1>
         <EditBar
           editing={editing}

@@ -800,6 +800,18 @@
 .bandPast {
   background: var(--pink);
 }
+/* 새 디자인 작은 달력: 띠 줄을 넘긴 여행은 칸 맨 아래 얇은 줄로(이름은 날짜를 누르면 보여요) */
+.bandThin {
+  position: absolute;
+  right: -1px;
+  bottom: 0;
+  left: -1px;
+  height: 3px;
+  pointer-events: none;
+}
+.bandThinPlan {
+  background: var(--lime-ink);
+}
 .bandPlan {
   /* 사선 무늬: 색을 못 봐도 분홍(실선)과 구분돼요 */
   background: repeating-linear-gradient(135deg, var(--lime) 0 6px, color-mix(in srgb, var(--lime) 62%, white) 6px 10px);
@@ -1574,10 +1586,17 @@
   font-size: calc(12px * var(--text-scale, 1));
   color: var(--ink-2);
 }
+.slot .calTripi .dateGridThin {
+  grid-auto-rows: 51px;
+  --band-gap: 5px;
+}
 @media (min-width: 1200px) {
   .slot .calTripi .dateGrid {
     grid-template-rows: 16px;
     grid-auto-rows: 44px;
+  }
+  .slot .calTripi .dateGridThin {
+    grid-auto-rows: 47px;
   }
 }
 @media (max-width: 767px) {
@@ -1585,6 +1604,17 @@
   .slot .calTripi .dateGrid {
     grid-template-rows: 16px;
     grid-auto-rows: 34px;
+  }
+  .slot .calTripi .dateGridThin .dateNumber {
+    top: 2px;
+  }
+  /* 달 넘기기: 폰에서는 눈에 보이는 크기도 키워요(누르는 자리는 44px) */
+  .calTripi .period > button {
+    width: 36px;
+    height: 36px;
+  }
+  .calTripi .period > button::after {
+    inset: -4px;
   }
   .calTripiBody {
     gap: 8px;
@@ -1602,5 +1632,44 @@
   .slot[data-slot-id='calendar']:has(.calTripi) {
     height: auto;
     min-height: 0;
+  }
+}
+
+/* 폰 홈을 두 화면 안에(플래그 home.compactPhone, 다음 여행·캘린더가 새 디자인일 때): 카드 차례·내용은 그대로, 높이만 줄여요 */
+@media (max-width: 767px) {
+  .homeCompact .slot[data-slot-id='region'] {
+    height: 298px;
+  }
+  .homeCompact .slot[data-slot-id='map'] {
+    height: 256px;
+  }
+  .homeCompact .editBar:not(.editBarOpen, .editBarCreate) {
+    margin: -6px 0 0;
+  }
+  .homeCompact .nextCover {
+    min-height: 196px;
+  }
+  .homeCompact .nextPlan {
+    padding: 8px 12px 8px 4px;
+  }
+  .homeCompact .nextPlanHead {
+    margin-bottom: 4px;
+  }
+  .homeCompact .regionPickers {
+    margin-bottom: 8px;
+  }
+  .homeCompact .regionNote {
+    margin-top: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* 장소 넘기기: 눈에 보이는 크기도 키워요 */
+  .homeCompact .regionNav button {
+    width: 36px;
+    height: 36px;
+  }
+  .homeCompact .regionNav button::after {
+    inset: -4px;
   }
 }

@@ -10,7 +10,7 @@
  *   (현재 시각 → 현지 날짜는 `zonedNow` 한 곳만).
  */
 import { type LocalDate, eachDate, formatMonthDay, isValidDate, isValidTime, minutesToTime, timeToMinutes, zonedNow } from './date';
-import { estimateTravelMinutes, hasCoords } from './geo';
+import { type LatLng, estimateTravelMinutes, hasCoords, travelModeEstimates } from './geo';
 import { type Place, type ScheduleItem, type Trip, newId } from './types';
 
 // ───────────────────────── 상수 ─────────────────────────
@@ -1062,6 +1062,21 @@ export function displayTravel(trip: Trip, item: ScheduleItem): { minutes: number
   const prev = index > 0 ? day[index - 1] : undefined;
   if (!prev) return item.travelSource === 'user' && item.travelMinutes > 0 ? { minutes: item.travelMinutes, source: 'user' } : null;
   return requiredTravel(trip, prev, item);
+}
+
+/**
+ * 앞 일정에서 이 일정까지 이동 수단별 어림 시간과 두 곳의 좌표(지도 앱 길찾기용).
+ * 첫 일정이거나 좌표가 없거나 너무 멀면 null — 시간을 지어내지 않아요.
+ */
+export function travelModes(trip: Trip, item: ScheduleItem): (NonNullable<ReturnType<typeof travelModeEstimates>> & { from: LatLng; to: LatLng }) | null {
+  const day = sortItems(trip.schedule.filter((entry) => entry.date === item.date));
+  const prev = day[day.findIndex((entry) => entry.id === item.id) - 1];
+  if (!prev) return null;
+  const from = trip.places.find((place) => place.id === prev.placeId);
+  const to = trip.places.find((place) => place.id === item.placeId);
+  if (!hasCoords(from) || !hasCoords(to)) return null;
+  const estimates = travelModeEstimates(from, to);
+  return estimates ? { ...estimates, from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } } : null;
 }
 
 // ───────────────────────── 추천 결과 요약 (배너) ─────────────────────────

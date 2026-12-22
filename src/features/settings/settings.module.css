@@ -712,7 +712,7 @@
 }
 
 /* (새 디자인, 플래그 settings.list) 폰·태블릿 설정 첫 화면: 묶음 목록 */
-.list {
+.menuList {
   display: grid;
   gap: 14px;
   width: 100%;
@@ -815,4 +815,51 @@
   font-weight: 700;
   color: var(--ink);
   line-height: 1.25;
+}
+
+/* (새 디자인, 플래그 settings.overview) 넓은 화면 권한 탭 아래: 다른 설정의 지금 값을 한눈에 보고 바로 가요 */
+.overview {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-card);
+  align-items: start;
+  margin-top: 4px;
+}
+
+/* 기록 가져오기: 파일 고르기 칸(끌어다 놓기). 진짜 파일 입력은 화면에서 숨기고 이 칸을 눌러 열어요 */
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.drop {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 20px 16px;
+  border: 1.5px dashed var(--hairline-strong);
+  border-radius: var(--radius-media);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.drop:hover:not(:disabled),
+.dropActive {
+  background: var(--glass-chip);
+  border-color: var(--ink-2);
+}
+.drop .desc {
+  font-weight: 400;
+}
+.drop:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }

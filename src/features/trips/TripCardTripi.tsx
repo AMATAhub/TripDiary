@@ -10,6 +10,7 @@ import { Card, Cover, Icon, LinkButton, StatusPill, cx } from '@/ui';
 import { SharedTripChip, TripOwnerLine } from '@/features/collab/chips';
 import { ShelfMenu } from '@/features/diary/ShelfMenu';
 import { OriginLink } from '@/features/shared/OriginLink';
+import { sampleCreditText, useTripCover } from '@/features/shared/cityCover';
 import styles from './trips.module.css';
 
 interface Props {
@@ -57,7 +58,9 @@ export const TripCardTripi = memo(function TripCardTripi({ trip, status, now, on
   const access = useTripAccess(trip.id);
   const titleId = `trip-${trip.id}`;
   const planTo = `/plan?trip=${trip.id}`;
-  const cover = trip.cover ?? photoCover ?? trip.places.find((item) => item.image)?.image;
+  // 고른 표지·내 사진·장소 사진이 하나도 없으면 여행지 사진(플래그 trip.cityCover), 그것도 없으면 자체 그림
+  const { src: cover, sample } = useTripCover(trip, trip.cover ?? photoCover ?? trip.places.find((item) => item.image)?.image, row ? 'thumb' : 'large');
+  const credit = sample ? sampleCreditText(sample) : undefined;
   const nights = countDays(trip.startDate, trip.endDate) - 1;
   const placeCount = trip.places.filter((place) => !isFramePlace(place)).length;
   const ready = readiness(trip);
@@ -79,7 +82,7 @@ export const TripCardTripi = memo(function TripCardTripi({ trip, status, now, on
     return (
       <li className={cx(styles.tItem, focused && styles.cardFocused)}>
         <Card as="article" flush labelledBy={titleId} className={styles.tRow}>
-          <Link to={planTo} className={styles.tRowLink}>
+          <Link to={planTo} className={styles.tRowLink} title={credit}>
             <Cover src={cover} seed={trip.name} variant="thumb" className={styles.tRowThumb} />
             <div className={styles.tRowText}>
               <h3 className={styles.tRowName} id={titleId}>
@@ -117,8 +120,10 @@ export const TripCardTripi = memo(function TripCardTripi({ trip, status, now, on
           <h3 className={cx('display', styles.tName)} id={titleId}>
             {trip.name}
           </h3>
+          {/* 내 사진으로 오해하지 않게 샘플 사진이라고 글자로 알려요 */}
+          {sample ? <span className={styles.tSample}>샘플 사진 · {sample.name}</span> : null}
           {/* 사진 전체를 누르는 자리: 이름은 제목에서 받아요(배지 글자가 이름에 섞이지 않게 링크 안에 글자를 두지 않아요) */}
-          <Link to={planTo} className={styles.tPhotoHit} aria-labelledby={titleId} />
+          <Link to={planTo} className={styles.tPhotoHit} aria-labelledby={titleId} title={credit} />
         </div>
         <div className={styles.tMeta}>
           <dl className={styles.tStats}>

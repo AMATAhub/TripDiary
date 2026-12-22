@@ -50,9 +50,11 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 | id | 화면 | 켜면 |
 | --- | --- | --- |
 | `account.guestLogin` | 공통 | 로그인 전(게스트) 계정 메뉴: 알림 · 로그인 · 회원가입("프로필" 자리가 "로그인") |
+| `trip.cityCover` | 공통 | 고른 표지도 내 사진도 장소 사진도 없는 여행은 자체 그림 대신 여행지 샘플 사진(`useTripCover`, `src/features/shared/cityCover.ts`). 화면에서만 바꿔 보여 주고 저장하지 않아요. 큰 카드에는 "샘플 사진 · 장소"를 적고, 출처는 마우스를 올리면 보여요. 다이어리는 내 사진으로 오해할 수 있어서 쓰지 않아요. 계획 머리말·내 여행·홈 달력 줄이 새 디자인일 때만 |
 | `shell.onePink` | 공통 | 머리 막대 "새 여행 계획"은 홈에서만 분홍, 다른 화면은 흰 버튼(화면마다 분홍 하나) |
 | `home.accountDesktopOnly` | 홈 | 홈 "내 계정" 프로필 띠는 넓은 화면에서만(폰은 설정·프로필에서) |
 | `home.firstDay` | 홈 | 다음 여행 카드 아래 첫날 일정 3개 |
+| `home.compactPhone` | 홈 | 폰(767px 이하) 홈을 두 화면 안에: 첫날 일정은 한 줄씩(44px), 지역·지도 카드 높이만 줄이고 장소 넘기기 버튼은 36px로. `home.next`와 `home.calendar`가 모두 새 디자인일 때만 |
 | `plan.onePink` | 여행 계획 | 일정이 있으면 "다시 추천"을 흰 버튼으로 |
 | `plan.rowPhotos` | 여행 계획 | 일정 줄에 큰 시각·장소 사진·종류와 머무는 시간, 폰에서도 사이에 이동 시간. `plan.summary`가 새 디자인일 때만 |
 | `plan.addFab` | 여행 계획 | 날짜별 일정에서 떠 있는 분홍 "일정 추가"(담은 장소 창, `plan.quickAdd`를 끄면 장소 찾기로 바로). 켜지면 "변경 저장"·"다시 추천"은 흰 버튼. `plan.summary`가 새 디자인일 때만 |
@@ -61,6 +63,7 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 | `plan.insertBetween` | 여행 계획 | 일정 사이 "넣기"와 창의 "넣을 자리"(맨 앞·사이·맨 뒤). 장소마다 뒤 일정이 얼마나 밀리는지 먼저 보여요(`insertPlaceAt`·`previewPlaceAt`). `plan.summary`가 새 디자인일 때만 |
 | `plan.timeNudge` | 여행 계획 | 일정 팝업에 머무는 시간 30분 줄이기·늘리기와 뒤 일정이 어떻게 되는지 한 줄. `plan.summary`가 새 디자인일 때만 |
 | `plan.savedPanel` | 여행 계획 | 넓은 화면 날짜별 일정 오른쪽 "아직 일정에 없는 곳"을 담은 장소 전체 칸으로. +는 보고 있는 날 빈 시간에. `plan.summary`가 새 디자인일 때만 |
+| `plan.travelModes` | 여행 계획 | 일정 팝업에 걸어서·대중교통·차로 걸리는 시간(직선거리 어림)과 구글 지도 길찾기. 누르면 이동 시간 칸에 들어가요(수단은 저장하지 않아요). 일정 줄의 추정 시간에는 고른 수단을 같이 적어요. `plan.summary`가 새 디자인일 때만 |
 | `trips.nextBanner` | 내 여행 | 새 디자인 맨 위 한 칸: 1순위 여행 중(오늘 기록하기), 2순위 곧 떠나는 여행(일정 계획). 이 칸의 버튼이 분홍 하나 |
 | `trips.newFab` | 내 여행 | 폰(767px 이하) 목록 오른쪽 아래 떠 있는 분홍 "+ 새 여행". 켜지면 맨 위 칸 버튼은 흰색(분홍 하나). `trips.list`가 새 디자인일 때만 |
 | `diary.routeTab` | 다이어리 | 폰(767px 이하)에서 "사진 동선"을 탭(하루 기록 · 사진 앨범 · 사진 동선 · 지도)으로. 넓은 화면은 오른쪽 칸 그대로 |
@@ -76,6 +79,7 @@ export const NextTripCard = skinned('home.next', { classic: NextTripCardClassic,
 | `settings.list` | 설정 | 폰·태블릿(1100px 미만) 설정 첫 화면은 묶음 목록(권한: 위치·사진·알림 / 화면: 테마·글자 크기·여행 이름 서체 / 기록·계정: 기록 백업·로그인·사진 연결 기준·데이터 / 더 보기: 디자인·도움말). 줄을 누르면 `?tab=`으로 그 설정만, 왼쪽 위 ‹로 목록. `settings.nav`가 새 디자인일 때만 |
 | `settings.notifPreview` | 설정 | 여행 알림이 꺼져 있으면 알림 설정 탭에도 알림 화면과 같은 예시 카드·"알림 켜기". `notifications.off`가 새 디자인일 때만 |
 | `settings.quietButtons` | 설정 | 권한 탭의 "허용 요청"·"사진 고르러 가기"를 흰 버튼으로. `settings.nav`가 새 디자인일 때만 |
+| `settings.overview` | 설정 | 넓은 화면 권한 탭 아래에 화면·기록·계정·더 보기 묶음(지금 값과 바로가기). `settings.nav`가 새 디자인일 때만 |
 
 E2E에서 한 조각을 옛 디자인으로 고정하려면 `test.use({ parts: { 'home.calendar': 'classic' } })`를 써요(`tests/e2e/fixtures.ts`).
 

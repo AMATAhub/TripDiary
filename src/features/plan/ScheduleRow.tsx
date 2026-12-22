@@ -3,12 +3,13 @@ import { ChevronRight, GripVertical, Lock, Pin, Plus } from 'lucide-react';
 import { formatDuration, timeToMinutes } from '@/domain/date';
 import { fieldPath } from '@/data/hooks';
 import { stayRoleOf } from '@/domain/dayPlan';
-import { type Conflict, displayTravel } from '@/domain/schedule';
+import { type Conflict, displayTravel, travelModes } from '@/domain/schedule';
 import type { Place, ScheduleItem, Trip } from '@/domain/types';
 import { usePresenceRow } from '@/features/collab-presence';
 import { Chip, Cover, Icon, cx } from '@/ui';
 import { useFlag, useSkin } from '@/parts';
 import type { PlanActions } from './usePlanActions';
+import { TRAVEL_MODE_LABEL } from './TravelModes';
 import styles from './plan.module.css';
 
 interface Props {
@@ -61,6 +62,10 @@ export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDo
   const thumb = photos ? <Cover src={place?.image} seed={name} variant="thumb" className={styles.rowThumb} /> : null;
 
   const travelMinutes = travel?.minutes ?? null;
+  // 추정이 고른 수단(걸어서·대중교통 중 빠른 쪽)을 같이 적어요(플래그 plan.travelModes)
+  const modesOn = useFlag('plan.travelModes') && planSkin === 'tripi';
+  const likely = modesOn && travel?.source === 'estimated' ? travelModes(trip, item)?.likely : undefined;
+  const modeText = likely ? `${TRAVEL_MODE_LABEL[likely]} ` : '';
   // 일정 사이 "넣기": 폰·데스크톱 줄이 따로 그려져서 보이는 쪽 하나만 눌려요(CSS)
   const insert = onInsertBefore ? (
     <button type="button" className={styles.insertButton} onClick={onInsertBefore} aria-label={`${previousName ?? '앞 일정'}·${name} 사이에 넣기`}>
@@ -93,7 +98,7 @@ export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDo
       {/* 폰 요약 한 줄: 시간 · 이름만. 누르면 팝업. 데스크톱에서는 숨겨요(CSS). */}
       {photos && (travelMinutes !== null || insert) ? (
         <div className={cx(styles.rowSummaryTravel, insert && styles.rowSummaryTravelInsert)}>
-          {travelMinutes !== null ? <span>이동 {travelMinutes}분{travel?.source === 'user' ? ' · 직접 입력' : ' · 추정'}</span> : null}
+          {travelMinutes !== null ? <span>이동 {travelMinutes}분{travel?.source === 'user' ? ' · 직접 입력' : ` · ${modeText}추정`}</span> : null}
           {insert}
         </div>
       ) : null}
@@ -129,7 +134,7 @@ export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDo
                 ) : (
                   <>
                     <Chip variant="dashed" title="두 장소의 직선거리로 어림한 시간이에요. 실제 길찾기·교통 결과가 아니에요.">추정</Chip>
-                    <span className={styles.fineNote}>직선거리 기준</span>
+                    <span className={styles.fineNote}>{modeText}직선거리 기준</span>
                   </>
                 )}
               </>

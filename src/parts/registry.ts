@@ -60,6 +60,7 @@ export interface FeatureFlagInfo {
 export const FEATURE_FLAGS = [
   { id: 'home.accountDesktopOnly', screen: '홈', name: '내 계정 띠는 넓은 화면에서만', description: '폰 홈에서는 맨 위 "여행자 · N일 여행" 띠를 빼서 다음 여행이 첫 화면을 차지해요. 프로필은 위쪽 사람 버튼으로 가요.', defaultOn: true },
   { id: 'home.firstDay', screen: '홈', name: '첫날 일정 미리 보기', description: '다음 여행 카드 아래에 첫날 일정 3개를 보여요(새 디자인일 때).', defaultOn: true },
+  { id: 'home.compactPhone', screen: '홈', name: '폰 홈을 두 화면 안에', description: '폰 홈의 첫날 일정을 한 줄씩 보여 주고 지역·지도 카드 높이를 조금 줄여요. 달·장소 넘기기 버튼은 더 커져요(다음 여행·캘린더 카드가 새 디자인일 때).', defaultOn: true },
   { id: 'plan.onePink', screen: '여행 계획', name: '분홍 버튼 하나만', description: '일정이 있으면 "다시 추천"을 흰 버튼으로 바꿔 분홍 버튼을 "변경 저장" 하나만 둬요.', defaultOn: true },
   { id: 'trips.nextBanner', screen: '내 여행', name: '맨 위 여행 중·곧 떠나는 여행', description: '새 디자인 내 여행 맨 위에 한 칸: 여행 중인 여행이 먼저, 없으면 가장 가까운 예정 여행. 이 칸의 버튼이 화면의 분홍 하나예요.', defaultOn: true },
   { id: 'trips.newFab', screen: '내 여행', name: '폰에서 떠 있는 "+ 새 여행"', description: '폰 내 여행 목록 오른쪽 아래에 분홍 "+ 새 여행" 버튼을 띄워요. 켜지면 이 버튼이 화면의 분홍 하나라 맨 위 칸 버튼은 흰색이 돼요(새 디자인일 때).', defaultOn: true },
@@ -76,8 +77,10 @@ export const FEATURE_FLAGS = [
   { id: 'stats.plannedYears', screen: '통계', name: '해마다 계획한 날', description: '연도별 여행 일수에 아직 오지 않은 여행 날을 연두 막대로 함께 쌓아요(통계 위쪽이 새 디자인일 때).', defaultOn: true },
   { id: 'settings.list', screen: '설정', name: '폰 설정은 묶음 목록', description: '폰·태블릿 설정 첫 화면을 권한·화면·기록·계정·더 보기 묶음 목록으로 보여 주고, 줄을 누르면 그 설정만 열어요(설정 메뉴가 새 디자인일 때. 넓은 화면은 왼쪽 세로 메뉴).', defaultOn: true },
   { id: 'settings.notifPreview', screen: '설정', name: '알림 설정에 꺼짐 미리 보기', description: '여행 알림이 꺼져 있으면 설정 › 알림 설정에도 알림 화면과 같은 예시 카드와 "알림 켜기"를 보여요(알림 꺼짐 조각이 새 디자인일 때).', defaultOn: true },
+  { id: 'settings.overview', screen: '설정', name: '넓은 화면 설정 한눈에', description: '넓은 화면에서 설정을 열면 권한 아래에 테마·글자 크기·백업·로그인 같은 다른 설정의 지금 값을 보여 주고 바로 가게 해요(설정 메뉴가 새 디자인일 때).', defaultOn: true },
   { id: 'settings.quietButtons', screen: '설정', name: '권한 요청은 흰 버튼', description: '권한 탭의 "허용 요청"·"사진 고르러 가기"를 흰 버튼으로 바꿔 분홍은 꼭 할 일에만 써요(설정 메뉴가 새 디자인일 때).', defaultOn: true },
   { id: 'settings.rowAction', screen: '설정', name: '권한 버튼을 줄에 바로', description: '아직 묻지 않은 권한은 줄을 펼치지 않아도 "허용 요청"을, 사진은 "고르러 가기"를 바로 누를 수 있어요. 순서는 위치·알림·사진(설정 메뉴가 새 디자인일 때).', defaultOn: true },
+  { id: 'trip.cityCover', screen: '공통', name: '사진 없는 여행은 도시 사진', description: '고른 표지도 내 사진도 없는 여행은 그림 대신 여행지 사진을 보여요. 큰 카드에는 "샘플 사진"이라고 적고, 여행 기록에는 저장하지 않아요. 다이어리에는 쓰지 않아요(새 디자인일 때).', defaultOn: true },
   { id: 'account.guestLogin', screen: '공통', name: '게스트 계정 메뉴에 로그인', description: '로그인 전(게스트) 계정 메뉴의 "프로필" 자리를 "로그인"으로 바꿔요. 프로필은 로그인 뒤 메뉴와 설정에서 열어요.', defaultOn: true },
   { id: 'shell.onePink', screen: '공통', name: '머리 막대 분홍은 홈에서만', description: '위쪽 "새 여행 계획" 버튼을 홈에서만 분홍으로 두고, 다른 화면에서는 흰 버튼으로 바꿔 화면마다 분홍 버튼이 하나가 되게 해요.', defaultOn: true },
   { id: 'plan.addFab', screen: '여행 계획', name: '떠 있는 "일정 추가" 버튼', description: '날짜별 일정에서 오른쪽 아래 분홍 버튼으로 바로 장소를 찾아 넣어요. 켜면 다른 버튼은 흰색이 돼요.', defaultOn: true },
@@ -85,6 +88,7 @@ export const FEATURE_FLAGS = [
   { id: 'plan.quickAdd', screen: '여행 계획', name: '담은 장소 바로 넣기', description: '"일정 추가"와 빈 날의 "장소 넣기"가 탭을 옮기지 않고 담은 장소 창을 열어요. 한 번 누르면 그날 빈 시간에 들어가고, 새 장소는 창 아래 "새 장소 찾기"로 가요(여행 머리말이 새 디자인일 때).', defaultOn: true },
   { id: 'plan.insertBetween', screen: '여행 계획', name: '일정 사이에 넣기', description: '일정과 일정 사이에 "넣기" 버튼을 둬요. 그 자리에 들어가고, 뒤 일정이 얼마나 밀리는지 장소마다 먼저 보여 줘요(여행 머리말이 새 디자인일 때).', defaultOn: true },
   { id: 'plan.timeNudge', screen: '여행 계획', name: '머무는 시간 30분씩', description: '일정 팝업에 "30분 줄이기·늘리기" 버튼을 두고, 누르면 뒤 일정이 어떻게 되는지 알려 줘요(여행 머리말이 새 디자인일 때).', defaultOn: true },
+  { id: 'plan.travelModes', screen: '여행 계획', name: '걸어서·대중교통·차로 몇 분', description: '일정 팝업에서 앞 일정부터 걸어서·대중교통·차로 걸리는 시간을 직선거리로 어림해 보여 주고, 누르면 이동 시간에 넣어요. 실제 노선은 구글 지도 길찾기로 열어요(여행 머리말이 새 디자인일 때).', defaultOn: true },
   { id: 'plan.savedPanel', screen: '여행 계획', name: '넓은 화면 담은 장소 칸', description: '넓은 화면 날짜별 일정 오른쪽의 "아직 일정에 없는 곳"을 담은 장소 전체 칸으로 넓혀, 보고 있는 날에 바로 넣어요(여행 머리말이 새 디자인일 때).', defaultOn: true },
 ] as const satisfies readonly FeatureFlagInfo[];
 
