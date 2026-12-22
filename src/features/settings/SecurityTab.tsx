@@ -6,6 +6,8 @@ import { getNow } from '@/platform/clock';
 import { appleConfirmState, appleRevokeAvailable, cancelAppleConfirm, confirmAppleForDeletion, deleteAccount, hasAppleLogin, signOut, useAuth } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
 import { VERSION_COPY } from '@/features/auth/copy';
+import { type PhotoSyncStatus, usePhotoSyncStatus } from '@/data/supabase/photoSyncState';
+import type { Preferences } from '@/domain/types';
 import { useSharedApi } from '@/data/supabase/sharedApi';
 import { type CloudStatus, type SyncConflict, dismissConflicts, resolveAccountSwitch, resolveConflict, syncNow, useCloudStatus } from '@/data/supabase/sync';
 import { Button, Card, CardHead, Chip, Dialog, EmptyState, Note, useToast } from '@/ui';
@@ -68,7 +70,7 @@ function StorageCard() {
     <Card labelledBy="set-storage">
       <CardHead icon={HardDrive} title="저장 상태" id="set-storage" right={<Chip variant={durable ? 'light' : 'warn'}>{durable ? '이 기기에 저장' : '임시 저장'}</Chip>} />
       <div className={styles.stack}>
-        <Row title="저장소" desc={durable ? (cloud.enabled ? '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 로그인해서 여행 기록은 클라우드에도 저절로 올려요. 사진 파일과 설정은 이 기기에만 있어요.' : '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 서버로 보내지 않아요.') : inNativeWebView() ? '기기 저장소를 쓸 수 없어서 앱을 닫으면 기록이 사라져요. 휴대폰 저장 공간을 확인해 주세요.' : '기기 저장소를 쓸 수 없어서 이 탭을 닫으면 기록이 사라져요. 기록 내려받기로 보관해 두세요.'} />
+        <Row title="저장소" desc={durable ? (cloud.enabled ? '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 로그인해서 여행 기록은 클라우드에도 저절로 올려요. 여행 사진은 줄인 사본을 내 계정에 저장해요(아래에서 끌 수 있어요). 설정은 이 기기에만 있어요.' : '이 브라우저의 기기 저장소(IndexedDB)에 저장해요. 서버로 보내지 않아요.') : inNativeWebView() ? '기기 저장소를 쓸 수 없어서 앱을 닫으면 기록이 사라져요. 휴대폰 저장 공간을 확인해 주세요.' : '기기 저장소를 쓸 수 없어서 이 탭을 닫으면 기록이 사라져요. 기록 내려받기로 보관해 두세요.'} />
         <hr className={styles.divider} />
         <Row
           title="오래 보관"
@@ -166,9 +168,19 @@ const APPLE_MANUAL_STEPS = '아이폰 설정 › 내 이름 › 로그인 및 �
 const APPLE_MANUAL_NOTICE = `Apple 연결은 끊지 못했어요. ${APPLE_MANUAL_STEPS}`;
 const APPLE_KEPT_NOTICE = `Apple 연결은 그대로예요. ${APPLE_MANUAL_STEPS}`;
 
+function photoCloudLine(sync: PhotoSyncStatus, choice: Preferences['photoCloud']): string {
+  if (choice === 'off') return '꺼져 있어요. 사진을 이 기기에만 두고, 다른 기기에서 넣은 사진도 받지 않아요.';
+  if (sync.uploading > 0) return `사진을 올리고 있어요. ${sync.uploading}장 남았어요.`;
+  if (sync.failed) return '사진을 계정에 저장하지 못했어요. 이 기기 사진은 그대로이고, 잠시 뒤 다시 시도해요.';
+  if (!sync.active) return '사진을 확인하고 있어요.';
+  if (sync.waiting > 0) return `새로 넣는 사진은 저절로 저장돼요. 전에 넣은 사진 ${sync.waiting}장은 다이어리에서 저장할지 골라 주세요.`;
+  return '새로 넣는 사진은 저절로 저장돼서 다른 기기에서도 똑같이 보여요. 나만 볼 수 있어요.';
+}
+
 function AccountCard() {
   const auth = useAuth();
   const cloud = useCloudStatus();
+  const photoSync = usePhotoSyncStatus();
   const preferences = usePreferences();
   const store = useStore();
   const toast = useToast();
@@ -349,6 +361,9 @@ function AccountCard() {
         </Row>
         {cloud.enabled ? (
           <>
+            <Row title="여행 사진 계정에 저장" desc={photoCloudLine(photoSync, preferences.photoCloud)}>
+              <Switch label="여행 사진 계정에 저장" checked={preferences.photoCloud !== 'off'} onChange={(on) => store.updatePreferences((p) => ({ ...p, photoCloud: on ? 'on' : 'off' }))} />
+            </Row>
             <Row
               title="동기화 상태"
               desc={

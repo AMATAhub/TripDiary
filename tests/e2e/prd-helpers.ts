@@ -143,7 +143,7 @@ export async function putTrips(page: Page, trips: TripSeed[]): Promise<void> {
 }
 
 /** 작은 JPEG를 앱 저장소에 사진으로 넣어요. 연결 필드는 그대로 넘겨요. */
-export async function addPhoto(page: Page, meta: { id: string; tripId: string; date?: string; placeId?: string; visitId?: string; linkSource?: string; takenAt?: string; offset?: string }): Promise<void> {
+export async function addPhoto(page: Page, meta: { id: string; tripId: string; date?: string; placeId?: string; visitId?: string; linkSource?: string; takenAt?: string; offset?: string; createdAt?: string }): Promise<void> {
   await page.evaluate(async (input) => {
     const api = (window as unknown as { __ttotteona: { store: { addPhoto: (m: unknown, b: { full: Blob; thumb: Blob }) => Promise<void>; flush: () => Promise<void> } } }).__ttotteona;
     const canvas = document.createElement('canvas');

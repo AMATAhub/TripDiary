@@ -601,6 +601,14 @@ export class CloudSync {
     await this.updateLocalOnly((set) => void set.delete(localId));
   }
 
+  /** 이 계정이 서버와 맞춘 여행 id (사진은 이 여행 것만 계정에 올려요. 샘플·빼 둔 여행·앞 계정 여행은 들어가지 않아요) */
+  async syncedTripIds(): Promise<Set<string>> {
+    const base = await this.loadBase();
+    const skip = new Set([...(await this.loadLocalOnly()), ...(await this.loadHeld())]);
+    const ids = Object.entries(base).flatMap(([key, entry]) => (entry.trip ? [entry.id ?? key] : []));
+    return new Set(ids.filter((id) => !skip.has(id)));
+  }
+
   /** 아직 서버에 올리지 않은 기기 변경 수 (네트워크 없이 계산해요) */
   async pendingCount(): Promise<number> {
     const base = await this.loadBase();

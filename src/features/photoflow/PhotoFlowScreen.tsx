@@ -1,3 +1,4 @@
+import { photoStorageLine } from '@/features/photocloud/copy';
 import { type DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowDownUp, ArrowLeft, Check, ImagePlus, RotateCcw, Undo2, Upload, X } from 'lucide-react';
 import { FolderOpen } from 'lucide-react';
@@ -399,7 +400,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                   : '아직 여행이 없어도 괜찮아요. 사진의 촬영 시각과 위치로 여행 기간·여행지·흐름을 먼저 제안해 드려요.'}
               </p>
               <ul className={styles.pickList}>
-                <li>분석은 이 기기 안에서만 해요. 사진은 서버로 올라가지 않아요.</li>
+                <li>{photoStorageLine()}</li>
                 <li>저장하기 전에 흐름을 보여 드리고, 애매한 것만 물어봐요.</li>
                 <li>확실한 것만 장소에 자동으로 이어요. 나머지는 고른 대로 담아요.</li>
                 <li>위치 정보가 없는 사진은 찍은 시각만 보고 순서대로 놓아요.</li>

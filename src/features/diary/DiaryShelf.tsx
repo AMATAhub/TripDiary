@@ -7,6 +7,7 @@ import { planVsActual, planVsActualLabel, shelfCoverRef, tripDayNumber } from '@
 import type { PhotoMeta, Trip } from '@/domain/types';
 import { Button, Card, Chip, Cover, EmptyState, Icon, IconButton, LinkButton, PageHeader, PillTabs, cx } from '@/ui';
 import { useTripActions } from '@/features/trips/actions';
+import { PhotoCloudCard } from '@/features/photocloud/PhotoCloudCard';
 import { useOpenPhotoFlow } from '@/features/photoflow/PhotoFlowHost';
 import { SHELF_SEARCH_MIN, type ShelfEntry, buildDiaryShelf, filterShelf, shelfSize } from './model';
 import { ShelfMenu } from './ShelfMenu';
@@ -377,6 +378,7 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
           </p>
         </div>
       ) : null}
+      <PhotoCloudCard />
       {showStart ? <StartCard hasTrips={trips.length > 0} hasUpcoming={pastOnly && full.upcoming.length > 0} oneRecord={tripi} /> : null}
       {searching && found === 0 ? (
         <Card className={styles.start} label="검색 결과">

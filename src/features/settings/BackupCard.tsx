@@ -61,7 +61,7 @@ function estimateLine(estimate: ZipEstimate | null, failed: boolean): string {
 
 /** 앱의 웹 화면은 파일을 저장하지 못해요: 내려받기 버튼 대신 사실대로 알려요 */
 export function AppBackupNote() {
-  return <Note tone="warn">앱에서는 아직 백업 파일을 저장할 수 없어요. 로그인하고 동기화를 켜 두면 여행 기록은 계정에도 남지만, 사진은 이 휴대폰에만 있어요. 휴대폰을 바꾸거나 앱을 지우기 전에 원본 사진을 따로 보관해 주세요.</Note>;
+  return <Note tone="warn">앱에서는 아직 백업 파일을 저장할 수 없어요. 로그인하고 동기화를 켜 두면 여행 기록은 계정에도 남아요. 사진은 줄인 사본만 계정에 남아요. 휴대폰을 바꾸거나 앱을 지우기 전에 원본 사진을 따로 보관해 주세요.</Note>;
 }
 
 export function BackupCard() {

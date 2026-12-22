@@ -16,6 +16,7 @@ import { DiaryShelf } from './DiaryShelf';
 import { DiaryMap } from './DiaryMap';
 import { FlightsCard } from './FlightsCard';
 import { PackingChecklist } from '@/features/packing/PackingChecklist';
+import { PhotoCloudCard } from '@/features/photocloud/PhotoCloudCard';
 import { PhotoFlowHost, useOpenPhotoFlow } from '@/features/photoflow/PhotoFlowHost';
 import { CameraCheckEntry } from '@/features/photocheck/CameraCheckEntry';
 import { PhotoRoute } from './PhotoRoute';
@@ -375,6 +376,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
       {missing ? <Note tone="warn">찾는 여행이 없어서 &lsquo;{trip.name}&rsquo; 다이어리를 열었어요.</Note> : null}
 
 
+      <PhotoCloudCard />
       <TripBanner trip={trip} status={status} photoCount={tripPhotos.length} visitCount={trip.visits.length} photos={tripPhotos} daysLeft={notStarted ? diffDays(today, trip.startDate) : undefined} />
 
       {/* 여행 단계마다 보이는 순서가 달라요.

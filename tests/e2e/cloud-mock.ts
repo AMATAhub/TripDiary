@@ -90,6 +90,10 @@ export interface CloudServer {
   members: Map<string, Map<string, { role: 'owner' | 'editor'; joined_at: string }>>;
   invites: InviteRow[];
   users: Map<string, MockUser>;
+  /** public.photos: `소유자/사진 id` → 행 */
+  photos: Map<string, Record<string, unknown>>;
+  /** Storage photos 버킷: 경로 → 파일 */
+  files: Map<string, Buffer>;
   /** 열린 Realtime 연결 */
   sockets: Set<RealtimeSocket>;
   /** 가짜 시계 (synced_at·초대 기한) */
@@ -114,6 +118,8 @@ export function createCloudServer(): CloudServer {
     members: new Map(),
     invites: [],
     users: new Map(),
+    photos: new Map(),
+    files: new Map(),
     sockets: new Set(),
     now: () => new Date().toISOString(),
     tripsOf: (ownerId) => {
@@ -322,6 +328,8 @@ export async function mockCloud(
 
     // ── 회원탈퇴 ──
     if (path === '/storage/v1/object/list/photos') return route.fulfill(json([]));
+    const photo = photoApi(server, me.id, request.method(), url, request.postDataBuffer(), input, headers.accept ?? '');
+    if (photo) return route.fulfill(photo);
     if (path === '/rest/v1/rpc/remaining_photo_objects') return route.fulfill(json(0));
     if (path === '/rest/v1/rpc/delete_my_account') return route.fulfill({ status: 204, body: '' });
 
@@ -399,6 +407,50 @@ function writeTrip(server: CloudServer, writer: string, ownerId: string, input: 
   server.tripsOf(ownerId).set(id, { owner_id: ownerId, id, rev, updated_at: String(input.p_updated_at ?? now), synced_at: now, deleted_at: deleted ? now : null, payload: deleted ? null : input.p_payload, updated_by: writer });
   if (row && hasOtherMembers(server, ownerId, id)) server.broadcast(topicOf(ownerId, id), 'trip_changed', { owner_id: ownerId, trip_id: id, rev, updated_by: writer, deleted });
   return rev;
+}
+
+/** 여행 사진(public.photos 행과 Storage 파일). 본인 폴더·본인 행만 되는 RLS도 흉내 내요 */
+function photoApi(server: CloudServer, me: string, method: string, url: URL, raw: Buffer | null, input: Record<string, unknown>, accept: string) {
+  const bucket = '/storage/v1/object/photos';
+  if (url.pathname === bucket && method === 'DELETE') {
+    for (const file of input.prefixes as string[]) if (file.startsWith(`${me}/`)) server.files.delete(file);
+    return json([]);
+  }
+  if (url.pathname.startsWith(`${bucket}/`)) {
+    const file = decodeURIComponent(url.pathname.slice(bucket.length + 1));
+    if (!file.startsWith(`${me}/`)) return json({ statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' }, 400);
+    if (method === 'GET') {
+      const found = server.files.get(file);
+      return found ? { status: 200, contentType: 'image/jpeg', body: found } : json({ statusCode: '404', error: 'not_found', message: 'Object not found' }, 400);
+    }
+    // multipart의 마지막 칸이 파일이에요
+    const body = raw ?? Buffer.alloc(0);
+    const boundary = body.subarray(0, body.indexOf('\r\n'));
+    const end = body.lastIndexOf(Buffer.concat([Buffer.from('\r\n'), boundary]));
+    const start = body.lastIndexOf('Content-Type: image/jpeg\r\n\r\n') + 'Content-Type: image/jpeg\r\n\r\n'.length;
+    server.files.set(file, body.subarray(start, end));
+    return json({ Id: file, Key: `photos/${file}` });
+  }
+  if (url.pathname !== '/rest/v1/photos') return null;
+  const eq = (name: string) => url.searchParams.get(name)?.replace(/^eq\./, '');
+  if (method === 'POST') {
+    const row = { ...input, updated_at: server.now() };
+    server.photos.set(`${me}/${String(input.id)}`, row);
+    return json(accept.includes('vnd.pgrst.object') ? row : [row], 201);
+  }
+  if (method === 'PATCH') {
+    const row = server.photos.get(`${me}/${eq('id') ?? ''}`);
+    if (!row || row.updated_at !== eq('updated_at')) return json([]);
+    Object.assign(row, input, { updated_at: server.now() });
+    return json([row]);
+  }
+  const list = /^in\.\((.*)\)$/.exec(url.searchParams.get('id') ?? '')?.[1]?.split(',').map((id) => id.replace(/^"|"$/g, ''));
+  const mine = [...server.photos.entries()].filter(([key, row]) => key.startsWith(`${me}/`) && (!list || list.includes(String(row.id))));
+  if (method === 'DELETE') {
+    mine.forEach(([key]) => server.photos.delete(key));
+    return { status: 204, contentType: 'application/json', body: '' };
+  }
+  return json(mine.map(([, row]) => row));
 }
 
 function inviteUsable(server: CloudServer, invite: InviteRow): boolean {

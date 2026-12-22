@@ -23,6 +23,8 @@ export interface Repository {
   listPhotos(): Promise<PhotoMeta[]>;
   putPhoto(meta: PhotoMeta, blobs?: PhotoBlobs): Promise<void>;
   getPhotoBlob(id: string, variant: PhotoVariant): Promise<Blob | undefined>;
+  /** 계정에서 받은 사진 파일 하나를 채워요. 그사이 사진을 지웠으면 아무것도 쓰지 않아요 */
+  putPhotoBlob(id: string, variant: PhotoVariant, blob: Blob): Promise<void>;
   deletePhoto(id: string): Promise<void>;
 
   getPreferences(): Promise<Preferences | undefined>;
