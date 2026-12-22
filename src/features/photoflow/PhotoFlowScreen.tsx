@@ -38,7 +38,8 @@ export interface PhotoFlowScreenProps {
   autoPick?: boolean;
   /** 기기 기준 오늘 (새 여행 폼의 기본값) */
   today: LocalDate;
-  onClose: () => void;
+  /** discarded: 정리한 흐름을 저장하지 않고 닫았어요 (아무것도 만들거나 바꾸지 않았다고 알려요) */
+  onClose: (discarded?: boolean) => void;
   /** 저장을 마쳤어요. stillOpen이 false면 저장 중에 화면이 닫혔어요(브라우저 뒤로 가기 등) → 다른 곳으로 옮기지 않아요 */
   onSaved: (result: SaveResult, stillOpen: boolean) => void;
 }
@@ -224,7 +225,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
       setConfirmClose(true);
       return;
     }
-    onClose();
+    onClose(hasWork);
   };
 
   // ───── 저장 ─────
@@ -282,7 +283,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
       </Button>
     ) : phase === 'analysing' ? (
       <>
-        <Button variant="quiet" onClick={onClose}>
+        <Button variant="quiet" onClick={() => onClose()}>
           취소
         </Button>
         <Button onClick={session.stopAnalysis}>여기까지만 보기</Button>
@@ -542,7 +543,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
             <Button autoFocus onClick={keepEditing}>
               계속 정리하기
             </Button>
-            <Button variant="danger" onClick={onClose}>
+            <Button variant="danger" onClick={() => onClose(true)}>
               저장하지 않고 닫기
             </Button>
           </div>

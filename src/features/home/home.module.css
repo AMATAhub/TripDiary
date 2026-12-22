@@ -107,6 +107,14 @@
   min-height: 28px;
   margin: -4px 0 6px;
 }
+.editBarCreate {
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 var(--gap-card);
+}
+.createTrip {
+  min-height: 36px;
+}
 .editStart {
   min-height: 28px;
   padding: 0 10px;
@@ -948,6 +956,30 @@
   padding: 3px 11px;
   border-radius: var(--radius-pill);
   background: var(--lime-soft);
+}
+/* 샘플 여행 카드 아래 한 줄: 안내 · 샘플 지우기 (PR #42) */
+.sampleActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 0 14px 12px;
+  flex: none;
+}
+.sampleNote {
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+.regionNow {
+  margin: -4px 0 8px;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--ink-2);
+}
+/* 폰은 바로 아래 나라·지역 칸이 같은 말을 해서 줄을 줄여요 */
+@media (max-width: 767px) {
+  .regionNow {
+    display: none;
+  }
 }
 .nextMeta {
   margin-top: 2px;

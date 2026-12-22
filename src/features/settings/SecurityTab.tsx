@@ -4,6 +4,7 @@ import { useAppState, useStore, usePreferences, useSharedTripCounts, useSharedTr
 import { getNow } from '@/platform/clock';
 import { appleConfirmState, appleRevokeAvailable, cancelAppleConfirm, confirmAppleForDeletion, deleteAccount, hasAppleLogin, signOut, useAuth } from '@/data/supabase/auth';
 import { isCloudConfigured } from '@/data/supabase/config';
+import { VERSION_COPY } from '@/features/auth/copy';
 import { useSharedApi } from '@/data/supabase/sharedApi';
 import { type CloudStatus, type SyncConflict, dismissConflicts, resolveAccountSwitch, resolveConflict, syncNow, useCloudStatus } from '@/data/supabase/sync';
 import { Button, Card, CardHead, Chip, Dialog, EmptyState, Note, useToast } from '@/ui';
@@ -280,7 +281,7 @@ function AccountCard() {
   };
 
   const syncReason = !configured
-    ? '이 앱에는 아직 서버가 연결되어 있지 않아서 켤 수 없어요. 기록은 이 기기에만 저장돼요.'
+    ? '동기화는 이 버전에서 제공하지 않아요. 기록은 이 기기에만 저장돼요.'
     : signedIn
       ? '로그인하면 저절로 동기화해서 여러 기기에서 기록을 이어 볼 수 있어요. 끄면 이 기기에서는 클라우드에 올린 기록을 그대로 두고 더 주고받지 않아요.'
       : '로그인하면 저절로 켜져요. 기록은 지금 이 기기에만 저장돼요.';
@@ -290,7 +291,9 @@ function AccountCard() {
       <CardHead icon={Cloud} title="계정·동기화" id="set-account" right={<Chip variant={signedIn ? 'pink' : 'light'}>{chip}</Chip>} />
       <div className={styles.stack}>
         {auth.status === 'disabled' ? (
-          <p className={styles.desc}>이 버전은 로그인 없이 쓰도록 만들어졌어요. 모든 기능을 그대로 쓸 수 있고, 기록은 이 기기에 저장돼요.</p>
+          <p className={styles.desc}>
+            {VERSION_COPY.local} {VERSION_COPY.localMove}
+          </p>
         ) : auth.status === 'loading' ? (
           <p className={styles.desc}>로그인 상태를 확인하고 있어요. 기록은 이 기기에 저장돼 있어요.</p>
         ) : signedIn ? (
@@ -312,7 +315,7 @@ function AccountCard() {
           </>
         ) : (
           <>
-            <p className={styles.desc}>로그인하지 않아도 모든 기능을 쓸 수 있어요. 기록은 이 기기에 저장돼요.</p>
+            <p className={styles.desc}>{VERSION_COPY.cloud} 기록은 이 기기에 저장돼요.</p>
             {auth.linkError ? <Note tone="warn">{auth.linkError}</Note> : null}
             <div className={styles.actions}>
               <LoginLinkButton returnTo="/settings?tab=security" />

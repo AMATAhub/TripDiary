@@ -1,6 +1,6 @@
 import { type CSSProperties, type ComponentType, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
-import { useAppState, usePreferences, useStore } from '@/data/hooks';
+import { useAppState, usePreferences, useStore, useTrips } from '@/data/hooks';
 import {
   HOME_COLUMNS,
   type HomeBreakpoint,
@@ -157,6 +157,8 @@ export default function HomePage() {
   const loading = useAppState().status === 'loading';
   const preferences = usePreferences();
   const store = useStore();
+  // 샘플(교토 등)만 있어도 "내 여행"은 0개로 봐요 → 홈 위에 "내 여행 만들기"를 글자로 보여 줘요
+  const hasOwnTrip = useTrips().some((trip) => !trip.isSample);
   const toast = useToast();
   const { breakpoint, wide } = useBreakpoint();
   const saved = useMemo(() => normalizeHomeLayout(preferences.homeLayout), [preferences.homeLayout]);
@@ -290,6 +292,7 @@ export default function HomePage() {
           onReset={reset}
           onCancel={cancel}
           onSave={() => void save()}
+          showCreate={!loading && !hasOwnTrip}
         />
         <div
           ref={gridRef}

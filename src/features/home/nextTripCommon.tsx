@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useStore } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
 import { pickGuide } from '@/domain/destinations';
-import { Button, Card, Chip, Cover, RouteMap, cx } from '@/ui';
+import { Button, Card, Chip, Cover, RouteMap, cx, useToast } from '@/ui';
 import styles from './home.module.css';
 
 /**
@@ -39,6 +40,22 @@ export function useCitySamplePhoto(city: string | undefined, needed: boolean): S
   return photo;
 }
 
+/** 체험용 샘플 지우기 (설정 › 화면·데이터의 '샘플 여행 지우기'와 같은 동작, 되돌리기 가능) */
+export function useRemoveSamples(): () => void {
+  const store = useStore();
+  const toast = useToast();
+  return () => {
+    const samples = store.getState().trips.filter((trip) => trip.isSample);
+    const undos = samples.map((trip) => store.removeTrip(trip.id));
+    const before = store.getState().preferences.sampleDismissed;
+    store.updatePreferences((p) => ({ ...p, sampleDismissed: true }));
+    toast.undo('체험용 샘플을 지웠어요. 내 여행은 그대로예요.', () => {
+      undos.forEach((undo) => undo());
+      store.updatePreferences((p) => ({ ...p, sampleDismissed: before }));
+    });
+  };
+}
+
 /** 여행이 없을 때: 이번 달 추천 도시 (두 디자인 같이 써요) */
 export function SuggestionCard({ now }: { now: Date }) {
   const navigate = useNavigate();
@@ -54,7 +71,7 @@ export function SuggestionCard({ now }: { now: Date }) {
           </h2>
         </div>
         <p className={styles.nextMeta}>
-          {today.m}월에 가기 좋아요 · 추천 {guide.days}일 · 샘플 정보
+          {today.m}월에 가기 좋아요 · 추천 {guide.days}일 · 날짜는 다음 화면에서 선택해요
         </p>
         <div className={styles.nextRow}>
           <div className={styles.tags} style={{ justifyContent: 'flex-start' }}>
@@ -75,7 +92,7 @@ export function SuggestionCard({ now }: { now: Date }) {
           </p>
         </div>
         <Button variant="primary" className={styles.suggestCta} onClick={() => navigate(`/trips/new?city=${encodeURIComponent(guide.city)}`)}>
-          이곳으로 계획
+          {guide.city} 여행 만들기
         </Button>
       </div>
     </Card>
