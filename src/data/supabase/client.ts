@@ -6,6 +6,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getCloudConfig } from './config';
 
+/** SDK가 이 기기에 로그인(세션)을 적어 두는 키 */
+export const AUTH_STORAGE_KEY = 'ttotteona:auth';
+
 let clientPromise: Promise<SupabaseClient | null> | null = null;
 
 export function getSupabase(): Promise<SupabaseClient | null> {
@@ -25,7 +28,7 @@ export function getSupabase(): Promise<SupabaseClient | null> {
           detectSessionInUrl: true,
           // PKCE: 토큰이 주소창(해시)에 노출되지 않아요. 인증 메일은 요청한 브라우저에서 열어야 해요.
           flowType: 'pkce',
-          storageKey: 'ttotteona:auth',
+          storageKey: AUTH_STORAGE_KEY,
         },
       }),
     )

@@ -1,4 +1,4 @@
-import { expect, test, waitPastLoad } from './fixtures';
+import { expect, isKnownWarning, test, waitPastLoad } from './fixtures';
 
 const backdrop = (page: import('@playwright/test').Page) => page.locator('[data-bg]');
 const nav = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: '주 메뉴' });
@@ -50,7 +50,7 @@ test.describe('배경 사진 번갈아 보이기', () => {
   test('쓰지 않은 preload 경고 없이 이번 사진만 먼저 불러와요', async ({ page }) => {
     const warnings: string[] = [];
     const requested: string[] = [];
-    page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text()));
+    page.on('console', (message) => message.type() === 'warning' && !isKnownWarning(message.text()) && warnings.push(message.text()));
     page.on('request', (request) => request.url().includes('/bg/') && requested.push(request.url()));
     await page.goto('/');
     await expect(nav(page).getByRole('link', { name: '홈' })).toBeVisible();
@@ -64,7 +64,7 @@ test.describe('배경 사진 번갈아 보이기', () => {
 
   test('불러오자마자 화면을 두 번 옮겨도 경고가 없고 처음 받은 사진을 계속 달아 둬요 (P29)', async ({ page }) => {
     const warnings: string[] = [];
-    page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text()));
+    page.on('console', (message) => message.type() === 'warning' && !isKnownWarning(message.text()) && warnings.push(message.text()));
     await page.goto('/');
     await nav(page).getByRole('link', { name: '내 여행' }).click();
     await nav(page).getByRole('link', { name: '통계' }).click();

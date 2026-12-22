@@ -205,7 +205,7 @@ test.describe('계정 입구', () => {
     await mockCloud(context);
     await page.goto('/settings?tab=security');
     await expect(accountCard(page)).toContainText('로그인 전');
-    await expect(accountCard(page)).toContainText('로그인하지 않아도 모든 기능을 쓸 수 있어요. 기록은 이 기기에 저장돼요.');
+    await expect(accountCard(page)).toContainText('로그인하지 않아도 이 기기에서 여행을 계획하고 기록할 수 있어요. 여러 기기 동기화와 함께 편집은 로그인하면 쓸 수 있어요. 기록은 이 기기에 저장돼요.');
     await accountCard(page).getByRole('link', { name: '로그인', exact: true }).click();
     await expect(page).toHaveURL(/\/auth$/);
     await page.getByRole('button', { name: '나중에 할게요' }).click();

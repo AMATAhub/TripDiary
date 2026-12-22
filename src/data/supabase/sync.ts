@@ -1401,7 +1401,8 @@ function deactivate(options: { signOut?: boolean } = {}): void {
  * 로그인하면 따로 켜지 않아도 바로 받아 오고(pull), 이후 고친 것은 저절로 올려요.
  */
 export function cloudSyncTarget(auth: AuthState, preferences: Preferences): string | null {
-  if (auth.status !== 'signed-in' || !auth.user) return null;
+  // 남은 로그인으로만 본 상태(kept)면 접속 표를 새로 받은 뒤에 시작해요
+  if (auth.status !== 'signed-in' || !auth.user || auth.kept) return null;
   return preferences.cloudSyncOff ? null : auth.user.id;
 }
 
@@ -1414,6 +1415,7 @@ export function startCloudSync(store: AppStore): () => void {
   void initAuth();
   controller = { store, sync: null, userId: null, timer: null, failures: 0, stopCollab: null };
   let lastPrefs = store.getState().preferences;
+  let waiting: string | null = null;
 
   const evaluate = () => {
     if (!controller) return;
@@ -1421,6 +1423,13 @@ export function startCloudSync(store: AppStore): () => void {
     // 고친 항목에 남길 사람 (같이 편집 updatedBy). 동기화를 꺼도 로그인했으면 남겨요.
     store.setActor(auth.status === 'signed-in' ? (auth.user?.id ?? null) : null);
     const wanted = cloudSyncTarget(auth, store.getState().preferences);
+    // 접속 표를 기다리는 동안: 아직 시작하지 않았지만 연결되면 올린다고 보여 줘요
+    const wait = auth.kept && !store.getState().preferences.cloudSyncOff ? (auth.user?.id ?? null) : null;
+    if (wait !== waiting) {
+      if (waiting && auth.status === 'signed-out') void clearLinkTokens(store, waiting);
+      waiting = wait;
+      setStatus({ ...INITIAL_STATUS, ...(wait ? { enabled: true, state: 'offline' as const } : {}) });
+    }
     if (wanted === controller.userId) return;
     deactivate({ signOut: true });
     if (!wanted) return;

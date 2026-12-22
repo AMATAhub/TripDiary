@@ -5,6 +5,7 @@ import { eachDate, formatMonthDay, zonedNow } from '@/domain/date';
 import { CURRENCIES, ME, defaultCurrency, travelers } from '@/domain/expenses';
 import { EXPENSE_CATEGORIES, expenseSchema, newId, type Expense, type ExpenseCategory, type Trip } from '@/domain/types';
 import { PresenceCell, usePresenceHold } from '@/features/collab-presence';
+import { useOfflineSavedMessage } from '@/features/offline/useOfflineUi';
 import { getNow } from '@/platform/clock';
 import { Button, Chip, Dialog, SelectField, TextField, useToast } from '@/ui';
 import { CategoryIcon } from './categoryIcon';
@@ -15,6 +16,7 @@ export function ExpenseDialog({ trip, expense, onClose, initialCategory }: { tri
   const store = useStore();
   const toast = useToast();
   const now = useNow();
+  const offlineSaved = useOfflineSavedMessage();
   const people = travelers(trip);
   const dates = eachDate(trip.startDate, trip.endDate);
   const local = zonedNow(now, trip.timezone);
@@ -74,6 +76,7 @@ export function ExpenseDialog({ trip, expense, onClose, initialCategory }: { tri
       const next = expense ? list.map((item) => (item.id === expense.id ? parsed.data : item)) : [...list, parsed.data];
       return { ...current, expenses: next, updatedAt: stamp };
     });
+    if (offlineSaved) toast.show({ message: offlineSaved, key: 'offline-saved' });
     onClose();
   };
 

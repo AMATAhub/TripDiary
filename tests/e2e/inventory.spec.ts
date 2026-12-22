@@ -258,11 +258,16 @@ test.describe('횡단 (X10·X13·X14)', () => {
     expect(new Set(stops.map((stop) => stop.label)).size).toBeGreaterThan(8);
   });
 
-  // X13: 오프라인 앱 설치(PWA). 원본에는 안내 문구만 있고 서비스워커 등록이 확인되지 않았어요(B23). 개선판도 v2로 미뤘어요(PRD §11, NOTES §9 6단계).
-  test('X13: 서비스워커는 등록하지 않아요 (오프라인 설치는 v2 — 제외 사유: PRD §11)', async ({ page }) => {
-    await openWith(page, 0, '/');
-    const registrations = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
-    expect(registrations).toBe(0);
+  // X13: 원본에는 안내 문구만 있고 서비스워커가 확인되지 않았어요(B23). 지금은 "인터넷 없이 열기"용 워커 하나만 써요(docs/design/offline.md).
+  // 켜진 뒤의 동작은 offline.spec.ts가 봐요. 여기서는 끄면(플래그·옛 디자인) 원본처럼 하나도 없는지만 봐요. 앱 설치 안내(PWA)는 여전히 없어요(PRD §11).
+  test.describe('X13', () => {
+    test.use({ serviceWorkers: 'allow', flags: { 'shell.offline': false } });
+    test('X13: "인터넷 없이 열기"를 끄면 서비스워커가 없고, 앱 설치 안내(매니페스트)도 없어요', async ({ page }) => {
+      await openWith(page, 0, '/');
+      await page.waitForLoadState('networkidle');
+      expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+      await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
+    });
   });
 
   // X14: 네이티브 분기(Capacitor). 웹 전용이에요 (NOTES §9 7단계 앱 출시).

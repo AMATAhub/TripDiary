@@ -93,6 +93,20 @@ export function getNativeApp(): NativeAppInfo | null {
   return info;
 }
 
+/**
+ * 앱 안 WebView에서 열렸는지 (앱 정보가 늦게 오거나 옛 앱이라 모양이 달라도 앱으로 봐요).
+ * 앱에서는 안 되는 웹 기능(파일 내려받기, 서비스 워커)을 숨기거나 끌 때만 써요. 다리로 무언가 보낼 때는 getNativeApp·hasCapability를 봐요.
+ */
+export function inNativeWebView(): boolean {
+  const win = bridgeWindow();
+  if (!win) return false;
+  try {
+    return win.ReactNativeWebView !== undefined || win.TripDiaryApp !== undefined;
+  } catch {
+    return false;
+  }
+}
+
 /** 앱이 이 기능(메시지 이름)을 지원한다고 알려 줬는지 */
 export function hasCapability(name: string): boolean {
   return getNativeApp()?.capabilities.includes(name) ?? false;

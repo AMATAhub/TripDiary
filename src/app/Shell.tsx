@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { BookOpen, ChartNoAxesColumn, Compass, House, Luggage, Plus, Settings } from 'lucide-react';
 import { type BgVariant, getLoadVariant, nextVariant, warmOtherVariant, writeStoredVariant } from './background';
@@ -9,6 +9,7 @@ import { useAppState } from '@/data/hooks';
 import { FirstRunGate, LoginToast, ProfileEntry } from '@/features/auth/HeaderAccount';
 import { CollabNoticeHost, CollabNoticeNote } from '@/features/collab/CollabNoticeHost';
 import { useUnreadNotifications } from '@/features/notifications/NotificationBell';
+import { OfflineNote } from '@/features/offline/lazy';
 import { TutorialGate } from '@/features/tutorial/TutorialGate';
 import { ThemeMenu } from '@/features/profile/ThemeMenu';
 import { ProfileSync } from '@/features/profile/ProfileSync';
@@ -182,6 +183,9 @@ export function Shell({ children }: { children?: ReactNode }) {
         </header>
         <main id="main" className={cx(styles.main, moved && styles.mainAnimated)} tabIndex={-1} ref={mainRef} key={location.pathname}>
           <StorageBanner />
+          <Suspense fallback={null}>
+            <OfflineNote />
+          </Suspense>
           <CollabNoticeNote />
           {children ?? <Outlet />}
         </main>

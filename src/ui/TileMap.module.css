@@ -271,6 +271,9 @@
   overflow: auto;
   background: var(--glass-card-strong);
 }
+.listPanelSolid {
+  background: var(--solid-card);
+}
 .list {
   list-style: none;
   margin: 0;

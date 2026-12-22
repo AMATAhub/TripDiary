@@ -39,6 +39,8 @@ export interface TileMapProps {
   focus?: TileMapPoint;
   className?: string;
   ariaLabel: string;
+  /** 오프라인이면 위치만 찍힌 그림 대신 순서 목록을 먼저 보여 줘요 ("지도 보기"로 바꿀 수 있어요) */
+  listWhenOffline?: boolean;
 }
 
 /** 후보 위치를 보여 줄 때의 확대 단계 (업체·건물이 보이는 정도) */
@@ -375,15 +377,17 @@ function VectorView({ points, route, selectedId, onSelect, label, topInset = 0 }
 
 // ───────────────────────── 겉 ─────────────────────────
 
-export default function TileMap({ points, route, selectedId, onSelect, focus, className, ariaLabel }: TileMapProps) {
+export default function TileMap({ points, route, selectedId, onSelect, focus, className, ariaLabel, listWhenOffline = false }: TileMapProps) {
   const faults = useSyncExternalStore(subscribeFaults, getFaults, getFaults);
   const online = useOnline();
   const [tileFailed, setTileFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [listOpen, setListOpen] = useState(false);
+  const [listChoice, setListChoice] = useState<boolean | null>(null);
   const listId = useId();
   const config = useMemo(() => getTileConfig(), []);
   const reason: FailReason | null = faults.tileFail ? 'fault' : !online ? 'offline' : tileFailed ? 'tile' : null;
+  const listFirst = listWhenOffline && reason === 'offline';
+  const listOpen = listChoice ?? listFirst;
   const handleFail = useCallback(() => setTileFailed(true), []);
   // 구글 지도 키가 있으면 구글 지도, 불러오기 실패·키 거부면 이번 실행 동안 무료 지도(OSM)로 돌아가요
   const [googleFailed, setGoogleFailed] = useState(false);
@@ -414,7 +418,7 @@ export default function TileMap({ points, route, selectedId, onSelect, focus, cl
         ) : null}
       </div>
 
-      {reason ? (
+      {reason && !(listFirst && listOpen) ? (
         <div className={styles.failNote} role="status">
           <p>{FAIL_MESSAGE}</p>
           {reason === 'tile' ? (
@@ -429,13 +433,13 @@ export default function TileMap({ points, route, selectedId, onSelect, focus, cl
       ) : null}
 
       <div className={styles.toolbar}>
-        <button type="button" className={styles.smallButton} aria-expanded={listOpen} aria-controls={listId} onClick={() => setListOpen((open) => !open)}>
+        <button type="button" className={styles.smallButton} aria-expanded={listOpen} aria-controls={listId} onClick={() => setListChoice(!listOpen)}>
           <Icon icon={listOpen ? X : List} size={14} />
           {listOpen ? '지도 보기' : `목록 ${points.length}곳`}
         </button>
       </div>
 
-      <div id={listId} className={cx(styles.listPanel, !listOpen && 'sr-only')}>
+      <div id={listId} className={cx(styles.listPanel, listFirst && styles.listPanelSolid, !listOpen && 'sr-only')}>
         <ol className={styles.list} aria-label={`${ariaLabel} 목록`}>
           {points.map((point, index) => (
             <li key={point.id}>

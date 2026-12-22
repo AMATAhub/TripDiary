@@ -14,6 +14,7 @@ import { ProviderMark } from '@/features/auth/ProviderMark';
 import { ClashCard } from '@/features/collab/ClashCard';
 import { InviteInbox } from '@/features/collab/InviteInbox';
 import { conflictWording, deleteWarningLines } from '@/features/collab/model';
+import { useOfflineReady } from '@/features/offline/useOfflineUi';
 import { forgetProfileAccount } from '@/features/profile/profileSync';
 import { BackupCard } from './BackupCard';
 import { Row, Switch } from './parts';
@@ -27,6 +28,7 @@ function StorageCard() {
   const [refused, setRefused] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const wasSaving = useRef(false);
+  const offline = useOfflineReady();
 
   useEffect(() => setPersisted(state.storage.persisted), [state.storage.persisted]);
   useEffect(() => {
@@ -79,6 +81,15 @@ function StorageCard() {
         </Row>
         <hr className={styles.divider} />
         <Row title="마지막 저장" desc={saveLine} />
+        {offline === null || !durable ? null : (
+          <>
+            <hr className={styles.divider} />
+            <Row
+              title="인터넷 없이 열기"
+              desc={offline ? '준비됐어요. 인터넷이 없어도 이 브라우저에서 앱이 열리고 일정·메모·경비·준비물을 볼 수 있어요. 지도 그림과 공유 일정은 연결되면 보여요.' : '아직 준비되지 않았어요. 인터넷에 연결된 채로 앱을 잠시 켜 두면 저절로 준비돼요.'}
+            />
+          </>
+        )}
       </div>
     </Card>
   );
@@ -581,7 +592,7 @@ function BlockedCard() {
     return () => {
       live = false;
     };
-  }, [server, api, reloads]);
+  }, [server, auth.kept, api, reloads]);
 
   // 로그인했으면 서버 차단 + 이 기기 차단을 합쳐서 보여요 (같은 작성자는 한 번만)
   const blocked = server ? [...remote, ...preferences.blockedAuthors.filter((author) => !remote.some((entry) => entry.id === author.id))] : preferences.blockedAuthors;

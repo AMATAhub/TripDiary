@@ -85,6 +85,24 @@ const OFFLINE_ROUTES = [
 ] as const;
 
 test.describe('오프라인', () => {
+  test.describe('"인터넷 없이 열기"를 끄면 예전 그대로예요', () => {
+    test.use({ flags: { 'shell.offline': false } });
+    test('지도 자리는 벡터 지도와 안내가 먼저고, 목록을 펴도 안내가 남아요. 맨 위 오프라인 줄은 없어요', async ({ page, context, allowConsole }) => {
+      allowConsole(/ERR_INTERNET_DISCONNECTED http:\/\/localhost:\d+\/fonts\//);
+      await routeTiles(page, 'ok');
+      await openWith(page, 4, '/plan?trip=demo-paris&tab=places');
+      await expect(mapRoot(page)).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await context.setOffline(true);
+      await expect(failNote(page)).toBeVisible();
+      await expect(mapRoot(page).getByText('인터넷에 연결되면 다시 불러올게요.')).toBeVisible();
+      await expect(mapRoot(page).locator('svg[role="img"]')).toBeVisible();
+      await mapRoot(page).getByRole('button', { name: /^목록 \d+곳$/ }).click();
+      await expect(failNote(page)).toBeVisible();
+      await expect(page.getByText('저장된 일정이에요.', { exact: false })).toHaveCount(0);
+    });
+  });
+
   for (const route of OFFLINE_ROUTES) {
     test(`${route.path}: 열어 둔 화면이 오프라인으로 바뀌어도 그대로 쓰이고, 기록이 남아요`, async ({ page, context, allowConsole }) => {
       // 서체는 글자가 처음 쓰일 때 조각(unicode-range)별로 받아요. 오프라인 뒤에 필요해진 조각 요청이 막히는 것은 의도한 상황이고 앱은 기본 서체로 이어 가요.
@@ -110,7 +128,11 @@ test.describe('오프라인', () => {
       await expect(page.getByRole('main').getByText('이 화면을 불러오지 못했어요')).toHaveCount(0);
       await expect(page.getByRole('main')).toContainText(route.heading);
 
-      // 지도가 있는 화면: 회색 빈 판 대신 벡터 지도와 "인터넷에 연결되면" 안내
+      // 지도가 있는 화면: 새 디자인은 순서 목록이 먼저고(shell.offline), "지도 보기"를 누르면 회색 빈 판 대신 벡터 지도와 "인터넷에 연결되면" 안내
+      if (route.path.startsWith('/plan') || route.path.startsWith('/diary')) {
+        await expect(mapRoot(page).getByRole('list').getByRole('button').first()).toBeVisible();
+        await mapRoot(page).getByRole('button', { name: '지도 보기' }).click();
+      }
       if (route.path.startsWith('/plan')) {
         await expect(failNote(page)).toBeVisible();
         await expect(mapRoot(page).getByText('인터넷에 연결되면 다시 불러올게요.')).toBeVisible();

@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { siteOrigin } from './api/_lib/siteOrigin';
 import { flightResponseHeaders, handleFlightRequest } from './src/platform/flightData';
 
 const securityHeaders = {
@@ -12,6 +13,8 @@ const securityHeaders = {
 };
 
 const BOOT_ENTRY = fileURLToPath(new URL('./src/app/boot.ts', import.meta.url));
+const WORKER_ENTRY = fileURLToPath(new URL('./src/platform/offline/worker.ts', import.meta.url));
+const KILL_WORKER_ENTRY = fileURLToPath(new URL('./src/platform/offline/killWorker.ts', import.meta.url));
 const FEATURES_DIR = fileURLToPath(new URL('./src/features/', import.meta.url));
 
 interface ChunkLike {
@@ -23,16 +26,16 @@ interface ChunkLike {
   viteMetadata?: { importedCss: Set<string> };
 }
 
-/** boot.ts를 다른 파일에 기대지 않는 스크립트 하나(IIFE)로 묶어요. 앱 코드와 나눠 쓰는 조각이 있으면 그 파일을 받을 때까지 기다리게 돼요. */
-async function bundleBoot(): Promise<string> {
+/** 다른 파일에 기대지 않는 스크립트 하나(IIFE)로 묶어요. boot.ts는 앱 코드와 나눠 쓰는 조각이 있으면 그 파일을 받을 때까지 기다리게 되고, 서비스 워커는 파일 하나여야 해요. */
+async function bundleAlone(entry: string): Promise<string> {
   const result = await viteBuild({
     configFile: false,
     logLevel: 'silent',
-    build: { write: false, target: 'es2022', minify: true, lib: { entry: BOOT_ENTRY, formats: ['iife'], name: 'ttotteonaBoot' } },
+    build: { write: false, target: 'es2022', minify: true, lib: { entry, formats: ['iife'], name: 'ttotteonaBoot' } },
   });
   const outputs = (Array.isArray(result) ? result : [result]).flatMap((item) => ('output' in item ? item.output : []));
   const chunk = outputs.find((item) => item.type === 'chunk');
-  if (!chunk || chunk.type !== 'chunk') throw new Error('boot-preload: boot bundle missing');
+  if (!chunk || chunk.type !== 'chunk') throw new Error(`bundle missing: ${entry}`);
   return chunk.code;
 }
 
@@ -49,7 +52,7 @@ function bootPreload(): Plugin {
     name: 'ttotteona-boot-preload',
     apply: 'build',
     async buildStart() {
-      const code = await bundleBoot();
+      const code = await bundleAlone(BOOT_ENTRY);
       bootFile = `assets/boot-${createHash('sha256').update(code).digest('hex').slice(0, 10)}.js`;
       this.emitFile({ type: 'asset', fileName: bootFile, source: code });
     },
@@ -133,6 +136,50 @@ function ocrAssets(): Plugin {
   };
 }
 
+/**
+ * "인터넷 없이 열기" 서비스 워커 /sw.js (src/platform/offline/worker.ts, docs/design/offline.md). 빌드에서만 만들어요.
+ * 맨 앞에 이 배포의 id와 담을 파일(/assets의 코드·CSS 전부, 글자 인식 파일은 빼요)을 적어요. 배포마다 내용이 달라서 브라우저가 새 배포를 알아봐요.
+ * 모두 끄기: 환경 변수 VITE_OFFLINE_WORKER=off로 배포하면 스스로 물러나는 워커가 나가요.
+ */
+function offlineWorker(): Plugin {
+  let off = false;
+  return {
+    name: 'offline-worker',
+    apply: 'build',
+    enforce: 'post',
+    configResolved(config) {
+      off = config.env.VITE_OFFLINE_WORKER === 'off';
+    },
+    async generateBundle(_options, bundle) {
+      const code = await bundleAlone(off ? KILL_WORKER_ENTRY : WORKER_ENTRY);
+      if (off) {
+        this.emitFile({ type: 'asset', fileName: 'sw.js', source: code });
+        return;
+      }
+      const html = bundle['index.html'];
+      const entry = Object.values(bundle).find((item) => item.type === 'chunk' && item.isEntry && item.facadeModuleId?.endsWith('index.html'));
+      if (!entry || html?.type !== 'asset' || !String(html.source).includes(entry.fileName)) throw new Error('offline-worker: index.html or entry not found');
+      const files = Object.keys(bundle)
+        .filter((file) => /^assets\/.+\.(js|css)$/.test(file))
+        .map((file) => `/${file}`)
+        .sort();
+      // 저장한 HTML은 응답 머리말(CSP)까지 담겨요 → 머리말만 바꾼 배포도 새 묶음이에요
+      const headers = readFileSync(new URL('./vercel.json', import.meta.url), 'utf8');
+      const id = createHash('sha256').update(JSON.stringify([html.source, files, code, headers])).digest('hex').slice(0, 12);
+      const build = { id, entry: `/${entry.fileName}`, files };
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const OFFLINE_BUILD=${JSON.stringify(build)};\n${code}` });
+    },
+  };
+}
+
+/** index.html의 %SITE_ORIGIN%을 배포 주소로 채워요 (api/_lib/siteOrigin.ts). */
+function siteOriginHtml(): Plugin {
+  return {
+    name: 'site-origin-html',
+    transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%SITE_ORIGIN%', siteOrigin(process.env)) },
+  };
+}
+
 function flightApi(): Plugin {
   let key: string | undefined;
   let routesKey: string | undefined;
@@ -161,7 +208,7 @@ function flightApi(): Plugin {
   };
 }
 export default defineConfig({
-  plugins: [react(), bootPreload(), flightApi(), ocrAssets()],
+  plugins: [react(), siteOriginHtml(), bootPreload(), flightApi(), ocrAssets(), offlineWorker()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: { host: true, port: 5173, allowedHosts: true, headers: securityHeaders },
   preview: { host: true, port: 4173, allowedHosts: true, headers: securityHeaders },

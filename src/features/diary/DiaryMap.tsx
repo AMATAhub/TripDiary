@@ -3,6 +3,7 @@ import { MapPinned } from 'lucide-react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import type { LocalDate } from '@/domain/date';
 import type { PhotoMeta, Trip } from '@/domain/types';
+import { useOfflineUi } from '@/features/offline/useOfflineUi';
 import { Chip, EmptyState, Skeleton } from '@/ui';
 import styles from './diary.module.css';
 
@@ -27,6 +28,7 @@ export function DiaryMap({ trip, date, photos }: { trip: Trip; date: LocalDate; 
   const [scope, setScope] = useState<'day' | 'trip'>('day');
   const [selectedId, setSelectedId] = useState<string | undefined>();
 
+  const listWhenOffline = useOfflineUi();
   const points = useMemo(() => {
     const inScope = (value: string | undefined) => scope === 'trip' || value === date;
     const visitedPlaces = new Set(trip.visits.filter((visit) => inScope(visit.date) && visit.placeId).map((visit) => visit.placeId as string));
@@ -77,7 +79,7 @@ export function DiaryMap({ trip, date, photos }: { trip: Trip; date: LocalDate; 
         <div className={styles.mapBox}>
           <ErrorBoundary label="지도를">
             <Suspense fallback={<Skeleton height="100%" />}>
-              <TileMap points={points} selectedId={selectedId} onSelect={setSelectedId} ariaLabel={`${trip.name} ${scope === 'day' ? '이 날' : '전체'} 지도, 표시 ${points.length}곳`} />
+              <TileMap points={points} selectedId={selectedId} onSelect={setSelectedId} listWhenOffline={listWhenOffline} ariaLabel={`${trip.name} ${scope === 'day' ? '이 날' : '전체'} 지도, 표시 ${points.length}곳`} />
             </Suspense>
           </ErrorBoundary>
         </div>

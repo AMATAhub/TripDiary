@@ -9,10 +9,16 @@ import { test as base, expect, type Page } from '@playwright/test';
  * 알려진 결함으로 따로 기록한 경고. shell.spec.ts의 "모바일 배경 preload" 테스트(test.fail)가 이 결함을 문서화해요.
  * (index.html이 모바일(390px, DPR 2)에서 sea-1280.webp를 preload하는데 셸은 sea-768.webp를 써서 3초 뒤 경고가 떠요.)
  */
-const KNOWN_WARNINGS: RegExp[] = [];
+const KNOWN_WARNINGS: RegExp[] = [
+  // playwright.config.ts가 서비스 워커를 막아 둬서(serviceWorkers: 'block') 앱이 켜려고 할 때마다 Playwright가 남기는 말이에요
+  /Service Worker registration blocked by Playwright/,
+];
+
+/** 어느 테스트에서 나와도 괜찮은 콘솔 줄인지. 자기 감시를 따로 두는 spec(새로 연 브라우저 등)도 이걸로 걸러요 */
+export const isKnownWarning = (text: string): boolean => KNOWN_WARNINGS.some((pattern) => pattern.test(text));
 
 /** 투명한 1×1 PNG (지도 타일 대신) */
-const BLANK_TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+export const BLANK_TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 interface Fixtures {
   allowedConsole: RegExp[];

@@ -32,6 +32,11 @@ export interface AuthUser {
 export interface AuthState {
   status: AuthStatus;
   user: AuthUser | null;
+  /**
+   * 로그인은 이 기기에 남아 있는데 접속 표를 아직 새로 받지 못했어요(인터넷 없이 연 경우 등). 추가만 한 선택 칸이에요.
+   * 이때 서버에 물으면 로그인 없는 요청으로 나가서 "내 것" 목록이 조용히 비어 와요 → 표를 받을 때까지 계정 자료는 묻지도 맞추지도 않아요.
+   */
+  kept?: boolean;
   /** @deprecated 비밀번호 재설정을 없앴어요(2026-11-30). 늘 false예요. 옛 화면 코드가 읽어도 깨지지 않게 남겨 뒀어요. */
   recovery: boolean;
   /** 로그인 복귀 주소(/auth?code= 또는 ?error=)를 처리하지 못했을 때의 안내 */

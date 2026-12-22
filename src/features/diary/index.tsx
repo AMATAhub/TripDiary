@@ -1,6 +1,6 @@
-import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentType, type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { BookOpen, ChevronLeft, Footprints, GitCompareArrows, ImagePlus, Layers, Minus, NotebookPen, Plus, Route, Upload } from 'lucide-react';
+import { BookOpen, ChevronLeft, Footprints, GitCompareArrows, ImageDown, ImagePlus, Layers, Minus, NotebookPen, Plus, Route, Upload } from 'lucide-react';
 import { ErrorBoundary } from '@/app/ErrorBoundary';
 import { useAppState, useNow, usePhotos, usePreferences, useSharedTripIds, useStore } from '@/data/hooks';
 import { type LocalDate, diffDays } from '@/domain/date';
@@ -8,7 +8,7 @@ import { tripStatus, tripToday } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { filesFromDataTransfer, isFileDrag, photoPlatform, pickFailureMessage } from '@/platform/photos';
 import { Button, Card, Chip, Icon, IconButton, LinkButton, Note, PageHeader, PillTabs, SelectField, Skeleton, cx, useToast } from '@/ui';
-import { useFlag } from '@/parts';
+import { useFlag, useSkin } from '@/parts';
 import { usePhoneWidth } from '@/features/plan/usePhoneWidth';
 import { DayNav } from './DayNav';
 import { DayStory } from './DayStory';
@@ -192,6 +192,17 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
   const [importFiles, setImportFiles] = useState<File[] | null>(null);
   const [declined, setDeclined] = useState(false);
   const [dragging, setDragging] = useState(false);
+  // 여행 카드(이미지로 저장): 누를 때 창 코드를 받아요
+  const cardFlag = useFlag('diary.tripCard');
+  const shelfTripi = useSkin('diary.shelf') === 'tripi';
+  const cardOn = cardFlag && shelfTripi && phase === 'after' && !trip.isSample;
+  const [CardDialog, setCardDialog] = useState<ComponentType<{ trip: Trip; onClose: () => void }> | null>(null);
+  const openCard = () => {
+    void import('@/features/tripcard/TripCardDialog').then(
+      (module) => setCardDialog(() => module.TripCardDialog),
+      () => toast.error('여행 카드 화면을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요.'),
+    );
+  };
   const dragDepth = useRef(0);
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const draftCounter = useRef(0);
@@ -341,6 +352,11 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
             <Button icon={NotebookPen} onClick={focusNotes}>
               감상 쓰기
             </Button>
+            {cardOn ? (
+              <Button icon={ImageDown} onClick={openCard}>
+                이미지로 저장
+              </Button>
+            ) : null}
             {/* 사진 가져오기(한 장씩 연결 확인)는 그대로 두고, 주 행동은 사진으로 흐름 채우기예요 */}
             <Button variant={phase === 'before' ? 'primary' : 'ghost'} icon={ImagePlus} onClick={requestImport} disabled={!!importFiles}>
               사진 가져오기
@@ -480,6 +496,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
           setPhotoPermission('denied');
         }}
       />
+      {cardOn && CardDialog ? <CardDialog trip={trip} onClose={() => setCardDialog(null)} /> : null}
       {importFiles ? (
         <ImportDialog trip={trip} files={importFiles} trips={trips} allPhotos={allPhotos} currentDate={date} onClose={() => setImportFiles(null)} onApplied={onApplied} />
       ) : null}

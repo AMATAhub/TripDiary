@@ -8,7 +8,14 @@
   "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|fonts/|geo/|img/|bg/|favicon.svg|favicon.ico|apple-touch-icon.png).*)",
+      "source": "/shared/:token",
+      "has": [
+        { "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|kakaotalk-scrap|line-poker|Slackbot|Discordbot|TelegramBot|Twitterbot|WhatsApp|LinkedInBot|SkypeUriPreview).*" }
+      ],
+      "destination": "/api/shared-preview?token=:token"
+    },
+    {
+      "source": "/((?!api/|assets/|fonts/|geo/|img/|bg/|og/|sw.js|favicon.svg|favicon.ico|apple-touch-icon.png).*)",
       "destination": "/index.html"
     }
   ],
@@ -49,6 +56,18 @@
     },
     {
       "source": "/bg/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=2592000" }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/og/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=2592000" }
       ]

@@ -6,7 +6,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
-import { accountButton, accountMenuItem, expect, flushStore, openDebug, openWith, test } from './fixtures';
+import { BLANK_TILE, accountButton, accountMenuItem, expect, flushStore, isKnownWarning, openDebug, openWith, test } from './fixtures';
 import { SECOND_USER, USER_EMAIL, USER_ID, createCloudServer, mockCloud, type CloudMock, type CloudServer, type MockUser } from './cloud-mock';
 
 const TRIP_ID = 'demo-paris';
@@ -61,10 +61,12 @@ async function openSide(browser: Browser, server: CloudServer, user: MockUser, o
       /* 저장소를 막은 경우 튜토리얼도 뜨지 않아요 */
     }
   });
+  // fixtures.ts의 page처럼 지도 타일은 투명한 그림으로 답해요(남의 서버를 부르지 않고, 막힌 환경에서 콘솔 오류로 떨어지지 않게)
+  await context.route(/^https:\/\/([a-c]\.)?tile\.openstreetmap\.org\//, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }));
   const cloud = await mockCloud(context, { signedIn: options.signedIn ?? true, server, user, firstRun: options.firstRun, oauthReturn: options.oauthReturn });
   const page = await context.newPage();
   page.on('console', (message) => {
-    if (message.type() === 'error' || message.type() === 'warning') memberProblems.push(`[console.${message.type()}] ${message.text()} ${message.location().url}`);
+    if ((message.type() === 'error' || message.type() === 'warning') && !isKnownWarning(message.text())) memberProblems.push(`[console.${message.type()}] ${message.text()} ${message.location().url}`);
   });
   page.on('pageerror', (error) => memberProblems.push(`[pageerror] ${error.message}`));
   return { page, context, cloud, user };
@@ -299,13 +301,14 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
     await owner.page.getByRole('tab', { name: /^날짜별 일정/ }).click();
     await member.page.getByRole('tab', { name: /^날짜별 일정/ }).click();
     const firstEdit = member.page.getByRole('button', { name: /자세히 보기·고치기$/ }).first();
-    const label = (await firstEdit.getAttribute('aria-label')) ?? '';
+    // 이름은 aria-label이거나(옛 줄) 화면 낭독기용 글자예요(새 줄)
+    const label = (await firstEdit.getAttribute('aria-label')) ?? (await firstEdit.innerText());
     const itemName = label.replace(/^\d\d:\d\d–\d\d:\d\d /, '').replace(/ 자세히 보기·고치기$/, '');
     await firstEdit.click();
     const start = member.page.getByRole('dialog').getByLabel('시작');
     await start.fill('21:10');
     await start.blur();
-    await expect(owner.page.getByText('21:10').first()).toBeVisible();
+    await expect(owner.page.getByText('21:10').filter({ visible: true }).first()).toBeVisible();
     expect(itemName).not.toBe('');
   });
 
@@ -485,13 +488,21 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
     await expect(member.page.getByRole('main').getByText(ownerLine)).toBeVisible();
     await expect(owner.page.getByRole('main').getByText(/님의 여행$/)).toHaveCount(0);
 
-    // 내 여행 카드: 메타 줄 끝 "· 여행자님의 여행", 공유 일정 아이콘 없음 (소유자 카드에는 아이콘이 있고 이름 줄은 없어요)
+    // 내 여행 카드: 메타 줄 끝 "· 여행자님의 여행", ⋯ 메뉴에 "공유" 없음 (소유자 메뉴에는 "공유"가 있고 이름 줄은 없어요)
     for (const side of [owner, member]) await side.page.getByRole('link', { name: '내 여행', exact: true }).first().click();
     const memberCard = member.page.getByRole('article', { name: TRIP_NAME });
     await expect(memberCard.getByText(ownerLine)).toBeVisible();
-    await expect(memberCard.getByRole('link', { name: `${TRIP_NAME} 공유 일정으로 올리기` })).toHaveCount(0);
+    const menuOf = async (side: Side) => {
+      await side.page.getByRole('button', { name: `${TRIP_NAME} 더 보기` }).click();
+      return side.page.getByRole('menu', { name: `${TRIP_NAME} 관리` });
+    };
+    const memberMenu = await menuOf(member);
+    await expect(memberMenu.getByRole('menuitem', { name: '나가기' })).toBeVisible();
+    await expect(memberMenu.getByRole('menuitem', { name: '공유' })).toHaveCount(0);
+    await member.page.keyboard.press('Escape');
     const ownerCard = owner.page.getByRole('article', { name: TRIP_NAME });
-    await expect(ownerCard.getByRole('link', { name: `${TRIP_NAME} 공유 일정으로 올리기` })).toBeVisible();
+    await expect((await menuOf(owner)).getByRole('menuitem', { name: '공유' })).toBeVisible();
+    await owner.page.keyboard.press('Escape');
     await expect(ownerCard.getByText(/님의 여행$/)).toHaveCount(0);
 
     // 공유 미리보기: 소유자는 "이 일정 공유하기", 편집자는 안내만
