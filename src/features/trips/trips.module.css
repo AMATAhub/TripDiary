@@ -449,7 +449,7 @@
   max-width: 52%;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  background: rgb(14 26 34 / 0.72);
+  background: var(--photo-plate-strong);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

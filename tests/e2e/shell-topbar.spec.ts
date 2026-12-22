@@ -211,7 +211,7 @@ test.describe('알림 설정과 받은 알림', () => {
     await expect(main.getByRole('switch', { name: '당일 일정 요약' })).toHaveAttribute('aria-checked', 'false');
 
     // 앱 안 스위치를 켰다고 기기 권한이 허용된 것처럼 보이지 않아요(이 브라우저는 허용하지 않았어요)
-    const permission = page.locator('section[aria-labelledby="set-notif-permission"]');
+    const permission = page.getByTestId('set-notif-permission');
     await expect(permission).toBeVisible();
     await expect(permission).not.toContainText('허용됨');
 
@@ -235,7 +235,7 @@ test.describe('알림 설정과 받은 알림', () => {
     const permission = page.getByTestId('set-notif-permission');
     await expect(permission).toContainText('허용됨');
     await expect(page.getByRole('main').getByRole('switch', { name: '여행 알림 받기' })).toHaveAttribute('aria-checked', 'false');
-    await expect(page.locator('section[aria-labelledby="set-notif-permission"]')).toHaveCount(0); // 따로 있던 카드는 없어요
+    await expect(page.getByTestId('set-notif-permission')).toHaveCount(0); // 따로 있던 카드는 없어요
     await permission.getByRole('link', { name: '권한에서 바꾸기' }).click();
     await expect(page).toHaveURL(/\/settings\?tab=permissions$/);
   });

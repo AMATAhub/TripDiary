@@ -14,6 +14,7 @@ import { ProviderMark } from '@/features/auth/ProviderMark';
 import { ClashCard } from '@/features/collab/ClashCard';
 import { InviteInbox } from '@/features/collab/InviteInbox';
 import { conflictWording, deleteWarningLines } from '@/features/collab/model';
+import { forgetProfileAccount } from '@/features/profile/profileSync';
 import { BackupCard } from './BackupCard';
 import { Row, Switch } from './parts';
 import styles from './settings.module.css';
@@ -246,6 +247,7 @@ function AccountCard() {
     const result = await deleteAccount(revokeApple ? { revokeApple: true } : {});
     setDeleting(false);
     if (result.ok) {
+      forgetProfileAccount();
       setAppleStep('ask');
       setConfirmOpen(false);
       setDeletedMessage(result.message);

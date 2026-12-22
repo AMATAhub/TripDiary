@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Check, Plus, Search } from 'lucide-react';
 import { type LocalDate, eachDate, formatDayNumber, formatDuration, formatMonthDayWeek, parseDate, weekdayKo } from '@/domain/date';
 import { isFramePlace } from '@/domain/dayPlan';
@@ -21,6 +21,8 @@ export function insertablePlaces(trip: Trip): Place[] {
 }
 
 const AUTO = 'auto';
+/** 이 시간 안에 같은 줄을 다시 누르면 두 번 누르기로 봐요 */
+const DOUBLE_TAP_MS = 600;
 
 /** 넣기 전에 알려 주는 한 줄: 실제로 넣어 본 결과라 지어내지 않아요 */
 function previewText(preview: PlacePreview, index: number | null): { text: string; tone: 'ok' | 'push' | 'warn' } {
@@ -28,7 +30,7 @@ function previewText(preview: PlacePreview, index: number | null): { text: strin
     return preview.fits ? { text: `${preview.start}에 들어가요`, tone: 'ok' } : { text: `빈 시간이 없어 마지막 일정 뒤 ${preview.start}에 들어가요`, tone: 'warn' };
   }
   const push = preview.pushed > 0 ? `뒤 일정 ${preview.pushed}개가 최대 ${formatDuration(preview.maxDelay)} 밀려요` : '';
-  if (!preview.fits) return { text: `${preview.start}부터 · ${push || '겹치거나 너무 늦은 시간이에요'}`, tone: 'warn' };
+  if (!preview.fits) return { text: `${preview.start}부터 · 겹치거나 너무 늦은 시간이에요${push ? ` · ${push}` : ''}`, tone: 'warn' };
   return push ? { text: `${preview.start}부터 · ${push}`, tone: 'push' } : { text: `딱 맞아요 · ${preview.start}–${preview.end}`, tone: 'ok' };
 }
 
@@ -76,7 +78,12 @@ export function AddPlaceSheet({
     .sort((a, b) => Number(scheduledAtOpen.has(a.id)) - Number(scheduledAtOpen.has(b.id)));
   const previews = useMemo(() => new Map(all.map((place) => [place.id, previewPlaceAt(trip, place.id, date, at)])), [trip, all, date, at]);
 
+  // 빠르게 두 번 누르면 같은 장소가 두 번 들어가서, 같은 줄은 잠깐 뒤에 다시 받아요
+  const lastPick = useRef<{ placeId: string; at: number } | null>(null);
   const pick = (placeId: string) => {
+    const tapped = performance.now();
+    if (lastPick.current?.placeId === placeId && tapped - lastPick.current.at < DOUBLE_TAP_MS) return;
+    lastPick.current = { placeId, at: tapped };
     const item = onAdd(placeId, { date, index: at });
     if (!item) return;
     if (closeOnPick) {

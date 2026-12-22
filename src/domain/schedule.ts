@@ -867,7 +867,11 @@ export function insertPlaceAt(
   const place = trip.places.find((entry) => entry.id === placeId);
   if (!place) return fail(trip, 'not-found', '장소를 찾지 못했어요.');
   const day = sortItems(trip.schedule.filter((entry) => entry.date === date));
-  if (day.length === 0 || (place.reservedDate === date && !!place.reservedTime)) return addPlaceToSchedule(trip, placeId, date, options);
+  if (day.length === 0 || (place.reservedDate === date && !!place.reservedTime)) {
+    const added = addPlaceToSchedule(trip, placeId, date, options);
+    // 예약 시각은 옮기지 않아서, 그 시각에 다른 일정이 있으면 겹친다고 알려요
+    return day.length === 0 || added.error ? added : { ...added, fits: overlapCount(added.trip.schedule.filter((entry) => entry.date === date)) <= overlapCount(day) };
+  }
   const at = Math.min(day.length, Math.max(0, Math.floor(index)));
   const window = dayWindow();
   const prev = day[at - 1];
@@ -1013,6 +1017,11 @@ function pushAfter(trip: Trip, item: ScheduleItem, following: readonly ScheduleI
     const duration = itemDuration(entry);
     let start = need;
     if (start + duration > LAST_MINUTE) start = Math.max(0, floorGrid(LAST_MINUTE - duration));
+    // 하루 끝에 걸려 더 밀 수 없으면(취침처럼 23:59에 끝나는 일정) 앞당기지 않고 그대로 둬요. 겹치면 충돌로 보여요
+    if (start <= toMin(entry.start)) {
+      if (toMin(entry.end) > toMin(prev.end)) prev = entry;
+      continue;
+    }
     const moved = { ...entry, start: minutesToTime(start), end: minutesToTime(Math.min(LAST_MINUTE, start + duration)), travelMinutes: entry.travelSource === 'user' ? entry.travelMinutes : travel, updatedAt: stamp };
     updates.push(moved);
     before.push(entry);

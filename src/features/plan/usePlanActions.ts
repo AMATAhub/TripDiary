@@ -325,6 +325,8 @@ export function usePlanActions(tripId: string) {
         if (ok && before && after) toast.undo(`${formatMonthDay(after.date)}로 옮겼어요. ${after.start}에 시작해요.`, () => restoreItems([before]));
       },
       setTime: (itemId: string, patch: { start?: string; stayMinutes?: number }) => applyEdit((trip) => setItemTime(trip, itemId, patch, { stamp: stamp() }), '시간을 바꾸면서', itemId),
+      /** 머무는 시간 줄이기: 줄여서 뒤 일정이 밀릴 일은 없어요. 이미 겹쳐 있던 일정도 건드리지 않아요 */
+      shortenStay: (itemId: string, stayMinutes: number) => applyEdit((trip) => setItemTime(trip, itemId, { stayMinutes }, { stamp: stamp(), pushFollowing: false }), '시간을 바꾸면서', itemId),
       setTravel(itemId: string, minutes: number | null) {
         update((trip) => setItemTravel(trip, itemId, minutes, { stamp: stamp() }));
       },

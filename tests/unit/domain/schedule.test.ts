@@ -463,6 +463,27 @@ describe('편집 도우미', () => {
       expect(result.fits).toBe(false);
     });
 
+    it('하루 끝에 걸려 더 밀 수 없는 일정(취침)은 앞당기지 않고 그대로 둬요', () => {
+      const t = trip({
+        places: [place('dinner'), place('sleep', { stayMinutes: 79 }), place('show', { stayMinutes: 90 })],
+        schedule: [item('s1', 'dinner', '2026-11-22', '20:00', '22:00'), item('s2', 'sleep', '2026-11-22', '22:40', '23:59')],
+      });
+      const result = insertPlaceAt(t, 'show', '2026-11-22', 1);
+      expect(result.item?.start).toBe('22:00');
+      expect(result.changed).toEqual([]);
+      expect(result.trip.schedule.find((entry) => entry.id === 's2')).toMatchObject({ start: '22:40', end: '23:59' });
+      expect(result.fits).toBe(false);
+    });
+
+    it('예약 시각에 다른 일정이 있으면 겹친다고 알려요', () => {
+      const t = trip({
+        places: [place('a'), place('booked', { reservedDate: '2026-11-22', reservedTime: '10:30' })],
+        schedule: [item('s1', 'a', '2026-11-22', '10:00', '11:00')],
+      });
+      expect(insertPlaceAt(t, 'booked', '2026-11-22', 1)).toMatchObject({ fits: false, item: { start: '10:30', fixed: true } });
+      expect(previewPlaceAt(t, 'booked', '2026-11-22', 1)?.fits).toBe(false);
+    });
+
     it('문 여는 시각까지 기다려도 뒤 일정이 밀리지 않으면 그때 시작해요', () => {
       const wide = [item('x', 'gion', '2026-11-22', '09:00', '10:00'), item('y', 'gion', '2026-11-22', '15:00', '16:00')];
       const waits = trip({ places: [...EAST, tea({ openTime: '12:00', closeTime: '18:00' })], schedule: wide });

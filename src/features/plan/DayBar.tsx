@@ -4,6 +4,7 @@ import { formatMonthDay } from '@/domain/date';
 import { itemDisplayName, staySpans } from '@/domain/dayPlan';
 import { placeById } from '@/domain/trip';
 import type { ScheduleItem, Trip } from '@/domain/types';
+import { useSkin } from '@/parts';
 import { cx } from '@/ui';
 import { AGENDA_KIND_LABEL, agendaKindOf, itemColors } from './agendaKind';
 import { usePhoneWidth } from './usePhoneWidth';
@@ -64,7 +65,10 @@ export function DayBar({
 }) {
   const [active, setActive] = useState<string | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const phone = usePhoneWidth();
+  // 폰 안내 문구는 새 디자인에서만 바꿔요(옛 디자인은 예전 글 그대로)
+  const planSkin = useSkin('plan.summary');
+  const narrow = usePhoneWidth();
+  const phone = narrow && planSkin === 'tripi';
   const [dragging, setDragging] = useState<'from' | 'to' | 'move' | null>(null);
   // 손잡이를 잡은 곳과 칸 끝 사이 거리(px): 끌 때 칸 끝이 튀지 않게 빼 줘요
   const grabOffset = useRef(0);

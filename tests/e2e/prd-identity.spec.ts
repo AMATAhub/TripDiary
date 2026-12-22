@@ -587,6 +587,8 @@ test.describe('ID-3 모르는 건 모른다고 말하는 일정', () => {
   });
   test('AC-ID3-3: 샘플 여행은 내 여행·계획·다이어리·캘린더·홈에서 "샘플" 표시를 달고, 통계·지도·공유에서 빠져요', async ({ page }) => {
     const sample = twoStops({ id: 'prd-sample', name: '교토 샘플', isSample: true, startDate: '2026-12-20', endDate: '2026-12-22' });
+    // 샘플 여행 날짜(12.20–22)가 지나도 "다음 여행"으로 보이게 지금 시각을 떠나기 전으로 고정해요
+    await page.clock.install({ time: new Date('2026-12-01T03:00:00Z') });
     await openWithTrips(page, [sample]);
     // 홈 (다음 여행)
     await expect(page.locator('section[aria-labelledby="home-next"]')).toContainText('체험용 샘플');

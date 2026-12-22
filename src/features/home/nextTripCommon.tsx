@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import { useStore } from '@/data/hooks';
 import { dateInTimeZone, deviceTimeZone, parseDate } from '@/domain/date';
 import { pickGuide } from '@/domain/destinations';
+import { useSkin } from '@/parts';
 import { Button, Card, Chip, Cover, RouteMap, cx, useToast } from '@/ui';
 import styles from './home.module.css';
 
@@ -34,9 +35,10 @@ export function useRemoveSamples(): () => void {
   };
 }
 
-/** 여행이 없을 때: 이번 달 추천 도시 (두 디자인 같이 써요) */
+/** 여행이 없을 때: 이번 달 추천 도시 (두 디자인 같이 써요. 옛 디자인은 예전 글 그대로) */
 export function SuggestionCard({ now }: { now: Date }) {
   const navigate = useNavigate();
+  const renewed = useSkin('home.next') === 'tripi';
   const today = parseDate(dateInTimeZone(now, deviceTimeZone()));
   const guide = pickGuide(today.m, today.d);
   if (!guide) return null;
@@ -49,7 +51,7 @@ export function SuggestionCard({ now }: { now: Date }) {
           </h2>
         </div>
         <p className={styles.nextMeta}>
-          {today.m}월에 가기 좋아요 · 추천 {guide.days}일 · 날짜는 다음 화면에서 선택해요
+          {today.m}월에 가기 좋아요 · 추천 {guide.days}일 · {renewed ? '날짜는 다음 화면에서 선택해요' : '샘플 정보'}
         </p>
         <div className={styles.nextRow}>
           <div className={styles.tags} style={{ justifyContent: 'flex-start' }}>
@@ -70,7 +72,7 @@ export function SuggestionCard({ now }: { now: Date }) {
           </p>
         </div>
         <Button variant="primary" className={styles.suggestCta} onClick={() => navigate(`/trips/new?city=${encodeURIComponent(guide.city)}`)}>
-          {guide.city} 여행 만들기
+          {renewed ? `${guide.city} 여행 만들기` : '이곳으로 계획'}
         </Button>
       </div>
     </Card>

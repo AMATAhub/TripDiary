@@ -313,7 +313,7 @@ function Privacy() {
               <li>장소 검색: 장소를 검색하면 검색어와 여행지 주변 위치가 OpenStreetMap(Nominatim)으로 가요. 운영자가 구글 지도를 설정한 경우에는 Google로 가고, 고른 장소의 정보도 Google에 요청해요.</li>
               <li>로그인: 카카오·구글·Apple로 로그인하면 그 회사의 로그인 화면이 열려요. 그 화면에서 입력한 정보는 그 회사가 처리하고, 동의한 프로필 정보만 TripDiary 로그인 서버로 와요(2번).</li>
               <li>항공편 조회(운영자가 켠 경우): 편명과 출발 날짜가 TripDiary 서버(Vercel)를 거쳐 항공 정보 서비스(AeroDataBox·RapidAPI, 운영자가 켠 경우 AirLabs)로 가요. 이용자를 알아볼 수 있는 정보는 함께 보내지 않아요.</li>
-              <li>번역·지도 링크: 번역 사이트(Papago, Google 번역)나 구글 지도 링크를 누르면 번역할 글이나 장소 이름이 주소에 담겨 그 서비스로 가요.</li>
+              <li>번역·지도 링크: 번역 사이트(Papago, Google 번역)나 구글 지도 링크를 누르면 번역할 글이나 장소 이름이 주소에 담겨 그 서비스로 가요. 일정의 ‘길찾기’를 누르면 앞 일정과 이 일정 장소의 좌표가 구글 지도로 가요.</li>
             </ul>
           </section>
           <section className={styles.section} aria-labelledby="p-rights">
@@ -438,7 +438,7 @@ function AccountDeletion() {
           <section className={styles.section} aria-labelledby="d-kept">
             <h2 id="d-kept">4. 남는 것</h2>
             <ul>
-              <li>휴대폰 앱이나 브라우저에 저장된 여행과 사진. 사진 파일은 서버에 올리지 않아 기기에만 있어요.</li>
+              <li>휴대폰 앱이나 브라우저에 저장된 여행과 사진. 여행 사진 파일은 서버에 올리지 않아 기기에만 있어요(계정에 저장한 프로필 사진은 탈퇴할 때 서버에서 지워요).</li>
               <li>
                 삭제하려고 로그인한 브라우저에도 클라우드의 여행이 내려와 남을 수 있어요. 함께 쓰는 기기라면 탈퇴를 마친 뒤 설정 › 화면·데이터의 ‘빈 여행장으로 초기화’로 지워 주세요.{' '}
                 <Link to="/settings?tab=general" className={styles.inline}>화면·데이터 열기</Link>
@@ -494,7 +494,7 @@ function Support() {
                   {VERSION_COPY.local} {VERSION_COPY.localMove}
                 </li>
               )}
-              <li>사진은 기기에만 저장되고 서버로 올라가지 않아요. 다른 기기에서 보려면 각 기기에 사진을 넣어 주세요.</li>
+              <li>여행 사진은 기기에만 저장되고 서버로 올라가지 않아요. 다른 기기에서 보려면 각 기기에 사진을 넣어 주세요. 로그인하면 프로필 사진만 계정에 저장해요.</li>
               {isCloudConfigured() ? <li>함께 편집은 여행 계획 화면의 ‘함께 편집’에서 편집 링크를 보내거나 이메일로 초대해요.</li> : null}
               <li>
                 이 기기의 기록을 모두 지우려면 설정 › 화면·데이터의 ‘빈 여행장으로 초기화’를 써요. <Link to="/settings?tab=general" className={styles.inline}>화면·데이터 열기</Link>

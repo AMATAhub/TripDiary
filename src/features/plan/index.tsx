@@ -56,11 +56,12 @@ function scrollToId(id: string) {
   });
 }
 
-/** 전체 보기에서 지금 화면에 보이는 날: 위쪽 절반에 제목이 들어온 마지막 날이에요. 아직 아무 날도 안 보이면 null */
-function dayInView(): LocalDate | null {
+/** 전체 보기에서 지금 화면에 보이는 날: 위쪽 절반에 제목이 들어온 마지막 날이에요. 아직 아무 날도 안 보이면 null. 여행 기간 밖(기간을 줄여 남은 날)은 넣을 수 없어서 빼요 */
+function dayInView(trip: { startDate: LocalDate; endDate: LocalDate }): LocalDate | null {
   let found: LocalDate | null = null;
   for (const heading of document.querySelectorAll<HTMLElement>('h3[id^="day-"]')) {
-    if (heading.getBoundingClientRect().top < window.innerHeight / 2) found = heading.id.slice(4);
+    const day = heading.id.slice(4);
+    if (day >= trip.startDate && day <= trip.endDate && heading.getBoundingClientRect().top < window.innerHeight / 2) found = day;
   }
   return found;
 }
@@ -252,6 +253,8 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
   // 담은 장소 창(플래그 plan.quickAdd): 탭을 옮기지 않고 날짜별 일정에서 바로 넣어요
   const quickAdd = useFlag('plan.quickAdd') && planSkin === 'tripi';
   const insertBetween = useFlag('plan.insertBetween') && planSkin === 'tripi';
+  // 방금 담은 장소를 검색칸 아래에서 바로 넣기(플래그 plan.justAdded)
+  const justAddedBar = useFlag('plan.justAdded') && planSkin === 'tripi';
   const savedPanel = useFlag('plan.savedPanel') && planSkin === 'tripi' && !phone && tab === 'schedule';
   // 폰에서 첫 일정이 첫 화면에 보이게 위쪽을 줄여요(플래그 plan.compactPhone)
   const compact = useFlag('plan.compactPhone') && planSkin === 'tripi' && phone;
@@ -386,8 +389,8 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                       actions.placeInSlot(placeId, slot.date, slot.from, slot.to);
                       setSlot(null);
                       setJustAdded(null);
-                    } else if (added && added.category !== '숙소') {
-                      // 담기만 했으면 검색칸 바로 아래의 '일정에 넣기'를 보여 주고, 화면은 그 자리에 둬요
+                    } else if (justAddedBar && added && added.category !== '숙소' && !trip.places.some((place) => place.id === placeId)) {
+                      // 새로 담기만 했으면 검색칸 바로 아래의 '일정에 넣기'를 보여 주고, 화면은 그 자리에 둬요
                       setJustAdded(placeId);
                       select(placeId, false);
                       return;
@@ -400,7 +403,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                   onCommon={(item) => putInSlot(item.kind, item.name)}
                   onCustom={(name) => putInSlot('free', name)}
                 />
-                {justAdded ? (
+                {justAdded && justAddedBar ? (
                   <JustAddedBar
                     key={justAdded}
                     trip={trip}
@@ -412,7 +415,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
                     }}
                     onAdd={(placeId, day) => actions.addToSchedule(placeId, day)}
                     onClose={() => setJustAdded(null)}
-                    quiet={onePink && planSkin === 'tripi'}
+                    quiet={onePink}
                   />
                 ) : null}
                 {clashes ? <ClashDialog trip={trip} clashes={clashes} onClose={() => setClashes(null)} /> : null}
@@ -482,7 +485,7 @@ function PlanScreen({ trip, trips, date, missingId, now, onTrip, onDate }: { tri
         </div>
       ) : null}
 
-      {addFab ? <FloatingAction label="일정 추가" icon={Plus} className={styles.planFab} onClick={() => (quickAdd ? openAdd({ date: date ?? dayInView() ?? defaultDate, index: null }) : openPlaceSearch())} /> : null}
+      {addFab ? <FloatingAction label="일정 추가" icon={Plus} className={styles.planFab} onClick={() => (quickAdd ? openAdd({ date: date ?? dayInView(trip) ?? defaultDate, index: null }) : openPlaceSearch())} /> : null}
       {adding ? (
         <AddPlaceSheet
           trip={trip}

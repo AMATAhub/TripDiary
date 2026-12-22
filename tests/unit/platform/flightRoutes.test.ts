@@ -54,6 +54,15 @@ describe('AirLabs 노선 시간표 해석', () => {
   });
 });
 
+describe('서버 조회 — 받지 않는 요청', () => {
+  it('number·date 말고 다른 값이 붙으면 400이고 위쪽 API를 부르지 않아요(캐시를 피해 호출 수를 쓰지 못하게)', async () => {
+    const fetchImpl = vi.fn();
+    const result = await handleFlightRequest(new URLSearchParams({ number: 'KE703', date: '2026-12-14', x: '1' }), 'k', fetchImpl as never, new Date('2026-12-10T00:00:00Z'), 'r');
+    expect(result).toEqual({ status: 400, body: { error: 'invalid' } });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
 describe('서버 조회 — AeroDataBox 다음에 AirLabs', () => {
   const aeroNoArrival = [{ number: '7C 2157', airline: { name: 'Jeju Air' }, departure: { airport: { iata: 'PUS', municipalityName: 'Busan-si' }, scheduledTime: { local: '2026-12-14 21:05+09:00' } }, arrival: { airport: { name: 'City of Tagbilaran' } } }];
 

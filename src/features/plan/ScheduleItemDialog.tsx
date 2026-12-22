@@ -161,7 +161,7 @@ export function ScheduleItemDialog({ trip, item, place, name, actions, canUp, ca
               />
             </PresenceCell>
           </div>
-          {nudge ? <StayNudge trip={trip} item={item} duration={duration} onStay={(minutes) => actions.setTime(item.id, { stayMinutes: minutes })} /> : null}
+          {nudge ? <StayNudge trip={trip} item={item} duration={duration} onStay={(minutes) => (minutes < duration ? actions.shortenStay(item.id, minutes) : actions.setTime(item.id, { stayMinutes: minutes }))} /> : null}
           <div className={styles.travelEdit}>
             <PresenceCell path={fieldPath('schedule', item.id, 'travel')}>
               <NumberDraftField

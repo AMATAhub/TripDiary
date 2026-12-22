@@ -30,7 +30,7 @@ import { NextTripCard } from './NextTripCard';
 import { useCompactHome } from './compact';
 import { RegionGuideCard } from './RegionGuideCard';
 import styles from './home.module.css';
-import { useFlag } from '@/parts';
+import { useFlag, useSkin } from '@/parts';
 
 interface HomeCard {
   id: HomeWidgetId;
@@ -158,7 +158,8 @@ export default function HomePage() {
   const loading = useAppState().status === 'loading';
   const preferences = usePreferences();
   const store = useStore();
-  // 샘플(교토 등)만 있어도 "내 여행"은 0개로 봐요 → 홈 위에 "내 여행 만들기"를 글자로 보여 줘요
+  // 샘플(교토 등)만 있어도 "내 여행"은 0개로 봐요 → 홈 위에 "내 여행 만들기"를 글자로 보여 줘요(다음 여행 카드가 새 디자인일 때)
+  const nextSkin = useSkin('home.next');
   const hasOwnTrip = useTrips().some((trip) => !trip.isSample);
   const toast = useToast();
   const { breakpoint, wide } = useBreakpoint();
@@ -172,6 +173,7 @@ export default function HomePage() {
   const gridRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   /** 단추로 옮긴 뒤 같은 단추(없으면 옆 단추)에 포커스를 돌려줘요 (카드 자리가 바뀌면 포커스를 잃어요) */
+  const returnFocus = useRef(false);
   const pendingFocus = useRef<string[] | null>(null);
 
   // 폰에서는 내 계정 띠를 빼요(플래그 home.accountDesktopOnly): 프로필은 위쪽 사람 버튼으로 가고, 첫 화면은 다음 여행이 차지해요
@@ -231,8 +233,14 @@ export default function HomePage() {
     setSaving(false);
     setSaveError(false);
     announce(message);
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-home-edit-start]')?.focus());
+    returnFocus.current = true;
   };
+  // 편집이 끝나면 "홈 편집" 버튼이 다시 그려진 바로 뒤에 포커스를 돌려줘요(프레임에 맡기면 바쁜 기기에서 버튼보다 먼저 불려 포커스가 사라져요)
+  useLayoutEffect(() => {
+    if (editing || !returnFocus.current) return;
+    returnFocus.current = false;
+    document.querySelector<HTMLElement>('[data-home-edit-start]')?.focus();
+  }, [editing]);
   const cancel = () => finish('홈 편집을 취소했어요. 배치는 그대로예요.');
   const reset = () => change(defaultHomeLayout(), '기본 배치로 되돌렸어요. 저장하면 적용돼요.');
   const save = async () => {
@@ -295,7 +303,7 @@ export default function HomePage() {
           onReset={reset}
           onCancel={cancel}
           onSave={() => void save()}
-          showCreate={!loading && !hasOwnTrip}
+          showCreate={nextSkin === 'tripi' && !loading && !hasOwnTrip}
         />
         <div
           ref={gridRef}

@@ -44,11 +44,12 @@ export async function downloadAvatar(uid: string): Promise<{ full: Blob; thumb: 
 export async function uploadAvatar(uid: string, blobs: { full: Blob; thumb: Blob }): Promise<RemoteAvatar> {
   const bucket = (await client()).storage.from(BUCKET);
   const options = { upsert: true, contentType: 'image/jpeg', cacheControl: '0' };
-  // 썸네일을 먼저: 원본이 있으면 썸네일도 있다고 볼 수 있게
-  const thumb = await bucket.upload(`${folder(uid)}/${THUMB}`, blobs.thumb, options);
-  if (thumb.error) throw thumb.error;
+  // 원본을 먼저: 여기서 실패하면 서버는 하나도 바뀌지 않아요("지금 사진은 그대로예요"가 사실이게)
   const full = await bucket.upload(`${folder(uid)}/${FULL}`, blobs.full, options);
   if (full.error) throw full.error;
+  // 썸네일만 실패하면 옛 썸네일이 새 원본과 섞이지 않게 지워요. 썸네일이 없으면 받을 때 원본을 대신 써요
+  const thumb = await bucket.upload(`${folder(uid)}/${THUMB}`, blobs.thumb, options);
+  if (thumb.error) await bucket.remove([`${folder(uid)}/${THUMB}`]);
   const remote = await getRemoteAvatar(uid);
   if (!remote) throw new Error('avatar-missing-after-upload');
   return remote;

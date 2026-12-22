@@ -4,6 +4,7 @@ import { isCloudConfigured } from '@/data/supabase/config';
 import { VERSION_COPY } from '@/features/auth/copy';
 import { Button, Card, CardHead, Icon } from '@/ui';
 import { requestTutorial } from '@/features/tutorial/tutorialState';
+import { SamplePhotoCredits } from './SamplePhotoCredits';
 import pkg from '../../../package.json';
 import styles from './settings.module.css';
 
@@ -102,6 +103,7 @@ export function HelpTab() {
               </li>
             ))}
           </ul>
+          <SamplePhotoCredits />
           <p className={styles.desc}>라이선스 전문과 의존성 목록은 저장소의 docs/licenses 폴더와 THIRD_PARTY_NOTICES.md에 있어요.</p>
         </Card>
       </div>

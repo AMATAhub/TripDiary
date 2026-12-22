@@ -8,7 +8,8 @@ import { Button, Card, Cover, Dialog, Icon, Note, TextField, cx, useToast } from
 import { ProfileImageError, resizeProfileImage } from '@/features/settings/imageResize';
 import { useGuestName } from '@/features/auth/guestName';
 import { getAuthState } from '@/data/supabase/authState';
-import { loadAvatarApi, writeAvatarMarker } from './profileSync';
+import { getCollab } from '@/data/supabase/collabState';
+import { loadAvatarApi, writeProfileOwner } from './profileSync';
 import styles from './profile.module.css';
 
 const DEFAULT_COVER = 'asset:/img/kyoto-a.webp';
@@ -16,10 +17,14 @@ const DEFAULT_COVER = 'asset:/img/kyoto-a.webp';
 export const NAME_UPLOAD_FAILED = '이름을 계정에 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
 export const PHOTO_UPLOAD_FAILED = '사진을 계정에 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 지금 사진은 그대로예요.';
 
-/** 로그인했고 이 기기에서 클라우드 동기화를 끄지 않았으면 내 계정 id (프로필 사진을 올릴 곳) */
+/**
+ * 로그인했고 이 기기에서 클라우드 동기화를 끄지 않았으면 내 계정 id (프로필 사진을 올릴 곳).
+ * 이 기기가 다른 계정과 동기화했었으면(합칠지 물어보는 동안) null이에요: 고르기 전에는 이 기기에만 저장해요.
+ */
 function avatarCloudUid(cloudSyncOff: boolean): string | null {
   const auth = getAuthState();
-  return auth.status === 'signed-in' && auth.user && !cloudSyncOff ? auth.user.id : null;
+  const uid = auth.status === 'signed-in' && auth.user && !cloudSyncOff ? auth.user.id : null;
+  return uid !== null && getCollab().me === uid ? uid : null;
 }
 
 /** 아직 적용하지 않은 사진 변경: 새로 고른 사진(줄인 파일 + 미리보기 주소) 또는 기본 사진 */
@@ -127,14 +132,12 @@ export function ProfileCard() {
       }
       // 사진도 계정에 먼저 올려요(지우기 포함). 못 올리면 이 기기 사진도 그대로 둬요.
       const uid = photoChanged && pending ? avatarCloudUid(preferences.cloudSyncOff) : null;
+      let uploadedVersion: string | null = null;
       if (uid && pending) {
         try {
           const api = await loadAvatarApi();
-          if (pending.kind === 'new') writeAvatarMarker(uid, (await api.uploadAvatar(uid, { full: pending.full, thumb: pending.thumb })).version);
-          else {
-            await api.removeAvatar(uid);
-            writeAvatarMarker(uid, null);
-          }
+          if (pending.kind === 'new') uploadedVersion = (await api.uploadAvatar(uid, { full: pending.full, thumb: pending.thumb })).version;
+          else await api.removeAvatar(uid);
         } catch {
           setError(PHOTO_UPLOAD_FAILED);
           return;
@@ -155,8 +158,10 @@ export function ProfileCard() {
           };
           await store.addPhoto(meta, { full: pending.full, thumb: pending.thumb });
           store.updatePreferences((p) => ({ ...p, avatar: `photo:${meta.id}` }));
+          if (uid) writeProfileOwner({ photo: { uid, version: uploadedVersion, id: meta.id } });
         } else {
           store.updatePreferences((p) => ({ ...p, avatar: undefined }));
+          if (uid) writeProfileOwner({ photo: { uid, version: null, id: null } });
         }
         if (photoId) store.removePhotos([photoId], 0);
       }
@@ -263,7 +268,7 @@ export function ProfileCard() {
         title="프로필 사진"
         actions={<Button onClick={() => setMenuOpen(false)}>닫기</Button>}
       >
-        <p className={styles.meta}>홈 계정 카드의 배경 사진이에요 · JPEG · PNG · WebP, 20MB 이하 · 이 기기에만 저장</p>
+        <p className={styles.meta}>홈 계정 카드의 배경 사진이에요 · JPEG · PNG · WebP, 20MB 이하 · {avatarCloudUid(preferences.cloudSyncOff) ? '내 계정에 저장해 다른 기기에서도 보여요' : '이 기기에만 저장'}</p>
         <div className={styles.photoMenu}>
           <Button variant="primary" icon={ImagePlus} block onClick={choosePhoto}>
             새 사진 고르기

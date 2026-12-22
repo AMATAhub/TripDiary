@@ -171,6 +171,7 @@ type FetchLike = (input: string, init?: { headers?: Record<string, string>; sign
 /**
  * 서버에서 한 번 조회해요. 키가 없으면 503, 입력이 틀리면 400(위쪽 API를 부르지 않아요).
  * 날짜는 오늘 기준 앞뒤 1년 안만 받아요(무료 요금제 호출 수를 아껴요).
+ * number·date 말고 다른 값이 붙으면 받지 않아요: 주소만 바꿔 CDN 캐시를 피해 가며 위쪽 API를 계속 부르지 못하게요.
  * routesKey(AirLabs)가 있으면, 1차에서 못 찾았거나 도착이 빈 편만 2차 시간표로 한 번 더 찾아요(한 번 조회에 최대 2번 호출).
  */
 export async function handleFlightRequest(params: URLSearchParams, key: string | undefined, fetchImpl: FetchLike, now: Date = new Date(), routesKey?: string): Promise<{ status: number; body: FlightResponseBody }> {
@@ -178,6 +179,7 @@ export async function handleFlightRequest(params: URLSearchParams, key: string |
   const date = (params.get('date') ?? '').trim();
   const day = Date.parse(`${date}T00:00:00Z`);
   const year = 366 * 24 * 60 * 60 * 1000;
+  if ([...params.keys()].some((name) => name !== 'number' && name !== 'date')) return { status: 400, body: { error: 'invalid' } };
   if (!FLIGHT_CODE.test(code) || !DATE.test(date) || Number.isNaN(day) || Math.abs(day - now.getTime()) > year) return { status: 400, body: { error: 'invalid' } };
   const secret = key?.trim();
   const routesSecret = routesKey?.trim();

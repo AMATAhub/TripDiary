@@ -1590,13 +1590,20 @@
   grid-auto-rows: 51px;
   --band-gap: 5px;
 }
+/* 띠가 두 줄인 달: 위 띠가 숫자에 닿지 않게 숫자를 올리고 칸을 조금 높여요 */
+.slot .calTripi .dateGridTwo .dateNumber {
+  top: 1px;
+}
 @media (min-width: 1200px) {
   .slot .calTripi .dateGrid {
     grid-template-rows: 16px;
     grid-auto-rows: 44px;
   }
-  .slot .calTripi .dateGridThin {
+  .slot .calTripi .dateGridTwo {
     grid-auto-rows: 47px;
+  }
+  .slot .calTripi .dateGridThin {
+    grid-auto-rows: 49px;
   }
 }
 @media (max-width: 767px) {
@@ -1604,9 +1611,6 @@
   .slot .calTripi .dateGrid {
     grid-template-rows: 16px;
     grid-auto-rows: 34px;
-  }
-  .slot .calTripi .dateGridThin .dateNumber {
-    top: 2px;
   }
   /* 달 넘기기: 폰에서는 눈에 보이는 크기도 키워요(누르는 자리는 44px) */
   .calTripi .period > button {

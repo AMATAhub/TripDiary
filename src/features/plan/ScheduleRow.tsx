@@ -95,10 +95,10 @@ export function ScheduleRow({ trip, item, place, actions, selected, canUp, canDo
     >
       {presence.overlay}
       {presence.description}
-      {/* 폰 요약 한 줄: 시간 · 이름만. 누르면 팝업. 데스크톱에서는 숨겨요(CSS). */}
-      {photos && (travelMinutes !== null || insert) ? (
+      {/* 폰 요약 한 줄: 시간 · 이름만. 누르면 팝업. 데스크톱에서는 숨겨요(CSS). "넣기"는 장소 사진 시간표(plan.rowPhotos)를 꺼도 보여요. */}
+      {(photos && travelMinutes !== null) || insert ? (
         <div className={cx(styles.rowSummaryTravel, insert && styles.rowSummaryTravelInsert)}>
-          {travelMinutes !== null ? <span>이동 {travelMinutes}분{travel?.source === 'user' ? ' · 직접 입력' : ` · ${modeText}추정`}</span> : null}
+          {photos && travelMinutes !== null ? <span>이동 {travelMinutes}분{travel?.source === 'user' ? ' · 직접 입력' : ` · ${modeText}추정`}</span> : null}
           {insert}
         </div>
       ) : null}
