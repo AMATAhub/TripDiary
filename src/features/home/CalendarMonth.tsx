@@ -50,7 +50,7 @@ interface Props {
   selected: LocalDate | null;
   onCursor: (date: LocalDate) => void;
   onSelect: (date: LocalDate) => void;
-  /** 고른 날이 없을 때 안내 문구를 숨겨요(새 디자인의 작은 달력) */
+  /** 새 디자인의 작은 달력: 고른 날이 없을 때 안내 문구를 숨기고, 띠 줄을 넘긴 여행은 "+n" 글자 대신 칸 맨 아래 얇은 줄로 그려요(숫자 사이에 끼지 않게) */
   quiet?: boolean;
   /** 한 칸에 쌓는 띠 수를 정해요(없으면 화면 폭에 따라 1~2줄) */
   lanes?: number;
@@ -93,10 +93,14 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
   };
 
   const entry = selected ? entryFor(index, selected) : null;
+  // 얇은 줄이 필요한 달만 띠를 조금 올려요(한 줄이라도 넘치면 달 전체의 띠 높이가 같아야 이어져 보여요)
+  const thinLines = !!quiet && [...laneOf.values()].some((lane) => lane >= bandLaneCount);
+  // 띠가 두 줄인 달은 위 띠가 날짜 숫자에 닿지 않게 칸을 조금 높여요
+  const twoLanes = !!quiet && bandLaneCount > 1 && [...laneOf.values()].some((lane) => lane === 1);
 
   return (
     <div className={styles.monthView}>
-      <div ref={gridRef} role="group" aria-label={`${y}년 ${m}월 날짜`} className={styles.dateGrid} onKeyDown={onKeyDown}>
+      <div ref={gridRef} role="group" aria-label={`${y}년 ${m}월 날짜`} className={cx(styles.dateGrid, twoLanes && styles.dateGridTwo, thinLines && styles.dateGridThin)} onKeyDown={onKeyDown}>
         {WEEKDAY_HEAD.map((label) => (
           <span key={label} className={styles.dateHead} aria-hidden="true">
             {label}
@@ -117,7 +121,9 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
           }
           const monthEnd = endOfMonth(cell.date);
           const bands = Array.from({ length: bandLaneCount }, (_, lane) => dayTrips.find((trip) => laneOf.get(trip.id) === lane));
-          const extra = dayTrips.filter((trip) => (laneOf.get(trip.id) ?? 0) >= bandLaneCount).length;
+          const hiddenTrips = dayTrips.filter((trip) => (laneOf.get(trip.id) ?? 0) >= bandLaneCount);
+          const extra = quiet ? 0 : hiddenTrips.length;
+          const thin = quiet ? hiddenTrips[0] : undefined;
           return (
             <button
               key={cell.date}
@@ -139,6 +145,12 @@ export function CalendarMonth({ trips, now, today, cursor, selected, onCursor, o
                 <span className={styles.dateMore} aria-hidden="true">
                   +{extra}
                 </span>
+              ) : null}
+              {thin ? (
+                <span
+                  aria-hidden="true"
+                  className={cx(styles.bandThin, tripStatus(thin, now) === 'past' ? styles.bandPast : styles.bandThinPlan, (cell.date === thin.startDate || column === 0) && styles.bandLeft, (cell.date === thin.endDate || column === 6 || cell.date === monthEnd) && styles.bandRight)}
+                />
               ) : null}
               {bands.map((trip, lane) => {
                 if (!trip) return null;

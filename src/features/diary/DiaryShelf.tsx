@@ -59,7 +59,7 @@ interface CardActions {
   onRemove: (trip: Trip) => void;
 }
 
-function ShelfCard({ entry, photos, tone, priority, quiet, onArchive, onRemove }: { entry: ShelfEntry; photos: readonly PhotoMeta[]; tone: Tone; priority: boolean; /** 새 디자인: 0인 사진·감상 수는 빼요 */ quiet?: boolean } & CardActions) {
+function ShelfCard({ entry, photos, tone, priority, quiet, onArchive, onRemove }: { entry: ShelfEntry; photos: readonly PhotoMeta[]; tone: Tone; priority: boolean; /** 새 디자인: 0인 사진·감상 수는 빼고, 기록한 날 수를 보여요 */ quiet?: boolean } & CardActions) {
   const { trip } = entry;
   // "계획 N곳 · 다녀옴 M곳" (PRD AC-ID1-3): 지난 여행 카드는 이제 책장에 있어요
   const plan = useMemo(() => planVsActualLabel(planVsActual(trip, photos)), [trip, photos]);
@@ -86,6 +86,13 @@ function ShelfCard({ entry, photos, tone, priority, quiet, onArchive, onRemove }
         <div className={styles.bookBody}>
           <p className={styles.bookDates}>{rangeText(entry)}</p>
           {plan ? <p className={styles.bookPlan}>{plan}</p> : null}
+          {/* 완성 근거(새 디자인): 감상·방문·사진 중 하나라도 남긴 날을 세요(글만 있어도 기록한 날) */}
+          {quiet && tone !== 'upcoming' && entry.days > 0 ? (
+            <p className={styles.bookRecorded}>
+              {entry.recordedDays >= entry.days ? <span className={styles.bookDone}>기록 완성</span> : null}
+              {entry.days}일 중 {entry.recordedDays}일 기록
+            </p>
+          ) : null}
           {/* 표지 전체가 다이어리를 여는 링크예요: 따로 "이어서 쓰기" 단추를 두지 않아요 */}
           <div className={styles.bookFoot}>
             <Counts entry={entry} quiet={quiet} />
@@ -135,7 +142,7 @@ function OngoingCard({ entry, photos, priority }: { entry: ShelfEntry; photos: r
 
 function Shelf({ id, title, entries, photos, tone, priorityId, collapsible, open, onToggle, quiet, onArchive, onRemove }: {
   id: string;
-  /** 새 디자인: 0인 사진·감상 수는 빼요 */
+  /** 새 디자인: 0인 사진·감상 수는 빼고, 기록한 날 수를 보여요 */
   quiet?: boolean;
   title: string;
   entries: readonly ShelfEntry[];

@@ -174,7 +174,7 @@ function TripsList({ hold }: { hold: boolean }) {
             <header className={styles.tHead}>
               <h1 className={styles.tTitle}>내 여행</h1>
             </header>
-            <NextBanner trip={bannerTrip} photoCover={photoCovers.get(bannerTrip.id)} ongoing={home.ongoing !== null} now={now} quiet={newFab} />
+            <NextBanner trip={bannerTrip} photoCover={photoCovers.get(bannerTrip.id)} ongoing={home.ongoing !== null} now={now} quiet={newFab} tripi />
             <div className={styles.tHead}>
               {filterTabs}
               {searchBox}

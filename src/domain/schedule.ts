@@ -10,7 +10,7 @@
  *   (현재 시각 → 현지 날짜는 `zonedNow` 한 곳만).
  */
 import { type LocalDate, eachDate, formatMonthDay, isValidDate, isValidTime, minutesToTime, timeToMinutes, zonedNow } from './date';
-import { estimateTravelMinutes, hasCoords } from './geo';
+import { type LatLng, estimateTravelMinutes, hasCoords, travelModeEstimates } from './geo';
 import { type Place, type ScheduleItem, type Trip, newId } from './types';
 
 // ───────────────────────── 상수 ─────────────────────────
@@ -19,6 +19,8 @@ import { type Place, type ScheduleItem, type Trip, newId } from './types';
 export const GRID_MINUTES = 15;
 /** 하루에 추천으로 넣는 최대 장소 수 (고정 일정 포함) */
 export const DAILY_CAP = 5;
+/** 맨 앞에 끼워 넣을 때 앞당겨 시작하는 한계(분) = 08:00 */
+const EARLY_START = 8 * 60;
 /** 일정이 끝날 수 있는 가장 늦은 시각(분) = 23:59. 일정은 날짜를 넘기지 않아요. */
 export const LAST_MINUTE = 23 * 60 + 59;
 /** 새 날을 여는 비용(분 환산). 이보다 가까운 곳은 같은 날로 모아요. */
@@ -837,6 +839,102 @@ export function addPlaceToSchedule(
   return { trip: { ...trip, schedule: [...trip.schedule, item] }, changed: [], item, fits };
 }
 
+/** 그날 일정끼리 시각이 겹치는 짝의 수 */
+function overlapCount(items: readonly ScheduleItem[]): number {
+  const day = sortItems(items);
+  let count = 0;
+  let last = -1;
+  for (const item of day) {
+    if (toMin(item.start) < last) count += 1;
+    last = Math.max(last, toMin(item.end));
+  }
+  return count;
+}
+
+/**
+ * 장소를 그날 일정의 index번째 자리(시각 순서, 0 = 맨 앞, 일정 수 = 맨 뒤)에 끼워 넣어요.
+ * 앞 일정이 끝나고 이동한 뒤에 시작하고, 뒤의 고정하지 않은 일정은 겹치지 않을 만큼만 밀어요(당기지 않아요).
+ * 빈 날은 addPlaceToSchedule처럼 첫 빈 자리에, 그날 예약 시각이 있는 장소는 예약 시각에 고정으로 넣어요.
+ * fits가 false면 고정 일정과 겹치거나 하루 끝(21:00)을 넘긴다는 뜻이에요.
+ */
+export function insertPlaceAt(
+  trip: Trip,
+  placeId: string,
+  date: LocalDate,
+  index: number,
+  options: EditOptions & { makeId?: () => string } = {},
+): EditResult & { item?: ScheduleItem; fits?: boolean } {
+  const place = trip.places.find((entry) => entry.id === placeId);
+  if (!place) return fail(trip, 'not-found', '장소를 찾지 못했어요.');
+  const day = sortItems(trip.schedule.filter((entry) => entry.date === date));
+  if (day.length === 0 || (place.reservedDate === date && !!place.reservedTime)) {
+    const added = addPlaceToSchedule(trip, placeId, date, options);
+    // 예약 시각은 옮기지 않아서, 그 시각에 다른 일정이 있으면 겹친다고 알려요
+    return day.length === 0 || added.error ? added : { ...added, fits: overlapCount(added.trip.schedule.filter((entry) => entry.date === date)) <= overlapCount(day) };
+  }
+  const at = Math.min(day.length, Math.max(0, Math.floor(index)));
+  const window = dayWindow();
+  const prev = day[at - 1];
+  const next = day[at];
+  const places = placeMap(trip);
+  const travel = prev ? travelForTiming(places.get(prev.placeId), place) : 0;
+  let start = window.start;
+  if (prev) start = ceilGrid(toMin(prev.end) + travel);
+  else if (next) {
+    // 맨 앞: 하루 시작(09:00). 첫 일정이 이르면 08:00까지는 앞당겨 시작하고, 그래도 모자라면 뒤를 밀어요
+    const first = toMin(next.start);
+    const before = floorGrid(first - place.stayMinutes - travelForTiming(place, places.get(next.placeId)));
+    start = Math.max(Math.min(EARLY_START, first), Math.min(window.start, before));
+  }
+  // 문 여는 시각까지 기다려도 뒤 일정과 부딪히지 않으면 그때 시작해요
+  const opens = openingWindow(place)?.start;
+  if (opens !== undefined && opens > start) {
+    const waited = ceilGrid(opens);
+    const room = next ? toMin(next.start) - travelForTiming(place, places.get(next.placeId)) : window.end;
+    if (waited + place.stayMinutes <= room) start = waited;
+  }
+  if (start + place.stayMinutes > LAST_MINUTE) start = Math.max(0, floorGrid(LAST_MINUTE - place.stayMinutes));
+  const added = addPlaceToSchedule(trip, placeId, date, { ...options, start: minutesToTime(start) });
+  if (added.error || !added.item) return added;
+  const item: ScheduleItem = { ...added.item, travelMinutes: travel };
+  const withItem = replaceItems(added.trip, [item]);
+  const pushed = pushAfter(withItem, item, day.slice(at), options.stamp ?? trip.updatedAt);
+  const result = replaceItems(withItem, pushed.updates);
+  const onDay = result.schedule.filter((entry) => entry.date === date);
+  const fits = toMin(item.end) <= window.end && overlapCount(onDay) <= overlapCount(day);
+  return { trip: result, changed: pushed.before, item, fits };
+}
+
+export interface PlacePreview {
+  /** 들어갈 시각 */
+  start: string;
+  end: string;
+  /** 뒤로 밀리는 일정 수와, 그중 가장 많이 밀리는 시간(분) */
+  pushed: number;
+  maxDelay: number;
+  /** false면 빈 시간이 없어 겹치거나 하루 끝을 넘겨요 */
+  fits: boolean;
+}
+
+/** 넣기 전에 미리 보기: 저장하지 않고 어디에 들어가고 뒤 일정이 얼마나 밀리는지 알려 줘요. index가 null이면 첫 빈 자리. */
+export function previewPlaceAt(trip: Trip, placeId: string, date: LocalDate, index: number | null): PlacePreview | null {
+  const options = { makeId: () => 'preview' };
+  const result = index === null ? addPlaceToSchedule(trip, placeId, date, options) : insertPlaceAt(trip, placeId, date, index, options);
+  if (result.error || !result.item) return null;
+  return { start: result.item.start, end: result.item.end, ...pushSummary(result), fits: result.fits !== false };
+}
+
+/** 편집 결과에서 함께 밀린 일정 수와 가장 많이 밀린 시간(분). exceptId는 직접 고친 일정이에요. */
+export function pushSummary(result: EditResult, exceptId?: string): { pushed: number; maxDelay: number } {
+  const others = result.changed.filter((item) => item.id !== exceptId);
+  let maxDelay = 0;
+  for (const before of others) {
+    const after = result.trip.schedule.find((item) => item.id === before.id);
+    if (after) maxDelay = Math.max(maxDelay, toMin(after.start) - toMin(before.start));
+  }
+  return { pushed: others.length, maxDelay };
+}
+
 /** 일정을 지워요. 지운 일정을 돌려줘요 (되돌리기용). */
 export function removeItem(trip: Trip, itemId: string): { trip: Trip; removed?: ScheduleItem } {
   const removed = trip.schedule.find((item) => item.id === itemId);
@@ -897,13 +995,18 @@ export function setItemTime(trip: Trip, itemId: string, patch: { start?: string;
 function pushFollowing(trip: Trip, itemId: string, stamp: string): { updates: ScheduleItem[]; before: ScheduleItem[] } {
   const item = trip.schedule.find((entry) => entry.id === itemId);
   if (!item) return { updates: [], before: [] };
-  const places = placeMap(trip);
   const day = sortItems(trip.schedule.filter((entry) => entry.date === item.date));
   const index = day.findIndex((entry) => entry.id === itemId);
+  return pushAfter(trip, item, day.slice(index + 1), stamp);
+}
+
+/** item 뒤에 오는 일정들(순서대로)을 겹치지 않을 만큼만 뒤로 밀어요. 고정 일정은 그대로 두고, 이미 떨어져 있으면 멈춰요. */
+function pushAfter(trip: Trip, item: ScheduleItem, following: readonly ScheduleItem[], stamp: string): { updates: ScheduleItem[]; before: ScheduleItem[] } {
+  const places = placeMap(trip);
   const updates: ScheduleItem[] = [];
   const before: ScheduleItem[] = [];
   let prev = item;
-  for (const entry of day.slice(index + 1)) {
+  for (const entry of following) {
     if (entry.fixed) {
       if (toMin(entry.end) > toMin(prev.end)) prev = entry;
       continue;
@@ -914,6 +1017,11 @@ function pushFollowing(trip: Trip, itemId: string, stamp: string): { updates: Sc
     const duration = itemDuration(entry);
     let start = need;
     if (start + duration > LAST_MINUTE) start = Math.max(0, floorGrid(LAST_MINUTE - duration));
+    // 하루 끝에 걸려 더 밀 수 없으면(취침처럼 23:59에 끝나는 일정) 앞당기지 않고 그대로 둬요. 겹치면 충돌로 보여요
+    if (start <= toMin(entry.start)) {
+      if (toMin(entry.end) > toMin(prev.end)) prev = entry;
+      continue;
+    }
     const moved = { ...entry, start: minutesToTime(start), end: minutesToTime(Math.min(LAST_MINUTE, start + duration)), travelMinutes: entry.travelSource === 'user' ? entry.travelMinutes : travel, updatedAt: stamp };
     updates.push(moved);
     before.push(entry);
@@ -963,6 +1071,21 @@ export function displayTravel(trip: Trip, item: ScheduleItem): { minutes: number
   const prev = index > 0 ? day[index - 1] : undefined;
   if (!prev) return item.travelSource === 'user' && item.travelMinutes > 0 ? { minutes: item.travelMinutes, source: 'user' } : null;
   return requiredTravel(trip, prev, item);
+}
+
+/**
+ * 앞 일정에서 이 일정까지 이동 수단별 어림 시간과 두 곳의 좌표(지도 앱 길찾기용).
+ * 첫 일정이거나 좌표가 없거나 너무 멀면 null — 시간을 지어내지 않아요.
+ */
+export function travelModes(trip: Trip, item: ScheduleItem): (NonNullable<ReturnType<typeof travelModeEstimates>> & { from: LatLng; to: LatLng }) | null {
+  const day = sortItems(trip.schedule.filter((entry) => entry.date === item.date));
+  const prev = day[day.findIndex((entry) => entry.id === item.id) - 1];
+  if (!prev) return null;
+  const from = trip.places.find((place) => place.id === prev.placeId);
+  const to = trip.places.find((place) => place.id === item.placeId);
+  if (!hasCoords(from) || !hasCoords(to)) return null;
+  const estimates = travelModeEstimates(from, to);
+  return estimates ? { ...estimates, from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } } : null;
 }
 
 // ───────────────────────── 추천 결과 요약 (배너) ─────────────────────────

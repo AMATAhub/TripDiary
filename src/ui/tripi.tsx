@@ -164,10 +164,10 @@ export interface TimelineItem {
 }
 
 /** 하루 일정을 "큰 시각 · 점과 선 · 내용" 세 칸으로 보여 줘요. 일정 사이에 이동 수단·시간을 끼워요. */
-export function Timeline({ items, label, emptyText = '아직 일정이 없어요', className }: { items: readonly TimelineItem[]; label: string; emptyText?: string; className?: string }) {
+export function Timeline({ items, label, emptyText = '아직 일정이 없어요', dense = false, className }: { items: readonly TimelineItem[]; label: string; emptyText?: string; /** 제목과 설명을 한 줄에: 짧은 화면의 미리 보기용(줄 높이 44px) */ dense?: boolean; className?: string }) {
   if (items.length === 0) return <p className={cx(styles.timelineEmpty, className)}>{emptyText}</p>;
   return (
-    <ol className={cx(styles.timeline, className)} aria-label={label}>
+    <ol className={cx(styles.timeline, dense && styles.tlDense, className)} aria-label={label}>
       {items.map((item, index) => {
         const last = index === items.length - 1;
         const body = (

@@ -7,6 +7,7 @@ import { TRIP_STATUS_LABEL, type Trip } from '@/domain/types';
 import { Card, Chip, Cover, Icon, LinkButton, type StatItem, StatStrip, StatusPill } from '@/ui';
 import styles from './plan.module.css';
 import { OriginLink } from '@/features/shared/OriginLink';
+import { sampleCreditText, useTripCover } from '@/features/shared/cityCover';
 import { CollabButton } from '@/features/collab/CollabButton';
 import { LastChangeLine, RealtimeChip, TripOwnerLine } from '@/features/collab/chips';
 import { TripConflictNote } from '@/features/collab/TripConflictNote';
@@ -36,6 +37,8 @@ function TripSummaryTripi({ trip, now, quietSave }: { trip: Trip; now: Date; /**
   // 이동 합계: 추정할 수 없는 이동(좌표 없음)은 더하지 않아요(지어내지 않기, PRD AC-ID3-1)
   const travelTotal = trip.schedule.reduce((sum, item) => sum + (displayTravel(trip, item)?.minutes ?? 0), 0);
   const placeCount = trip.places.filter((place) => !isFramePlace(place)).length;
+  // 표지를 고르지 않았으면 담은 장소 사진(숙소 먼저), 그것도 없으면 여행지 사진(플래그 trip.cityCover)
+  const cover = useTripCover(trip, trip.cover ?? trip.lodging?.image ?? trip.places.find((place) => place.image && !isFramePlace(place))?.image);
   const stats: StatItem[] = [
     { label: fixedCount > 0 ? `일정 · 고정 ${fixedCount}` : '일정', value: trip.schedule.length, unit: '개' },
     { label: '이동 합계', value: travelTotal > 0 ? formatDuration(travelTotal) : '–' },
@@ -45,8 +48,9 @@ function TripSummaryTripi({ trip, now, quietSave }: { trip: Trip; now: Date; /**
   return (
     <Card className={styles.head} labelledBy="plan-trip-name">
       <div className={styles.headRow}>
-        {/* 표지를 고르지 않았으면 담은 장소 사진(숙소 먼저)으로 */}
-        <Cover src={trip.cover ?? trip.lodging?.image ?? trip.places.find((place) => place.image && !isFramePlace(place))?.image} seed={trip.name} variant="thumb" className={styles.headThumb} />
+        <span className={styles.headThumbBox} title={cover.sample ? sampleCreditText(cover.sample) : undefined}>
+          <Cover src={cover.src} seed={trip.name} variant="thumb" className={styles.headThumb} />
+        </span>
         <div className={styles.headText}>
           <h2 className={`display ${styles.headName}`} id="plan-trip-name">
             {trip.name}

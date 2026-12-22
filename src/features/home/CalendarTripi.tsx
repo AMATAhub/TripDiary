@@ -1,31 +1,45 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNow, usePhotos, useTrips } from '@/data/hooks';
 import { addMonths, dateInTimeZone, deviceTimeZone, formatDday, formatRangeShort, parseDate } from '@/domain/date';
 import { defaultTimelineStart, tripCoverRef, tripStatus, type TimelineWindow } from '@/domain/trip';
+import type { PhotoMeta, Trip } from '@/domain/types';
+import { sampleCreditText, useTripCover } from '@/features/shared/cityCover';
 import { Card, CardHead, Cover, IconButton, PillTabs, StatusPill, cx } from '@/ui';
 import { CalendarMonth } from './CalendarMonth';
+import { useNarrow } from './useNarrow';
 import { PeriodTimeline, readView, saveView, switchPeriodView, type CalendarView } from './PeriodTimeline';
 import styles from './home.module.css';
 
 /** 다가오는 여행 줄 목록에 보여 줄 수(좁은 화면은 2줄: 홈이 너무 길어지지 않게) */
 const UPCOMING_ROWS = 3;
 const UPCOMING_ROWS_NARROW = 2;
-const NARROW_QUERY = '(max-width: 767px)';
 /** 새 디자인 홈 달력의 보기(기본 "날짜별 보기"). 옛 디자인과 따로 기억해요 */
 const TRIPI_VIEW_KEY = 'tripi:home-calendar-view';
 
-function useNarrow(): boolean {
-  const [narrow, setNarrow] = useState(() => globalThis.matchMedia?.(NARROW_QUERY).matches ?? false);
-  useEffect(() => {
-    const media = globalThis.matchMedia?.(NARROW_QUERY);
-    if (!media) return;
-    const update = () => setNarrow(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-  return narrow;
+/** 다가오는 여행 한 줄: 표지 · 이름 · 기간·도시 · D-day */
+function UpcomingRow({ trip, photos, today, lead }: { trip: Trip; photos: readonly PhotoMeta[]; today: string; lead: boolean }) {
+  const range = formatRangeShort(trip.startDate, trip.endDate);
+  const dday = formatDday(today, trip.startDate);
+  const city = trip.destinations[0]?.city;
+  const cover = useTripCover(trip, tripCoverRef(trip, photos));
+  return (
+    <li>
+      <Link to={`/plan?trip=${trip.id}`} className={styles.upcomingRow} title={`${trip.name} · ${range}${cover.sample ? ` · ${sampleCreditText(cover.sample)}` : ''}`}>
+        <Cover src={cover.src} seed={trip.name} variant="thumb" className={styles.upcomingThumb} />
+        <span className={styles.upcomingText}>
+          <span className={styles.upcomingName}>{trip.name}</span>
+          <span className={styles.upcomingSub}>
+            {range}
+            {city ? ` · ${city}` : ''}
+            {trip.isSample ? ' · 샘플' : ''}
+          </span>
+        </span>
+        <StatusPill tone={lead ? 'lime' : 'chip'}>{dday ?? '여행 중'}</StatusPill>
+      </Link>
+    </li>
+  );
 }
 
 /**
@@ -145,27 +159,9 @@ export function CalendarCardTripi() {
             </p>
           ) : (
             <ul className={styles.upcomingList} aria-label="다가오는 여행">
-              {shown.map((trip, index) => {
-                const range = formatRangeShort(trip.startDate, trip.endDate);
-                const dday = formatDday(today, trip.startDate);
-                const city = trip.destinations[0]?.city;
-                return (
-                  <li key={trip.id}>
-                    <Link to={`/plan?trip=${trip.id}`} className={styles.upcomingRow} title={`${trip.name} · ${range}`}>
-                      <Cover src={tripCoverRef(trip, photos)} seed={trip.name} variant="thumb" className={styles.upcomingThumb} />
-                      <span className={styles.upcomingText}>
-                        <span className={styles.upcomingName}>{trip.name}</span>
-                        <span className={styles.upcomingSub}>
-                          {range}
-                          {city ? ` · ${city}` : ''}
-                          {trip.isSample ? ' · 샘플' : ''}
-                        </span>
-                      </span>
-                      <StatusPill tone={index === 0 ? 'lime' : 'chip'}>{dday ?? '여행 중'}</StatusPill>
-                    </Link>
-                  </li>
-                );
-              })}
+              {shown.map((trip, index) => (
+                <UpcomingRow key={trip.id} trip={trip} photos={photos} today={today} lead={index === 0} />
+              ))}
             </ul>
           )}
         </section>

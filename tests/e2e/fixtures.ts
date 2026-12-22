@@ -11,6 +11,9 @@ import { test as base, expect, type Page } from '@playwright/test';
  */
 const KNOWN_WARNINGS: RegExp[] = [];
 
+/** 투명한 1×1 PNG (지도 타일 대신) */
+const BLANK_TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
 interface Fixtures {
   allowedConsole: RegExp[];
   allowConsole: (pattern: RegExp) => void;
@@ -26,12 +29,15 @@ interface Fixtures {
    * 옛 디자인 전용 동작(기간 타임라인 등)을 보는 spec이 써요. 비어 있으면 앱 기본(새 디자인)이에요.
    */
   parts: Record<string, 'classic' | 'tripi'>;
+  /** 새 UI 기능(src/parts FEATURE_FLAGS)을 이 테스트에서 켜거나 꺼요. 예: `test.use({ flags: { 'plan.addFab': false } })` */
+  flags: Record<string, boolean>;
 }
 
 export const test = base.extend<Fixtures>({
   fakeTime: [process.env.E2E_FAKE_TIME ?? '', { option: true }],
   tutorial: [false, { option: true }],
   parts: [{}, { option: true }],
+  flags: [{}, { option: true }],
   // eslint-disable-next-line no-empty-pattern
   allowedConsole: async ({}, provide) => {
     await provide([]);
@@ -39,16 +45,16 @@ export const test = base.extend<Fixtures>({
   allowConsole: async ({ allowedConsole }, provide) => {
     await provide((pattern) => allowedConsole.push(pattern));
   },
-  page: async ({ page, context, allowedConsole, fakeTime, tutorial, parts }, provide) => {
-    if (Object.keys(parts).length > 0) {
+  page: async ({ page, context, allowedConsole, fakeTime, tutorial, parts, flags }, provide) => {
+    if (Object.keys(parts).length + Object.keys(flags).length > 0) {
       // 이동할 때마다 넣어요(테스트가 저장소를 비워도 고정이 유지돼요)
-      await context.addInitScript((skins) => {
+      await context.addInitScript((choice) => {
         try {
-          localStorage.setItem('tripi:parts', JSON.stringify({ skins, flags: {} }));
+          localStorage.setItem('tripi:parts', JSON.stringify(choice));
         } catch {
           /* 저장소를 막은 테스트는 기본 디자인 그대로예요 */
         }
-      }, parts);
+      }, { skins: parts, flags });
     }
     if (!tutorial) {
       // 처음 한 번만 넣어요. 테스트가 저장소를 비우면(localStorage.clear) 다음 이동 때 다시 넣어요.
@@ -62,6 +68,9 @@ export const test = base.extend<Fixtures>({
         }
       });
     }
+    // 지도 타일 서버(OpenStreetMap)는 부르지 않아요: 막힌 환경에서 콘솔 오류로 떨어지지 않게, 그리고 남의 서버에 테스트 요청을 보내지 않게 1×1 그림으로 답해요.
+    // 타일 실패를 보는 테스트는 page.route로 덮어써요(page.route가 먼저예요).
+    await context.route(/^https:\/\/([a-c]\.)?tile\.openstreetmap\.org\//, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }));
     const problems: string[] = [];
     const allowed = (text: string) => [...KNOWN_WARNINGS, ...allowedConsole].some((pattern) => pattern.test(text));
     // 새 탭(context.newPage)도 같은 감시를 받아요.

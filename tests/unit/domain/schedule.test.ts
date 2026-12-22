@@ -11,9 +11,12 @@ import {
   displayTravel,
   findSlot,
   hoursUnconfirmed,
+  insertPlaceAt,
   josa,
   moveItem,
   moveItemToDate,
+  previewPlaceAt,
+  pushSummary,
   recommendationReport,
   removeItem,
   reorderDay,
@@ -412,6 +415,109 @@ describe('편집 도우미', () => {
     const reserved = addPlaceToSchedule(t, 'dinner', '2026-11-22', { makeId });
     expect(reserved.item).toMatchObject({ start: '18:00', fixed: true });
     expect(addPlaceToSchedule(t, 'gion', '2026-11-21').error?.code).toBe('outside-trip');
+  });
+
+  describe('insertPlaceAt (자리에 끼워 넣기)', () => {
+    const tea = (patch: Partial<Place> = {}) => place('tea', { name: '찻집', lat: 34.996, lng: 135.782, stayMinutes: 30, ...patch });
+    const withWish = (patch: Partial<Place> = {}) => trip({ places: [...EAST, tea(patch)], schedule: base().schedule });
+    const overlaps = (value: Trip) => detectConflicts(value).filter((conflict) => conflict.code === 'overlap');
+
+    it('가운데 자리: 앞 일정 뒤에 시작하고 뒤 일정은 겹치지 않을 만큼만 밀어요', () => {
+      const result = insertPlaceAt(withWish(), 'tea', '2026-11-22', 1, { makeId });
+      expect(result.error).toBeUndefined();
+      const order = day(result.trip, '2026-11-22').map((entry) => (entry.placeId === 'tea' ? 'tea' : entry.id));
+      expect(order).toEqual(['a', 'tea', 'b', 'c']);
+      expect(minutes(result.item?.start ?? '00:00')).toBeGreaterThanOrEqual(minutes('10:30'));
+      expect(result.item?.timeSource).toBeUndefined();
+      expect(result.fits).toBe(true);
+      // b(11:00)는 찻집 뒤로 밀리고, 이미 떨어진 c(13:00)는 그대로예요
+      expect(result.changed.map((entry) => entry.id)).toEqual(['b']);
+      expect(result.trip.schedule.find((entry) => entry.id === 'c')?.start).toBe('13:00');
+      expect(overlaps(result.trip)).toEqual([]);
+    });
+
+    it('맨 앞: 첫 일정이 늦으면 하루 시작에, 이르면 그 앞에 들어갈 만큼 일찍 넣어요', () => {
+      const early = insertPlaceAt(withWish(), 'tea', '2026-11-22', 0, { makeId });
+      expect(day(early.trip, '2026-11-22')[0]?.placeId).toBe('tea');
+      expect(minutes(early.item?.start ?? '23:59')).toBeLessThanOrEqual(minutes('09:00'));
+      expect(early.changed).toEqual([]);
+      expect(overlaps(early.trip)).toEqual([]);
+      const late = trip({ places: [...EAST, tea()], schedule: [item('z', 'gion', '2026-11-22', '15:00', '16:00')] });
+      expect(insertPlaceAt(late, 'tea', '2026-11-22', 0, { makeId }).item?.start).toBe('09:00');
+    });
+
+    it('맨 뒤: 앞에 빈 시간이 있어도 마지막 일정 뒤에, 빈 날은 첫 빈 자리에 넣어요', () => {
+      const end = insertPlaceAt(withWish(), 'tea', '2026-11-22', 3, { makeId });
+      const last = day(base(), '2026-11-22').at(-1);
+      expect(minutes(end.item?.start ?? '00:00')).toBeGreaterThanOrEqual(minutes(last?.end ?? '00:00'));
+      expect(end.changed).toEqual([]);
+      expect(insertPlaceAt(withWish(), 'tea', '2026-11-22', 99, { makeId }).item?.start).toBe(end.item?.start);
+      expect(insertPlaceAt(withWish(), 'tea', '2026-11-23', 0, { makeId }).item).toMatchObject({ date: '2026-11-23', start: '09:00' });
+    });
+
+    it('고정 일정은 밀지 않고, 겹치면 fits로 알려요', () => {
+      const t = setItemFixed(withWish({ stayMinutes: 90 }), 'b', true);
+      const result = insertPlaceAt(t, 'tea', '2026-11-22', 1, { makeId });
+      expect(result.trip.schedule.find((entry) => entry.id === 'b')).toMatchObject({ start: '11:00', fixed: true });
+      expect(result.changed.map((entry) => entry.id)).not.toContain('b');
+      expect(result.fits).toBe(false);
+    });
+
+    it('하루 끝에 걸려 더 밀 수 없는 일정(취침)은 앞당기지 않고 그대로 둬요', () => {
+      const t = trip({
+        places: [place('dinner'), place('sleep', { stayMinutes: 79 }), place('show', { stayMinutes: 90 })],
+        schedule: [item('s1', 'dinner', '2026-11-22', '20:00', '22:00'), item('s2', 'sleep', '2026-11-22', '22:40', '23:59')],
+      });
+      const result = insertPlaceAt(t, 'show', '2026-11-22', 1);
+      expect(result.item?.start).toBe('22:00');
+      expect(result.changed).toEqual([]);
+      expect(result.trip.schedule.find((entry) => entry.id === 's2')).toMatchObject({ start: '22:40', end: '23:59' });
+      expect(result.fits).toBe(false);
+    });
+
+    it('예약 시각에 다른 일정이 있으면 겹친다고 알려요', () => {
+      const t = trip({
+        places: [place('a'), place('booked', { reservedDate: '2026-11-22', reservedTime: '10:30' })],
+        schedule: [item('s1', 'a', '2026-11-22', '10:00', '11:00')],
+      });
+      expect(insertPlaceAt(t, 'booked', '2026-11-22', 1)).toMatchObject({ fits: false, item: { start: '10:30', fixed: true } });
+      expect(previewPlaceAt(t, 'booked', '2026-11-22', 1)?.fits).toBe(false);
+    });
+
+    it('문 여는 시각까지 기다려도 뒤 일정이 밀리지 않으면 그때 시작해요', () => {
+      const wide = [item('x', 'gion', '2026-11-22', '09:00', '10:00'), item('y', 'gion', '2026-11-22', '15:00', '16:00')];
+      const waits = trip({ places: [...EAST, tea({ openTime: '12:00', closeTime: '18:00' })], schedule: wide });
+      expect(insertPlaceAt(waits, 'tea', '2026-11-22', 1, { makeId }).item?.start).toBe('12:00');
+      const tight = trip({ places: [...EAST, tea({ openTime: '14:50', closeTime: '18:00' })], schedule: wide });
+      expect(minutes(insertPlaceAt(tight, 'tea', '2026-11-22', 1, { makeId }).item?.start ?? '23:59')).toBeLessThan(minutes('12:00'));
+    });
+
+    it('예약 시각이 있는 장소는 예약 시각에 고정으로, 기간 밖 날짜·없는 장소는 거절해요', () => {
+      const t = trip({ places: [...EAST, place('dinner', { reservedDate: '2026-11-22', reservedTime: '18:00' })], schedule: base().schedule });
+      expect(insertPlaceAt(t, 'dinner', '2026-11-22', 0, { makeId }).item).toMatchObject({ start: '18:00', fixed: true });
+      expect(insertPlaceAt(withWish(), 'tea', '2026-11-21', 0).error?.code).toBe('outside-trip');
+      expect(insertPlaceAt(withWish(), 'nope', '2026-11-22', 1).error?.code).toBe('not-found');
+    });
+
+    it('previewPlaceAt: 저장하지 않고 들어갈 시각과 밀리는 일정을 알려 줘요', () => {
+      const t = withWish();
+      const between = previewPlaceAt(t, 'tea', '2026-11-22', 1);
+      const real = insertPlaceAt(t, 'tea', '2026-11-22', 1, { makeId });
+      expect(between).toMatchObject({ start: real.item?.start, end: real.item?.end, pushed: 1, fits: true });
+      expect(between?.maxDelay).toBeGreaterThan(0);
+      const free = previewPlaceAt(t, 'tea', '2026-11-22', null);
+      expect(free).toMatchObject({ start: addPlaceToSchedule(t, 'tea', '2026-11-22', { makeId }).item?.start, pushed: 0, maxDelay: 0 });
+      expect(previewPlaceAt(t, 'nope', '2026-11-22', null)).toBeNull();
+      expect(t.schedule).toHaveLength(base().schedule.length);
+    });
+
+    it('pushSummary: 머무는 시간을 늘렸을 때 밀리는 일정만 세고, 줄이면 0이에요', () => {
+      const t = withWish();
+      const longer = setItemTime(t, 'a', { stayMinutes: 150 });
+      expect(pushSummary(longer, 'a').pushed).toBeGreaterThan(0);
+      expect(pushSummary(longer, 'a').maxDelay).toBeGreaterThan(0);
+      expect(pushSummary(setItemTime(t, 'a', { stayMinutes: 60 }), 'a')).toEqual({ pushed: 0, maxDelay: 0 });
+    });
   });
 
   it('findSlot: 일정 사이 빈 시간을 찾아요', () => {

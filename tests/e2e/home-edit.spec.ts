@@ -23,6 +23,8 @@ async function seriousViolations(page: Page) {
 }
 
 test.describe('홈 편집', () => {
+  // 편집 방법은 카드 다섯 장으로 지켜요. 폰에서 내 계정 띠를 빼는 기능(home.accountDesktopOnly)은 아래 "폰 기본"에서 봐요
+  test.use({ flags: { 'home.accountDesktopOnly': false } });
   test('기본 배치: 넓은 화면은 캘린더가 두 줄 높이로 가운데에서 가장 커요', async ({ page }, testInfo) => {
     await freezeClock(page);
     await openWith(page, 4);
@@ -236,4 +238,21 @@ test.describe('홈 편집', () => {
       expect(await seriousViolations(page)).toEqual([]);
     });
   }
+});
+
+test.describe('홈 편집 · 폰 기본', () => {
+  test('내 계정 띠 없이 네 장이고, 편집·저장해도 그대로예요', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await freezeClock(page);
+    await openWith(page, 4);
+    const base = MOBILE_DEFAULT.filter((id) => id !== 'account');
+    expect(await slotOrder(page)).toEqual(base);
+    await startEditing(page);
+    await page.getByRole('button', { name: '지도 카드 앞으로' }).click();
+    await expect.poll(() => slotOrder(page)).toEqual(['next', 'calendar', 'map', 'region']);
+    await editBar(page).getByRole('button', { name: '저장' }).click();
+    await flushStore(page);
+    await page.reload();
+    await expect.poll(() => slotOrder(page)).toEqual(['next', 'calendar', 'map', 'region']);
+  });
 });

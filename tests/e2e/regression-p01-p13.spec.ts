@@ -87,9 +87,12 @@ test.describe('P1: 초기 로딩이 가벼워요 (원본: 8.4MB 단일 HTML, LCP
     expect(offenders).toEqual([]);
   });
 
-  test('P1: 빌드 산출물의 어떤 JS·CSS·HTML 파일도 1MB를 넘지 않아요', () => {
+  // 글자 읽기 엔진(ocr/core)은 WASM을 감싼 파일이라 커요. 항공권 사진을 읽을 때만 따로 받고, 처음 화면은 부르지 않아요(아래에서 같이 확인).
+  test('P1: 빌드 산출물의 어떤 JS·CSS·HTML 파일도 1MB를 넘지 않아요 (사진 글자 읽기 엔진은 빼고, 처음 화면에서 부르지 않는지 봐요)', () => {
+    expect(readBuilt('index.html').toString('utf8')).not.toContain('/ocr/');
+    expect(initialScripts().some((url) => url.includes('/ocr/'))).toBe(false);
     const big = walk(DIST)
-      .filter((file) => /\.(html|js|css)$/.test(file))
+      .filter((file) => /\.(html|js|css)$/.test(file) && !/[\\/]ocr[\\/]core[\\/]/.test(file))
       .filter((file) => statSync(file).size > 1024 * 1024)
       .map((file) => file.replace(DIST, ''));
     expect(big).toEqual([]);

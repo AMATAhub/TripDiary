@@ -442,3 +442,12 @@
   color: var(--ink);
   text-align: center;
 }
+/* 넓은 화면: 짧은 쪽 칸의 마지막 카드를 늘려 두 칸의 아래를 맞춰요(빈 자리가 남지 않게) */
+@media (min-width: 1000px) {
+  .tCols {
+    align-items: stretch;
+  }
+  .tCols > .col > :last-child {
+    flex: 1 0 auto;
+  }
+}

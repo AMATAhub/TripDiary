@@ -49,6 +49,35 @@ function LimitField({ field, label, unit, value, onCommit }: { field: Key; label
   );
 }
 
+/** 자주 쓰는 값 칩(새 디자인): 누르면 바로 저장해요. 그 밖의 값은 아래 숫자 칸에 써요. */
+const PRESETS: Record<Key, readonly { value: number; label: string }[]> = {
+  distanceM: [
+    { value: 50, label: '50m' },
+    { value: 150, label: '150m' },
+    { value: 500, label: '500m' },
+  ],
+  minutes: [
+    { value: 30, label: '30분' },
+    { value: 90, label: '90분' },
+    { value: 180, label: '3시간' },
+  ],
+};
+
+function PresetChips({ field, title, value, onCommit }: { field: Key; title: string; value: number; onCommit: (value: number) => void }) {
+  return (
+    <div className={styles.presetRow} role="group" aria-label={`${title} 자주 쓰는 값`}>
+      <span className={styles.matchLabel} aria-hidden="true">
+        {title}
+      </span>
+      {PRESETS[field].map((preset) => (
+        <button key={preset.value} type="button" className={styles.toggleChip} aria-pressed={preset.value === value} onClick={() => onCommit(preset.value)}>
+          {preset.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** 사진 연결 기준 (원본 "사진 매칭 기준"): 다이어리 사진 가져오기가 장소·일정에 자동으로 붙이는 거리와 시간 */
 export function PhotoMatchCard() {
   const store = useStore();
@@ -101,6 +130,8 @@ export function PhotoMatchCard() {
             </Button>
           </div>
           <div className={styles.stack} id="set-photo-match-edit" hidden={!editing}>
+            <PresetChips field="distanceM" title="장소 거리" value={photoMatch.distanceM} onCommit={(distanceM) => update({ distanceM })} />
+            <PresetChips field="minutes" title="시간 차이" value={photoMatch.minutes} onCommit={(minutes) => update({ minutes })} />
             {fields}
           </div>
         </div>
