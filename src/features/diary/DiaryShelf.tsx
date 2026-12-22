@@ -15,6 +15,7 @@ import { FeatureTrip, HitLine, PastLayout, PastMore, ShelfHeadTripi, SoonCard, e
 import { BANNER_SIZES } from './TripBanner';
 import styles from './shelf.module.css';
 import { useFlag, useSkin } from '@/parts';
+import { ScrapShelf } from './scrap/ScrapShelf';
 
 /** 책 표지 카드의 사진 너비: 모바일 2열, 데스크톱 약 220px */
 const COVER_SIZES = '(max-width: 767px) calc(50vw - 30px), 240px';
@@ -261,6 +262,7 @@ function ShelfSearch({ value, onChange }: { value: string; onChange: (value: str
  * 내 다이어리 (/diary): 지난 여행의 집. 여행마다 표지 한 장.
  * 옛 디자인: 여행 중 → 떠나기 전 → 다녀온 여행 → 보관한 여행(접힘).
  * 새 디자인(조각 diary.shelf): 머리말 한 줄(전환·안내) → 여행 중 → 다녀온 여행(가장 최근은 큰 사진 표지 + 감상·사진 줄, 나머지는 작은 카드, 옆에 곧 기록할 여행) | 떠나기 전 → 보관한 여행.
+ * 다꾸 다이어리(플래그 diary.scrapbook): 다녀온 여행 자리에 펼친 책 한 권과 책장(scrap/ScrapShelf).
  * 기록을 며칠 했는지로 나누거나 재촉하지 않아요.
  * 지난 여행의 수정·공유·보관·삭제는 표지의 "더 보기" 메뉴에서 해요(내 여행과 같은 동작·되돌리기 토스트).
  */
@@ -291,6 +293,9 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
   // 다녀온 여행만(플래그 diary.pastOnly): 새 디자인 다이어리는 추억만, 떠나기 전 여행은 내 여행에서 준비해요
   const pastOnly = useFlag('diary.pastOnly') && tripi;
   const showStart = lived === 0 && (pastOnly || full.upcoming.length === 0) && !searching;
+  // 다꾸 다이어리(플래그 diary.scrapbook): 펼친 책 한 권과 책장. 여행 중 여행의 책도 같은 책장에 있어요
+  const scrap = useFlag('diary.scrapbook') && pastOnly;
+  const books = useMemo(() => (scrap ? [...shelf.ongoing, ...past] : []), [scrap, shelf.ongoing, past]);
   const upcomingShelf = full.upcoming.length > 0 && !searching && !pastOnly ? <Shelf id="shelf-upcoming" title="떠나기 전" entries={full.upcoming} photos={photos} tone="upcoming" priorityId={priorityId} quiet={tripi} {...card} /> : null;
   // 다녀온·떠나기 전 전환(플래그 diary.tabs): 두 칸이 다 있을 때만, 한 번에 한 칸씩
   const tabbed = useFlag('diary.tabs') && tripi && past.length > 0 && !!upcomingShelf;
@@ -302,8 +307,17 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
     requestAnimationFrame(() => tabsRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus());
   };
 
+  const upcomingLink =
+    pastOnly && !showStart && !searching && full.upcoming.length > 0 ? (
+      <LinkButton to="/trips?filter=upcoming" variant="ghost" size="sm" icon={Compass}>
+        {`떠나기 전 여행 ${full.upcoming.length}개는 내 여행에 있어요`}
+      </LinkButton>
+    ) : null;
+
   let pastShelf = null;
-  if (past.length > 0 && !tripi) {
+  if (scrap) {
+    if (books.length > 0) pastShelf = <ScrapShelf entries={books} photos={photos} now={now} searching={searching} upcoming={upcomingLink} {...card} />;
+  } else if (past.length > 0 && !tripi) {
     pastShelf = <Shelf id="shelf-past" title="다녀온 여행" entries={past} photos={photos} tone="past" priorityId={priorityId} {...card} />;
   } else if (past.length > 0) {
     // 새 디자인: 가장 최근 다녀온 여행은 큰 표지(검색 중에는 찾은 여행을 모두 작은 카드로), 옆에 나머지와 곧 기록할 여행
@@ -369,7 +383,7 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
           <EmptyState icon={Search} title="찾는 다이어리가 보이지 않아요" body="다른 낱말로 찾아보세요. 여행 이름·도시·감상·다녀온 곳·사진 메모에서 찾아요. 떠나기 전 여행은 내 여행에서 찾을 수 있어요." actions={<Button onClick={() => setText('')}>검색 지우기</Button>} />
         </Card>
       ) : null}
-      {shelf.ongoing.length > 0 ? (
+      {shelf.ongoing.length > 0 && !(scrap && searching) ? (
         <Card labelledBy="shelf-ongoing" variant="strong" className={styles.section}>
           <h2 className={styles.sectionTitle} id="shelf-ongoing">
             <span>여행 중</span>
@@ -394,13 +408,7 @@ export function DiaryShelf({ trips, now }: { trips: readonly Trip[]; now: Date }
           {tripi ? null : pastShelf}
         </>
       )}
-      {pastOnly && !showStart && !searching && full.upcoming.length > 0 ? (
-        <p className={styles.upcomingNote}>
-          <LinkButton to="/trips?filter=upcoming" variant="ghost" size="sm" icon={Compass}>
-            {`떠나기 전 여행 ${full.upcoming.length}개는 내 여행에 있어요`}
-          </LinkButton>
-        </p>
-      ) : null}
+      {upcomingLink && !(scrap && books.length > 0) ? <p className={styles.upcomingNote}>{upcomingLink}</p> : null}
       {shelf.archived.length > 0 ? (
         <Shelf id="shelf-archived" title="보관한 여행" entries={shelf.archived} photos={photos} tone="archived" priorityId={priorityId} quiet={tripi} collapsible open={archivedShown} onToggle={() => setArchivedOpen((value) => !value)} {...card} />
       ) : null}

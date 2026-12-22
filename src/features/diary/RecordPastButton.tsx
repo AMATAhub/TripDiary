@@ -9,14 +9,21 @@ import styles from './shelf.module.css';
  * "지난 여행 기록하기" 하나로 시작해요(새 디자인): 누르면 사진으로 만들지, 직접 적을지 골라요.
  * 사진을 고르면 같은 누름으로 사진 고르기 창까지 열어요(사진을 허용한 기기에서만).
  */
-export function RecordPastButton({ variant = 'primary', className }: { variant?: 'primary' | 'ghost'; className?: string }) {
+export function RecordPastButton({ variant = 'primary', className, tile }: { variant?: 'primary' | 'ghost'; className?: string; /** 책장 끝의 "새 다이어리" 빈 표지 모양(클래스) */ tile?: string }) {
   const [open, setOpen] = useState(false);
   const openPhotoFlow = useOpenPhotoFlow();
   return (
     <>
-      <Button variant={variant} size="sm" icon={Plus} className={className} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        지난 여행 기록하기
-      </Button>
+      {tile ? (
+        <button type="button" className={tile} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <Icon icon={Plus} size={24} />
+          새 다이어리
+        </button>
+      ) : (
+        <Button variant={variant} size="sm" icon={Plus} className={className} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          지난 여행 기록하기
+        </Button>
+      )}
       <Dialog
         open={open}
         onClose={() => setOpen(false)}

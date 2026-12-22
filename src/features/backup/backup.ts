@@ -806,6 +806,8 @@ async function runApply(store: AppStore, parsed: ParsedBackup, mode: ApplyMode, 
     cover: fixRef(trip.cover),
     lodging: trip.lodging ? { ...trip.lodging, image: fixRef(trip.lodging.image) } : undefined,
     places: trip.places.map((place) => ({ ...place, image: fixRef(place.image) })),
+    // 다이어리에 붙인 사진도 이 기기에서 바뀐 사진 id를 따라가요
+    ...(trip.decor ? { decor: { ...trip.decor, items: trip.decor.items.map((item) => (item.k === 'photo' ? { ...item, ref: idMap.get(item.ref) ?? item.ref } : item)) } } : {}),
   }));
 
   let imported: { added: number; skipped: number };

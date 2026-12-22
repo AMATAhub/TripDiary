@@ -29,6 +29,8 @@ export const LIMITS = {
   maxPackingItems: 200,
   maxPackingTemplates: 5,
   packingTemplateName: 30,
+  /** 다이어리 꾸미기: 책 한 권에 붙이는 것(사진·메모지·스티커·테이프) 수 */
+  maxDecorItems: 400,
 } as const;
 
 const zDate = z.string().refine(isValidDate, '날짜 형식이 맞지 않아요');
@@ -234,6 +236,44 @@ export const tripMemberSchema = z.object({
 });
 export type TripMember = z.infer<typeof tripMemberSchema>;
 
+/**
+ * 다이어리 꾸미기(다꾸) 한 조각. 종이 한 장은 가로 350 × 세로 530 칸이고, 위치·크기는 그 칸 수예요(화면 크기와 무관).
+ * 글·사진은 담지 않아요: 메모지는 날짜, 사진은 사진 id만 가리켜요(사진 파일은 기기에만 있어요).
+ * 모르는 종류(k)·재료 이름은 버리지 않고 그리지만 않아요(나중 버전에서 붙인 것을 지키려고).
+ */
+export const decorItemSchema = z.object({
+  id: z.string().min(1).max(40),
+  /** sticker | tape | memo | photo */
+  k: z.string().min(1).max(12),
+  /** 스티커·테이프 재료 이름, 메모지 = 날짜, 사진 = 사진 id 또는 'cover'(여행 표지) */
+  ref: zId,
+  /** 메모지 종이 이름 */
+  v: z.string().max(20).optional(),
+  /** 몇째 장 (0부터) */
+  p: z.number().int().min(0).max(80),
+  x: z.number().int().min(-400).max(800),
+  y: z.number().int().min(-600).max(1200),
+  w: z.number().int().min(8).max(400),
+  h: z.number().int().min(8).max(600),
+  r: z.number().int().min(-180).max(180),
+});
+export type DecorItem = z.infer<typeof decorItemSchema>;
+
+/** 여행 하나의 다이어리 꾸미기 (2026-12 추가, 선택). 공유 일정에는 들어가지 않아요. */
+export const diaryDecorSchema = z.object({
+  /** 분위기·표지·속지 이름 (모르는 이름이면 기본으로 그려요) */
+  mood: z.string().min(1).max(20),
+  cover: z.string().min(1).max(20),
+  paper: z.string().min(1).max(20),
+  font: z.enum(['clean', 'hand']).catch('clean'),
+  size: z.union([z.literal(-1), z.literal(0), z.literal(1)]).catch(0),
+  /** 직접 꾸미지 않음: 조각은 저장하지 않고 늘 자동으로 배치해요 */
+  auto: z.boolean().optional(),
+  items: z.array(decorItemSchema).max(LIMITS.maxDecorItems),
+  updatedAt: zIso,
+});
+export type DiaryDecor = z.infer<typeof diaryDecorSchema>;
+
 export const tripSchema = z.object({
   id: zId,
   name: z.string().trim().min(1).max(LIMITS.tripName),
@@ -267,6 +307,8 @@ export const tripSchema = z.object({
   expenses: z.array(expenseSchema).max(3000).optional().catch(undefined),
   /** 경비 환율: 통화 1단위 = 몇 원 (사용자가 적은 값). 예: { JPY: 9.1 } */
   expenseRates: z.record(z.string().regex(/^[A-Z]{3}$/), z.number().positive().max(1_000_000)).optional().catch(undefined),
+  /** 다이어리 꾸미기(2026-12 추가, 선택). 형식이 틀리면 이 칸만 버려요. 합칠 때는 나중에 꾸민 쪽을 써요(merge.ts pickDecor). */
+  decor: diaryDecorSchema.optional().catch(undefined),
   /** 지운 항목의 표식. 없거나 형식이 틀리면 표식 없음으로 봐요(여행 전체를 버리지 않아요). */
   deleted: tombstonesSchema.optional().catch(undefined),
   /** 저장할 때마다 1씩 올라가요. 탭·기기 사이 충돌 감지에 써요. */

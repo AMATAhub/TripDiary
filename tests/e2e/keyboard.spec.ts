@@ -371,7 +371,8 @@ test('키보드: 여행 만들기부터 일정·다이어리·공유 미리보�
   await expect(page).toHaveURL(/\/diary/);
   // 메뉴의 다이어리는 내 다이어리(책장)로 열려요 → 여행 표지 링크로 그 여행의 하루 보기에 들어가요
   await expect(page.getByRole('heading', { level: 1, name: '내 다이어리' })).toBeVisible();
-  const cover = page.getByRole('link', { name: /^키보드 여행 다이어리/ });
+  // 여행 중 카드의 링크 (책장 표지는 책을 펼치기만 해요)
+  const cover = page.getByRole('article').getByRole('link', { name: /^키보드 여행 다이어리/ });
   await tabTo(page, cover, { label: '키보드 여행 다이어리 표지', max: 40 });
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: '여행 다이어리' })).toBeVisible();

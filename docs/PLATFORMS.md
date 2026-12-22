@@ -54,6 +54,7 @@
 
 | 영역 | 브랜치 | 고치는 공용 파일 | 상태 |
 |---|---|---|---|
+| 웹 (다이어리 꾸미기) | `claude/project-thread-835zff` | `src/domain/types.ts` `Trip.decor`(선택 칸 추가만), `src/domain/merge.ts`·`src/data/supabase/sync.ts`(꾸미기 합치기) | New-Test 대상 |
 | 웹 (사진 동선 알고리즘) | `claude/project-thread-901upx` | `src/domain/types.ts` `photoRoutePinSchema`(선택 칸만, §6 맨 위) | New-Test 대상 |
 | 프로필 기기 간 동기화 | `claude/project-thread-xfix9e` | `src/data/supabase/profileAvatar.ts`(새 파일, 추가만) | PR 열림 |
 
@@ -61,6 +62,7 @@
 
 | 날짜 | 커밋 | 바뀐 것 | 다른 쪽이 할 일 |
 |---|---|---|---|
+| 2026-12-22 | `claude/project-thread-835zff` (다이어리 꾸미기, New-Test 대상) | `src/domain/types.ts`에 `decorItemSchema`·`diaryDecorSchema`, `Trip.decor?`(`.optional().catch(undefined)`) 추가만. 글·사진 파일은 담지 않고 배치만 담아요(메모지=날짜, 사진=사진 id). 서버(DB)·RPC·연결 메시지 변경 없음, 공유 일정에는 들어가지 않아요. 합치기는 `pickDecor`: 나중에 꾸민 쪽을 통째로, 한쪽에 없으면 있는 쪽을 지켜요. **§3 주의**: 이 칸을 모르는 옛 번들(지금 main 운영)이 같은 여행을 고쳐 올리면 `decor`가 빠져요 → 새 번들이 켜진 기기가 다음 동기화 때 되돌려 놓아요(`reconcileTrip`). 기기에 꾸미기가 남아 있지 않으면 자동 배치로 보일 뿐 글·사진은 그대로예요 | 앱도 같은 웹 코드라 할 일 없음 |
 | 2026-12-22 | `claude/project-thread-901upx` (사진 동선 알고리즘 개선, New-Test 대상) | `src/domain/types.ts` `photoRoutePinSchema`: `lat`·`lng`를 선택 칸으로(둘 다 있거나, `approx`와 함께 둘 다 없음 = 도시 위치도 몰라 순서만 그림), 선택 칸 `fixed?: boolean`(사용자가 날을 옮긴 곳, 사진을 더 올려도 옮기지 않음) 추가. 옛 번들은 좌표 없는 핀을 버려서 그 사진이 "위치 없음"으로 보일 뿐 사진·EXIF는 그대로예요. 엔진 `photoFlow.ts`에 선택 칸 추가(`guess`·`spot`·`hintPlaceId`·`estimatedTime`·`order`), `MoveMode`에 `'train'`. 새 파일: `photoLook.ts`·`photoSequence.ts` 다시 씀·`photoNameDate.ts`·`landmass.ts`·`sceneNet.ts`, 기기 안 사진 비교 모델 `src/platform/models/scene-v1.bin`(440KB, 시각이나 위치 없는 사진을 비교할 때만 한 번 받음, `docs/photo-scene-model.md`). 서버·동기화 변경 없음 | 앱도 같은 웹 코드라 할 일 없음 |
 | 2026-12-22 | `claude/project-thread-ubyifm` (공유 카드·인터넷 없이 열기, New-Test 반영) | 저장 모양·서버(DB)·연결 메시지 변경 없음. `src/data/supabase/client.ts`에 `AUTH_STORAGE_KEY` 내보내기만 추가(값 같음). `AuthState`에 선택 칸 `kept?: boolean` 추가만: 접속 표가 지난 채 인터넷 없이 열어도 기기에 로그인이 남아 있으면 `signed-in`+`kept`예요. 표를 새로 받을 때까지 동기화·내 공유·차단 목록·프로필 맞추기는 시작하지 않아요(서버가 거절하면 로그아웃 상태). `profileAvatar.ts` `getRemoteAvatar`는 접속 표가 없으면 묻지 않고 실패해요. `vite.config.ts`: 빌드가 `/sw.js`(서비스 워커)를 만들고 HTML의 `%SITE_ORIGIN%`을 채워요. `vercel.json`: 메신저 로봇이 연 `/shared/:token`만 새 서버 함수 `api/shared-preview.ts`로 보내고 `/og/`·`/sw.js` 캐시 머리말 추가. 새 환경 변수(선택, 끄기용) `VITE_OFFLINE_WORKER`·`SHARE_PREVIEW` | 앱: 할 일 없음(WebView에서는 워커를 켜지 않아요). 계정 자료를 서버에 묻는 새 코드는 `signed-in`만 보지 말고 `kept`가 아닌지도 봐요. 웹: 새 정적 폴더를 만들면 `src/platform/offline/rules.ts` `requestKind`에 넣을지 봐요 |
 | 2026-12-22 | `claude/project-thread-ubyifm` (New-Test 반영) | 점검 결과 적용. 저장 모양·서버·연결 메시지 변경 없음, 함수 추가만: `src/domain/schedule.ts`에 `insertPlaceAt`(그날 몇 번째 자리에 넣기, 뒤 일정은 필요한 만큼만 밀고 고정 일정은 그대로)·`previewPlaceAt`(넣기 전 결과)·`pushSummary`·`overlapCount`·`travelModes`, `src/domain/geo.ts`에 `travelModeEstimates`(걸어서·대중교통·차 어림 시간), `src/platform/geocode.ts`에 `mapsDirectionsUrl`. 이동 수단은 저장하지 않고 고른 시간만 기존 `travelMinutes`·`travelSource:'user'`로 저장해요. `vite.config.ts`는 개발·미리보기 서버의 `/api/flight`가 노선 조회 키 `AIRLABS_API_KEY`(서버 전용)도 읽어요 | 앱도 같은 웹 코드라 할 일 없음 |
