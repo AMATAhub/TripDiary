@@ -1,3 +1,4 @@
+import { photoStorageLine } from '@/features/photocloud/copy';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { usePreferences, useStore } from '@/data/hooks';
@@ -282,7 +283,7 @@ export function ImportDialog({ trip, files, trips, allPhotos, currentDate, onClo
   return (
     <Dialog open onClose={close} unsaved={phase === 'review' && ready.length > 0} title="사진 가져오기" wide actions={footer}>
       <div className={styles.importBody}>
-        <p className={styles.importLead}>원본 분석 → 연결 확인 → 적용. 사진은 이 기기에서만 분석하고 서버로 올리지 않아요. 예정 일정의 시간은 바꾸지 않아요.</p>
+        <p className={styles.importLead}>원본 분석 → 연결 확인 → 적용. {photoStorageLine()} 예정 일정의 시간은 바꾸지 않아요.</p>
         <p className={styles.reviewHint}>
           연결 기준: 담은 장소에서 {thresholds.distanceMeters}m 안, 일정 시각과 {thresholds.minutes}분 안. 설정의 권한 탭에서 바꿀 수 있어요.
         </p>

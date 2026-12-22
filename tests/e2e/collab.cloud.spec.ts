@@ -200,7 +200,7 @@ const noteOf = (card: Locator) => card.getByRole('textbox', { name: '메모' });
     await expect(member.page.getByRole('heading', { name: TRIP_NAME })).toBeVisible();
     await expect(member.page.getByText(`${OWNER_NAME}님이 함께 편집하자고 초대했어요.`)).toBeVisible();
     await expect(member.page.getByText('편집자로 참여', { exact: true })).toBeVisible();
-    await expect(member.page.getByText('사진은 나누지 않아요. 각자 기기에만 있어요.')).toBeVisible();
+    await expect(member.page.getByText('사진은 나누지 않아요. 넣은 사람만 볼 수 있어요.')).toBeVisible();
     expect(member.cloud.find('/rest/v1/rpc/accept_trip_invite')).toHaveLength(0); // 미리보기만으로는 참여하지 않아요
 
     // 닉네임이 비어 있으면 먼저 물어요

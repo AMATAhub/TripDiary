@@ -238,7 +238,7 @@ export type TripMember = z.infer<typeof tripMemberSchema>;
 
 /**
  * 다이어리 꾸미기(다꾸) 한 조각. 종이 한 장은 가로 350 × 세로 530 칸이고, 위치·크기는 그 칸 수예요(화면 크기와 무관).
- * 글·사진은 담지 않아요: 메모지는 날짜, 사진은 사진 id만 가리켜요(사진 파일은 기기에만 있어요).
+ * 글·사진은 담지 않아요: 메모지는 날짜, 사진은 사진 id만 가리켜요(사진 파일은 여행에 담지 않아요).
  * 모르는 종류(k)·재료 이름은 버리지 않고 그리지만 않아요(나중 버전에서 붙인 것을 지키려고).
  */
 export const decorItemSchema = z.object({
@@ -442,6 +442,11 @@ export const preferencesSchema = z.object({
    * (예전 `cloudSync`는 "켰는지"라서 기본값 false와 "직접 끔"을 구별할 수 없어 더 읽지 않아요.)
    */
   cloudSyncOff: z.boolean().default(false),
+  /**
+   * 여행 사진을 내 계정에 저장할지. 기본(없음)은 로그인한 뒤 새로 넣는 사진을 저절로 저장하고, 그 전에 넣어 둔 사진은 한 번 물어요.
+   * on = 전에 넣은 사진까지 모두, new = 새 사진만(물었을 때 "그대로 두기"), off = 이 기기에만(받지도 않아요).
+   */
+  photoCloud: z.enum(['on', 'new', 'off']).optional().catch(undefined),
   /** 샘플 여행을 숨겼는지 */
   sampleDismissed: z.boolean().default(false),
   blockedAuthors: z.array(z.object({ id: z.string().max(80), name: z.string().max(40) })).max(500).default([]),

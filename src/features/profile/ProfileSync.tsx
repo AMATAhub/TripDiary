@@ -144,5 +144,22 @@ export function ProfileSync(): null {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [uid, store, toast]);
 
+  // 여행 사진도 계정과 맞춰요 (로그인한 뒤에만 코드를 받아요)
+  useEffect(() => {
+    if (!uid) return;
+    let stop: (() => void) | null = null;
+    let left = false;
+    void import('@/data/supabase/photoSync').then(
+      ({ startPhotoSync }) => {
+        if (!left) stop = startPhotoSync(store, uid);
+      },
+      (error: unknown) => console.warn('[photos] 사진 동기화를 켜지 못했어요', error),
+    );
+    return () => {
+      left = true;
+      stop?.();
+    };
+  }, [uid, store]);
+
   return null;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImageOff } from "lucide-react";
 import { useAppState, useStore } from "@/data/hooks";
+import { usePhotoSyncStatus } from "@/data/supabase/photoSyncState";
 import { PROFILE_PHOTO_TRIP_ID } from "@/domain/types";
 import { inNativeWebView } from "@/platform/native/bridge";
 import { AppBackupNote } from "./BackupCard";
@@ -22,6 +23,7 @@ export function PhotoWipeRow() {
   const [error, setError] = useState("");
   const abortRef = useRef<AbortController | null>(null);
   const inApp = inNativeWebView();
+  const { active } = usePhotoSyncStatus();
   const count = state.photos.length;
   const profileCount = state.photos.filter(
     (photo) => photo.tripId === PROFILE_PHOTO_TRIP_ID,
@@ -153,6 +155,7 @@ export function PhotoWipeRow() {
           <ul className={styles.dialogList}>
             <li>여행·장소·일정·방문 기록·감상 노트는 그대로 남아요.</li>
             <li>지운 사진을 대표 사진으로 쓰던 곳은 기본 그림으로 바뀌어요.</li>
+            {active ? <li>계정에 저장한 사진도 함께 지워져서, 다른 기기의 다이어리에서도 사라져요.</li> : null}
             <li>휴대폰·컴퓨터에 있는 원본 사진은 지워지지 않아요.</li>
           </ul>
           {inApp ? (

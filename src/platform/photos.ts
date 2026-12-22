@@ -6,7 +6,7 @@
  * 그때 고른 사진은 빈 자리표 File로 돌려주고, 분석·저장 사본을 만들 때 앱에서 원본 바이트를 받아 와요
  * (여러 장을 한꺼번에 메모리에 들고 있지 않게). 화면 코드는 갈래 없이 같은 함수를 불러요.
  *
- * 사진은 전부 기기 안에서 분석해요. 어떤 바이트도 서버로 보내지 않아요.
+ * 사진은 전부 기기 안에서 분석해요. 여기서는 어떤 바이트도 서버로 보내지 않아요(계정 저장은 src/data/supabase/photoSync.ts).
  */
 import type { PhotoFacts } from '@/domain/photoMatch';
 import { readPhotoFacts } from './exif';

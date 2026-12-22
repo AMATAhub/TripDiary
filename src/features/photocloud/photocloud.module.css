@@ -1,0 +1,39 @@
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--glass-chip);
+  border-radius: 20px;
+  background: var(--glass-card);
+}
+
+.icon {
+  flex: none;
+}
+
+.text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.text p,
+.line {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: calc(14px * var(--text-scale, 1));
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.title {
+  margin: 0 0 2px;
+  font-size: calc(16px * var(--text-scale, 1));
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

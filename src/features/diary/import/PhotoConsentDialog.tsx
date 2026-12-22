@@ -1,3 +1,4 @@
+import { photoStorageLine } from '@/features/photocloud/copy';
 import { useRef } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { systemPhotoAskNote } from '@/platform/photos';
@@ -42,7 +43,7 @@ export function PhotoConsentDialog({ open, onAccept, onDecline, dropped, canDrop
       <div className={styles.consent}>
         <p>{dropped ? '놓은 사진' : '고른 사진'}만 열어서 촬영 시각·위치(GPS)·기기 이름(카메라·휴대폰 기종)을 읽고, 여행의 날짜와 다녀온 곳에 맞춰 정리해요.</p>
         <ul className={styles.consentList}>
-          <li>분석은 이 기기 안에서만 해요. 사진은 서버로 올라가지 않아요.</li>
+          <li>{photoStorageLine()}</li>
           <li>GPS 시각과 기기 이름은 사진의 정확한 촬영 시각을 맞추는 데만 써요.</li>
           <li>촬영 정보가 없으면 직접 고르게 해 드려요. 파일 수정일이나 지금 위치로 추측하지 않아요.</li>
           <li>앱에는 작게 줄인 사본만 저장하고, 기기의 원본은 건드리지 않아요.</li>
