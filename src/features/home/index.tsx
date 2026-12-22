@@ -185,6 +185,9 @@ export default function HomePage() {
   const order = shownOf(layout);
   const hidden = hiddenWidgets(layout, breakpoint).filter((id) => !skipped(id));
   const desktop = useMemo(() => desktopPlaces(layout), [layout]);
+  // 두 칸 배치(768~1199px): 반 칸 카드가 홀수면 마지막 한 장이 짝 없이 남아요 → 줄을 다 쓰게 해요(캘린더와 L은 늘 한 줄)
+  const halves = order.filter((id) => id !== 'calendar' && widgetSize(layout, id) !== 'L');
+  const alone = halves.length % 2 === 1 ? halves.at(-1) : undefined;
 
   const announce = (message: string) => setAnnouncement((previous) => (previous === message ? `${message}\u00a0` : message));
   const nameOf = (id: HomeWidgetId) => CARD_BY_ID.get(id)?.name ?? id;
@@ -324,6 +327,7 @@ export default function HomePage() {
                 data-slot-id={id}
                 data-size={sizeOf(id)}
                 data-tall={desktop.tall.has(id) ? 'true' : undefined}
+                data-alone={id === alone ? 'true' : undefined}
                 data-dragging={drag?.id === id ? 'true' : undefined}
                 data-drop={dropSide}
                 style={{ ...desktop.places.get(id), ...dragStyle(drag, id) }}
