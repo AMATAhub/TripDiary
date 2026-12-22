@@ -1,14 +1,26 @@
 import { type ChangeEvent, type DragEvent, useEffect, useRef, useState } from 'react';
 import { Camera, Check, ImagePlus, Undo2 } from 'lucide-react';
-import { useAppState, usePreferences, useStore, useTrips } from '@/data/hooks';
+import { useAppState, useMyNickname, usePreferences, useStore, useTrips } from '@/data/hooks';
+import { cleanNickname } from '@/domain/collab';
 import { getNow } from '@/platform/clock';
 import { PROFILE_PHOTO_TRIP_ID, type PhotoMeta, newId } from '@/domain/types';
 import { Button, Card, Cover, Dialog, Icon, Note, TextField, cx, useToast } from '@/ui';
 import { ProfileImageError, resizeProfileImage } from '@/features/settings/imageResize';
 import { useGuestName } from '@/features/auth/guestName';
+import { getAuthState } from '@/data/supabase/authState';
+import { loadAvatarApi, writeAvatarMarker } from './profileSync';
 import styles from './profile.module.css';
 
 const DEFAULT_COVER = 'asset:/img/kyoto-a.webp';
+
+export const NAME_UPLOAD_FAILED = '이름을 계정에 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+export const PHOTO_UPLOAD_FAILED = '사진을 계정에 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 지금 사진은 그대로예요.';
+
+/** 로그인했고 이 기기에서 클라우드 동기화를 끄지 않았으면 내 계정 id (프로필 사진을 올릴 곳) */
+function avatarCloudUid(cloudSyncOff: boolean): string | null {
+  const auth = getAuthState();
+  return auth.status === 'signed-in' && auth.user && !cloudSyncOff ? auth.user.id : null;
+}
 
 /** 아직 적용하지 않은 사진 변경: 새로 고른 사진(줄인 파일 + 미리보기 주소) 또는 기본 사진 */
 type PendingPhoto = { kind: 'new'; full: Blob; thumb: Blob; width: number; height: number; size: number; url: string } | { kind: 'default' };
@@ -26,6 +38,7 @@ export function ProfileCard() {
   const trips = useTrips();
   const photos = useAppState().photos;
   const guestName = useGuestName();
+  const account = useMyNickname();
   const placeholder = guestName ?? '여행자';
 
   const [name, setName] = useState(preferences.name);
@@ -102,6 +115,31 @@ export function ProfileCard() {
     setBusy(true);
     setError('');
     try {
+      // 로그인했으면 이름을 계정(닉네임)에 먼저 저장해요. 그래야 다른 기기(앱·웹)에서도 같은 이름이 보여요.
+      // 못 올리면 아무것도 바꾸지 않고 그대로 둬요(다음에 접속할 때 계정 이름으로 되돌아가지 않게).
+      const clean = nameChanged ? cleanNickname(name) : null;
+      if (account.nickname !== null && clean && clean !== account.nickname) {
+        const result = await account.save(clean);
+        if (!result.ok) {
+          setError(NAME_UPLOAD_FAILED);
+          return;
+        }
+      }
+      // 사진도 계정에 먼저 올려요(지우기 포함). 못 올리면 이 기기 사진도 그대로 둬요.
+      const uid = photoChanged && pending ? avatarCloudUid(preferences.cloudSyncOff) : null;
+      if (uid && pending) {
+        try {
+          const api = await loadAvatarApi();
+          if (pending.kind === 'new') writeAvatarMarker(uid, (await api.uploadAvatar(uid, { full: pending.full, thumb: pending.thumb })).version);
+          else {
+            await api.removeAvatar(uid);
+            writeAvatarMarker(uid, null);
+          }
+        } catch {
+          setError(PHOTO_UPLOAD_FAILED);
+          return;
+        }
+      }
       if (photoChanged && pending) {
         if (pending.kind === 'new') {
           const meta: PhotoMeta = {
