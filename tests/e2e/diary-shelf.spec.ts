@@ -45,9 +45,10 @@ test.describe('내 다이어리 (책장)', () => {
     await openShelf(page);
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: '내 다이어리' })).toBeVisible();
-    // 머리말 한 줄 안내: 분홍 "지난 여행 기록하기" 하나, "사진으로 여행 만들기"는 흰 버튼. 숫자 요약 칸은 없어요
-    await expect(main.getByRole('link', { name: '지난 여행 기록하기' })).toHaveAttribute('href', '/trips/new?intent=memory');
-    await expect(main.getByRole('button', { name: '사진으로 여행 만들기' })).toBeVisible();
+    // 머리말: 검색창과 분홍 "지난 여행 기록하기" 하나. 숫자 요약 칸은 없어요
+    await expect(main.getByRole('searchbox', { name: '다이어리 검색' })).toBeVisible();
+    await expect(main.getByRole('button', { name: '지난 여행 기록하기' })).toBeVisible();
+    await expect(main.getByRole('button', { name: '사진으로 여행 만들기' })).toHaveCount(0);
     await expect(main.getByRole('definition')).toHaveCount(0);
     // 다이어리는 다녀온 여행만: 떠나기 전 칸·전환 버튼·"곧 기록할 여행"이 없어요
     await expect(main.getByRole('tablist', { name: '다이어리 칸' })).toHaveCount(0);
@@ -88,6 +89,39 @@ test.describe('내 다이어리 (책장)', () => {
     await expect(main.getByRole('link', { name: /^보관한 부산 다이어리/ })).toBeVisible();
   });
 
+  test('"지난 여행 기록하기"를 누르면 사진으로 만들지 직접 적을지 골라요. 취소하면 포커스가 버튼으로 돌아와요', async ({ page }) => {
+    await openShelf(page);
+    const record = page.getByRole('main').getByRole('button', { name: '지난 여행 기록하기' });
+    await record.click();
+    const dialog = page.getByRole('dialog', { name: '지난 여행을 어떻게 남길까요?' });
+    await expect(dialog.getByRole('link', { name: /^직접 적기/ })).toHaveAttribute('href', '/trips/new?intent=memory');
+    await dialog.getByRole('button', { name: '취소' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(record).toBeFocused();
+    await record.click();
+    await dialog.getByRole('button', { name: /^사진으로 여행 만들기/ }).click();
+    await expect(page).toHaveURL(/flow=photos/);
+    await expect(page.getByRole('heading', { level: 2, name: '사진으로 여행 만들기' })).toBeVisible();
+  });
+
+  test('검색: 감상 글로 찾으면 찾은 줄을 보여 주고, 누르면 그날로 열어요', async ({ page }) => {
+    await openShelf(page);
+    const main = page.getByRole('main');
+    const search = main.getByRole('searchbox', { name: '다이어리 검색' });
+    await search.fill('돌아오는');
+    await expect(main.getByRole('status')).toHaveText('“돌아오는” 검색 결과 1개');
+    const found = main.getByRole('link', { name: /^여름 오키나와 다이어리/ });
+    await expect(found).toContainText('감상 · 8월 2일');
+    await expect(found).toContainText('돌아오는 날');
+    await expect(main.getByRole('link', { name: /^가을 삿포로/ })).toHaveCount(0);
+    await search.fill('시계탑');
+    await expect(main.getByRole('link', { name: /^가을 삿포로 다이어리/ })).toContainText('방문 · 10월 2일');
+    await search.fill('돌아오는');
+    await found.click();
+    await expect(page).toHaveURL(/\/diary\?trip=done&date=2026-08-02/);
+    await expect(dayNav(page)).toContainText('2일 차');
+  });
+
   test('다녀온 여행이 없고 떠나기 전 여행만 있으면 시작 안내: 분홍 "내 여행에서 준비하기" 하나', async ({ page }) => {
     await openShelf(page, SHELF.filter((trip) => trip.id === 'soon'));
     const main = page.getByRole('main');
@@ -120,18 +154,20 @@ test.describe('내 다이어리 (책장)', () => {
     await expect(page.getByRole('combobox', { name: '다이어리 여행 선택' })).toHaveValue('tidy');
   });
 
-  test('여행이 없으면 빈 다이어리: "지난 여행 기록하기"와 "사진으로 시작하기"', async ({ page }) => {
+  test('여행이 없으면 빈 다이어리: "지난 여행 기록하기" 하나, 검색창은 없어요', async ({ page }) => {
     await openShelf(page, []);
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: '내 다이어리' })).toBeVisible();
     await expect(main).toContainText('아직 다이어리가 비어 있어요');
-    await expect(main.getByRole('link', { name: '지난 여행 기록하기' })).toHaveAttribute('href', '/trips/new?intent=memory');
-    await expect(main.getByRole('link', { name: '사진으로 시작하기' })).toHaveAttribute('href', '/trips/new?intent=photos');
+    await expect(main.getByRole('button', { name: '지난 여행 기록하기' })).toHaveCount(1);
+    await expect(main.getByRole('link', { name: '사진으로 시작하기' })).toHaveCount(0);
+    await expect(main.getByRole('searchbox', { name: '다이어리 검색' })).toHaveCount(0);
   });
 
   test('빈 다이어리에서 "지난 여행 기록하기"로 여행을 만들면 계획이 아니라 그 여행 다이어리로 돌아와요', async ({ page }) => {
     await openShelf(page, []);
-    await page.getByRole('main').getByRole('link', { name: '지난 여행 기록하기' }).click();
+    await page.getByRole('main').getByRole('button', { name: '지난 여행 기록하기' }).click();
+    await page.getByRole('dialog', { name: '지난 여행을 어떻게 남길까요?' }).getByRole('link', { name: /^직접 적기/ }).click();
     await expect(page.getByRole('heading', { level: 1, name: '여행 만들기' })).toBeVisible();
     await page.getByLabel('여행 이름').fill('기록 여행');
     const destination = page.getByRole('combobox', { name: '나라·도시' });

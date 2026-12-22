@@ -1,19 +1,19 @@
 /**
  * 내 다이어리 책장의 새 디자인(조각 diary.shelf = tripi) 부품.
- * - 머리말: 제목 · 다녀온/떠나기 전 전환 · 한 줄 안내(분홍 "지난 여행 기록하기") · 작은 "사진으로 여행 만들기"
+ * - 머리말: 제목 · 다녀온/떠나기 전 전환 · 다이어리 검색 · 분홍 "지난 여행 기록하기"(사진으로·직접 적기를 골라요)
  * - 가장 최근 다녀온 여행: 큰 사진 표지 + 표지 아래 감상 글·사진 줄·"이어 쓰기"
  * - 지난 여행: 작은 사진 카드 2열 · 곧 기록할 여행(떠나기 전 줄 목록)
  * 빈 숫자(사진 0·감상 0)는 보여 주지 않아요.
  */
 import { type ReactNode, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { Camera, ImagePlus, PenLine, Plus } from 'lucide-react';
-import { formatDday, formatRangeShort } from '@/domain/date';
+import { PenLine } from 'lucide-react';
+import { formatDday, formatMonthDay, formatRangeShort } from '@/domain/date';
 import { planVsActual, planVsActualLabel, shelfCoverRef } from '@/domain/trip';
 import type { PhotoMeta, Trip } from '@/domain/types';
-import { Chip, Cover, Button, Icon, LinkButton, StatusPill, cx } from '@/ui';
-import { useOpenPhotoFlow } from '@/features/photoflow/PhotoFlowHost';
-import type { ShelfEntry } from './model';
+import { Chip, Cover, Icon, StatusPill, cx } from '@/ui';
+import type { DiaryHit, ShelfEntry } from './model';
+import { RecordPastButton } from './RecordPastButton';
 import { ShelfMenu } from './ShelfMenu';
 import { BANNER_SIZES } from './TripBanner';
 import styles from './shelf.module.css';
@@ -47,30 +47,32 @@ function facts(entry: ShelfEntry, places: string): string[] {
   return [dateText(entry.trip), places, entry.photoCount > 0 ? `사진 ${entry.photoCount}` : '', entry.noteCount > 0 ? `감상 ${entry.noteCount}` : ''].filter(Boolean);
 }
 
+/** 카드가 여는 주소: 검색으로 기록을 찾았으면 그날로 */
+export function entryHref(entry: ShelfEntry): string {
+  return `/diary?trip=${entry.trip.id}${entry.hit?.date ? `&date=${entry.hit.date}` : ''}`;
+}
+
+/** 검색으로 찾은 기록 한 줄: "감상 · 12월 15일 · …바다가 보이는 카페…" */
+export function HitLine({ hit }: { hit: DiaryHit }) {
+  return (
+    <span className={styles.hit}>
+      <span className={styles.hitKind}>{[hit.kind, hit.date ? formatMonthDay(hit.date) : ''].filter(Boolean).join(' · ')}</span>
+      <span className={styles.hitText}>{hit.text}</span>
+    </span>
+  );
+}
+
 /**
- * 머리말. 넓은 화면: 제목 · 전환 · (오른쪽 끝) 한 줄 안내 · 사진 버튼. 폰: 제목 + 사진 버튼 / 전환(전체 너비) / 한 줄 안내.
- * 분홍 버튼은 안내 줄의 "지난 여행 기록하기" 하나예요. "사진으로 여행 만들기"는 작은 흰 아이콘 버튼.
+ * 머리말. 넓은 화면은 한 줄(제목 · 전환 · 검색 · 분홍 버튼), 폰은 제목 + 분홍 버튼 / 전환 / 검색.
+ * 시작 카드가 보이면(빈 다이어리) 분홍 버튼은 빼요: 시작 카드에 같은 버튼이 있어요.
  */
-export function ShelfHeadTripi({ tabs, showBar }: { tabs?: ReactNode; /** 빈 다이어리(시작 카드)일 때는 안내 줄을 빼요: 시작 카드에 같은 버튼이 있어요 */ showBar: boolean }) {
-  const openPhotoFlow = useOpenPhotoFlow();
+export function ShelfHeadTripi({ tabs, search, showRecord }: { tabs?: ReactNode; search?: ReactNode; showRecord: boolean }) {
   return (
     <header className={styles.tHead}>
       <h1 className={styles.tTitle}>내 다이어리</h1>
       {tabs ? <div className={styles.tTabs}>{tabs}</div> : null}
-      {showBar ? (
-        <div className={styles.tBar}>
-          <p className={styles.tBarText}>
-            <Icon icon={Camera} size={16} className={styles.tBarIcon} />
-            <span>다녀온 여행을 남겨 두면 감상·사진을 언제든 더해요</span>
-          </p>
-          <LinkButton to="/trips/new?intent=memory" variant="primary" size="sm" icon={Plus} className={styles.tBarCta}>
-            지난 여행 기록하기
-          </LinkButton>
-        </div>
-      ) : null}
-      <Button size="sm" icon={ImagePlus} className={styles.tPhoto} onClick={() => openPhotoFlow(undefined, undefined, true)}>
-        사진으로 여행 만들기
-      </Button>
+      {search ? <div className={styles.tSearch}>{search}</div> : null}
+      {showRecord ? <RecordPastButton className={styles.tRecord} /> : null}
     </header>
   );
 }
@@ -160,7 +162,7 @@ function MiniCard({ entry, photos, onArchive, onRemove }: { entry: ShelfEntry; p
   const [roll] = useState(Math.random);
   return (
     <li className={styles.item}>
-      <Link to={`/diary?trip=${trip.id}`} className={styles.mini}>
+      <Link to={entryHref(entry)} className={styles.mini}>
         <div className={styles.miniCover}>
           <Cover src={shelfCoverRef(trip, photos, roll)} seed={trip.name} className={styles.coverImg} sizes={MINI_SIZES} />
           <span className={styles.miniScrim} aria-hidden="true" />
@@ -177,6 +179,7 @@ function MiniCard({ entry, photos, onArchive, onRemove }: { entry: ShelfEntry; p
           ) : null}
         </div>
         <span className={styles.miniMeta}>{facts(entry, places).join(' · ')}</span>
+        {entry.hit ? <HitLine hit={entry.hit} /> : null}
       </Link>
       <ShelfMenu trip={trip} onArchive={onArchive} onRemove={onRemove} />
     </li>

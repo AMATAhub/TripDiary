@@ -7,7 +7,7 @@ import { type LocalDate, eachDate, isValidDate } from '@/domain/date';
 import { photoLocalMoment } from '@/domain/photoMatch';
 import { selectHome, tripStatus, tripToday } from '@/domain/trip';
 import type { PhotoMeta, Place, ScheduleItem, Trip, TripStatus, Visit } from '@/domain/types';
-import { haystackOf, matchesWords, queryWords, tripTiming } from '@/features/trips/model';
+import { haystackOf, matchesWords, normalizeText, queryWords, tripTiming } from '@/features/trips/model';
 
 /** ?trip 이 없을 때: 여행 중 → 가장 최근에 다녀온 여행 → 다음 여행 (보관 제외, 없으면 아무 여행) */
 export function defaultDiaryTrip(trips: readonly Trip[], now: Date): Trip | undefined {
@@ -45,6 +45,16 @@ export interface ShelfEntry {
   noteCount: number;
   /** 여행지 기준 오늘 (여행 중이면 "오늘 기록하기"가 여는 날) */
   today: LocalDate;
+  /** 검색 중: 이름·도시가 아니라 기록 안에서 찾았을 때 찾은 자리 */
+  hit?: DiaryHit;
+}
+
+/** 다이어리 안에서 찾은 기록 한 줄. 카드에 보여 주고, 누르면 그날로 열어요 */
+export interface DiaryHit {
+  kind: '감상' | '방문' | '사진 메모' | '계획한 곳';
+  date?: LocalDate;
+  /** 찾은 단어 앞뒤만 짧게 자른 글 */
+  text: string;
 }
 
 export interface DiaryShelf {
@@ -103,7 +113,7 @@ export function buildDiaryShelf(trips: readonly Trip[], photos: readonly PhotoMe
   return shelf;
 }
 
-/** 검색창은 책장의 표지가 이만큼보다 많을 때만 보여요 */
+/** 옛 디자인의 검색창은 책장의 표지가 이만큼 있을 때만 보여요 (새 디자인은 한 권만 있어도) */
 export const SHELF_SEARCH_MIN = 7;
 
 /** 책장에 표지가 있는 여행 수 (여행 중 + 정리할 + 완성 + 보관한 지난 여행) */
@@ -111,11 +121,59 @@ export function shelfSize(shelf: DiaryShelf): number {
   return shelf.ongoing.length + shelf.tidy.length + shelf.complete.length + shelf.archived.length;
 }
 
-/** 책장을 이름·도시로 걸러요 (내 여행 검색과 같은 규칙: 공백으로 나눈 단어가 모두 들어 있어야 해요) */
-export function filterShelf(shelf: DiaryShelf, query: string): DiaryShelf {
+/** 찾은 글 앞에 남기는 글자 수 · 전체 길이 */
+const SNIPPET_LEAD = 12;
+const SNIPPET_MAX = 48;
+
+/** 긴 감상에서 찾은 단어 둘레만 잘라요 */
+function snippet(raw: string, words: readonly string[]): string {
+  const text = raw.normalize('NFKC').replace(/\s+/g, ' ').trim();
+  const lower = text.toLocaleLowerCase('ko-KR');
+  const at = Math.min(...words.map((word) => lower.indexOf(word)).filter((index) => index >= 0));
+  const from = Number.isFinite(at) && at > SNIPPET_LEAD ? at - SNIPPET_LEAD : 0;
+  // 낱말 중간에서 자르지 않게 다음 띄어쓰기부터 보여요 (찾은 단어 앞에 띄어쓰기가 있을 때만)
+  const space = from > 0 ? text.indexOf(' ', from) : -1;
+  const start = space >= 0 && space < at ? space + 1 : from;
+  const end = start + SNIPPET_MAX;
+  return `${start > 0 ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`;
+}
+
+/** 다이어리 안의 글: 감상 → 방문(이름·메모) → 사진 메모 → 일정에 넣은 곳 */
+function diaryTexts(trip: Trip, photos: readonly PhotoMeta[]): DiaryHit[] {
+  const names = new Map(trip.places.map((place) => [place.id, place.name]));
+  return [
+    ...trip.notes.map((note): DiaryHit => ({ kind: '감상', date: note.date, text: note.text })),
+    ...trip.visits.map((visit): DiaryHit => ({ kind: '방문', date: visit.date, text: `${visit.title} ${visit.memo}` })),
+    ...photos.map((photo): DiaryHit => ({ kind: '사진 메모', date: photo.date, text: photo.note ?? '' })),
+    ...trip.schedule.map((item): DiaryHit => ({ kind: '계획한 곳', date: item.date, text: names.get(item.placeId) ?? '' })),
+  ].filter((line) => line.text.trim() !== '');
+}
+
+/**
+ * 책장을 여행 이름·도시와 다이어리 안의 글(감상·방문·사진 메모·일정에 넣은 곳)로 걸러요.
+ * 공백으로 나눈 단어가 모두 들어 있어야 해요. 이름·도시만으로 맞지 않으면 찾은 기록 한 줄(hit)을 붙여요.
+ */
+export function filterShelf(shelf: DiaryShelf, query: string, photos: readonly PhotoMeta[] = []): DiaryShelf {
   const words = queryWords(query);
   if (words.length === 0) return shelf;
-  const keep = (list: ShelfEntry[]) => list.filter((entry) => matchesWords(haystackOf(entry.trip), words));
+  const photosOf = new Map<string, PhotoMeta[]>();
+  for (const photo of photos) {
+    if (!photo.note) continue;
+    const own = photosOf.get(photo.tripId);
+    if (own) own.push(photo);
+    else photosOf.set(photo.tripId, [photo]);
+  }
+  const match = (entry: ShelfEntry): ShelfEntry[] => {
+    const head = haystackOf(entry.trip);
+    if (matchesWords(head, words)) return [entry];
+    // 이름·도시에 없는 단어는 기록에서 찾아요 ("파리 크루아상" = 파리 여행의 크루아상 감상)
+    const rest = words.filter((word) => !head.includes(word));
+    const lines = diaryTexts(entry.trip, photosOf.get(entry.trip.id) ?? []).map((line) => ({ line, key: normalizeText(line.text) }));
+    if (!rest.every((word) => lines.some(({ key }) => key.includes(word)))) return [];
+    const best = lines.find(({ key }) => matchesWords(key, rest)) ?? lines.find(({ key }) => rest.some((word) => key.includes(word)));
+    return best ? [{ ...entry, hit: { ...best.line, text: snippet(best.line.text, rest) } }] : [];
+  };
+  const keep = (list: ShelfEntry[]) => list.flatMap(match);
   return { ongoing: keep(shelf.ongoing), tidy: keep(shelf.tidy), complete: keep(shelf.complete), upcoming: shelf.upcoming, archived: keep(shelf.archived), archivedPlans: shelf.archivedPlans };
 }
 
