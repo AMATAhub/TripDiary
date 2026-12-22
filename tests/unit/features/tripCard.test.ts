@@ -1,5 +1,5 @@
 /**
- * 여행 카드(이미지로 저장): 무엇이 카드에 들어가고 무엇이 절대 들어가지 않는지, 자리 잡기와 글자 줄이기.
+ * 여행 카드: 무엇이 카드에 들어가고 무엇이 절대 들어가지 않는지, 자리 잡기와 글자 줄이기.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_MATCH_THRESHOLDS } from '@/domain/photoMatch';
