@@ -77,6 +77,7 @@ export const FEATURE_FLAGS = [
   { id: 'settings.list', screen: '설정', name: '폰 설정은 묶음 목록', description: '폰·태블릿 설정 첫 화면을 권한·화면·기록·계정·더 보기 묶음 목록으로 보여 주고, 줄을 누르면 그 설정만 열어요(설정 메뉴가 새 디자인일 때. 넓은 화면은 왼쪽 세로 메뉴).', defaultOn: true },
   { id: 'settings.notifPreview', screen: '설정', name: '알림 설정에 꺼짐 미리 보기', description: '여행 알림이 꺼져 있으면 설정 › 알림 설정에도 알림 화면과 같은 예시 카드와 "알림 켜기"를 보여요(알림 꺼짐 조각이 새 디자인일 때).', defaultOn: true },
   { id: 'settings.quietButtons', screen: '설정', name: '권한 요청은 흰 버튼', description: '권한 탭의 "허용 요청"·"사진 고르러 가기"를 흰 버튼으로 바꿔 분홍은 꼭 할 일에만 써요(설정 메뉴가 새 디자인일 때).', defaultOn: true },
+  { id: 'settings.rowAction', screen: '설정', name: '권한 버튼을 줄에 바로', description: '아직 묻지 않은 권한은 줄을 펼치지 않아도 "허용 요청"을, 사진은 "고르러 가기"를 바로 누를 수 있어요. 순서는 위치·알림·사진(설정 메뉴가 새 디자인일 때).', defaultOn: true },
   { id: 'account.guestLogin', screen: '공통', name: '게스트 계정 메뉴에 로그인', description: '로그인 전(게스트) 계정 메뉴의 "프로필" 자리를 "로그인"으로 바꿔요. 프로필은 로그인 뒤 메뉴와 설정에서 열어요.', defaultOn: true },
   { id: 'shell.onePink', screen: '공통', name: '머리 막대 분홍은 홈에서만', description: '위쪽 "새 여행 계획" 버튼을 홈에서만 분홍으로 두고, 다른 화면에서는 흰 버튼으로 바꿔 화면마다 분홍 버튼이 하나가 되게 해요.', defaultOn: true },
   { id: 'plan.addFab', screen: '여행 계획', name: '떠 있는 "일정 추가" 버튼', description: '날짜별 일정에서 오른쪽 아래 분홍 버튼으로 바로 장소를 찾아 넣어요. 켜면 다른 버튼은 흰색이 돼요.', defaultOn: true },

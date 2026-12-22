@@ -603,6 +603,13 @@
 .permPill {
   flex: none;
 }
+/* 줄 오른쪽 버튼(settings.rowAction): 줄 전체를 덮는 펼치기 누름 칸 위에 둬요 */
+.permRowAction {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  min-height: 44px;
+}
 .permToggle {
   display: inline-grid;
   place-items: center;
@@ -667,6 +674,20 @@
 .matchLabel {
   font-size: calc(13px * var(--text-scale, 1));
   color: var(--ink-2);
+}
+.presetRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.presetRow > .matchLabel {
+  flex: 0 0 72px;
+}
+@media (max-width: 479px) {
+  .presetRow > .matchLabel {
+    flex-basis: 100%;
+  }
 }
 .matchTrack {
   display: block;

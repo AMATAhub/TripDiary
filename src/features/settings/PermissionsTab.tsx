@@ -165,6 +165,9 @@ function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state
   const quietOn = useFlag('settings.quietButtons');
   const tripi = useSkin('settings.nav') === 'tripi';
   const actionVariant = quietOn && tripi ? 'ghost' : 'primary';
+  // 새 디자인에서 할 일이 있으면(아직 묻기 전·사진) 버튼을 줄 오른쪽에 바로 둬요. 기능 settings.rowAction (PR #43)
+  const rowActionOn = useFlag('settings.rowAction');
+  const rowAction = tripi && rowActionOn && (photos || ask);
 
   const points = (hidden: boolean, listId?: string) => (
     <ul className={styles.points} id={listId} aria-label={moreLabel} hidden={hidden}>
@@ -214,9 +217,19 @@ function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state
             </h3>
             <p className={styles.permLineSub}>{spec.summary}</p>
           </div>
-          <StatusPill tone={pill.tone} className={styles.permPill}>
-            {pill.label}
-          </StatusPill>
+          {rowAction && photos ? (
+            <LinkButton to="/diary" size="sm" variant={actionVariant} className={styles.permRowAction} ariaLabel={spec.action}>
+              고르러 가기
+            </LinkButton>
+          ) : rowAction ? (
+            <Button size="sm" variant={actionVariant} className={styles.permRowAction} aria-label={spec.action} onClick={() => void request()} disabled={busy}>
+              {busy ? '확인 중…' : '허용 요청'}
+            </Button>
+          ) : (
+            <StatusPill tone={pill.tone} className={styles.permPill}>
+              {pill.label}
+            </StatusPill>
+          )}
           <button type="button" className={styles.permToggle} aria-label={moreLabel} aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((v) => !v)}>
             <Icon icon={ChevronRight} size={16} />
           </button>
@@ -225,7 +238,15 @@ function PermissionRow({ spec, state, onResult, onRecheck }: { spec: Spec; state
         <div className={cx(styles.permBody, styles.permBodyTripi)} id={moreId} hidden={!open}>
           {points(false)}
           {fix}
-          {actions}
+          {rowAction ? (
+            photos ? (
+              <div className={styles.actions}>
+                <CameraCheckButton />
+              </div>
+            ) : null
+          ) : (
+            actions
+          )}
         </div>
       </section>
     );
@@ -259,6 +280,9 @@ export function PermissionsTab() {
   const store = useStore();
   const tripi = useSkin('settings.nav') === 'tripi';
   const permissions = usePreferences().permissions;
+  // 줄에 버튼을 두면 순서는 위치 · 알림 · 사진 (물어보는 권한 먼저, 사진은 고르는 행동이라 마지막)
+  const rowActionOn = useFlag('settings.rowAction');
+  const specs = tripi && rowActionOn ? [...SPECS].sort((a, b) => Number(a.kind === 'photos') - Number(b.kind === 'photos')) : SPECS;
 
   const record = useCallback(
     (kind: PermissionKind, state: PermissionState) => {
@@ -284,7 +308,7 @@ export function PermissionsTab() {
   const list = (
     // 세 권한은 카드 하나 안의 큰 줄 목록이에요. 맨 위 안내 문장은 두지 않아요(설명은 줄마다 ⓘ)
     <Card as="div" flush className={cx(styles.permList, tripi && styles.permListTripi)}>
-      {SPECS.map((spec) => (
+      {specs.map((spec) => (
         <PermissionRow
           key={spec.kind}
           spec={spec}
