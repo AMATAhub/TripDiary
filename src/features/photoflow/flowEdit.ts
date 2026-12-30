@@ -36,6 +36,8 @@ export interface EditedFlow {
   reshaped: Set<string>;
   /** 사용자가 다른 날로 옮긴 머문 곳 id */
   moved: Set<string>;
+  /** 사용자가 직접 나눈 자리 (새 머문 곳의 첫 사진 id) — 같은 곳이었는지 다시 묻지 않아요 */
+  splitAt: Set<string>;
 }
 
 /** 머문 곳을 가리키는 오래 가는 열쇠: 첫 사진 id */
@@ -170,6 +172,7 @@ function applyOne(flow: TripFlow, op: FlowOp, edited: EditedFlow): void {
       if (stop.kind === 'lodging') head.kind = 'stop';
       day.stops.splice(index, 1, head, tail);
       edited.reshaped.add(head.id).add(tail.id);
+      edited.splitAt.add(op.photoId);
       if (edited.userPlaced.has(stop.id)) edited.userPlaced.add(tail.id);
       return;
     }
@@ -254,7 +257,7 @@ function relinkMoves(flow: TripFlow, day: FlowDay, original: readonly FlowMove[]
 
 export function applyOps(source: TripFlow, ops: readonly FlowOp[]): EditedFlow {
   const flow = cloneFlow(source);
-  const edited: EditedFlow = { flow, userPlaced: new Set(), reshaped: new Set(), moved: new Set() };
+  const edited: EditedFlow = { flow, userPlaced: new Set(), reshaped: new Set(), moved: new Set(), splitAt: new Set() };
   for (const op of ops) applyOne(flow, op, edited);
   const moves = source.days.flatMap((day) => day.moves);
   flow.days = flow.days.filter((day) => day.stops.length > 0 || day.dayOnlyPhotoIds.length > 0 || day.skippedPlaceIds.length > 0);
@@ -267,7 +270,49 @@ export function applyOps(source: TripFlow, ops: readonly FlowOp[]): EditedFlow {
 export type ReviewItem =
   | { kind: 'question'; key: string; question: FlowQuestion }
   /** 엔진이 장소를 제안했지만 확실하지 않은 머문 곳: "맞아요 / 아니에요" */
-  | { kind: 'place'; key: string; stop: FlowStop };
+  | { kind: 'place'; key: string; stop: FlowStop }
+  /** 가까운 두 머문 곳이 사실 넓은 한 곳인지: "같은 곳이에요 / 다른 곳이에요" */
+  | SamePlaceItem;
+
+export interface SamePlaceItem {
+  kind: 'same-place';
+  key: string;
+  before: FlowStop;
+  after: FlowStop;
+  /** 앞 곳 마지막 사진 → 뒤 곳 첫 사진 */
+  meters: number;
+  minutes: number;
+}
+
+/**
+ * 이 안에서 이어진 두 곳은 위치·시각만으로 "넓은 한 곳"인지 "가까운 두 곳"인지 가릴 수 없어서 물어봐요.
+ * 가상 여행으로 재 보니 더 멀리까지 물으면 질문만 크게 늘었어요.
+ */
+export const SAME_PLACE_ASK_M = 300;
+export const SAME_PLACE_ASK_MIN = 60;
+
+/** 같은 날 이어진 두 머문 곳 중 같은 곳인지 물어볼 것 (진짜 위치·시각을 아는 곳만) */
+export function samePlaceItems({ flow, moved, splitAt }: EditedFlow): SamePlaceItem[] {
+  const photos = new Map(flow.resolved.map((photo) => [photo.id, photo]));
+  const located = (ids: readonly string[]) => ids.flatMap((id) => {
+    const photo = photos.get(id);
+    return photo && !photo.approx && !photo.guess && photo.lat !== undefined && photo.lng !== undefined ? [{ lat: photo.lat, lng: photo.lng }] : [];
+  });
+  const unsure = (stop: FlowStop) => !!stop.approx || !!stop.guess || !!stop.estimatedTime || moved.has(stop.id);
+  return flow.days.flatMap((day) => day.stops.slice(1).flatMap((after, index): SamePlaceItem[] => {
+    const before = day.stops[index] as FlowStop;
+    if (unsure(before) || unsure(after) || splitAt.has(stopKey(after))) return [];
+    // 숙소와 그 옆, 서로 다른 장소로 맞은 두 곳은 다른 곳이에요
+    if (before.kind !== after.kind || (before.place && after.place && before.place.id !== after.place.id)) return [];
+    const from = located(before.photoIds).at(-1);
+    const to = located(after.photoIds)[0];
+    if (!from || !to) return [];
+    const meters = Math.round(haversineKm(from, to) * 1000);
+    const minutes = gapMinutes(flow, before, after);
+    if (meters > SAME_PLACE_ASK_M || minutes > SAME_PLACE_ASK_MIN) return [];
+    return [{ kind: 'same-place', key: `same:${stopKey(after)}`, before, after, meters, minutes }];
+  }));
+}
 
 export function questionKey(question: FlowQuestion): string {
   switch (question.kind) {
@@ -287,7 +332,7 @@ export interface ReviewState {
   deviceOffsets: Readonly<Record<string, number>>;
 }
 
-/** 아직 답하지 않은 것만 (질문 → 확인할 장소 순) */
+/** 아직 답하지 않은 것만 (질문 → 같은 곳인지 → 확인할 장소 순) */
 export function pendingReview(edited: EditedFlow, state: ReviewState): ReviewItem[] {
   const { flow, userPlaced } = edited;
   const items: ReviewItem[] = [];
@@ -304,6 +349,7 @@ export function pendingReview(edited: EditedFlow, state: ReviewState): ReviewIte
     }
     items.push({ kind: 'question', key, question });
   }
+  items.push(...samePlaceItems(edited).filter((item) => !state.answered.has(item.key)));
   for (const day of flow.days) {
     for (const stop of day.stops) {
       if (!stop.place || stop.confidence === 'high' || userPlaced.has(stop.id) || ambiguousStops.has(stop.id)) continue;

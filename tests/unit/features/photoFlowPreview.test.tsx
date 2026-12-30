@@ -138,6 +138,19 @@ describe('FlowReview — 애매한 것만', () => {
     expect(actions.answer).toHaveBeenCalledWith('confirm:p4');
   });
 
+  it('같은 곳이었는지 물어 같은 곳이면 합치고, 아니면 답만 남겨요', () => {
+    const [before, after] = flowFixture().days[0]?.stops ?? [];
+    if (!before || !after) throw new Error('머문 곳이 있어야 해요');
+    const actions = { answer: vi.fn(), onOp: vi.fn(), setLateNightMode: vi.fn(), setDeviceOffset: vi.fn() };
+    render(<FlowReview items={[{ kind: 'same-place', key: 'same:p4', before, after, meters: 204, minutes: 30 }]} thumbs={new Map()} firstPhotoOf={() => undefined} hints={new Map()} actions={actions} />);
+    expect(screen.getByText(/약 200m 떨어진 곳에서 30분 뒤에/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '같은 곳이에요' }));
+    expect(actions.onOp).toHaveBeenCalledWith({ kind: 'merge', photoId: 'p4' });
+    expect(actions.answer).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '다른 곳이에요' }));
+    expect(actions.answer).toHaveBeenCalledWith('same:p4');
+  });
+
   it('남은 것이 없으면 마쳤다고 알려요', () => {
     render(<FlowReview items={[]} thumbs={new Map()} firstPhotoOf={() => undefined} hints={new Map()} actions={{ answer: vi.fn(), onOp: vi.fn(), setLateNightMode: vi.fn(), setDeviceOffset: vi.fn() }} />);
     expect(screen.getByText(/확인할 것을 모두 마쳤어요/)).toBeTruthy();
