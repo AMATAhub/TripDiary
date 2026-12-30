@@ -4,9 +4,10 @@
  */
 import type { LocalDate } from '@/domain/date';
 import { countryByCode, resolveDestination } from '@/domain/countries';
+import { isOffsetZone, sameOffset } from '@/domain/zoneLabel';
 import type { TripFlow } from '@/domain/photoFlow';
 import type { Destination, Trip } from '@/domain/types';
-import { type FormErrors, applyDestinations, autoName, emptyForm, parseDestinationInput, parseTrip, validateForm } from '@/features/trip-editor/model';
+import { type FormErrors, applyDestinations, autoName, emptyForm, parseDestinationInput, parseTrip, timezoneForDestinations, validateForm } from '@/features/trip-editor/model';
 
 export type SuggestedTrip = NonNullable<TripFlow['suggestedTrip']>;
 
@@ -65,15 +66,30 @@ export function removeSuggested(suggested: SuggestedTrip, draft: NewTripDraft, n
   return { ...draft, removed, name: renamed ? autoName(suggestedDestinations(suggested, removed)) : draft.name };
 }
 
+/**
+ * 새 여행의 시간대. 사진 위치로 찾은 시간대는 그대로 써요. 시차만 알면(Etc/GMT-9) 적은 도시의 시간대로 바꾸되,
+ * 사진의 시차와 다르면 사진 쪽을 지켜요(사진의 날짜·시각이 달라지지 않게).
+ */
+export function draftTimezone(suggested: SuggestedTrip, draft: NewTripDraft): string {
+  if (suggested.timezone && !isOffsetZone(suggested.timezone)) return suggested.timezone;
+  const zone = timezoneForDestinations(draftDestinations(suggested, draft));
+  if (!suggested.timezone) return zone ?? '';
+  return zone && sameOffset(zone, suggested.timezone, suggested.startDate) ? zone : suggested.timezone;
+}
+
+/** 여행에 넣을 여행지: 사진으로 찾은 곳, 없으면 적은 도시 */
+export function draftDestinations(suggested: SuggestedTrip, draft: NewTripDraft): Destination[] {
+  const found = suggestedDestinations(suggested, draft.removed);
+  if (found.length > 0) return found;
+  const typed = parseDestinationInput(draft.city);
+  return typed ? [typed] : [];
+}
+
 /** 폼 검사까지 통과하면 Trip, 아니면 필드별 메시지 */
 export function tripFromSuggestion(suggested: SuggestedTrip, draft: NewTripDraft, meta: { id: string; nowIso: string; today: LocalDate }): { ok: true; trip: Trip } | { ok: false; errors: FormErrors } {
-  let destinations = suggestedDestinations(suggested, draft.removed);
-  if (destinations.length === 0) {
-    const typed = parseDestinationInput(draft.city);
-    destinations = typed ? [typed] : [];
-  }
+  const destinations = draftDestinations(suggested, draft);
   let form = applyDestinations({ ...emptyForm(meta.today), startDate: suggested.startDate, endDate: suggested.endDate }, destinations);
-  form = { ...form, name: draft.name.trim() || autoName(destinations), nameTouched: true, timezone: suggested.timezone || form.timezone, tzTouched: true };
+  form = { ...form, name: draft.name.trim() || autoName(destinations), nameTouched: true, timezone: draftTimezone(suggested, draft) || form.timezone, tzTouched: true };
   const errors = validateForm(form);
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return parseTrip(form, null, { id: meta.id, nowIso: meta.nowIso });

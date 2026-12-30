@@ -2,7 +2,7 @@ import { useDeferredValue, useId, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Camera, ChevronDown, Compass, ImagePlus, NotebookPen, PenLine, Plus, Route, Search, X } from 'lucide-react';
 import { usePhotos } from '@/data/hooks';
-import { formatDayNumber, formatRange } from '@/domain/date';
+import { formatDayNumber, formatRangeWithYear } from '@/domain/date';
 import { planVsActual, planVsActualLabel, shelfCoverRef, tripDayNumber } from '@/domain/trip';
 import type { PhotoMeta, Trip } from '@/domain/types';
 import { Button, Card, Chip, Cover, EmptyState, Icon, IconButton, LinkButton, PageHeader, PillTabs, cx } from '@/ui';
@@ -25,9 +25,7 @@ const COVER_SIZES = '(max-width: 767px) calc(50vw - 30px), 240px';
 type Tone = 'upcoming' | 'past' | 'archived';
 
 function rangeText(entry: ShelfEntry): string {
-  const year = entry.trip.startDate.slice(0, 4);
-  const range = formatRange(entry.trip.startDate, entry.trip.endDate);
-  return year === entry.today.slice(0, 4) ? range : `${year}년 ${range}`;
+  return formatRangeWithYear(entry.trip.startDate, entry.trip.endDate, entry.today);
 }
 
 function cityText(trip: Trip): string {

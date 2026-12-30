@@ -1,5 +1,6 @@
 import { CalendarDays, Clock3, Pencil } from 'lucide-react';
 import { deviceTimeZone, formatDday, formatDuration, formatNights, formatRange, formatTimeKo, timeDifferenceText, zonedNow } from '@/domain/date';
+import { zoneLabel } from '@/domain/zoneLabel';
 import { isFramePlace } from '@/domain/dayPlan';
 import { displayTravel } from '@/domain/schedule';
 import { tripStatus, tripToday } from '@/domain/trip';
@@ -87,8 +88,8 @@ function TripSummaryTripi({ trip, now, quietSave }: { trip: Trip; now: Date; /**
         </li>
         <li>
           {/* 하루를 09–21처럼 고정해 보여 주지 않아요(항공편이 하루의 시작·끝을 정해요). 대신 시차와 지금 현지·내 시각 */}
-          <Chip icon={Clock3} title={`여행지 시간 ${trip.timezone} · 내 기기 시간 ${home}`}>
-            현지 시간 {localTime} · {trip.timezone} · {timeDifferenceText(home, trip.timezone, new Date(`${trip.startDate}T12:00:00Z`))}
+          <Chip icon={Clock3} title={`${zoneLabel(trip.timezone, trip.destinations, trip.startDate)} · 내 기기 시간 ${home}`}>
+            현지 시간 {localTime} · {zoneLabel(trip.timezone, trip.destinations, trip.startDate)} · {timeDifferenceText(home, trip.timezone, new Date(`${trip.startDate}T12:00:00Z`))}
             {home !== trip.timezone ? ` (내 시간 ${formatTimeKo(zonedNow(now, home).time)})` : ''}
           </Chip>
         </li>

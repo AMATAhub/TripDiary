@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { fieldPath } from '@/data/hooks';
 import { formatMonthDayWeek, isValidTime } from '@/domain/date';
+import { zoneLabel } from '@/domain/zoneLabel';
 import { LIMITS, type Trip } from '@/domain/types';
 import { PresenceCell, PresenceScope, usePresenceHold } from '@/features/collab-presence';
 import { Button, Dialog, Note, SelectField, TextAreaField, TextField, useToast } from '@/ui';
@@ -81,7 +82,7 @@ function VisitDialogBody({ trip, initial, onClose }: Props) {
         }}
       >
         <Note>
-          {formatMonthDayWeek(draft.date)} · {trip.timezone} 현지 기준이에요. 예정 일정은 바뀌지 않아요.
+          {formatMonthDayWeek(draft.date)} · {zoneLabel(trip.timezone, trip.destinations, draft.date)} 기준이에요. 예정 일정은 바뀌지 않아요.
         </Note>
         <PresenceCell path={presencePath('title')}>
           <TextField

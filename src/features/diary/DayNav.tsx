@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { type LocalDate, addDays, formatMonthDayWeek, parseDate, formatDayNumber } from '@/domain/date';
+import { zoneLabel } from '@/domain/zoneLabel';
 import { tripDayNumber } from '@/domain/trip';
 import type { Trip } from '@/domain/types';
 import { IconButton, cx } from '@/ui';
@@ -39,7 +40,7 @@ export function DayNav({ trip, date, dates, recorded, today, onDate }: Props) {
             {formatMonthDayWeek(date)}
             {date === today ? <span className={styles.todayTag}>오늘</span> : null}
           </p>
-          <p className={styles.dayZone}>{trip.timezone} 현지 기준</p>
+          <p className={styles.dayZone}>{zoneLabel(trip.timezone, trip.destinations, date)} 기준</p>
         </div>
         <IconButton icon={ChevronRight} label="다음 날" disabled={last} onClick={() => onDate(addDays(date, 1))} />
       </div>

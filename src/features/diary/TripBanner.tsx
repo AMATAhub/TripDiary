@@ -1,5 +1,5 @@
 import { CalendarRange, Settings } from 'lucide-react';
-import { countDays, formatRange } from '@/domain/date';
+import { type LocalDate, countDays, formatRangeWithYear } from '@/domain/date';
 import { tripCoverRef } from '@/domain/trip';
 import type { PhotoMeta, Trip, TripStatus } from '@/domain/types';
 import { Chip, Cover, IconLink, LinkButton } from '@/ui';
@@ -18,7 +18,7 @@ export const BANNER_SIZES = '(max-width: 767px) calc(100vw - 28px), 900px';
 const STATUS_TEXT: Record<TripStatus, string> = { upcoming: '떠나기 전', ongoing: '여행 중', past: '다녀온 여행', archived: '보관한 여행' };
 
 /** 어느 여행의 다이어리인지: 대표 사진 위에 여행 이름·기간·도시 */
-export function TripBanner({ trip, status, photoCount, visitCount, photos, daysLeft }: { trip: Trip; status: TripStatus; photoCount: number; visitCount: number; photos: readonly PhotoMeta[]; daysLeft?: number }) {
+export function TripBanner({ trip, status, photoCount, visitCount, photos, today, daysLeft }: { trip: Trip; status: TripStatus; photoCount: number; visitCount: number; photos: readonly PhotoMeta[]; today: LocalDate; daysLeft?: number }) {
   const cover = tripCoverRef(trip, photos);
   const ownPhoto = cover?.startsWith('photo:');
   const cities = trip.destinations.map((destination) => destination.city).join(' · ');
@@ -38,7 +38,7 @@ export function TripBanner({ trip, status, photoCount, visitCount, photos, daysL
           {trip.name}
         </h2>
         <p className={styles.bannerMeta}>
-          {cities} · {formatRange(trip.startDate, trip.endDate)} · {countDays(trip.startDate, trip.endDate)}일
+          {cities} · {formatRangeWithYear(trip.startDate, trip.endDate, today)} · {countDays(trip.startDate, trip.endDate)}일
         </p>
         <LastChangeLine trip={trip} onPhoto />
         <p className={styles.bannerStats}>

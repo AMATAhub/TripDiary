@@ -3,7 +3,8 @@ import { type DragEvent, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { ArrowDownUp, ArrowLeft, Check, ImagePlus, RotateCcw, Undo2, Upload, X } from 'lucide-react';
 import { FolderOpen } from 'lucide-react';
 import { usePreferences, useStore } from '@/data/hooks';
-import { type LocalDate, eachDate, formatMonthDayWeek, formatRange } from '@/domain/date';
+import { type LocalDate, eachDate, formatMonthDayWeek, formatRange, formatRangeWithYear } from '@/domain/date';
+import { zoneLabel } from '@/domain/zoneLabel';
 import { thresholdsFromPreferences } from '@/domain/photoMatch';
 import { type PhotoMeta, type Trip, newId } from '@/domain/types';
 import { getNow } from '@/platform/clock';
@@ -20,7 +21,7 @@ import { FlowPreview } from './FlowPreview';
 import { FlowReview } from './FlowReview';
 import { PhotoPrivacyNote } from './PhotoPrivacyNote';
 import { SampleBoard } from './SampleBoard';
-import { type NewTripDraft, type SuggestedTrip, defaultDraft, keptSuggestions, possibleOrigin, removeSuggested, tripFromSuggestion } from './newTrip';
+import { type NewTripDraft, type SuggestedTrip, defaultDraft, draftDestinations, draftTimezone, keptSuggestions, possibleOrigin, removeSuggested, tripFromSuggestion } from './newTrip';
 import { type SaveResult, saveFlow } from './saveFlow';
 import { dateSpan } from './sequenceFlow';
 import { type FlowPhase, type SequenceTarget, useFlowSession } from './useFlowSession';
@@ -466,6 +467,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
                   {!trip ? (
                     <NewTripPanel
                       suggested={suggested}
+                      today={today}
                       manual={manualSuggested ? manualRange : undefined}
                       onManual={(next) => { setManualRange(next); setTripErrors({}); }}
                       draft={draft}
@@ -636,7 +638,7 @@ export default function PhotoFlowScreen({ trip, trips, allPhotos, scopeDate, tod
   );
 }
 
-function NewTripPanel({ suggested, manual, onManual, draft, errors, onDraft }: { suggested: SuggestedTrip | undefined; manual?: { start: string; end: string }; onManual: (range: { start: string; end: string }) => void; draft: NewTripDraft | null; errors: Record<string, string | undefined>; onDraft: (draft: NewTripDraft) => void }) {
+function NewTripPanel({ suggested, today, manual, onManual, draft, errors, onDraft }: { suggested: SuggestedTrip | undefined; today: LocalDate; manual?: { start: string; end: string }; onManual: (range: { start: string; end: string }) => void; draft: NewTripDraft | null; errors: Record<string, string | undefined>; onDraft: (draft: NewTripDraft) => void }) {
   if (!suggested) {
     return <Note tone="warn">여행 기간을 확인해 주세요.</Note>;
   }
@@ -663,6 +665,7 @@ function NewTripPanel({ suggested, manual, onManual, draft, errors, onDraft }: {
   const destinations = keptSuggestions(suggested, removed);
   const origin = possibleOrigin(suggested, removed);
   const canRemove = !!draft && destinations.length > 1;
+  const zone = draft ? draftTimezone(suggested, draft) : suggested.timezone;
   return (
     <section className={styles.newTrip} aria-labelledby="flow-new-trip">
       <h3 className={styles.sectionTitle} id="flow-new-trip">
@@ -671,7 +674,7 @@ function NewTripPanel({ suggested, manual, onManual, draft, errors, onDraft }: {
       <dl className={styles.facts}>
         <div>
           <dt>기간</dt>
-          <dd>{formatRange(suggested.startDate, suggested.endDate)}</dd>
+          <dd>{formatRangeWithYear(suggested.startDate, suggested.endDate, today)}</dd>
         </div>
         <div className={styles.factsWide}>
           <dt>여행지</dt>
@@ -693,7 +696,7 @@ function NewTripPanel({ suggested, manual, onManual, draft, errors, onDraft }: {
         </div>
         <div>
           <dt>시간대</dt>
-          <dd>{suggested.timezone || '여행지에 맞춰요'}</dd>
+          <dd>{zone ? zoneLabel(zone, draft ? draftDestinations(suggested, draft) : destinations.map((item) => ({ city: item.name })), suggested.startDate) : '여행지에 맞춰요'}</dd>
         </div>
       </dl>
       {draft ? (
