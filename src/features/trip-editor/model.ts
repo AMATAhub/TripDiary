@@ -14,6 +14,7 @@ import {
   startOfMonth,
   weekday,
 } from '@/domain/date';
+import { isOffsetZone, zoneLabel } from '@/domain/zoneLabel';
 import { CITIES, countryByCode, findCity, findCountry, resolveDestination } from '@/domain/countries';
 import { ME, type PersonRename, carryPeople, expensePeople, travelers } from '@/domain/expenses';
 import { type Destination, LIMITS, type Trip, tripSchema } from '@/domain/types';
@@ -189,10 +190,11 @@ export function timezoneOptions(current: string): { value: string; label: string
     if (!prev) zones.set(city.timezone, `${city.ko}${label && label !== city.ko ? ` · ${label}` : ''}`);
     else if (!prev.includes(city.ko) && prev.split(', ').length < 3) zones.set(city.timezone, `${prev}, ${city.ko}`);
   }
+  // 사진의 시차만 아는 시간대(Etc/GMT-9)는 컴퓨터용 이름 대신 시차로 보여요
   if (current && !zones.has(current)) zones.set(current, current);
   return [...zones.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([value, label]) => ({ value, label: label === value ? value : `${value} (${label})` }));
+    .map(([value, label]) => ({ value, label: isOffsetZone(value) ? zoneLabel(value, [], '2026-01-01') : label === value ? value : `${value} (${label})` }));
 }
 
 // ───────────────────────── 폼 ─────────────────────────
@@ -562,18 +564,3 @@ export function formsEqual(a: TripForm, b: TripForm): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** "도쿄 시간(UTC+9)" 같은 한 줄. 시간대 이름은 목적지 도시를 먼저 쓰고, 없으면 같은 시간대의 도시, 그것도 없으면 시간대 ID예요. */
-export function timezoneSummary(timezone: string, destinations: readonly Destination[], date: LocalDate): string {
-  let offset = '';
-  try {
-    const part = new Intl.DateTimeFormat('en-US', { timeZone: timezone, timeZoneName: 'shortOffset' })
-      .formatToParts(new Date(`${date}T12:00:00Z`))
-      .find((item) => item.type === 'timeZoneName')?.value;
-    if (part) offset = part === 'GMT' ? 'UTC+0' : part.replace('GMT', 'UTC');
-  } catch {
-    /* 알 수 없는 시간대면 이름만 보여요 */
-  }
-  const fromDestination = destinations.find((dest) => findCity(dest.city)?.timezone === timezone)?.city;
-  const name = fromDestination ?? CITIES.find((city) => city.timezone === timezone)?.ko ?? timezone;
-  return `${name} 시간${offset ? `(${offset})` : ''}`;
-}

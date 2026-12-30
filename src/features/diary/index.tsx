@@ -377,7 +377,7 @@ function DiaryScreen({ trip, trips, now, missing }: { trip: Trip; trips: readonl
 
 
       <PhotoCloudCard />
-      <TripBanner trip={trip} status={status} photoCount={tripPhotos.length} visitCount={trip.visits.length} photos={tripPhotos} daysLeft={notStarted ? diffDays(today, trip.startDate) : undefined} />
+      <TripBanner trip={trip} status={status} photoCount={tripPhotos.length} visitCount={trip.visits.length} photos={tripPhotos} today={today} daysLeft={notStarted ? diffDays(today, trip.startDate) : undefined} />
 
       {/* 여행 단계마다 보이는 순서가 달라요.
           - 떠나기 전: 배너(D-day) 바로 아래 비행기 예약 일정·준비물 체크리스트 → 하루 기록

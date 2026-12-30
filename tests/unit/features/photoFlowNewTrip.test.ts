@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildPhotoFlow } from '@/domain/photoFlow';
 import { progressStep } from '@/features/photoflow/flowEdit';
-import { type SuggestedTrip, defaultDraft, keptSuggestions, possibleOrigin, removeSuggested, suggestedDestinations, tripFromSuggestion } from '@/features/photoflow/newTrip';
+import { type SuggestedTrip, defaultDraft, draftTimezone, keptSuggestions, possibleOrigin, removeSuggested, suggestedDestinations, tripFromSuggestion } from '@/features/photoflow/newTrip';
 
 const suggested: SuggestedTrip = {
   startDate: '2026-12-10',
@@ -66,5 +66,26 @@ describe('progressStep — 진행률 알림은 10% 단위', () => {
     expect([...steps]).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
     expect(progressStep(3, 0)).toBe(0);
     expect(progressStep(7, 5)).toBe(100);
+  });
+});
+
+describe('사진의 시차만 아는 새 여행 (위치 없음)', () => {
+  const bare: SuggestedTrip = { startDate: '2025-01-14', endDate: '2025-01-17', timezone: 'Etc/GMT-9', destinations: [] };
+  const draft = (city: string) => ({ name: '겨울 여행', city, removed: [] });
+
+  it('적은 도시의 시각이 사진과 같으면 그 도시의 시간대로 저장해요', () => {
+    expect(draftTimezone(bare, draft(''))).toBe('Etc/GMT-9');
+    expect(draftTimezone(bare, draft('다카마쓰'))).toBe('Asia/Tokyo');
+    const result = tripFromSuggestion(bare, draft('다카마쓰'), META);
+    expect(result.ok && result.trip.timezone).toBe('Asia/Tokyo');
+  });
+
+  it('모르는 도시이거나 시각이 사진과 다르면 사진의 시차를 지켜요 (서울로 지어내지 않아요)', () => {
+    expect(draftTimezone(bare, draft('없는도시이름'))).toBe('Etc/GMT-9');
+    expect(draftTimezone(bare, draft('방콕'))).toBe('Etc/GMT-9');
+  });
+
+  it('사진 위치로 찾은 시간대는 바꾸지 않아요', () => {
+    expect(draftTimezone(suggested, defaultDraft(suggested))).toBe('Asia/Tokyo');
   });
 });

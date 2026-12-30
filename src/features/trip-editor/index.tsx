@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArrowRight, ChevronDown, Trash2, X } from 'lucide-react';
 import { useAppState, useCollabActions, usePhotos, useNow, useStore, useTrip, useTripAccess } from '@/data/hooks';
 import { addDays, countDays, dateInTimeZone, deviceTimeZone, formatFullDate, weekdayKo } from '@/domain/date';
+import { zoneLabel } from '@/domain/zoneLabel';
 import { expensesWith } from '@/domain/expenses';
 import { tripToday } from '@/domain/trip';
 import { COMPANION_STYLES, TRIP_THEMES, type Place, type Trip, newId } from '@/domain/types';
@@ -46,7 +47,6 @@ import {
   sanitizeBudget,
   serializeDraft,
   timezoneOptions,
-  timezoneSummary,
   validateForm,
 } from './model';
 import styles from './editor.module.css';
@@ -517,7 +517,7 @@ function EditorForm({ trip }: { trip: Trip | null }) {
 
   const formError = errors.form ? <Note tone="error">{errors.form}</Note> : null;
 
-  const settingsLine = <p className={styles.settingsLine}>{[form.companionStyle || '동행 미정', timezoneSummary(form.timezone, form.destinations, form.startDate)].join(' · ')}</p>;
+  const settingsLine = <p className={styles.settingsLine}>{[form.companionStyle || '동행 미정', zoneLabel(form.timezone, form.destinations, form.startDate)].join(' · ')}</p>;
 
   const cancelRow = stickyBar ? (
     <div className={styles.cancelRow}>

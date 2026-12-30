@@ -22,6 +22,7 @@ import {
   formatNights,
   formatRange,
   formatRangeShort,
+  formatRangeWithYear,
   formatTimeKo,
   fromEpochDay,
   isLeapYear,
@@ -363,6 +364,13 @@ describe('formatting', () => {
     expect(formatRange('2026-11-29', '2026-12-02')).toBe('11월 29일 – 12월 2일');
     expect(formatRange('2026-12-30', '2027-01-02')).toBe('2026년 12월 30일 – 2027년 1월 2일');
     expect(formatRange('2027-01-01', '2027-01-01')).toBe('1월 1일');
+  });
+
+  it('formatRangeWithYear: 올해가 아니면 연도를 붙이고, 해를 넘기는 기간은 두 번 붙이지 않아요', () => {
+    expect(formatRangeWithYear('2025-01-14', '2025-01-17', '2026-12-30')).toBe('2025년 1월 14 – 17일');
+    expect(formatRangeWithYear('2026-01-14', '2026-01-17', '2026-12-30')).toBe('1월 14 – 17일');
+    expect(formatRangeWithYear('2024-12-30', '2025-01-02', '2026-12-30')).toBe('2024년 12월 30일 – 2025년 1월 2일');
+    expect(formatRangeWithYear('2026-12-30', '2027-01-02', '2026-12-30')).toBe('2026년 12월 30일 – 2027년 1월 2일');
   });
 
   it('formatRangeShort', () => {

@@ -305,6 +305,13 @@ export function formatRange(start: LocalDate, end: LocalDate): string {
   return `${a.m}월 ${a.d} – ${b.d}일`;
 }
 
+/** 기간 표시에 연도: 올해가 아니면 "2025년 1월 14 – 17일" (해를 넘기는 기간은 formatRange가 이미 연도를 써요) */
+export function formatRangeWithYear(start: LocalDate, end: LocalDate, today: LocalDate): string {
+  const range = formatRange(start, end);
+  const { y } = parseDate(start);
+  return y === parseDate(today).y || y !== parseDate(end).y ? range : `${y}년 ${range}`;
+}
+
 /** "22 – 25 11월"처럼 칩에 쓰는 짧은 표기: "11.22 – 11.25" */
 export function formatRangeShort(start: LocalDate, end: LocalDate): string {
   const a = parseDate(start);
