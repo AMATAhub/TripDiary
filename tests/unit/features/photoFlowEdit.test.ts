@@ -153,6 +153,44 @@ describe('pendingReview — 애매한 것만 모아요', () => {
   });
 });
 
+describe('같은 곳이었나요? — 가까운 두 곳만 물어요', () => {
+  /** 10:00, 10:30, 11:00에 200m씩 떨어진 세 곳 */
+  const wide = (over: Partial<FlowStop> = {}) => {
+    const flow = fixture();
+    const spots = ['10:00', '10:30', '11:00'].map((time, i) => ({ id: `w${i}`, time, lat: 35.71 + i * 0.0018 }));
+    flow.questions = [];
+    flow.resolved = spots.map((spot) => flowPhoto(spot.id, spot.time, spot.lat, 139.79));
+    flow.days = [{ date: '2026-11-20', stops: spots.map((spot, i) => flowStop(`s${i}`, [spot.id], { start: spot.time, end: spot.time, lat: spot.lat, ...(i === 1 ? over : {}) })), moves: [], dayOnlyPhotoIds: [], skippedPlaceIds: [] }];
+    return flow;
+  };
+  const keys = (flow = wide(), ops: Parameters<typeof applyOps>[1] = [], answered: string[] = []) => pendingReview(applyOps(flow, ops), { answered: new Set(answered), deviceOffsets: {} }).map((item) => item.key);
+
+  it('같은 곳이면 합쳐지고 남은 경계만, 다른 곳이면 그 질문만 사라져요', () => {
+    expect(keys()).toEqual(['same:w1', 'same:w2']);
+    expect(keys(wide(), [{ kind: 'merge', photoId: 'w1' }])).toEqual(['same:w2']);
+    expect(keys(wide(), [], ['same:w1'])).toEqual(['same:w2']);
+    const all = applyOps(wide(), [{ kind: 'merge', photoId: 'w1' }, { kind: 'merge', photoId: 'w2' }]);
+    expect(all.flow.days[0]?.stops.map((stop) => stop.photoIds)).toEqual([['w0', 'w1', 'w2']]);
+  });
+
+  it('멀거나 오래 뒤이거나, 위치·시각을 추정한 곳, 숙소, 사용자가 나눈 곳은 묻지 않아요', () => {
+    const far = wide();
+    far.resolved = far.resolved.map((photo, i) => ({ ...photo, lat: 35.71 + i * 0.0036 }));
+    expect(keys(far)).toEqual([]);
+    const later = wide();
+    later.resolved = later.resolved.map((photo, i) => ({ ...photo, instant: (photo.instant as number) + i * 45 * 60_000 }));
+    expect(keys(later)).toEqual([]);
+    for (const over of [{ approx: true }, { guess: true }, { estimatedTime: true }, { kind: 'lodging' as const }]) expect(keys(wide(over))).toEqual([]);
+    expect(keys(wide(), [{ kind: 'merge', photoId: 'w1' }, { kind: 'split', photoId: 'w1' }])).toEqual(['same:w2']);
+  });
+
+  it('서로 다른 담은 장소로 맞은 두 곳은 묻지 않아요', () => {
+    const flow = wide({ place: { id: 'b', name: '절', meters: 10 } });
+    (flow.days[0]?.stops[0] as FlowStop).place = { id: 'a', name: '숲', meters: 10 };
+    expect(keys(flow)).toEqual(['same:w2']);
+  });
+});
+
 describe('buildSavePlan — 확실한 것만 자동으로', () => {
   it('확신 높음은 장소에 자동 연결(gps)하고 다녀옴 기본 켜짐, 나머지는 날짜에만', () => {
     const plan = buildSavePlan(applyOps(fixture(), []), { visits: [] }, { visits: {} });

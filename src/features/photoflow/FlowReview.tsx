@@ -1,8 +1,9 @@
 import { useId } from 'react';
-import { Check, Clock, MapPin, MoonStar } from 'lucide-react';
+import { Check, Clock, Footprints, MapPin, MoonStar } from 'lucide-react';
+import { formatMonthDayWeek } from '@/domain/date';
 import type { FlowQuestion } from '@/domain/photoFlow';
 import { Button, Chip, Icon, Note } from '@/ui';
-import { type FlowOp, type ReviewItem, stopKey } from './flowEdit';
+import { type FlowOp, type ReviewItem, type SamePlaceItem, stopKey } from './flowEdit';
 import { FlowThumb } from './FlowPreview';
 import styles from './photoflow.module.css';
 
@@ -106,7 +107,7 @@ function QuestionCard({ item, question, thumbs, firstPhotoOf, actions, hint }: {
   );
 }
 
-/** 애매한 것만 모아 확인: 새벽 사진·여러 후보 장소·기기 시계·확실하지 않은 장소 제안 */
+/** 애매한 것만 모아 확인: 새벽 사진·여러 후보 장소·기기 시계·같은 곳인지·확실하지 않은 장소 제안 */
 export function FlowReview({ items, thumbs, firstPhotoOf, hints, actions }: { items: readonly ReviewItem[]; thumbs: ReadonlyMap<string, string>; firstPhotoOf: (stopId: string) => string | undefined; hints: ReadonlyMap<string, string>; actions: ReviewActions }) {
   if (items.length === 0) {
     return (
@@ -122,6 +123,8 @@ export function FlowReview({ items, thumbs, firstPhotoOf, hints, actions }: { it
       {items.map((item) =>
         item.kind === 'question' ? (
           <QuestionCard key={item.key} item={item} question={item.question} thumbs={thumbs} firstPhotoOf={firstPhotoOf} actions={actions} hint={item.question.kind === 'device-clock' ? hints.get(item.question.device) : undefined} />
+        ) : item.kind === 'same-place' ? (
+          <SamePlace key={item.key} item={item} thumbs={thumbs} actions={actions} />
         ) : (
           <PlaceConfirm key={item.key} item={item} thumbs={thumbs} actions={actions} />
         ),
@@ -166,6 +169,39 @@ function PlaceConfirm({ item, thumbs, actions }: { item: Extract<ReviewItem, { k
           }}
         >
           아니에요
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+/** 가까운 두 머문 곳: 경계의 앞뒤 사진 한 장씩을 보여 주고 같은 곳이었는지 물어요 */
+function SamePlace({ item, thumbs, actions }: { item: SamePlaceItem; thumbs: ReadonlyMap<string, string>; actions: ReviewActions }) {
+  const { before, after, meters, minutes } = item;
+  const names = [...new Set([before.place?.name, after.place?.name].filter((name) => !!name))].join(', ');
+  return (
+    <li className={styles.question}>
+      <p className={styles.questionTitle}>
+        <Icon icon={Footprints} size={15} /> 같은 곳이었나요?
+      </p>
+      <p className={styles.questionBody}>
+        {formatMonthDayWeek(before.date)} {before.end} 사진과 {after.start} 사진이에요. {names ? `${names} 근처예요. ` : ''}
+        {meters < 10 ? '거의 같은 자리에서' : `약 ${Math.round(meters / 10) * 10}m 떨어진 곳에서`} {minutes < 1 ? '바로 이어' : `${minutes}분 뒤에`} 찍었어요. 공원이나 시장처럼 넓은 한 곳이면 합쳐 드려요.
+      </p>
+      <ul className={styles.strip} aria-hidden="true">
+        {[before.photoIds.at(-1), after.photoIds[0]].map((id, index) => (
+          <li key={index} className={styles.questionThumb}>
+            <FlowThumb url={id ? thumbs.get(id) : undefined} />
+          </li>
+        ))}
+      </ul>
+      <div className={styles.answerRow} role="group" aria-label={`${before.end}, ${after.start} 사진이 같은 곳인지`}>
+        {/* 합치면 경계가 사라져 질문도 없어져요. 되돌리면 다시 물어봐요 */}
+        <Button size="sm" variant="primary" onClick={() => actions.onOp({ kind: 'merge', photoId: stopKey(after) })}>
+          같은 곳이에요
+        </Button>
+        <Button size="sm" onClick={() => actions.answer(item.key)}>
+          다른 곳이에요
         </Button>
       </div>
     </li>
